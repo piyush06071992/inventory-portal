@@ -480,8 +480,9 @@
     let assignedBranch = localStorage.getItem("assignedBranch");
     const activeStaffId = localStorage.getItem("activeStaffId");
 
-    let rawInventory = []; let globalBranches = []; 
-    let currentMoveItem = null; let currentWasteItem = null; 
+ let rawInventory = []; let globalBranches = []; 
+    let activeShopDepartments = []; // Stores the tenant's chosen departments
+    let currentMoveItem = null; let currentWasteItem = null;
     let currentPromoDocId = null; let currentMspForMath = 0; let currentCpForMath = 0; let currentGstForMath = 0;
     let editingBlueprintId = null; 
     let openAccordions = {}; // ACCORDION STATE
@@ -518,11 +519,19 @@
         } catch(e) { console.error("Error loading taxonomy", e); }
     }
 
-    async function loadShopParams() {
+async function loadShopParams() {
         try {
-            const doc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('settings').doc('params').get();
-            if (doc.exists && doc.data().customParams) {
-                savedShopParams = doc.data().customParams;
+            const db = firebase.firestore();
+            // 1. Load Custom Params
+            const paramsDoc = await db.collection('companies').doc(activeUserPhone).collection('settings').doc('params').get();
+            if (paramsDoc.exists && paramsDoc.data().customParams) {
+                savedShopParams = paramsDoc.data().customParams;
+            }
+            
+            // 2. Load their chosen Active Departments
+            const profileDoc = await db.collection('companies').doc(activeUserPhone).get();
+            if (profileDoc.exists && profileDoc.data().activeDepartments) {
+                activeShopDepartments = profileDoc.data().activeDepartments;
             }
         } catch(e) { console.error("Error loading params", e); }
     }
@@ -810,11 +819,20 @@
         if (level === 'subcat') renderSmartTemplate();
     };
 
-    function populateDeptDropdown() {
+function populateDeptDropdown() {
         const select = document.getElementById('bp-dept'); 
-        select.innerHTML = '<option value="">Select...</option><option value="ADD_NEW" style="color:var(--primary); font-weight:bold;">+ Add New</option>';
-        const uniqueDepts = [...new Set(getCombinedTaxonomy().map(i => i.dept).filter(Boolean))];
-        uniqueDepts.sort().forEach(d => { select.innerHTML += `<option value="${d}">${d}</option>`; });
+        select.innerHTML = '<option value="">Select...</option>';
+        
+        // Only show departments the shopkeeper selected in Business Details
+        if (activeShopDepartments.length > 0) {
+            activeShopDepartments.sort().forEach(d => { 
+                select.innerHTML += `<option value="${d}">${d}</option>`; 
+            });
+        } else {
+            // Fallback if they haven't set up their profile yet
+            const uniqueDepts = [...new Set(getCombinedTaxonomy().map(i => i.dept).filter(Boolean))];
+            uniqueDepts.sort().forEach(d => { select.innerHTML += `<option value="${d}">${d}</option>`; });
+        }
     }
 
     function updateCatDropdown() {
