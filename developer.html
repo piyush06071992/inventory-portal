@@ -140,7 +140,7 @@
             else { field.type = 'password'; txt.innerText = 'SHOW'; }
         }
 
-        function authenticateDeveloper() {
+        async function authenticateDeveloper() {
             const email = document.getElementById('dev-email').value.trim();
             const mobile = document.getElementById('dev-mobile').value.trim();
             const pass = document.getElementById('dev-pass').value.trim();
@@ -150,17 +150,24 @@
             msg.innerText = "";
             if (!email || !mobile || !pass) { msg.innerText = "ALL 3 CREDENTIALS ARE REQUIRED."; return; }
 
-            btn.innerText = "VERIFYING..."; btn.disabled = true;
+            btn.innerText = "AUTHENTICATING..."; btn.disabled = true;
 
-            setTimeout(() => {
-                if (email === "rana.rpiyush.piyush826@gmail.com" && mobile === "9882644123" && pass === "9817138521Ps$") {
+            // Strict Hardcoded Layer Check
+            if (email === "rana.rpiyush.piyush826@gmail.com" && mobile === "9882644123" && pass === "9817138521Ps$") {
+                try {
+                    // SECURE LAYER: Actually login to Firebase so Firestore grants write permissions
+                    await firebase.auth().signInWithEmailAndPassword(email, pass);
                     sessionStorage.setItem("devAccessGranted", "true");
                     showDashboard();
-                } else {
-                    msg.innerText = "ACCESS DENIED. INVALID CREDENTIALS.";
+                } catch (error) {
+                    console.error("Auth Error:", error);
+                    msg.innerText = "FIREBASE ERROR: Ensure you added this user in Firebase Authentication.";
                 }
-                btn.innerText = "AUTHORIZE ACCESS"; btn.disabled = false;
-            }, 800);
+            } else {
+                msg.innerText = "ACCESS DENIED. INVALID CREDENTIALS.";
+            }
+            
+            btn.innerText = "AUTHORIZE ACCESS"; btn.disabled = false;
         }
 
         function showDashboard() {
@@ -171,6 +178,7 @@
 
         function logoutDeveloper() {
             sessionStorage.removeItem("devAccessGranted");
+            firebase.auth().signOut();
             document.getElementById('dev-dashboard-section').style.display = 'none';
             document.getElementById('dev-login-section').style.display = 'block';
         }
@@ -194,10 +202,16 @@
                     let statusBadge = `<span class="badge badge-active">Active</span>`;
                     let actionsHtml = `<button class="btn-action btn-wa" onclick="sendLoginDetails('${phone}', '${data.businessName}', '${data.securePin}')"><i class="bi bi-send-fill"></i> Send ERP Keys</button>`;
                     
-                    // Format License Period
+                    // Format License Period (Start and End)
                     let startStr = data.licenseStartsAt ? new Date(data.licenseStartsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "—";
                     let endStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "—";
-                    let periodStr = `<div style="font-size: 11px; color: var(--text-light);"><span style="color:var(--emerald);"><i class="bi bi-calendar-plus"></i> ${startStr}</span><br><span style="color:var(--danger);"><i class="bi bi-calendar-x"></i> ${endStr}</span></div>`;
+                    
+                    let periodStr = `
+                        <div style="font-size: 11px; color: var(--text-light); font-weight: 700; line-height: 1.6;">
+                            <span style="color:var(--emerald);"><i class="bi bi-calendar-plus"></i> Start: ${startStr}</span><br>
+                            <span style="color:var(--danger);"><i class="bi bi-calendar-x"></i> End: ${endStr}</span>
+                        </div>
+                    `;
 
                     if (data.status === "PENDING_APPROVAL") {
                         statusBadge = `<span class="badge badge-pending">Payment Pending</span>`;
@@ -222,6 +236,7 @@
                 });
             }, (error) => {
                 console.error("Error fetching CRM:", error);
+                alert("Database Error: Ensure you are authenticated properly.");
             });
         }
 
@@ -263,7 +278,7 @@
         }
 
         function sendLoginDetails(phone, businessName, pin) {
-            const text = `Welcome to Business Saarthi, ${businessName}! 🎉\n\nYour Annual ERP License has been successfully activated.\n\n*Your Login Details:*\n📱 Login ID: ${phone}\n🔒 Secure PIN: ${pin}\n\nLogin here: https://businesssaarthi.com/login.html\n\nPlease do not share this PIN with anyone.`;
+            const text = `Welcome to Business Saarthi, ${businessName}! 🎉\n\nYour Annual ERP License has been successfully activated.\n\n*Your Login Details:*\n📱 Login ID: ${phone}\n🔒 Secure PIN: ${pin}\n\nLogin here: https://business-saarthi.web.app/login.html\n\nPlease do not share this PIN with anyone.`;
             const url = `https://wa.me/91${phone}?text=${encodeURIComponent(text)}`;
             window.open(url, '_blank');
         }
