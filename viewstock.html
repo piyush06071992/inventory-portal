@@ -213,12 +213,15 @@
             </div>
         </div>
 
-        <div style="background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px;">
-            <label>Product Photo (Camera / Gallery)</label>
+       <div style="background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px;">
+            <label style="display: flex; justify-content: space-between;">
+                Product Photo
+                <span id="remove-photo-btn" style="color: var(--danger); cursor: pointer; display: none; font-size: 11px;" onclick="removeBlueprintPhoto()"><i class="bi bi-trash-fill"></i> Remove</span>
+            </label>
             <div style="display: flex; gap: 10px; align-items: center;">
-                <input type="file" id="bp-image-upload" accept="image/*" capture="environment" class="modal-input" style="margin-bottom:0; flex: 1; padding: 6px;">
+                <input type="file" id="bp-image-upload" accept="image/*" capture="environment" class="modal-input" style="margin-bottom:0; flex: 1; padding: 6px;" onchange="previewNewPhoto(this)">
                 <input type="hidden" id="bp-image-url">
-                <div id="bp-image-preview-container" style="display: none; width: 40px; height: 40px; border-radius: 6px; border: 1px solid var(--border); overflow: hidden;">
+                <div id="bp-image-preview-container" style="display: none; width: 40px; height: 40px; border-radius: 6px; border: 1px solid var(--border); overflow: hidden; flex-shrink: 0;">
                     <img id="bp-image-preview" src="" style="width: 100%; height: 100%; object-fit: cover;">
                 </div>
             </div>
@@ -944,10 +947,13 @@
                 document.getElementById('jewellery-toolkit').style.display = 'none';
             }
             
-            if (item.imageUrl) {
+      if (item.imageUrl) {
                 document.getElementById('bp-image-url').value = item.imageUrl;
                 document.getElementById('bp-image-preview-container').style.display = 'block';
                 document.getElementById('bp-image-preview').src = item.imageUrl;
+                document.getElementById('remove-photo-btn').style.display = 'block';
+            } else {
+                document.getElementById('remove-photo-btn').style.display = 'none';
             }
 
             if(item.department) {
@@ -1243,6 +1249,24 @@
     function startBlueprintScanner() { document.getElementById('bp-scanner-container').style.display = 'block'; if (!html5QrCodeBlueprint) html5QrCodeBlueprint = new Html5Qrcode("bp-reader"); html5QrCodeBlueprint.start( { facingMode: currentFacingModeBlueprint }, { fps: 10, qrbox: { width: 250, height: 150 } }, (decodedText) => { document.getElementById('bp-barcode').value = decodedText; stopBlueprintScanner(); }, (errorMessage) => { } ).catch(err => { if (currentFacingModeBlueprint === "environment") { currentFacingModeBlueprint = "user"; startBlueprintScanner(); } else { alert("Camera Error: Ensure permissions are granted."); stopBlueprintScanner(); } }); }
     function stopBlueprintScanner() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { document.getElementById('bp-scanner-container').style.display = 'none'; }).catch(err => console.error(err)); } else { document.getElementById('bp-scanner-container').style.display = 'none'; } }
     function switchBlueprintCamera() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { currentFacingModeBlueprint = (currentFacingModeBlueprint === "environment") ? "user" : "environment"; startBlueprintScanner(); }); } }
+window.previewNewPhoto = function(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('bp-image-preview').src = e.target.result;
+                document.getElementById('bp-image-preview-container').style.display = 'block';
+                document.getElementById('remove-photo-btn').style.display = 'block';
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    };
+
+    window.removeBlueprintPhoto = function() {
+        document.getElementById('bp-image-upload').value = "";
+        document.getElementById('bp-image-url').value = ""; // This tells Firebase to save without an image
+        document.getElementById('bp-image-preview-container').style.display = 'none';
+        document.getElementById('remove-photo-btn').style.display = 'none';
+    };
 </script>
 </body>
 </html>
