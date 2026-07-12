@@ -282,9 +282,13 @@
                     <option value="BOX">Box</option>
                 </select>
             </div>
-             <div>
+            <div>
                 <label>Min Stock Lvl</label>
-                <input type="number" id="bp-min" class="modal-input" value="5">
+                <input type="number" id="bp-min" class="modal-input" value="5" style="margin-bottom: 5px;">
+                <label style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--danger); cursor: pointer; text-transform: none;">
+                    <input type="checkbox" id="bp-has-expiry" style="width: 14px; height: 14px; margin: 0; accent-color: var(--danger);">
+                    Tracks Expiry
+                </label>
             </div>
         </div>
 
@@ -972,7 +976,9 @@
             const item = rawInventory.find(i => i.docId === docId);
             document.getElementById('bp-barcode').value = item.barcode || ""; document.getElementById('bp-name').value = item.name || "";
             document.getElementById('bp-gst').value = item.gstRate || "0"; document.getElementById('bp-cost').value = item.costPer || "0";
-            document.getElementById('bp-msp').value = item.msp || "0"; document.getElementById('bp-min').value = item.minStock !== undefined ? item.minStock : "5";
+            document.getElementById('bp-msp').value = item.msp || "0"; 
+            document.getElementById('bp-min').value = item.minStock !== undefined ? item.minStock : "5";
+            document.getElementById('bp-has-expiry').checked = item.hasExpiry || false;
             
             document.getElementById('bp-is-bulk').checked = item.isBulk || false;
             document.getElementById('bulk-fields').style.display = item.isBulk ? 'grid' : 'none';
@@ -1056,7 +1062,9 @@
             document.getElementById('bp-dept').value = ""; updateCatDropdown();
             document.getElementById('bp-gst').value = "0"; document.getElementById('bp-unit').value = "PIECES";
             document.getElementById('bp-cost').value = "0"; document.getElementById('bp-msp').value = "";
-            document.getElementById('bp-min').value = "5"; document.getElementById('bp-dynamic-params').style.display = 'none';
+            document.getElementById('bp-min').value = "5"; 
+            document.getElementById('bp-has-expiry').checked = false;
+            document.getElementById('bp-dynamic-params').style.display = 'none';
             
             document.getElementById('bp-is-bulk').checked = false;
             document.getElementById('bulk-fields').style.display = 'none';
@@ -1117,6 +1125,7 @@
         const gstRate = parseFloat(document.getElementById('bp-gst').value) || 0; const unit = document.getElementById('bp-unit').value;
        const costPer = parseFloat(document.getElementById('bp-cost').value) || 0; const msp = parseFloat(document.getElementById('bp-msp').value) || 0;
         const minStock = parseFloat(document.getElementById('bp-min').value) || 0; const branchId = document.getElementById('filter-branch').value;
+        const hasExpiry = document.getElementById('bp-has-expiry').checked;
 
        const isBulk = document.getElementById('bp-is-bulk').checked;
         const bulkUnitName = document.getElementById('bp-bulk-unit').value.trim();
@@ -1180,7 +1189,7 @@
 
      const itemData = { 
                 barcode: inputBarcode, name, department, category, subCategory, 
-                gstRate, unit, minStock, costPer, msp, customParams, 
+                gstRate, unit, minStock, costPer, msp, customParams, hasExpiry,
                 isBulk, bulkUnitName, bulkMultiplier,
                 purity, grossWt, stoneWt, netWt, makingCharge, makingType,
                 isSystemBarcode, imageUrl: finalImageUrl || null, lastUpdated: new Date().toISOString() 
@@ -1328,9 +1337,8 @@
 
     window.printWallCatalog = function() {
         if(rawInventory.length === 0) return alert("Inventory is empty!"); let printWindow = window.open('', '_blank');
-        let html = `<html><head><title>Wall Catalog</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script><style> body { font-family: sans-serif; padding: 20px; } h2 { text-align: center; margin-bottom: 30px; } .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; } .card { border: 2px dashed #ccc; padding: 15px; text-align: center; border-radius: 8px; page-break-inside: avoid; } .name { font-weight: bold; font-size: 14px; margin-bottom: 5px; text-transform: uppercase; } .subtitle { font-size: 10px; color: #666; margin-bottom: 8px; } .price { font-weight: 900; color: #3b82f6; font-size: 18px; margin-bottom: 10px; } svg { width: 100%; height: 50px; }</style></head><body><h2>Store Wall Catalog</h2><div class="grid">`;
+        let html = `<html><head><title>Wall Catalog</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script><style> body { font-family: sans-serif; padding: 20px; } h2 { text-align: center; margin-bottom: 30px; } .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; } .card { border: 2px dashed #ccc; padding: 15px; text-align: center; border-radius: 8px; page-break-inside: avoid; } .name { font-weight: bold; font-size: 14px; margin-bottom: 5px; text-transform: uppercase; } .subtitle { font-size: 10px; color: #666; margin-bottom: 8px; } .price { font-weight: 900; color: #3b82f6; font-size: 18px; margin-bottom: 10px; } svg { width: 100%; height: 50px; }</style></head><body><h2>Store Wall Catalog</h2><div class="grid"></div><script> const items = ${JSON.stringify(rawInventory.map(i => i.barcode))}; items.forEach((code, i) => { if(code) { try { JsBarcode("#bc-" + i, code, { format: "CODE128", width: 2, height: 40, displayValue: true, fontSize: 12, margin: 0 }); } catch(e) { console.error("Invalid barcode format", code); } } }); setTimeout(() => { window.print(); }, 1500); <\/script></body></html>`;
         rawInventory.forEach((item, index) => { let subTitle = item.subCategory || item.category || ""; if(item.customParams) subTitle = Object.values(item.customParams).join(' | '); html += `<div class="card"><div class="name">${item.name}</div><div class="subtitle">${subTitle}</div><div class="price">MRP: ₹${parseFloat(item.msp || 0).toFixed(2)}</div><svg class="barcode" id="bc-${index}"></svg></div>`; });
-        html += `</div><script> const items = ${JSON.stringify(rawInventory.map(i => i.barcode))}; items.forEach((code, i) => { if(code) { try { JsBarcode("#bc-" + i, code, { format: "CODE128", width: 2, height: 40, displayValue: true, fontSize: 12, margin: 0 }); } catch(e) { console.error("Invalid barcode format", code); } } }); setTimeout(() => { window.print(); }, 1500); <\/script></body></html>`;
         printWindow.document.write(html); printWindow.document.close();
     }
 
