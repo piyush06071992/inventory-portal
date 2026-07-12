@@ -156,20 +156,23 @@
             <div class="grid-2">
                 <div><label>Total Cost (₹)</label><input type="number" id="total-cost" placeholder="0.00"></div>
                 <div>
+                    <label>Expiry Date (Optional)</label>
+                    <input type="date" id="expiry-date" style="color: #475569;">
+                </div>
+            </div>
+
+            <div class="grid-2" style="background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 15px;">
+                <div>
                     <label>GST Rate</label>
                     <div style="display:flex; gap:5px;">
-                        <input type="number" id="gst-rate" placeholder="0%" style="width: 50%;">
-                        <select id="gst-type" style="width: 50%; padding: 12px;">
+                        <input type="number" id="gst-rate" placeholder="0%" style="width: 50%; margin-bottom: 0;">
+                        <select id="gst-type" style="width: 50%; padding: 12px; margin-bottom: 0;">
                             <option value="split">C+S</option>
                             <option value="single">IGST</option>
                         </select>
                     </div>
                 </div>
-            </div>
-
-            <div class="grid-2" style="background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 15px;">
-                <div><label style="color:var(--emerald);">Profit Margin %</label><input type="number" id="profit-pct" placeholder="e.g. 20"></div>
-                <div><label style="color:var(--emerald);">Sell Price (MRP)</label><input type="number" id="msp" placeholder="0.00"></div>
+                <div><label style="color:var(--emerald);">Sell Price (MRP)</label><input type="number" id="msp" placeholder="0.00" style="margin-bottom: 0;"></div>
             </div>
 
             <button class="btn-main btn-outline" onclick="addItemToBill()" style="border-style: dashed;">
@@ -223,6 +226,14 @@
 </div>
 
 <script>
+    // 1. ENABLE OFFLINE PERSISTENCE FOR ZERO READS
+    try {
+        firebase.firestore().enablePersistence({ synchronizeTabs: true })
+        .catch(function(err) {
+            console.warn("Persistence error:", err.code);
+        });
+    } catch(e) {}
+
     let activeUserPhone = localStorage.getItem("activeUserPhone");
     let assignedBranch = localStorage.getItem("assignedBranch");
     let activeStaffId = localStorage.getItem("activeStaffId");
@@ -232,6 +243,7 @@
     let html5QrCode;
     let currentFacingMode = "environment"; 
     let pendingBarcodeSearch = "";
+    let unsubscribeCatalog = null;
 
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async (user) => {
@@ -293,7 +305,6 @@
             }
         });
 
-        // AUTO-SELECT LOGIC
         if (select.options.length > 1) {
             if (!activeStaffId || assignedBranch === "admin") {
                 const mainOpt = [...select.options].find(o => o.text.toLowerCase().includes('main'));
@@ -318,13 +329,21 @@
         if (currentSelection && currentSelection !== "QUICK_ADD") select.value = currentSelection;
     }
 
+    // 2. ONSNAPSHOT FOR ZERO READS
     async function loadProductCatalog() {
         const branchId = document.getElementById('branch-select').value;
         if (!branchId) return;
+        
+        if (unsubscribeCatalog) unsubscribeCatalog();
+        
         try {
-            const snap = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').get();
-            globalProductCatalog = [];
-            snap.forEach(doc => { globalProductCatalog.push({ docId: doc.id, ...doc.data() }); });
+            const invRef = firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory');
+            unsubscribeCatalog = invRef.onSnapshot((snap) => {
+                globalProductCatalog = [];
+                snap.forEach(doc => { globalProductCatalog.push({ docId: doc.id, ...doc.data() }); });
+            }, (error) => {
+                console.error("Snapshot error: ", error);
+            });
         } catch(e) { console.error("Error loading catalog", e); }
     }
 
@@ -344,6 +363,14 @@
         
         if (query.length < 2) { suggestionsBox.style.display = 'none'; return; }
         
+        // INSTANT AUTO-SELECT: Check for exact barcode match first
+        const exactMatch = globalProductCatalog.find(p => String(p.barcode).toLowerCase() === query);
+        if (exactMatch) {
+            suggestionsBox.style.display = 'none';
+            selectItemForEntry(exactMatch);
+            return; // Stop right here, we found it!
+        }
+
         const matches = globalProductCatalog.filter(p => 
             (p.name && String(p.name).toLowerCase().includes(query)) || 
             (p.barcode && String(p.barcode).toLowerCase().includes(query))
@@ -363,7 +390,7 @@
             const div = document.createElement('div');
             div.className = 'suggestion-item';
             div.innerHTML = `<span class="sugg-name">${match.name}</span><span class="sugg-meta">Barcode: ${match.barcode} | Unit: ${match.unit}</span>`;
-            div.onclick = () => { selectItemForEntry(match); suggestionsBox.style.display = 'none'; document.getElementById('search-input').value = ""; };
+            div.onclick = () => { selectItemForEntry(match); suggestionsBox.style.display = 'none'; };
             suggestionsBox.appendChild(div);
         });
         suggestionsBox.style.display = 'block';
@@ -398,20 +425,13 @@
         document.getElementById('sel-unit').value = item.unit || "PCS";
         document.getElementById('lbl-unit').innerText = `(in ${item.unit || "PCS"})`;
         
-        // Pre-fill Math
+        // Pre-fill Math & Clear Inputs
         document.getElementById('qty').value = "";
         document.getElementById('cost-per').value = item.costPer || "";
         document.getElementById('total-cost').value = "";
         document.getElementById('msp').value = item.msp || "";
         document.getElementById('gst-rate').value = item.gstRate || "0";
-        
-        // Calculate existing profit %
-        if (item.costPer > 0 && item.msp > 0) {
-            const preTax = item.msp / (1 + (item.gstRate/100));
-            document.getElementById('profit-pct').value = (((preTax - item.costPer) / item.costPer) * 100).toFixed(1);
-        } else {
-            document.getElementById('profit-pct').value = "";
-        }
+        document.getElementById('expiry-date').value = ""; // Always clear so they can enter the new fresh date
 
         // Memory: Auto-Select Last Supplier
         if (item.supplierId) {
@@ -428,34 +448,17 @@
     function clearSelection() {
         document.getElementById('active-entry-block').style.display = 'none';
         document.getElementById('sel-barcode').value = "";
+        document.getElementById('search-input').value = ""; // Clear main search box so it's fresh
     }
 
     // --- CALCULATORS ---
     function setupCalculators() {
         const qty = document.getElementById('qty'), costPer = document.getElementById('cost-per'), 
-              total = document.getElementById('total-cost'), gst = document.getElementById('gst-rate'),
-              profitPct = document.getElementById('profit-pct'), msp = document.getElementById('msp');
+              total = document.getElementById('total-cost'), msp = document.getElementById('msp');
 
-        costPer.addEventListener('input', () => { if(qty.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); triggerMspCalc(); });
-        total.addEventListener('input', () => { if(qty.value && qty.value > 0) costPer.value = (parseFloat(total.value) / parseFloat(qty.value)).toFixed(2); triggerMspCalc(); });
+        costPer.addEventListener('input', () => { if(qty.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
+        total.addEventListener('input', () => { if(qty.value && qty.value > 0) costPer.value = (parseFloat(total.value) / parseFloat(qty.value)).toFixed(2); });
         qty.addEventListener('input', () => { if(costPer.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
-        
-        profitPct.addEventListener('input', () => {
-            const cp = parseFloat(costPer.value); const pct = parseFloat(profitPct.value); const g = parseFloat(gst.value) || 0;
-            if(cp && pct) { const preTax = cp + (cp * (pct/100)); msp.value = (preTax * (1 + (g/100))).toFixed(2); }
-        });
-        msp.addEventListener('input', () => {
-            const cp = parseFloat(costPer.value); const m = parseFloat(msp.value); const g = parseFloat(gst.value) || 0;
-            if(cp && m) { const preTax = m / (1 + (g/100)); profitPct.value = (((preTax - cp) / cp) * 100).toFixed(2); }
-        });
-
-        function triggerMspCalc() {
-            if(profitPct.value && costPer.value) { 
-                const g = parseFloat(gst.value) || 0;
-                const preTax = parseFloat(costPer.value) * (1 + parseFloat(profitPct.value)/100);
-                msp.value = (preTax * (1 + (g/100))).toFixed(2); 
-            }
-        }
     }
 
     // --- CART ENGINE ---
@@ -480,6 +483,7 @@
             gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, 
             gstType: document.getElementById('gst-type').value,
             msp: parseFloat(document.getElementById('msp').value) || 0,
+            expiryDate: document.getElementById('expiry-date').value
         };
 
         currentBillItems.push(item); 
@@ -498,7 +502,7 @@
                 <div class="cart-item">
                     <div>
                         <h4>${item.name}</h4>
-                        <p>Qty: ${item.qty} ${item.unit} | Cost: ₹${item.costPer.toFixed(2)}/u</p>
+                        <p>Qty: ${item.qty} ${item.unit} | Cost: ₹${item.costPer.toFixed(2)}/u ${item.expiryDate ? `<br><span style="color:#ef4444; font-weight:700;">Exp: ${new Date(item.expiryDate).toLocaleDateString('en-IN', {month:'short', year:'numeric'})}</span>` : ''}</p>
                     </div>
                     <div style="text-align:right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
                         <span style="font-weight: 800; color: var(--navy); display:block; font-size:16px;">₹${item.totalCost.toFixed(2)}</span>
@@ -519,28 +523,19 @@
         const cartItem = currentBillItems.find(i => i.id === id);
         if (!cartItem) return;
         
-        // Remove from cart so we don't duplicate
         removeItem(id);
         
-        // Find original product from catalog to populate image/hierarchy
         const catalogItem = globalProductCatalog.find(p => p.barcode === cartItem.barcode) || cartItem;
         selectItemForEntry(catalogItem);
         
-        // Override form with cart's modified values
         document.getElementById('qty').value = cartItem.qty;
         document.getElementById('cost-per').value = cartItem.costPer;
         document.getElementById('total-cost').value = cartItem.totalCost;
         document.getElementById('gst-rate').value = cartItem.gstRate;
         if(cartItem.gstType) document.getElementById('gst-type').value = cartItem.gstType;
         document.getElementById('msp').value = cartItem.msp;
+        document.getElementById('expiry-date').value = cartItem.expiryDate || "";
         
-        // Fix profit % UI
-        if(cartItem.costPer > 0) {
-            const preTax = cartItem.msp / (1 + (cartItem.gstRate/100));
-            document.getElementById('profit-pct').value = (((preTax - cartItem.costPer) / cartItem.costPer) * 100).toFixed(1);
-        }
-        
-        // Scroll up
         window.scrollTo({ top: document.getElementById('active-entry-block').offsetTop - 50, behavior: 'smooth' });
     }
 
@@ -601,7 +596,6 @@
             if (fileInput) {
                 try {
                     btn.innerHTML = "COMPRESSING IMAGE...";
-                    // Crush photo to Max 1200px and 70% quality (Saves massive bandwidth costs!)
                     const compressedBlob = await compressImage(fileInput, 1200, 1200, 0.7); 
                     
                     btn.innerHTML = "UPLOADING...";
@@ -637,15 +631,19 @@
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
                 if (existingItem) {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
-                    batch.update(invRef, { 
+                    
+                    let updateData = { 
                         qty: firebase.firestore.FieldValue.increment(item.qty),
                         costPer: item.costPer, msp: item.msp, gstRate: item.gstRate, lastUpdated: new Date().toISOString()
-                    });
+                    };
+                    if (item.expiryDate) updateData.expiryDate = item.expiryDate; // Pass new expiry date to master inventory
+                    
+                    batch.update(invRef, updateData);
                 }
             }
             
             await batch.commit();
-            clearDraft(); // Success! Wipe memory.
+            clearDraft(); 
             alert("Success! Bill Saved & Inventory Updated.");
             window.location.reload();
         } catch (e) { 
@@ -699,8 +697,8 @@
     }
 
     function goToViewStock() {
-        autoSaveDraft(); // Ensure current progress is locked in
-        window.location.href = '/viewstock.html'; // They build the blueprint, then return here.
+        autoSaveDraft(); 
+        window.location.href = '/viewstock.html'; 
     }
 
     // --- SCANNER ENGINE ---
@@ -709,7 +707,11 @@
         document.getElementById('scanner-container').style.display = 'block';
         if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
         html5QrCode.start({ facingMode: currentFacingMode }, { fps: 10, qrbox: { width: 250, height: 150 } },
-            (decodedText) => { document.getElementById('search-input').value = decodedText; stopScanner(); handleSmartSearch(); },
+            (decodedText) => { 
+                document.getElementById('search-input').value = decodedText; 
+                stopScanner(); 
+                handleSmartSearch(); // This will auto-select if it's an exact match!
+            },
             (errorMessage) => { }
         ).catch(err => { alert("Camera Error: Check permissions."); stopScanner(); });
     }
