@@ -52,15 +52,16 @@
         #active-entry-block { display: none; margin-top: 15px; padding-top: 20px; border-top: 2px dashed var(--border); animation: fadeIn 0.3s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
         
-        .selected-item-card { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 15px; border-radius: 12px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;}
-        .sic-left h3 { margin: 0 0 5px 0; font-size: 16px; color: #166534; font-weight: 900;}
-        .sic-left p { margin: 0; font-size: 11px; color: #15803d; font-weight: 700; text-transform: uppercase;}
+        .selected-item-card { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 15px; border-radius: 12px; margin-bottom: 15px; display: flex; gap: 15px; align-items: flex-start;}
+        .sic-avatar { width: 70px; height: 70px; border-radius: 8px; flex-shrink: 0; background: var(--primary); display:flex; align-items:center; justify-content:center; color:white; font-size:28px; font-weight:900; overflow:hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .sic-info { flex: 1; }
+        .sic-info h3 { margin: 0 0 4px 0; font-size: 16px; color: #166534; font-weight: 900; line-height: 1.2;}
+        .sic-info p { margin: 0 0 6px 0; font-size: 11px; color: #15803d; font-weight: 700; text-transform: uppercase;}
         
         /* Cart List */
         .cart-item { background: #f8fafc; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;}
         .cart-item h4 { margin: 0 0 6px 0; font-size: 15px; font-weight: 800; color: var(--navy); }
         .cart-item p { margin: 0; font-size: 12px; font-weight: 600; color: #64748b; }
-        .btn-remove { background: #fee2e2; color: #ef4444; border: none; padding: 12px; border-radius: 10px; cursor: pointer; font-size: 16px;}
         
         /* Modals */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
@@ -83,6 +84,7 @@
         </button>
     </div>
 
+    <!-- 1. BILL MASTER DETAILS -->
     <div class="card">
         <h2><i class="bi bi-receipt text-primary"></i> 1. Bill Details</h2>
         <div class="grid-2">
@@ -103,6 +105,7 @@
         </div>
     </div>
 
+    <!-- 2. ADD PRODUCTS (Clean Search First) -->
     <div class="card">
         <h2><i class="bi bi-upc-scan text-primary"></i> 2. Select Product</h2>
         
@@ -123,15 +126,19 @@
             <i class="bi bi-qr-code-scan"></i> Open Camera Scanner
         </button>
 
+        <!-- HIDDEN BLOCK: Only appears when an item is selected -->
         <div id="active-entry-block">
             <div class="selected-item-card">
-                <div class="sic-left">
+                <div class="sic-avatar" id="sel-avatar"></div>
+                <div class="sic-info">
                     <h3 id="sel-name">Product Name</h3>
                     <p id="sel-hierarchy">Dept > Category</p>
+                    <div id="sel-params" style="display: flex; flex-wrap: wrap; gap: 4px;"></div>
                 </div>
-                <button onclick="clearSelection()" style="background:transparent; border:none; color:#166534; font-size:20px; cursor:pointer;"><i class="bi bi-x-circle-fill"></i></button>
+                <button onclick="clearSelection()" style="background:transparent; border:none; color:#dc2626; font-size:24px; cursor:pointer; padding:0; margin-top:-5px;"><i class="bi bi-x-circle-fill"></i></button>
             </div>
 
+            <!-- Hidden Technical Data -->
             <input type="hidden" id="sel-barcode">
             <input type="hidden" id="sel-unit">
             
@@ -171,6 +178,7 @@
         </div>
     </div>
 
+    <!-- 3. BILL SUMMARY -->
     <div class="card">
         <h2><i class="bi bi-cart-check text-primary"></i> 3. Bill Summary</h2>
         <div id="item-list" style="margin-bottom: 15px;">
@@ -184,6 +192,7 @@
     </div>
 </div>
 
+<!-- ITEM MISSING MODAL -->
 <div class="modal-overlay" id="missing-item-modal">
     <div class="modal-card">
         <i class="bi bi-database-fill-x" style="font-size: 50px; color: #f59e0b; display: block; margin-bottom: 10px;"></i>
@@ -198,6 +207,7 @@
     </div>
 </div>
 
+<!-- QUICK ADD SUPPLIER MODAL -->
 <div class="modal-overlay" id="quick-supplier-modal">
     <div class="modal-card">
         <button class="modal-close" onclick="closeQuickSupplier()"><i class="bi bi-x-lg"></i></button>
@@ -230,7 +240,7 @@
                 await loadBranches(); 
                 await loadSuppliers(); 
                 setupCalculators(); 
-                restoreDraftState(); // Instantly restore bill if returning from View Stock
+                restoreDraftState(); 
             }
         });
     });
@@ -282,10 +292,18 @@
                 select.innerHTML += `<option value="${doc.data().branchId}">${doc.data().branchName}</option>`;
             }
         });
-        if (assignedBranch && assignedBranch !== "admin" && allowedBranches.length === 1) {
-            select.value = allowedBranches[0]; select.disabled = true;
+
+        // AUTO-SELECT LOGIC
+        if (select.options.length > 1) {
+            if (!activeStaffId || assignedBranch === "admin") {
+                const mainOpt = [...select.options].find(o => o.text.toLowerCase().includes('main'));
+                select.value = mainOpt ? mainOpt.value : select.options[1].value;
+            } else { 
+                select.value = assignedBranch; 
+                select.disabled = true;
+            }
+            loadProductCatalog(); 
         }
-        if(select.value) loadProductCatalog();
     }
 
     async function loadSuppliers() {
@@ -312,16 +330,23 @@
 
     // --- SMART SEARCH & TYPEAHEAD ---
     function handleSmartSearch() {
+        const branchId = document.getElementById('branch-select').value;
         const query = document.getElementById('search-input').value.trim().toLowerCase();
         const suggestionsBox = document.getElementById('search-suggestions');
         
-        clearSelection(); // Hide entry block if typing
+        if (!branchId && query.length > 0) {
+            alert("Please select a Branch first so the system knows which inventory to search.");
+            document.getElementById('search-input').value = "";
+            return;
+        }
+
+        clearSelection(); 
         
         if (query.length < 2) { suggestionsBox.style.display = 'none'; return; }
         
         const matches = globalProductCatalog.filter(p => 
-            (p.name && p.name.toLowerCase().includes(query)) || 
-            (p.barcode && p.barcode.toLowerCase().includes(query))
+            (p.name && String(p.name).toLowerCase().includes(query)) || 
+            (p.barcode && String(p.barcode).toLowerCase().includes(query))
         ).slice(0, 10);
         
         if (matches.length === 0) { 
@@ -348,24 +373,39 @@
 
     // --- UI ACTIVATION (The Magic Reveal) ---
     function selectItemForEntry(item) {
-        // 1. Reveal the Block
         document.getElementById('active-entry-block').style.display = 'block';
         
-        // 2. Populate Read-Only Details
+        // Populate Visual Card
+        if (item.imageUrl) {
+            document.getElementById('sel-avatar').innerHTML = `<img src="${item.imageUrl}" style="width:100%; height:100%; object-fit:contain; background:white;">`;
+        } else {
+            document.getElementById('sel-avatar').innerHTML = item.name ? item.name.charAt(0).toUpperCase() : 'B';
+        }
+
         document.getElementById('sel-name').innerText = item.name;
         document.getElementById('sel-hierarchy').innerText = `${item.department || ''} > ${item.category || ''}`;
+        
+        // Render Custom Parameter Pills
+        let paramsHtml = '';
+        if(item.customParams) {
+            for(const [k, v] of Object.entries(item.customParams)) { 
+                paramsHtml += `<span style="background:#e2e8f0; padding:4px 8px; border-radius:6px; font-size:10px; font-weight:800; color:var(--navy); text-transform:uppercase;">${k}: ${v}</span>`; 
+            }
+        }
+        document.getElementById('sel-params').innerHTML = paramsHtml;
+
         document.getElementById('sel-barcode').value = item.barcode;
         document.getElementById('sel-unit').value = item.unit || "PCS";
         document.getElementById('lbl-unit').innerText = `(in ${item.unit || "PCS"})`;
         
-        // 3. Pre-fill Math
+        // Pre-fill Math
         document.getElementById('qty').value = "";
         document.getElementById('cost-per').value = item.costPer || "";
         document.getElementById('total-cost').value = "";
         document.getElementById('msp').value = item.msp || "";
         document.getElementById('gst-rate').value = item.gstRate || "0";
         
-        // 4. Calculate existing profit %
+        // Calculate existing profit %
         if (item.costPer > 0 && item.msp > 0) {
             const preTax = item.msp / (1 + (item.gstRate/100));
             document.getElementById('profit-pct').value = (((preTax - item.costPer) / item.costPer) * 100).toFixed(1);
@@ -373,7 +413,7 @@
             document.getElementById('profit-pct').value = "";
         }
 
-        // 5. Memory: Auto-Select Last Supplier
+        // Memory: Auto-Select Last Supplier
         if (item.supplierId) {
             const supSelect = document.getElementById('supplier-select');
             if ([...supSelect.options].some(o => o.value === item.supplierId)) {
@@ -382,7 +422,6 @@
             }
         }
         
-        // Focus Qty box immediately
         document.getElementById('qty').focus();
     }
 
@@ -439,6 +478,7 @@
             costPer: parseFloat(document.getElementById('cost-per').value) || 0, 
             totalCost: total,
             gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, 
+            gstType: document.getElementById('gst-type').value,
             msp: parseFloat(document.getElementById('msp').value) || 0,
         };
 
@@ -460,9 +500,12 @@
                         <h4>${item.name}</h4>
                         <p>Qty: ${item.qty} ${item.unit} | Cost: ₹${item.costPer.toFixed(2)}/u</p>
                     </div>
-                    <div style="text-align:right;">
-                        <span style="font-weight: 800; color: var(--navy); display:block; margin-bottom:8px; font-size:16px;">₹${item.totalCost.toFixed(2)}</span>
-                        <button class="btn-remove" onclick="removeItem('${item.id}')"><i class="bi bi-trash"></i></button>
+                    <div style="text-align:right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+                        <span style="font-weight: 800; color: var(--navy); display:block; font-size:16px;">₹${item.totalCost.toFixed(2)}</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button onclick="editCartItem('${item.id}')" style="background: #e0f2fe; color: #0284c7; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight:700;"><i class="bi bi-pencil-square"></i> Edit</button>
+                            <button onclick="removeItem('${item.id}')" style="background: #fee2e2; color: #ef4444; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 14px;"><i class="bi bi-trash"></i></button>
+                        </div>
                     </div>
                 </div>`;
         });
@@ -471,6 +514,66 @@
     }
 
     function removeItem(id) { currentBillItems = currentBillItems.filter(i => i.id !== id); renderCart(); autoSaveDraft(); }
+    
+    function editCartItem(id) {
+        const cartItem = currentBillItems.find(i => i.id === id);
+        if (!cartItem) return;
+        
+        // Remove from cart so we don't duplicate
+        removeItem(id);
+        
+        // Find original product from catalog to populate image/hierarchy
+        const catalogItem = globalProductCatalog.find(p => p.barcode === cartItem.barcode) || cartItem;
+        selectItemForEntry(catalogItem);
+        
+        // Override form with cart's modified values
+        document.getElementById('qty').value = cartItem.qty;
+        document.getElementById('cost-per').value = cartItem.costPer;
+        document.getElementById('total-cost').value = cartItem.totalCost;
+        document.getElementById('gst-rate').value = cartItem.gstRate;
+        if(cartItem.gstType) document.getElementById('gst-type').value = cartItem.gstType;
+        document.getElementById('msp').value = cartItem.msp;
+        
+        // Fix profit % UI
+        if(cartItem.costPer > 0) {
+            const preTax = cartItem.msp / (1 + (cartItem.gstRate/100));
+            document.getElementById('profit-pct').value = (((preTax - cartItem.costPer) / cartItem.costPer) * 100).toFixed(1);
+        }
+        
+        // Scroll up
+        window.scrollTo({ top: document.getElementById('active-entry-block').offsetTop - 50, behavior: 'smooth' });
+    }
+
+    // --- AUTO IMAGE COMPRESSION ENGINE ---
+    function compressImage(file, maxWidth, maxHeight, quality) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = event => {
+                const img = new Image();
+                img.src = event.target.result;
+                img.onload = () => {
+                    let width = img.width;
+                    let height = img.height;
+                    
+                    if (width > height) {
+                        if (width > maxWidth) { height = Math.round(height *= maxWidth / width); width = maxWidth; }
+                    } else {
+                        if (height > maxHeight) { width = Math.round(width *= maxHeight / height); height = maxHeight; }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width; canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    canvas.toBlob(blob => { resolve(blob); }, 'image/jpeg', quality);
+                };
+                img.onerror = error => reject(error);
+            };
+            reader.onerror = error => reject(error);
+        });
+    }
 
     // --- SAVE WHOLE BILL ---
     async function saveWholeBill() {
@@ -489,18 +592,29 @@
         }
 
         const btn = document.getElementById('save-bill-btn'); 
-        btn.innerHTML = "SAVING..."; btn.disabled = true;
+        btn.innerHTML = "PREPARING BILL..."; btn.disabled = true;
 
         try {
             const db = firebase.firestore();
             let imageUrl = "";
 
             if (fileInput) {
-                const storageRef = firebase.storage().ref(`bills/${activeUserPhone}/${Date.now()}_${fileInput.name}`);
-                await storageRef.put(fileInput);
-                imageUrl = await storageRef.getDownloadURL();
+                try {
+                    btn.innerHTML = "COMPRESSING IMAGE...";
+                    // Crush photo to Max 1200px and 70% quality (Saves massive bandwidth costs!)
+                    const compressedBlob = await compressImage(fileInput, 1200, 1200, 0.7); 
+                    
+                    btn.innerHTML = "UPLOADING...";
+                    const storageRef = firebase.storage().ref(`bills/${activeUserPhone}/${Date.now()}_bill.jpg`);
+                    await storageRef.put(compressedBlob);
+                    imageUrl = await storageRef.getDownloadURL();
+                } catch (imgErr) {
+                    console.error("Image upload failed:", imgErr);
+                    alert("Image upload failed, saving text data only.");
+                }
             }
 
+            btn.innerHTML = "SAVING DATABASE...";
             const grandTotal = currentBillItems.reduce((sum, item) => sum + item.totalCost, 0);
 
             // SAVE TO SUPPLIER LEDGER
