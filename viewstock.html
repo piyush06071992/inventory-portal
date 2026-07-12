@@ -951,28 +951,49 @@ function populateDeptDropdown() {
                 document.getElementById('bp-image-preview').src = item.imageUrl;
             }
 
-            if(item.department) {
-                document.getElementById('bp-dept').value = item.department; updateCatDropdown();
-                if(item.category) {
-                    document.getElementById('bp-cat').value = item.category; updateSubcatDropdown();
-                    if(item.subCategory) {
-                        document.getElementById('bp-subcat').value = item.subCategory; renderSmartTemplate();
-                        if(item.customParams) {
-                            Object.keys(item.customParams).forEach(key => {
-                                const cleanKeyId = key.replace(/[^a-zA-Z0-9]/g, '_');
-                                if(!document.getElementById(`bp-param-${cleanKeyId}`)) injectParamSelect(key);
-                                const el = document.getElementById(`bp-param-${cleanKeyId}`);
-                                if(el) {
-                                    let exists = false;
-                                    for(let i=0; i<el.options.length; i++) { if(el.options[i].value === item.customParams[key]) exists = true; }
-                                    if(!exists) el.add(new Option(item.customParams[key], item.customParams[key]));
-                                    el.value = item.customParams[key];
+      if(item.department) {
+                        const deptEl = document.getElementById('bp-dept');
+                        if(!Array.from(deptEl.options).some(o => o.value === item.department)) deptEl.add(new Option(item.department, item.department));
+                        deptEl.value = item.department; 
+                        updateCatDropdown();
+                        
+                        if(item.category) {
+                            const catEl = document.getElementById('bp-cat');
+                            if(!Array.from(catEl.options).some(o => o.value === item.category)) catEl.add(new Option(item.category, item.category));
+                            catEl.disabled = false;
+                            catEl.value = item.category; 
+                            updateSubcatDropdown();
+                            
+                            if(item.subCategory) {
+                                const subcatEl = document.getElementById('bp-subcat');
+                                if(!Array.from(subcatEl.options).some(o => o.value === item.subCategory)) subcatEl.add(new Option(item.subCategory, item.subCategory));
+                                subcatEl.disabled = false;
+                                subcatEl.value = item.subCategory; 
+                                renderSmartTemplate();
+                                
+                                // Failsafe: Ensure grid exists even if taxonomy rule is missing
+                                const paramsContainer = document.getElementById('bp-dynamic-params');
+                                if(!document.getElementById('params-grid')) {
+                                    paramsContainer.style.display = 'block';
+                                    paramsContainer.innerHTML = '<div class="grid-2" id="params-grid"></div>';
                                 }
-                            });
+
+                                if(item.customParams) {
+                                    Object.keys(item.customParams).forEach(key => {
+                                        const cleanKeyId = key.replace(/[^a-zA-Z0-9]/g, '_');
+                                        if(!document.getElementById(`bp-param-${cleanKeyId}`)) injectParamSelect(key);
+                                        const el = document.getElementById(`bp-param-${cleanKeyId}`);
+                                        if(el) {
+                                            let exists = false;
+                                            for(let i=0; i<el.options.length; i++) { if(el.options[i].value === item.customParams[key]) exists = true; }
+                                            if(!exists) el.add(new Option(item.customParams[key], item.customParams[key]));
+                                            el.value = item.customParams[key];
+                                        }
+                                    });
+                                }
+                            }
                         }
                     }
-                }
-            }
             setTimeout(() => { document.getElementById('bp-unit').value = item.unit || "PIECES"; }, 50);
             document.getElementById('bp-barcode').disabled = true;
         } else {
