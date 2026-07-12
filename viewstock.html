@@ -1105,6 +1105,7 @@
         });
     }
 
+    // --- MASTER CATALOG ENGINE ---
     async function saveBlueprint(isSaveAsNew = false) {
         let inputBarcode = document.getElementById('bp-barcode').value.trim(); let isSystemBarcode = false;
         
@@ -1187,7 +1188,7 @@
                 finalImageUrl = await snapshot.ref.getDownloadURL();
             }
 
-     const itemData = { 
+            const itemData = { 
                 barcode: inputBarcode, name, department, category, subCategory, 
                 gstRate, unit, minStock, costPer, msp, customParams, hasExpiry,
                 isBulk, bulkUnitName, bulkMultiplier,
@@ -1219,13 +1220,27 @@
 
             if(needToSaveTaxonomy) { await db.collection('companies').doc(activeUserPhone).collection('settings').doc('local_taxonomy').set({ dictionary: localShopTaxonomy }, { merge: true }); }
             
+            const batch = db.batch();
             const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory');
-            if (editingBlueprintId && !isSaveAsNew) { await invRef.doc(editingBlueprintId).update(itemData); } 
-            else { itemData.qty = 0; await invRef.add(itemData); }
+            const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(inputBarcode);
+
+            if (editingBlueprintId && !isSaveAsNew) { 
+                batch.update(invRef.doc(editingBlueprintId), itemData); 
+                batch.set(masterRef, itemData, { merge: true });
+            } 
+            else { 
+                itemData.qty = 0; 
+                const newDocRef = invRef.doc();
+                batch.set(newDocRef, itemData); 
+                batch.set(masterRef, itemData, { merge: true });
+            }
 
             if(needToUpdateGlobalParams) {
-                await db.collection('companies').doc(activeUserPhone).collection('settings').doc('params').set({ customParams: savedShopParams }, { merge: true });
+                const paramRef = db.collection('companies').doc(activeUserPhone).collection('settings').doc('params');
+                batch.set(paramRef, { customParams: savedShopParams }, { merge: true });
             }
+            
+            await batch.commit();
             closeBlueprintModal(); 
         } catch(e) { alert("Error saving: " + e.message); }
         btn.innerText = originalText; btn.disabled = false;
