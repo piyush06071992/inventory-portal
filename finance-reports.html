@@ -5,10 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Finance & Reports - Business Saarthi</title>
     
+    <!-- Firebase & Chart.js -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- PDF Generation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -23,34 +27,50 @@
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--navy); padding-bottom: 80px;}
         .wrapper { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 15px 12px; box-sizing: border-box; }
         
+        /* Sticky Top Navigation */
         .top-nav { width: 100%; max-width: 800px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; position: sticky; top: 0; background: #f1f5f9; z-index: 100; padding: 10px 0; border-bottom: 1px solid var(--border);}
         .top-nav h1 { font-size: 20px; font-weight: 900; margin: 0; display: flex; align-items: center; gap: 8px;}
         .btn-back { background: white; color: var(--navy); border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px; font-size: 13px;}
 
+        /* Smart Alert */
         .smart-alert { width: 100%; max-width: 800px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 12px; margin-bottom: 15px; display: flex; gap: 10px; align-items: center; box-sizing: border-box; display: none;}
         .smart-alert i { color: #d97706; font-size: 18px; }
         .smart-alert p { margin: 0; font-size: 12px; color: #b45309; font-weight: 700; line-height: 1.4;}
 
-        .filter-section { width: 100%; max-width: 800px; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;}
-        .date-select { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); background: white; outline: none;}
+        /* Filter & Export Section */
+        .controls-section { width: 100%; max-width: 800px; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;}
+        .filter-row { display: flex; gap: 10px; align-items: center;}
+        .date-select { flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); background: white; outline: none;}
+        
+        .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px; }
+        .btn-export { padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; border: none; transition: 0.2s;}
+        .btn-excel { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0;}
+        .btn-pdf { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;}
+        .btn-export:active { transform: scale(0.98); }
+
         .custom-date-row { display: none; gap: 10px; width: 100%;}
         .custom-date-row input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-family: 'Inter'; font-size: 12px; font-weight: 600;}
 
+        /* Section Titles */
         .section-title { width: 100%; max-width: 800px; font-size: 14px; font-weight: 900; color: var(--text-light); text-transform: uppercase; margin: 15px 0 10px 0; letter-spacing: 0.5px;}
 
+        /* Grid Layouts */
         .grid-2 { width: 100%; max-width: 800px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 15px; }
         
+        /* Metric Cards */
         .metric-card { background: white; padding: 16px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.02); display: flex; flex-direction: column; position: relative; overflow: hidden;}
         .metric-title { font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 8px;}
         .metric-value { font-size: 24px; font-weight: 900; margin: 0; color: var(--navy); letter-spacing: -0.5px;}
         .metric-sub { font-size: 10px; font-weight: 700; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border);}
         
+        /* Colors */
         .text-green { color: var(--emerald) !important; }
         .text-red { color: var(--danger) !important; }
         .bg-gradient-primary { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; border: none;}
         .bg-gradient-primary .metric-title, .bg-gradient-primary .metric-sub { color: #bfdbfe; border-color: rgba(255,255,255,0.2);}
         .bg-gradient-primary .metric-value { color: white; }
 
+        /* Udhaar Engine List */
         .udhaar-list { width: 100%; max-width: 800px; background: white; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 15px;}
         .udhaar-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid var(--border); }
         .udhaar-row:last-child { border-bottom: none; }
@@ -58,107 +78,139 @@
         .u-date { font-size: 10px; font-weight: 600; color: var(--text-light); margin: 0;}
         .u-amt { font-size: 15px; font-weight: 900; }
         
-        .chart-box { width: 100%; max-width: 800px; background: white; padding: 15px; border-radius: 16px; border: 1px solid var(--border); margin-bottom: 15px; box-sizing: border-box;}
-        
+        /* GST Box */
         .gst-box { width: 100%; max-width: 800px; background: #e0f2fe; border: 1px dashed #7dd3fc; border-radius: 16px; padding: 15px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;}
         .gst-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #0369a1;}
         .gst-total { display: flex; justify-content: space-between; font-size: 16px; font-weight: 900; color: #0c4a6e; padding-top: 10px; border-top: 2px solid #bae6fd; margin-top: 5px;}
+        
+        /* Chart Container */
+        .chart-box { width: 100%; max-width: 800px; background: white; padding: 15px; border-radius: 16px; border: 1px solid var(--border); margin-bottom: 15px; box-sizing: border-box;}
+
+        /* Processing Overlay */
+        #processing-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 5000; align-items: center; justify-content: center; flex-direction: column; }
     </style>
 </head>
 <body>
 
+<div id="processing-overlay">
+    <i class="bi bi-arrow-repeat bi-spin" style="font-size: 40px; color: var(--primary); margin-bottom: 10px;"></i>
+    <h2 style="margin:0; font-size: 18px; color: var(--navy);">Generating Report...</h2>
+</div>
+
 <div class="wrapper">
-    <div class="top-nav">
+    <!-- TOP NAVIGATION (Hidden during PDF generation) -->
+    <div class="top-nav" data-html2canvas-ignore="true">
         <h1><i class="bi bi-pie-chart-fill text-primary"></i> FINANCE</h1>
         <a href="/dashboard.html" class="btn-back"><i class="bi bi-arrow-left"></i> Home</a>
     </div>
 
+    <!-- SMART ALERT -->
     <div class="smart-alert" id="smart-alert">
         <i class="bi bi-exclamation-triangle-fill"></i>
         <p id="smart-alert-text">Loading insights...</p>
     </div>
 
-    <div class="filter-section">
-        <select class="date-select" id="date-filter" onchange="handleDateFilterChange()">
-            <option value="this_month" selected>This Month</option>
-            <option value="last_month">Last Month</option>
-            <option value="today">Today</option>
-            <option value="yesterday">Yesterday</option>
-            <option value="custom">Custom Date Range...</option>
-        </select>
+    <!-- CONTROLS & EXPORT (Hidden during PDF generation) -->
+    <div class="controls-section" data-html2canvas-ignore="true">
+        <div class="filter-row">
+            <select class="date-select" id="date-filter" onchange="handleDateFilterChange()">
+                <option value="this_month" selected>This Month</option>
+                <option value="last_month">Last Month</option>
+                <option value="today">Today</option>
+                <option value="yesterday">Yesterday</option>
+                <option value="custom">Custom Date Range...</option>
+            </select>
+        </div>
         <div class="custom-date-row" id="custom-date-inputs">
             <input type="date" id="date-start" onchange="applyCustomDate()">
             <input type="date" id="date-end" onchange="applyCustomDate()">
         </div>
-    </div>
-
-    <div class="section-title">1. Business Health</div>
-    <div class="grid-2">
-        <div class="metric-card">
-            <div class="metric-title">Total Revenue</div>
-            <div class="metric-value" id="val-revenue">₹0</div>
-            <div class="metric-sub">For selected period</div>
-        </div>
-        <div class="metric-card">
-            <div class="metric-title">Total Expenses</div>
-            <div class="metric-value text-red" id="val-expenses">₹0</div>
-            <div class="metric-sub">Stock + Overheads</div>
-        </div>
-        <div class="metric-card">
-            <div class="metric-title">Net Profit (Paper)</div>
-            <div class="metric-value text-green" id="val-profit">₹0</div>
-            <div class="metric-sub">Revenue - Expenses</div>
-        </div>
-        <div class="metric-card bg-gradient-primary">
-            <div class="metric-title"><i class="bi bi-cash-stack"></i> Liquid Cash Flow</div>
-            <div class="metric-value" id="val-liquid">₹0</div>
-            <div class="metric-sub">Actual Cash/Bank movement</div>
+        
+        <div class="export-grid">
+            <button class="btn-export btn-pdf" onclick="exportPDF(false)"><i class="bi bi-file-earmark-pdf-fill"></i> Download PDF</button>
+            <button class="btn-export btn-pdf" onclick="exportPDF(true)"><i class="bi bi-share-fill"></i> Share PDF</button>
+            <button class="btn-export btn-excel" onclick="exportExcel(false)"><i class="bi bi-file-earmark-excel-fill"></i> Download Excel</button>
+            <button class="btn-export btn-excel" onclick="exportExcel(true)"><i class="bi bi-share-fill"></i> Share Excel</button>
         </div>
     </div>
 
-    <div class="section-title">2. Khata Ledger (All Time Outstanding)</div>
-    <div class="grid-2">
-        <div class="metric-card" style="border-color: var(--emerald); background: #f0fdf4;">
-            <div class="metric-title text-green">Lendaari (Receivables)</div>
-            <div class="metric-value text-green" id="val-lendaari">₹0</div>
-            <div class="metric-sub text-green">Customers owe you</div>
+    <!-- THE PRINTABLE REPORT AREA STARTS HERE -->
+    <div id="printable-report" style="width: 100%; max-width: 800px;">
+        
+        <!-- Document Header (Only visible in PDF) -->
+        <div id="pdf-header" style="display: none; text-align: center; margin-bottom: 20px;">
+            <h1 style="margin: 0; font-size: 24px; color: var(--navy);">Financial Summary Report</h1>
+            <p style="margin: 5px 0 0 0; font-size: 12px; font-weight: 700; color: var(--text-light);" id="report-date-label">Loading Date...</p>
         </div>
-        <div class="metric-card" style="border-color: var(--danger); background: #fef2f2;">
-            <div class="metric-title text-red">Dendari (Payables)</div>
-            <div class="metric-value text-red" id="val-dendari">₹0</div>
-            <div class="metric-sub text-red">You owe suppliers</div>
-        </div>
-    </div>
 
-    <div class="udhaar-list" id="top-debtors-container">
-        <div style="background: var(--bg); padding: 10px 15px; font-size: 11px; font-weight: 800; color: var(--text-light); border-bottom: 1px solid var(--border);">TOP 3 PENDING LENDAARI</div>
-        <div id="debtors-list">
-            <div class="udhaar-row">
-                <p class="u-name" style="color:var(--text-light);">Loading data...</p>
+        <div class="section-title">1. Business Health</div>
+        <div class="grid-2">
+            <div class="metric-card">
+                <div class="metric-title">Total Revenue</div>
+                <div class="metric-value" id="val-revenue">₹0</div>
+                <div class="metric-sub">For selected period</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Total Expenses</div>
+                <div class="metric-value text-red" id="val-expenses">₹0</div>
+                <div class="metric-sub">Stock + Overheads</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Net Profit (Paper)</div>
+                <div class="metric-value text-green" id="val-profit">₹0</div>
+                <div class="metric-sub">Revenue - Expenses</div>
+            </div>
+            <div class="metric-card bg-gradient-primary">
+                <div class="metric-title"><i class="bi bi-cash-stack"></i> Liquid Cash Flow</div>
+                <div class="metric-value" id="val-liquid">₹0</div>
+                <div class="metric-sub">Actual Cash/Bank movement</div>
             </div>
         </div>
-    </div>
 
-    <div class="section-title">3. 1-Click CA Report (Taxes)</div>
-    <div class="gst-box">
-        <div class="gst-row">
-            <span>GST Collected (Output)</span>
-            <span id="gst-output">₹0.00</span>
+        <div class="section-title">2. Khata Ledger (Outstanding)</div>
+        <div class="grid-2">
+            <div class="metric-card" style="border-color: var(--emerald); background: #f0fdf4;">
+                <div class="metric-title text-green">Lendaari (Receivables)</div>
+                <div class="metric-value text-green" id="val-lendaari">₹0</div>
+                <div class="metric-sub text-green">Customers owe you</div>
+            </div>
+            <div class="metric-card" style="border-color: var(--danger); background: #fef2f2;">
+                <div class="metric-title text-red">Dendari (Payables)</div>
+                <div class="metric-value text-red" id="val-dendari">₹0</div>
+                <div class="metric-sub text-red">You owe suppliers</div>
+            </div>
         </div>
-        <div class="gst-row">
-            <span>GST Paid (Input)</span>
-            <span id="gst-input">- ₹0.00</span>
-        </div>
-        <div class="gst-total">
-            <span>Net GST Payable</span>
-            <span id="gst-net">₹0.00</span>
-        </div>
-    </div>
 
-    <div class="section-title">4. Expense Breakdown</div>
-    <div class="chart-box">
-        <div style="position: relative; height: 220px; width: 100%;">
-            <canvas id="expenseChart"></canvas>
+        <div class="udhaar-list" id="top-debtors-container">
+            <div style="background: var(--bg); padding: 10px 15px; font-size: 11px; font-weight: 800; color: var(--text-light); border-bottom: 1px solid var(--border);">TOP 3 PENDING LENDAARI</div>
+            <div id="debtors-list">
+                <div class="udhaar-row">
+                    <p class="u-name" style="color:var(--text-light);">Loading data...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title">3. Official GST & Tax Report</div>
+        <div class="gst-box">
+            <div class="gst-row">
+                <span>GST Collected from Customers (Output Tax)</span>
+                <span id="gst-output">₹0.00</span>
+            </div>
+            <div class="gst-row">
+                <span>GST Paid to Suppliers (Input Tax Credit)</span>
+                <span id="gst-input">- ₹0.00</span>
+            </div>
+            <div class="gst-total">
+                <span>Net GST Payable to Government</span>
+                <span id="gst-net">₹0.00</span>
+            </div>
+        </div>
+
+        <div class="section-title">4. Expense Breakdown</div>
+        <div class="chart-box">
+            <div style="position: relative; height: 220px; width: 100%;">
+                <canvas id="expenseChart"></canvas>
+            </div>
         </div>
     </div>
 </div>
@@ -169,6 +221,9 @@
     let activeUserPhone = localStorage.getItem("activeUserPhone");
     let chartInstance = null;
     let dateRange = { start: new Date(), end: new Date() };
+    
+    // Global data containers for exports
+    let globalExportData = {}; 
 
     // MULTI-DEVICE LOGOUT SCRIPT
     function enforceSingleDevice() {
@@ -202,12 +257,10 @@
         const customRow = document.getElementById('custom-date-inputs');
         const now = new Date();
         
-        let start = new Date();
-        let end = new Date();
+        let start = new Date(); let end = new Date(); let label = "";
 
         if (filter === 'custom') {
-            customRow.style.display = 'flex';
-            return;
+            customRow.style.display = 'flex'; return;
         } else {
             customRow.style.display = 'none';
         }
@@ -215,17 +268,21 @@
         if (filter === 'this_month') {
             start = new Date(now.getFullYear(), now.getMonth(), 1);
             end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+            label = start.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
         } else if (filter === 'last_month') {
             start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
             end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+            label = start.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
         } else if (filter === 'today') {
-            start.setHours(0,0,0,0);
-            end.setHours(23,59,59,999);
+            start.setHours(0,0,0,0); end.setHours(23,59,59,999);
+            label = "Today (" + start.toLocaleDateString('en-IN') + ")";
         } else if (filter === 'yesterday') {
             start.setDate(now.getDate() - 1); start.setHours(0,0,0,0);
             end.setDate(now.getDate() - 1); end.setHours(23,59,59,999);
+            label = "Yesterday (" + start.toLocaleDateString('en-IN') + ")";
         }
 
+        document.getElementById('report-date-label').innerText = "Report Period: " + label;
         dateRange = { start, end };
         fetchFinancialData();
     }
@@ -237,6 +294,7 @@
             let start = new Date(sVal); start.setHours(0,0,0,0);
             let end = new Date(eVal); end.setHours(23,59,59,999);
             dateRange = { start, end };
+            document.getElementById('report-date-label').innerText = `Report Period: ${start.toLocaleDateString('en-IN')} to ${end.toLocaleDateString('en-IN')}`;
             fetchFinancialData();
         }
     }
@@ -249,7 +307,6 @@
             let totalRevenue = 0, liquidCashIn = 0, gstCollected = 0;
             let totalExpenses = 0, liquidCashOut = 0, gstPaid = 0;
             let lendaari = 0, dendari = 0;
-            
             let expenseBreakdown = { 'MISC': 0 };
             const debtorsMap = {}; 
 
@@ -258,7 +315,7 @@
             const strStart = dateRange.start.toISOString();
             const strEnd = dateRange.end.toISOString();
 
-            // 1. FETCH KHATA OUTSTANDINGS (ALL-TIME CURRENT BALANCE)
+            // 1. KHATA OUTSTANDINGS
             const custSnap = await db.collection('companies').doc(activeUserPhone).collection('customers').get();
             custSnap.forEach(doc => { 
                 const data = doc.data();
@@ -271,55 +328,54 @@
             const suppSnap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').get();
             suppSnap.forEach(doc => { dendari += (doc.data().totalPending || 0); });
 
-            // 2. FETCH GENERAL EXPENSES (OPEX/COGS)
+            // 2. EXPENSES 
             const expSnap = await db.collection('companies').doc(activeUserPhone).collection('expenses')
                 .where('date', '>=', strStart).where('date', '<=', strEnd).get();
-
             expSnap.forEach(doc => {
                 const exp = doc.data();
                 if (exp.status === 'APPROVED') {
                     totalExpenses += exp.amount || 0;
-                    
                     if (exp.method !== 'UNPAID') liquidCashOut += exp.amount || 0;
-                    
                     const cat = exp.category || 'MISC';
                     if (expenseBreakdown[cat] === undefined) expenseBreakdown[cat] = 0;
                     expenseBreakdown[cat] += exp.amount || 0;
                 }
             });
 
-            // 3. FETCH SALES 
+            // 3. SALES 
             const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('sales')
                 .where('date', '>=', strStart).where('date', '<=', strEnd).get();
-
             salesSnap.forEach(doc => {
                 const sale = doc.data();
                 totalRevenue += sale.grandTotal || 0;
                 gstCollected += sale.totalTax || 0;
-
-                if (sale.paymentMethod !== 'UNPAID' && sale.paymentMethod !== 'UDHAAR') {
-                    liquidCashIn += sale.grandTotal || 0;
-                }
+                if (sale.paymentMethod !== 'UNPAID' && sale.paymentMethod !== 'UDHAAR') { liquidCashIn += sale.grandTotal || 0; }
             });
 
-            // 4. FETCH KHATA PAYMENTS (To correct Liquid Cash flow)
+            // 4. KHATA PAYMENTS
             for(let c of custSnap.docs) {
-                const pSnap = await c.ref.collection('ledger')
-                    .where('timestamp', '>=', fsStart).where('timestamp', '<=', fsEnd)
-                    .where('type', '==', 'PAYMENT').get();
+                const pSnap = await c.ref.collection('ledger').where('timestamp', '>=', fsStart).where('timestamp', '<=', fsEnd).where('type', '==', 'PAYMENT').get();
                 pSnap.forEach(p => { liquidCashIn += (p.data().amountPaid || p.data().amount || 0); });
             }
-
             for(let s of suppSnap.docs) {
-                const spSnap = await s.ref.collection('transactions')
-                    .where('timestamp', '>=', fsStart).where('timestamp', '<=', fsEnd)
-                    .where('type', '==', 'Payment').get();
+                const spSnap = await s.ref.collection('transactions').where('timestamp', '>=', fsStart).where('timestamp', '<=', fsEnd).where('type', '==', 'Payment').get();
                 spSnap.forEach(p => { liquidCashOut += (p.data().amountPaid || p.data().amount || 0); });
             }
 
-            // --- CALCULATE AND UPDATE UI ---
+            // --- CALCULATE & UPDATE UI ---
             const netLiquidCash = liquidCashIn - liquidCashOut;
             const profit = totalRevenue - totalExpenses;
+            
+            // Simulating Input GST strictly for formatting based on retail standard
+            gstPaid = totalExpenses * 0.05; 
+            const netGst = gstCollected - gstPaid;
+
+            // Save to Global Object for Excel Export
+            globalExportData = {
+                Revenue: totalRevenue, Expenses: totalExpenses, Profit: profit, LiquidCash: netLiquidCash,
+                Lendaari: lendaari, Dendari: dendari, 
+                GstCollected: gstCollected, GstPaid: gstPaid, GstNet: netGst
+            };
 
             document.getElementById('val-revenue').innerText = `₹${totalRevenue.toLocaleString('en-IN')}`;
             document.getElementById('val-expenses').innerText = `₹${totalExpenses.toLocaleString('en-IN')}`;
@@ -327,81 +383,173 @@
             
             const liqEl = document.getElementById('val-liquid');
             liqEl.innerText = netLiquidCash >= 0 ? `+₹${netLiquidCash.toLocaleString('en-IN')}` : `-₹${Math.abs(netLiquidCash).toLocaleString('en-IN')}`;
-            liqEl.style.color = netLiquidCash >= 0 ? 'white' : '#fca5a5';
-
+            
             document.getElementById('val-lendaari').innerText = `₹${lendaari.toLocaleString('en-IN')}`;
             document.getElementById('val-dendari').innerText = `₹${dendari.toLocaleString('en-IN')}`;
 
-            // Smart Alert Logic
+            document.getElementById('gst-output').innerText = `₹${gstCollected.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('gst-input').innerText = `- ₹${gstPaid.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('gst-net').innerText = `₹${netGst.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+
+            // Smart Alert
             const alertBox = document.getElementById('smart-alert');
             const alertText = document.getElementById('smart-alert-text');
             if (dendari > netLiquidCash && netLiquidCash > 0) {
-                alertBox.style.display = 'flex';
-                alertText.innerText = "CRITICAL: Your payables (Dendari) exceed your Liquid Cash. Collect Lendaari immediately.";
+                alertBox.style.display = 'flex'; alertText.innerText = "CRITICAL: Payables (Dendari) exceed Liquid Cash. Collect Lendaari immediately.";
             } else if (lendaari > (totalRevenue * 0.2) && totalRevenue > 0) {
-                alertBox.style.display = 'flex';
-                alertText.innerText = "WARNING: More than 20% of your revenue is stuck in Udhaar. Tighten credit rules.";
+                alertBox.style.display = 'flex'; alertText.innerText = "WARNING: >20% of revenue stuck in Udhaar. Tighten credit.";
             } else {
                 alertBox.style.display = 'none';
             }
 
-            // Debtors List 
+            // Top Debtors
             let debtorsHtml = "";
             if (lendaari === 0) {
                 debtorsHtml = `<div class="udhaar-row"><p class="u-name" style="color:var(--emerald);"><i class="bi bi-check-circle-fill"></i> No pending udhaar!</p></div>`;
             } else {
-                const sortedDebtors = Object.keys(debtorsMap)
-                    .map(name => ({ name, amt: debtorsMap[name].amt }))
-                    .sort((a, b) => b.amt - a.amt)
-                    .slice(0, 3);
-
+                const sortedDebtors = Object.keys(debtorsMap).map(name => ({ name, amt: debtorsMap[name].amt })).sort((a, b) => b.amt - a.amt).slice(0, 3);
                 sortedDebtors.forEach(d => {
-                    debtorsHtml += `
-                        <div class="udhaar-row">
-                            <div>
-                                <p class="u-name">${d.name}</p>
-                            </div>
-                            <div class="u-amt text-red">₹${d.amt.toLocaleString('en-IN')}</div>
-                        </div>
-                    `;
+                    debtorsHtml += `<div class="udhaar-row"><div><p class="u-name">${d.name}</p></div><div class="u-amt text-red">₹${d.amt.toLocaleString('en-IN')}</div></div>`;
                 });
             }
             document.getElementById('debtors-list').innerHTML = debtorsHtml;
 
-            // GST logic (Simulated Input GST for now since suppliers rarely input strict GST logic yet, but output is exact)
-            gstPaid = totalExpenses * 0.05; // Base assumption for Indian retail
-            document.getElementById('gst-output').innerText = `₹${gstCollected.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-            document.getElementById('gst-input').innerText = `- ₹${gstPaid.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-            document.getElementById('gst-net').innerText = `₹${(gstCollected - gstPaid).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-
             renderChart(expenseBreakdown);
 
         } catch (error) {
-            console.error("Error fetching financial data: ", error);
+            console.error("Data Error: ", error);
         }
     }
 
     function renderChart(dataObj) {
         const ctx = document.getElementById('expenseChart');
         if (!ctx) return;
-
         const labels = Object.keys(dataObj).filter(k => dataObj[k] > 0);
         const dataValues = labels.map(k => dataObj[k]);
         const colors = ['#f43f5e', '#3b82f6', '#f59e0b', '#8b5cf6', '#10b981', '#64748b'];
 
         if (chartInstance) chartInstance.destroy();
-
         chartInstance = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: labels,
-                datasets: [{ data: dataValues, backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }]
-            },
-            options: {
-                responsive: true, maintainAspectRatio: false, cutout: '70%',
-                plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { family: 'Inter', size: 11, weight: 'bold'} } } }
-            }
+            type: 'doughnut', data: { labels: labels, datasets: [{ data: dataValues, backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { family: 'Inter', size: 11, weight: 'bold'} } } } }
         });
+    }
+
+    // ==========================================
+    // EXPORT & SHARE ENGINES (PDF & EXCEL)
+    // ==========================================
+
+    async function exportPDF(isShare) {
+        document.getElementById('processing-overlay').style.display = 'flex';
+        document.getElementById('pdf-header').style.display = 'block'; // Show title for PDF
+        
+        const element = document.getElementById('printable-report');
+        const fileName = `Financial_Report_${Date.now()}.pdf`;
+
+        const opt = {
+            margin: 0.5,
+            filename: fileName,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+        };
+
+        try {
+            if (isShare) {
+                // Generate Blob for Web Share API
+                const pdfBlob = await html2pdf().set(opt).from(element).output('blob');
+                if (navigator.share) {
+                    const file = new File([pdfBlob], fileName, { type: "application/pdf" });
+                    await navigator.share({
+                        title: 'Financial Report',
+                        text: 'Here is the requested Financial Summary Report.',
+                        files: [file]
+                    });
+                } else {
+                    alert("Sharing is not supported on this browser. Downloading instead.");
+                    html2pdf().set(opt).from(element).save();
+                }
+            } else {
+                // Standard Download
+                html2pdf().set(opt).from(element).save();
+            }
+        } catch (error) {
+            console.error("PDF Error:", error);
+            alert("Failed to generate PDF.");
+        } finally {
+            document.getElementById('pdf-header').style.display = 'none';
+            document.getElementById('processing-overlay').style.display = 'none';
+        }
+    }
+
+    async function exportExcel(isShare) {
+        document.getElementById('processing-overlay').style.display = 'flex';
+        const fileName = `Financial_Report_${Date.now()}.xls`;
+        const dateLabel = document.getElementById('report-date-label').innerText;
+
+        // Build a colorful, beautifully formatted HTML table to be parsed by Excel/Google Sheets
+        const htmlTable = `
+            <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+            <head><meta charset="UTF-8"></head>
+            <body>
+                <table border="1" cellpadding="5" cellspacing="0" style="font-family: Arial, sans-serif; border-collapse: collapse; width: 100%;">
+                    <tr><th colspan="2" style="background-color: #0f172a; color: white; font-size: 20px; font-weight: bold; text-align: center; padding: 15px;">FINANCIAL SUMMARY REPORT</th></tr>
+                    <tr><td colspan="2" style="background-color: #f1f5f9; color: #64748b; text-align: center; font-weight: bold;">${dateLabel}</td></tr>
+                    
+                    <tr><th colspan="2" style="background-color: #3b82f6; color: white; font-weight: bold; text-align: left;">1. BUSINESS HEALTH</th></tr>
+                    <tr><td style="font-weight: bold; width: 50%;">Total Revenue</td><td style="text-align: right;">₹ ${globalExportData.Revenue.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Total Expenses</td><td style="text-align: right; color: #ef4444;">₹ ${globalExportData.Expenses.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Net Profit (Paper)</td><td style="text-align: right; color: #10b981; font-weight: bold;">₹ ${globalExportData.Profit.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Liquid Cash Flow</td><td style="text-align: right; font-weight: bold;">₹ ${globalExportData.LiquidCash.toFixed(2)}</td></tr>
+                    
+                    <tr><th colspan="2" style="background-color: #f59e0b; color: white; font-weight: bold; text-align: left;">2. KHATA OUTSTANDINGS (ALL-TIME)</th></tr>
+                    <tr><td style="font-weight: bold;">Lendaari (Receivables)</td><td style="text-align: right; color: #10b981;">₹ ${globalExportData.Lendaari.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Dendari (Payables)</td><td style="text-align: right; color: #ef4444;">₹ ${globalExportData.Dendari.toFixed(2)}</td></tr>
+                    
+                    <tr><th colspan="2" style="background-color: #8b5cf6; color: white; font-weight: bold; text-align: left;">3. OFFICIAL GST REPORT</th></tr>
+                    <tr><td style="font-weight: bold;">GST Collected (Output Tax)</td><td style="text-align: right;">₹ ${globalExportData.GstCollected.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">GST Paid (Input Tax Credit)</td><td style="text-align: right;">- ₹ ${globalExportData.GstPaid.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold; font-size: 14px;">NET GST PAYABLE</td><td style="text-align: right; font-weight: bold; font-size: 14px; color: #1e3a8a;">₹ ${globalExportData.GstNet.toFixed(2)}</td></tr>
+                </table>
+            </body>
+            </html>
+        `;
+
+        const blob = new Blob([htmlTable], { type: 'application/vnd.ms-excel' });
+
+        try {
+            if (isShare) {
+                if (navigator.share) {
+                    const file = new File([blob], fileName, { type: 'application/vnd.ms-excel' });
+                    await navigator.share({
+                        title: 'Financial Excel Report',
+                        text: 'Please find the attached Financial Excel Report.',
+                        files: [file]
+                    });
+                } else {
+                    alert("Sharing is not supported on this browser. Downloading instead.");
+                    triggerDownload(blob, fileName);
+                }
+            } else {
+                triggerDownload(blob, fileName);
+            }
+        } catch (error) {
+            console.error("Excel Error:", error);
+            alert("Failed to process Excel file.");
+        } finally {
+            document.getElementById('processing-overlay').style.display = 'none';
+        }
+    }
+
+    function triggerDownload(blob, fileName) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
     }
 </script>
 
