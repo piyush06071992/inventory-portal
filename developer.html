@@ -20,7 +20,7 @@
         }
         body { font-family: 'Inter', sans-serif; background-color: var(--navy); margin: 0; padding: 0; color: var(--navy); display: flex; align-items: center; justify-content: center; min-height: 100vh; }
         
-        .card { background: white; padding: 30px 25px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); width: 95%; max-width: 900px; text-align: left; border: 4px solid #475569; position: relative; overflow: hidden; }
+        .card { background: white; padding: 30px 25px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); width: 95%; max-width: 950px; text-align: left; border: 4px solid #475569; position: relative; overflow: hidden; }
         .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; background: repeating-linear-gradient( 45deg, #f59e0b, #f59e0b 10px, #1e293b 10px, #1e293b 20px ); }
 
         .card h2 { color: var(--navy); margin-top: 10px; margin-bottom: 5px; font-weight: 900; font-size: 24px; text-transform: uppercase; letter-spacing: 0.5px;}
@@ -54,14 +54,19 @@
         .badge-active { background: #dcfce7; color: #166534; border: 1px solid #86efac;}
         .badge-expired { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;}
 
-        .btn-action { padding: 8px 12px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; transition: 0.2s;}
+        .btn-action { padding: 8px 12px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-transform: uppercase; transition: 0.2s;}
         .btn-approve { background: var(--primary); color: white; box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3); }
         .btn-wa { background: #25D366; color: white; box-shadow: 0 2px 4px rgba(37, 211, 102, 0.3); }
         .btn-action:active { transform: scale(0.95); }
+        
+        .contact-pill { padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; color: var(--navy); background: var(--bg); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); transition: 0.2s;}
+        .contact-pill:hover { background: #e2e8f0; }
+        .pill-wa { color: #16a34a; }
     </style>
 </head>
 <body>
 
+    <!-- LOGIN SCREEN -->
     <div class="card" id="dev-login-section">
         <div class="login-wrapper">
             <h2><i class="bi bi-terminal"></i> Dev Desk</h2>
@@ -89,6 +94,7 @@
         </div>
     </div>
 
+    <!-- CRM DASHBOARD -->
     <div class="card" id="dev-dashboard-section" style="display: none; border-color: var(--primary);">
         <div class="crm-header">
             <div>
@@ -104,10 +110,10 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Business Name & Contact</th>
+                        <th>Business Details & Contact</th>
                         <th>Status</th>
-                        <th>License Expiry</th>
-                        <th>Actions</th>
+                        <th>License Period</th>
+                        <th>Workspace Actions</th>
                     </tr>
                 </thead>
                 <tbody id="crm-table-body">
@@ -186,23 +192,30 @@
                     const phone = doc.id;
                     
                     let statusBadge = `<span class="badge badge-active">Active</span>`;
-                    let actionsHtml = `<button class="btn-action btn-wa" onclick="sendWhatsApp('${phone}', '${data.businessName}', '${data.securePin}')"><i class="bi bi-whatsapp"></i> Send Login Details</button>`;
-                    let expiryStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN') : "N/A";
+                    let actionsHtml = `<button class="btn-action btn-wa" onclick="sendLoginDetails('${phone}', '${data.businessName}', '${data.securePin}')"><i class="bi bi-send-fill"></i> Send ERP Keys</button>`;
+                    
+                    // Format License Period
+                    let startStr = data.licenseStartsAt ? new Date(data.licenseStartsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "—";
+                    let endStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "—";
+                    let periodStr = `<div style="font-size: 11px; color: var(--text-light);"><span style="color:var(--emerald);"><i class="bi bi-calendar-plus"></i> ${startStr}</span><br><span style="color:var(--danger);"><i class="bi bi-calendar-x"></i> ${endStr}</span></div>`;
 
                     if (data.status === "PENDING_APPROVAL") {
                         statusBadge = `<span class="badge badge-pending">Payment Pending</span>`;
-                        actionsHtml = `<button class="btn-action btn-approve" onclick="approveLicense('${phone}', '${data.businessName}')"><i class="bi bi-check-circle-fill"></i> Collect ₹20,000 & Activate</button>`;
-                        expiryStr = "Pending Activation";
+                        actionsHtml = `<button class="btn-action btn-approve" onclick="approveLicense('${phone}', '${data.businessName}')"><i class="bi bi-check-circle-fill"></i> Log ₹20,000 & Activate</button>`;
+                        periodStr = `<span style="font-size:12px; color:var(--text-light); font-weight:800;">Pending Activation</span>`;
                     }
 
                     tbody.innerHTML += `
                         <tr>
                             <td>
-                                <strong style="color: var(--navy); display:block; margin-bottom:4px;">${data.businessName}</strong>
-                                <span style="font-size: 11px; color: var(--text-light);"><i class="bi bi-telephone-fill"></i> ${phone}</span>
+                                <strong style="color: var(--navy); display:block; margin-bottom:8px;">${data.businessName}</strong>
+                                <div style="display: flex; gap: 6px;">
+                                    <a href="tel:${phone}" class="contact-pill"><i class="bi bi-telephone-fill"></i> ${phone}</a>
+                                    <a href="https://wa.me/91${phone}" target="_blank" class="contact-pill pill-wa"><i class="bi bi-whatsapp"></i> Chat</a>
+                                </div>
                             </td>
                             <td>${statusBadge}</td>
-                            <td>${expiryStr}</td>
+                            <td>${periodStr}</td>
                             <td>${actionsHtml}</td>
                         </tr>
                     `;
@@ -249,7 +262,7 @@
             }
         }
 
-        function sendWhatsApp(phone, businessName, pin) {
+        function sendLoginDetails(phone, businessName, pin) {
             const text = `Welcome to Business Saarthi, ${businessName}! 🎉\n\nYour Annual ERP License has been successfully activated.\n\n*Your Login Details:*\n📱 Login ID: ${phone}\n🔒 Secure PIN: ${pin}\n\nLogin here: https://businesssaarthi.com/login.html\n\nPlease do not share this PIN with anyone.`;
             const url = `https://wa.me/91${phone}?text=${encodeURIComponent(text)}`;
             window.open(url, '_blank');
