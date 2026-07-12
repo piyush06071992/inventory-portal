@@ -170,7 +170,6 @@
                 <span id="cart-discount">- ₹0.00</span>
             </div>
             
-            <!-- Adjustments Quick Links -->
             <div style="display:flex; justify-content:flex-start; gap:15px; margin-bottom: 8px; border-bottom: 1px dashed var(--border); padding-bottom: 6px;">
                 <button onclick="openCartChargeModal()" style="background:none; border:none; color:var(--primary); font-size:11px; font-weight:800; cursor:pointer; padding:0;">+ Add Extra Charge</button>
                 <button onclick="openCartDiscountModal()" style="background:none; border:none; color:var(--primary); font-size:11px; font-weight:800; cursor:pointer; padding:0;">+ Adjust Discount</button>
@@ -198,7 +197,6 @@
     </div>
 </div>
 
-<!-- Extra Charge Modal -->
 <div class="modal-overlay" id="cart-charge-modal">
     <div class="modal-card">
         <button class="modal-close" onclick="document.getElementById('cart-charge-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
@@ -217,7 +215,6 @@
     </div>
 </div>
 
-<!-- Cart Discount Modal -->
 <div class="modal-overlay" id="cart-discount-modal">
     <div class="modal-card">
         <button class="modal-close" onclick="document.getElementById('cart-discount-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
@@ -523,47 +520,6 @@
         renderCart();
     }
 
-    // --- SINGLE DEVICE / SESSION CONTROLLER ---
-    let mySessionId = Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
-    let sessionListener = null;
-
-    async function enforceSingleDevice() {
-        const db = firebase.firestore();
-        let sessionRef;
-
-        if (activeStaffId && activeStaffId !== 'admin') {
-            sessionRef = db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId);
-        } else {
-            sessionRef = db.collection('companies').doc(activeUserPhone).collection('settings').doc('owner_session');
-        }
-
-        try {
-            await sessionRef.set({ currentSessionId: mySessionId, lastLogin: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-            
-            sessionListener = sessionRef.onSnapshot((doc) => {
-                if (doc.exists) {
-                    const dbSession = doc.data().currentSessionId;
-                    if (dbSession && dbSession !== mySessionId) {
-                        saveCartState(); 
-                        if (sessionListener) sessionListener(); 
-                        
-                        alert("⚠️ Security Alert: Account Logged In Elsewhere\n\nYour account was just used to log in on another device.\nTo protect your store, you have been securely logged out of this screen.\n\nDon't worry, your current unbilled cart has been safely preserved locally on this device.");
-                        
-                        firebase.auth().signOut().then(() => {
-                            localStorage.removeItem("activeUserPhone");
-                            localStorage.removeItem("activeStaffId");
-                            window.location.replace("/login.html"); 
-                        }).catch(() => {
-                            window.location.replace("/login.html");
-                        });
-                    }
-                }
-            });
-        } catch (e) {
-            console.error("Session tracking failed:", e);
-        }
-    }
-
    document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async (user) => {
             if (!user || !activeUserPhone) return;
@@ -575,29 +531,6 @@
             
             setWatermarkDetails(); 
 
-            // Multi-Device Security
-            const myLoginTime = localStorage.getItem("myLoginTime");
-            if (activeStaffId && activeStaffId !== 'admin' && myLoginTime) {
-                const db = firebase.firestore();
-                db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId)
-                .onSnapshot((doc) => {
-                    if (doc.exists) {
-                        const data = doc.data();
-                        if (data.lastLoginTime) {
-                            const dbTime = new Date(data.lastLoginTime).getTime();
-                            const localTime = new Date(myLoginTime).getTime();
-                            if ((dbTime - localTime) > 5000) {
-                                saveCartState(); 
-                                alert("⚠️ Security Alert: Account Logged In Elsewhere\n\nYour account was just used to log in on another device.\nTo protect your store, you have been securely logged out of this screen.\n\nDon't worry, your current unbilled cart has been safely preserved locally on this device.");
-                                localStorage.clear();
-                                sessionStorage.clear();
-                                firebase.auth().signOut().then(() => window.location.replace('/login.html'))
-                                    .catch(() => window.location.replace('/login.html'));
-                            }
-                        }
-                    }
-                });
-            }
             setTimeout(loadCartState, 500); 
         });
     });
@@ -1182,6 +1115,23 @@ let scannedPendingItem = null;
                 batch.update(invRef, { qty: firebase.firestore.FieldValue.increment(item.returnQty) });
             });
 
+            // Adjust refund if there was a cart discount
+            // (Simplistic logic: we deduct a proportional amount of the discount)
+            let originalCartTotalMsp = currentReturnSale.items.reduce((sum, i) => sum + (i.cartQty * i.msp), 0);
+            let originalDiscount = currentReturnSale.cartDiscount ? currentReturnSale.cartDiscount.val : 0;
+            if(currentReturnSale.cartDiscount && currentReturnSale.cartDiscount.type === 'pct') {
+                originalDiscount = (originalCartTotalMsp + (currentReturnSale.cartCharge ? currentReturnSale.cartCharge.val : 0)) * (currentReturnSale.cartDiscount.val / 100);
+            } else if (currentReturnSale.cartDiscount && currentReturnSale.cartDiscount.type === 'fixed') {
+                let baseWithCharge = originalCartTotalMsp + (currentReturnSale.cartCharge ? currentReturnSale.cartCharge.val : 0);
+                originalDiscount = baseWithCharge - currentReturnSale.cartDiscount.val;
+            }
+            
+            if (originalDiscount > 0 && originalCartTotalMsp > 0) {
+                let refundRatio = refundTotal / originalCartTotalMsp;
+                let discountToReclaim = originalDiscount * refundRatio;
+                refundTotal = refundTotal - discountToReclaim; 
+            }
+
             if(currentReturnSale.paymentMode === 'UDHAAR' && currentReturnSale.customerPhone) {
                 const custRef = db.collection('companies').doc(activeUserPhone).collection('customers').doc(currentReturnSale.customerPhone);
                 batch.update(custRef, { totalUdhaar: firebase.firestore.FieldValue.increment(-refundTotal) });
@@ -1209,7 +1159,7 @@ let scannedPendingItem = null;
             await batch.commit();
             alert(`Return Processed Successfully!\n\nRefund Customer: ₹${refundTotal.toFixed(2)}`);
             closeReturnModal();
-            fetchFilteredSales(); // Refresh the list
+            fetchFilteredSales(); 
         } catch(e) {
             console.error("Return error:", e);
             alert("Failed to process return: " + e.message);
