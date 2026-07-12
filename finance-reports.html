@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Finance & Reports - Business Saarthi</title>
+    
+    <!-- Firebase & Chart.js -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            --navy: #0f172a; --primary: #3b82f6; --emerald: #10b981; 
+            --danger: #ef4444; --warning: #f59e0b; --purple: #8b5cf6;
+            --text-light: #64748b; --border: #e2e8f0; --bg: #f8fafc;
+        }
+        
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--navy); padding-bottom: 80px;}
+        .wrapper { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 15px 12px; box-sizing: border-box; }
+        
+        /* Sticky Top Bar */
+        .top-nav { width: 100%; max-width: 800px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; position: sticky; top: 0; background: #f1f5f9; z-index: 100; padding: 10px 0; border-bottom: 1px solid var(--border);}
+        .top-nav h1 { font-size: 20px; font-weight: 900; margin: 0; display: flex; align-items: center; gap: 8px;}
+        .btn-back { background: white; color: var(--navy); border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px; font-size: 13px;}
+
+        /* Alert Banner */
+        .smart-alert { width: 100%; max-width: 800px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 12px; margin-bottom: 15px; display: flex; gap: 10px; align-items: center; box-sizing: border-box; display: none;}
+        .smart-alert i { color: #d97706; font-size: 18px; }
+        .smart-alert p { margin: 0; font-size: 12px; color: #b45309; font-weight: 700; line-height: 1.4;}
+
+        /* Date Filter */
+        .filter-section { width: 100%; max-width: 800px; margin-bottom: 15px; display: flex; gap: 10px;}
+        .date-select { flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); background: white; outline: none;}
+        .btn-print { background: var(--navy); color: white; border: none; padding: 0 15px; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;}
+
+        /* Section Headers */
+        .section-title { width: 100%; max-width: 800px; font-size: 14px; font-weight: 900; color: var(--text-light); text-transform: uppercase; margin: 15px 0 10px 0; letter-spacing: 0.5px;}
+
+        /* Grid Layouts */
+        .grid-2 { width: 100%; max-width: 800px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 15px; }
+        
+        /* Metric Cards */
+        .metric-card { background: white; padding: 16px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.02); display: flex; flex-direction: column; position: relative; overflow: hidden;}
+        .metric-title { font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 8px;}
+        .metric-value { font-size: 24px; font-weight: 900; margin: 0; color: var(--navy); letter-spacing: -0.5px;}
+        .metric-sub { font-size: 10px; font-weight: 700; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border);}
+        
+        /* Color Overrides */
+        .text-green { color: var(--emerald) !important; }
+        .text-red { color: var(--danger) !important; }
+        .bg-gradient-primary { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; border: none;}
+        .bg-gradient-primary .metric-title, .bg-gradient-primary .metric-sub { color: #bfdbfe; border-color: rgba(255,255,255,0.2);}
+        .bg-gradient-primary .metric-value { color: white; }
+
+        /* Udhaar Engine List */
+        .udhaar-list { width: 100%; max-width: 800px; background: white; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 15px;}
+        .udhaar-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid var(--border); }
+        .udhaar-row:last-child { border-bottom: none; }
+        .u-name { font-size: 13px; font-weight: 800; color: var(--navy); margin: 0 0 2px 0;}
+        .u-date { font-size: 10px; font-weight: 600; color: var(--text-light); margin: 0;}
+        .u-amt { font-size: 15px; font-weight: 900; }
+        
+        /* Chart Container */
+        .chart-box { width: 100%; max-width: 800px; background: white; padding: 15px; border-radius: 16px; border: 1px solid var(--border); margin-bottom: 15px; box-sizing: border-box;}
+        
+        /* GST Calculator Box */
+        .gst-box { width: 100%; max-width: 800px; background: #e0f2fe; border: 1px dashed #7dd3fc; border-radius: 16px; padding: 15px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;}
+        .gst-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #0369a1;}
+        .gst-total { display: flex; justify-content: space-between; font-size: 16px; font-weight: 900; color: #0c4a6e; padding-top: 10px; border-top: 2px solid #bae6fd; margin-top: 5px;}
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <!-- TOP NAVIGATION -->
+    <div class="top-nav">
+        <h1><i class="bi bi-pie-chart-fill text-primary"></i> FINANCE</h1>
+        <a href="/dashboard.html" class="btn-back"><i class="bi bi-arrow-left"></i> Home</a>
+    </div>
+
+    <!-- SMART ALERT (Hidden by default, shown via JS) -->
+    <div class="smart-alert" id="smart-alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <p id="smart-alert-text">Loading insights...</p>
+    </div>
+
+    <!-- DATE FILTER -->
+    <div class="filter-section">
+        <select class="date-select" id="date-filter" onchange="fetchFinancialData()">
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="this_month" selected>This Month (Current)</option>
+            <option value="last_month">Last Month</option>
+            <option value="this_year">This Financial Year</option>
+        </select>
+        <button class="btn-print" onclick="window.print()"><i class="bi bi-printer"></i></button>
+    </div>
+
+    <!-- TIER 1: CASH REALITY -->
+    <div class="section-title">1. Business Health</div>
+    <div class="grid-2">
+        <div class="metric-card">
+            <div class="metric-title">Total Revenue</div>
+            <div class="metric-value" id="val-revenue">₹0</div>
+            <div class="metric-sub">From <span id="val-sales-count">0</span> Bills</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title">Total Expenses</div>
+            <div class="metric-value text-red" id="val-expenses">₹0</div>
+            <div class="metric-sub">Stock + Overheads</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title">Net Profit (Paper)</div>
+            <div class="metric-value text-green" id="val-profit">₹0</div>
+            <div class="metric-sub">Revenue - Expenses</div>
+        </div>
+        <div class="metric-card bg-gradient-primary">
+            <div class="metric-title"><i class="bi bi-cash-stack"></i> Liquid Cash</div>
+            <div class="metric-value" id="val-liquid">₹0</div>
+            <div class="metric-sub">Actual Cash/UPI in hand</div>
+        </div>
+    </div>
+
+    <!-- TIER 2: UDHAAR ENGINE -->
+    <div class="section-title">2. Udhaar Engine (Payables & Receivables)</div>
+    <div class="grid-2">
+        <div class="metric-card" style="border-color: var(--emerald); background: #f0fdf4;">
+            <div class="metric-title text-green">Lendaari (Receivables)</div>
+            <div class="metric-value text-green" id="val-lendaari">₹0</div>
+            <div class="metric-sub text-green">Customers owe you</div>
+        </div>
+        <div class="metric-card" style="border-color: var(--danger); background: #fef2f2;">
+            <div class="metric-title text-red">Dendari (Payables)</div>
+            <div class="metric-value text-red" id="val-dendari">₹0</div>
+            <div class="metric-sub text-red">You owe suppliers</div>
+        </div>
+    </div>
+
+    <!-- TOP DEBTORS LIST -->
+    <div class="udhaar-list" id="top-debtors-container">
+        <div style="background: var(--bg); padding: 10px 15px; font-size: 11px; font-weight: 800; color: var(--text-light); border-bottom: 1px solid var(--border);">TOP 3 PENDING LENDAARI</div>
+        <div id="debtors-list">
+            <!-- Injected via JS -->
+            <div class="udhaar-row">
+                <p class="u-name" style="color:var(--text-light);">Loading data...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TIER 3: GST CALCULATOR -->
+    <div class="section-title">3. 1-Click CA Report (Taxes)</div>
+    <div class="gst-box">
+        <div class="gst-row">
+            <span>GST Collected (Output Tax)</span>
+            <span id="gst-output">₹0.00</span>
+        </div>
+        <div class="gst-row">
+            <span>GST Paid (Input Tax Credit)</span>
+            <span id="gst-input">- ₹0.00</span>
+        </div>
+        <div class="gst-total">
+            <span>Net GST Payable</span>
+            <span id="gst-net">₹0.00</span>
+        </div>
+    </div>
+
+    <!-- TIER 4: VISUAL ANALYTICS -->
+    <div class="section-title">4. Expense Breakdown</div>
+    <div class="chart-box">
+        <div style="position: relative; height: 220px; width: 100%;">
+            <canvas id="expenseChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<script src="/auth.js"></script>
+
+<script>
+    let activeUserPhone = localStorage.getItem("activeUserPhone");
+    let chartInstance = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        firebase.auth().onAuthStateChanged((user) => {
+            if (!activeUserPhone) return window.location.replace('/login.html');
+            fetchFinancialData();
+        });
+    });
+
+    // Determine Date Range based on Dropdown Selection
+    function getDateRange() {
+        const filter = document.getElementById('date-filter').value;
+        const now = new Date();
+        let start = new Date();
+        let end = new Date();
+
+        if (filter === 'today') {
+            start.setHours(0,0,0,0);
+            end.setHours(23,59,59,999);
+        } else if (filter === 'yesterday') {
+            start.setDate(now.getDate() - 1); start.setHours(0,0,0,0);
+            end.setDate(now.getDate() - 1); end.setHours(23,59,59,999);
+        } else if (filter === 'this_month') {
+            start = new Date(now.getFullYear(), now.getMonth(), 1);
+            end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23,59,59);
+        } else if (filter === 'last_month') {
+            start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            end = new Date(now.getFullYear(), now.getMonth(), 0, 23,59,59);
+        } else if (filter === 'this_year') {
+            // Assuming Indian Financial Year (April 1st to March 31st)
+            const currentMonth = now.getMonth();
+            const startYear = currentMonth >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+            start = new Date(startYear, 3, 1);
+            end = new Date(startYear + 1, 2, 31, 23,59,59);
+        }
+
+        return { start: start.toISOString(), end: end.toISOString() };
+    }
+
+    async function fetchFinancialData() {
+        if (!activeUserPhone) return;
+        const db = firebase.firestore();
+        const dates = getDateRange();
+
+        try {
+            // MOCK DATA FETCHING ARCHITECTURE 
+            // Replace these with your actual Firestore Collection queries once connected to your Billing Engine
+
+            // 1. Fetch Sales (Revenue, Liquid Cash, GST Collected)
+            // Query: db.collection('companies').doc(phone).collection('sales').where('date', '>=', dates.start)...
+            let totalRevenue = 0;
+            let liquidCash = 0;
+            let gstCollected = 0;
+            let salesCount = 0;
+            let lendaari = 0; 
+            
+            // 2. Fetch Expenses (Stock purchases, Opex, Payroll, GST Paid, Dendari)
+            // Query: db.collection('companies').doc(phone).collection('expenses').where('date', '>=', dates.start)...
+            let totalExpenses = 0;
+            let dendari = 0;
+            let gstPaid = 0;
+            
+            let expenseBreakdown = {
+                'Stock/COGS': 0,
+                'Operations': 0,
+                'Payroll': 0,
+                'Marketing': 0
+            };
+
+            // --- SIMULATED DATA FOR DEMONSTRATION ---
+            // Simulating real database results based on "This Month"
+            totalRevenue = Math.floor(Math.random() * 500000) + 100000;
+            totalExpenses = Math.floor(totalRevenue * 0.6); // 60% margin
+            salesCount = Math.floor(Math.random() * 300) + 50;
+            
+            // Unpaid calculation
+            lendaari = Math.floor(totalRevenue * 0.15); // 15% sold on Udhaar
+            dendari = Math.floor(totalExpenses * 0.20); // 20% bought on Udhaar
+            
+            liquidCash = totalRevenue - lendaari; // Money actually received
+            
+            gstCollected = totalRevenue * 0.18; // Assuming 18% avg GST
+            gstPaid = totalExpenses * 0.12;     // Input tax credit
+            
+            expenseBreakdown['Stock/COGS'] = totalExpenses * 0.65;
+            expenseBreakdown['Operations'] = totalExpenses * 0.15;
+            expenseBreakdown['Payroll'] = totalExpenses * 0.15;
+            expenseBreakdown['Marketing'] = totalExpenses * 0.05;
+
+            // --- UI UPDATES ---
+            
+            // Tier 1
+            document.getElementById('val-revenue').innerText = `₹${totalRevenue.toLocaleString('en-IN')}`;
+            document.getElementById('val-sales-count').innerText = salesCount;
+            document.getElementById('val-expenses').innerText = `₹${totalExpenses.toLocaleString('en-IN')}`;
+            
+            const profit = totalRevenue - totalExpenses;
+            document.getElementById('val-profit').innerText = `₹${profit.toLocaleString('en-IN')}`;
+            document.getElementById('val-liquid').innerText = `₹${liquidCash.toLocaleString('en-IN')}`;
+
+            // Tier 2 (Udhaar)
+            document.getElementById('val-lendaari').innerText = `₹${lendaari.toLocaleString('en-IN')}`;
+            document.getElementById('val-dendari').innerText = `₹${dendari.toLocaleString('en-IN')}`;
+
+            // Smart Alert Logic
+            const alertBox = document.getElementById('smart-alert');
+            const alertText = document.getElementById('smart-alert-text');
+            if (dendari > liquidCash) {
+                alertBox.style.display = 'flex';
+                alertText.innerText = "CRITICAL: Your pending payables (Dendari) exceed your Liquid Cash. Collect pending Lendaari immediately.";
+            } else if (lendaari > (totalRevenue * 0.2)) {
+                alertBox.style.display = 'flex';
+                alertText.innerText = "WARNING: More than 20% of your revenue is stuck in Udhaar. Tighten credit rules.";
+            } else {
+                alertBox.style.display = 'none';
+            }
+
+            // Top Debtors List (Simulated)
+            const debtors = [
+                { name: "Rahul Sharma", amt: Math.floor(lendaari * 0.4), date: "12 Days Ago" },
+                { name: "Gupta Traders", amt: Math.floor(lendaari * 0.25), date: "18 Days Ago" },
+                { name: "Priya Singh", amt: Math.floor(lendaari * 0.15), date: "5 Days Ago" }
+            ];
+            
+            let debtorsHtml = "";
+            if(lendaari === 0) {
+                debtorsHtml = `<div class="udhaar-row"><p class="u-name" style="color:var(--emerald);"><i class="bi bi-check-circle-fill"></i> No pending udhaar!</p></div>`;
+            } else {
+                debtors.forEach(d => {
+                    debtorsHtml += `
+                        <div class="udhaar-row">
+                            <div>
+                                <p class="u-name">${d.name}</p>
+                                <p class="u-date">Pending since: ${d.date}</p>
+                            </div>
+                            <div class="u-amt text-red">₹${d.amt.toLocaleString('en-IN')}</div>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('debtors-list').innerHTML = debtorsHtml;
+
+            // Tier 3 (GST)
+            document.getElementById('gst-output').innerText = `₹${gstCollected.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('gst-input').innerText = `- ₹${gstPaid.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            const netGst = gstCollected - gstPaid;
+            document.getElementById('gst-net').innerText = `₹${netGst.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+
+            // Tier 4 (Chart)
+            renderChart(expenseBreakdown);
+
+        } catch (error) {
+            console.error("Error fetching financial data: ", error);
+        }
+    }
+
+    function renderChart(dataObj) {
+        const ctx = document.getElementById('expenseChart');
+        if (!ctx) return;
+
+        const labels = Object.keys(dataObj);
+        const dataValues = Object.values(dataObj);
+        const colors = ['#f43f5e', '#3b82f6', '#f59e0b', '#8b5cf6'];
+
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+
+        chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: dataValues,
+                    backgroundColor: colors,
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: { position: 'right', labels: { boxWidth: 12, font: { family: 'Inter', size: 11, weight: 'bold'} } }
+                }
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
