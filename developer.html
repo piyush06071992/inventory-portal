@@ -5,9 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Developer Desk - Business Saarthi</title>
     
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="/style.css">
     
     <style>
         :root { 
@@ -17,19 +20,18 @@
         }
         body { font-family: 'Inter', sans-serif; background-color: var(--navy); margin: 0; padding: 0; color: var(--navy); display: flex; align-items: center; justify-content: center; min-height: 100vh; }
         
-        .card { background: white; padding: 30px 25px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); width: 90%; max-width: 400px; text-align: center; border: 4px solid #475569; position: relative; overflow: hidden; }
-        
-        /* Top Hazard Stripe to denote Developer Area */
+        .card { background: white; padding: 30px 25px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); width: 95%; max-width: 900px; text-align: left; border: 4px solid #475569; position: relative; overflow: hidden; }
         .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; background: repeating-linear-gradient( 45deg, #f59e0b, #f59e0b 10px, #1e293b 10px, #1e293b 20px ); }
 
         .card h2 { color: var(--navy); margin-top: 10px; margin-bottom: 5px; font-weight: 900; font-size: 24px; text-transform: uppercase; letter-spacing: 0.5px;}
         .subtitle { font-size: 11px; font-weight: 800; color: var(--text-light); margin-bottom: 25px; text-transform: uppercase; letter-spacing: 1px; }
 
+        /* Login Screen */
+        .login-wrapper { max-width: 400px; margin: 0 auto; text-align: center;}
         .input-group { text-align: left; margin-bottom: 15px; }
         .input-group label { display: block; font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 6px; }
         .input-group input { width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); outline: none; box-sizing: border-box; background: var(--bg); transition: 0.2s;}
         .input-group input:focus { border-color: #475569; background: white; }
-
         .pin-wrapper { position: relative; width: 100%; }
         .view-btn-toggle { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #475569; cursor: pointer; font-size: 13px; font-weight: 900; }
         .pin-wrapper input { padding-right: 70px; }
@@ -37,67 +39,88 @@
         .btn-main { width: 100%; padding: 16px; background: #475569; color: white; border: none; border-radius: 12px; font-weight: 900; font-size: 15px; cursor: pointer; transition: all 0.2s; text-transform: uppercase; box-shadow: 0 4px 6px rgba(15, 23, 42, 0.3); margin-top: 10px;}
         .btn-main:active { transform: scale(0.98); }
         .btn-main:hover { background: #334155; }
+        
+        .back-link { margin-top: 20px; font-size: 12px; font-weight: 700; color: var(--text-light); cursor: pointer; text-decoration: none; display: inline-block; text-align: center; width: 100%;}
 
-        .msg-box { margin-top: 15px; font-size: 13px; font-weight: 800; min-height: 20px; }
-        .back-link { margin-top: 20px; font-size: 12px; font-weight: 700; color: var(--text-light); cursor: pointer; text-decoration: none; display: inline-block; }
-        .back-link:hover { color: var(--navy); }
+        /* CRM Dashboard Styles */
+        .crm-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 15px;}
+        .crm-table-container { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { background: #f8fafc; padding: 12px 15px; font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; border-bottom: 2px solid var(--border);}
+        td { padding: 15px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; color: var(--navy); white-space: nowrap;}
+        
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; text-transform: uppercase; }
+        .badge-pending { background: #fef3c7; color: #d97706; border: 1px solid #fcd34d;}
+        .badge-active { background: #dcfce7; color: #166534; border: 1px solid #86efac;}
+        .badge-expired { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;}
 
-        /* Dashboard View specific styling */
-        .dash-btn { background: var(--primary); font-size: 16px; box-shadow: 0 6px 12px rgba(59, 130, 246, 0.3); margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 8px;}
-        .btn-logout { background: transparent; color: var(--danger); border: 2px solid var(--danger); box-shadow: none; }
+        .btn-action { padding: 8px 12px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; transition: 0.2s;}
+        .btn-approve { background: var(--primary); color: white; box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3); }
+        .btn-wa { background: #25D366; color: white; box-shadow: 0 2px 4px rgba(37, 211, 102, 0.3); }
+        .btn-action:active { transform: scale(0.95); }
     </style>
 </head>
 <body>
 
     <div class="card" id="dev-login-section">
-        <h2><i class="bi bi-terminal"></i> Dev Desk</h2>
-        <p class="subtitle">System Administration Access</p>
+        <div class="login-wrapper">
+            <h2><i class="bi bi-terminal"></i> Dev Desk</h2>
+            <p class="subtitle">System Administration Access</p>
 
-        <div class="input-group">
-            <label>Master Email ID</label>
-            <input type="email" id="dev-email" placeholder="developer@domain.com" autocomplete="off">
-        </div>
-
-        <div class="input-group">
-            <label>Registered Mobile Number</label>
-            <input type="text" id="dev-mobile" placeholder="10-Digit Mobile" maxlength="10" inputmode="numeric" autocomplete="off">
-        </div>
-
-        <div class="input-group">
-            <label>System Password</label>
-            <div class="pin-wrapper">
-                <input type="password" id="dev-pass" placeholder="Enter Secure Password">
-                <span id="toggle-txt" class="view-btn-toggle" onclick="togglePassword()">SHOW</span>
+            <div class="input-group">
+                <label>Master Email ID</label>
+                <input type="email" id="dev-email" placeholder="developer@domain.com" autocomplete="off">
             </div>
-        </div>
+            <div class="input-group">
+                <label>Registered Mobile Number</label>
+                <input type="text" id="dev-mobile" placeholder="10-Digit Mobile" maxlength="10" inputmode="numeric" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>System Password</label>
+                <div class="pin-wrapper">
+                    <input type="password" id="dev-pass" placeholder="Enter Secure Password">
+                    <span id="toggle-txt" class="view-btn-toggle" onclick="togglePassword()">SHOW</span>
+                </div>
+            </div>
 
-        <button class="btn-main" id="auth-btn" onclick="authenticateDeveloper()">Authorize Access</button>
-        
-        <div id="msg" class="msg-box" style="color: var(--danger);"></div>
-        
-        <a href="/index.html" class="back-link">← Return to Welcome Gateway</a>
+            <button class="btn-main" id="auth-btn" onclick="authenticateDeveloper()">Authorize Access</button>
+            <div id="msg" style="margin-top: 15px; font-size: 13px; font-weight: 800; color: var(--danger); text-align: center;"></div>
+            <a href="/index.html" class="back-link">← Return to Welcome Gateway</a>
+        </div>
     </div>
 
     <div class="card" id="dev-dashboard-section" style="display: none; border-color: var(--primary);">
-        <h2 style="color: var(--primary);"><i class="bi bi-cpu"></i> System Active</h2>
-        <p class="subtitle" style="margin-bottom: 30px;">Developer Workspace Authenticated</p>
-        
-        <div style="background: var(--bg); padding: 15px; border-radius: 12px; margin-bottom: 25px; border: 1px dashed var(--border);">
-            <p style="margin: 0; font-size: 13px; font-weight: 700; color: var(--navy);">Welcome back, Piyush Rana.</p>
-            <p style="margin: 4px 0 0 0; font-size: 11px; color: var(--text-light);">Root Access Granted.</p>
+        <div class="crm-header">
+            <div>
+                <h2><i class="bi bi-briefcase-fill text-primary"></i> Client CRM</h2>
+                <p class="subtitle" style="margin:0;">Manage Licenses & Approvals</p>
+            </div>
+            <button class="btn-action" style="background: transparent; border: 2px solid var(--danger); color: var(--danger);" onclick="logoutDeveloper()">
+                <i class="bi bi-box-arrow-right"></i> Secure Logout
+            </button>
         </div>
 
-        <button class="btn-main dash-btn" onclick="window.location.href='/dev-inventory.html'">
-            <i class="bi bi-database-fill-gear"></i> Manage Inventory Database
-        </button>
-
-        <button class="btn-main btn-logout" onclick="logoutDeveloper()">
-            <i class="bi bi-box-arrow-right"></i> Secure Logout
-        </button>
+        <div class="crm-table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Business Name & Contact</th>
+                        <th>Status</th>
+                        <th>License Expiry</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="crm-table-body">
+                    <tr><td colspan="4" style="text-align: center; color: var(--text-light);">Loading Database...</td></tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
+    <script src="/auth.js"></script>
+
     <script>
-        // Check session on load to see if developer is already logged in
+        // Check session on load
         window.onload = function() {
             if (sessionStorage.getItem("devAccessGranted") === "true") {
                 showDashboard();
@@ -107,13 +130,8 @@
         function togglePassword() {
             const field = document.getElementById('dev-pass');
             const txt = document.getElementById('toggle-txt');
-            if (field.type === 'password') {
-                field.type = 'text';
-                txt.innerText = 'HIDE';
-            } else {
-                field.type = 'password';
-                txt.innerText = 'SHOW';
-            }
+            if (field.type === 'password') { field.type = 'text'; txt.innerText = 'HIDE'; } 
+            else { field.type = 'password'; txt.innerText = 'SHOW'; }
         }
 
         function authenticateDeveloper() {
@@ -124,48 +142,117 @@
             const btn = document.getElementById('auth-btn');
 
             msg.innerText = "";
+            if (!email || !mobile || !pass) { msg.innerText = "ALL 3 CREDENTIALS ARE REQUIRED."; return; }
 
-            if (!email || !mobile || !pass) {
-                msg.innerText = "ALL 3 CREDENTIALS ARE REQUIRED.";
-                return;
-            }
+            btn.innerText = "VERIFYING..."; btn.disabled = true;
 
-            btn.innerText = "VERIFYING...";
-            btn.disabled = true;
-
-            // Artificial delay to prevent brute-force feeling and simulate secure verification
             setTimeout(() => {
-                if (
-                    email === "rana.rpiyush.piyush826@gmail.com" &&
-                    mobile === "9882644123" &&
-                    pass === "9817138521Ps$"
-                ) {
-                    // Success
+                if (email === "rana.rpiyush.piyush826@gmail.com" && mobile === "9882644123" && pass === "9817138521Ps$") {
                     sessionStorage.setItem("devAccessGranted", "true");
-                    document.getElementById('dev-email').value = "";
-                    document.getElementById('dev-mobile').value = "";
-                    document.getElementById('dev-pass').value = "";
                     showDashboard();
                 } else {
-                    // Failed
                     msg.innerText = "ACCESS DENIED. INVALID CREDENTIALS.";
                 }
-                
-                btn.innerText = "AUTHORIZE ACCESS";
-                btn.disabled = false;
+                btn.innerText = "AUTHORIZE ACCESS"; btn.disabled = false;
             }, 800);
         }
 
         function showDashboard() {
             document.getElementById('dev-login-section').style.display = 'none';
             document.getElementById('dev-dashboard-section').style.display = 'block';
-            document.getElementById('msg').innerText = "";
+            fetchCRMData();
         }
 
         function logoutDeveloper() {
             sessionStorage.removeItem("devAccessGranted");
             document.getElementById('dev-dashboard-section').style.display = 'none';
             document.getElementById('dev-login-section').style.display = 'block';
+        }
+
+        // --- CRM LOGIC ---
+        function fetchCRMData() {
+            const db = firebase.firestore();
+            db.collection('companies').orderBy('registeredAt', 'desc').onSnapshot((snap) => {
+                const tbody = document.getElementById('crm-table-body');
+                tbody.innerHTML = "";
+
+                if (snap.empty) {
+                    tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-light);">No businesses registered yet.</td></tr>`;
+                    return;
+                }
+
+                snap.forEach(doc => {
+                    const data = doc.data();
+                    const phone = doc.id;
+                    
+                    let statusBadge = `<span class="badge badge-active">Active</span>`;
+                    let actionsHtml = `<button class="btn-action btn-wa" onclick="sendWhatsApp('${phone}', '${data.businessName}', '${data.securePin}')"><i class="bi bi-whatsapp"></i> Send Login Details</button>`;
+                    let expiryStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN') : "N/A";
+
+                    if (data.status === "PENDING_APPROVAL") {
+                        statusBadge = `<span class="badge badge-pending">Payment Pending</span>`;
+                        actionsHtml = `<button class="btn-action btn-approve" onclick="approveLicense('${phone}', '${data.businessName}')"><i class="bi bi-check-circle-fill"></i> Collect ₹20,000 & Activate</button>`;
+                        expiryStr = "Pending Activation";
+                    }
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>
+                                <strong style="color: var(--navy); display:block; margin-bottom:4px;">${data.businessName}</strong>
+                                <span style="font-size: 11px; color: var(--text-light);"><i class="bi bi-telephone-fill"></i> ${phone}</span>
+                            </td>
+                            <td>${statusBadge}</td>
+                            <td>${expiryStr}</td>
+                            <td>${actionsHtml}</td>
+                        </tr>
+                    `;
+                });
+            }, (error) => {
+                console.error("Error fetching CRM:", error);
+            });
+        }
+
+        async function approveLicense(phone, businessName) {
+            if(!confirm(`CONFIRMATION: Are you sure you want to approve ${businessName}?\n\nThis will trigger a 1-Year License and build their ERP database.`)) return;
+
+            try {
+                const db = firebase.firestore();
+                const now = new Date();
+                const licenseEnd = new Date();
+                licenseEnd.setFullYear(now.getFullYear() + 1); // Exact 1 Year License
+
+                const batch = db.batch();
+                
+                // 1. Update Company Status
+                const compRef = db.collection('companies').doc(phone);
+                batch.update(compRef, {
+                    status: "ACTIVE",
+                    paymentStatus: "PAID_ANNUAL",
+                    licenseStartsAt: now.toISOString(),
+                    licenseEndsAt: licenseEnd.toISOString()
+                });
+
+                // 2. Build Default Branch Structure
+                const branchRef = compRef.collection('branches').doc('branch_01');
+                batch.set(branchRef, {
+                    branchName: "Main Branch",
+                    branchId: "branch_01",
+                    createdAt: now.toISOString(),
+                    status: "active"
+                });
+
+                await batch.commit();
+                alert(`SUCCESS! ${businessName} is now active. You can now send them their WhatsApp login details.`);
+            } catch (error) {
+                console.error("Approval Error:", error);
+                alert("Database Error: " + error.message);
+            }
+        }
+
+        function sendWhatsApp(phone, businessName, pin) {
+            const text = `Welcome to Business Saarthi, ${businessName}! 🎉\n\nYour Annual ERP License has been successfully activated.\n\n*Your Login Details:*\n📱 Login ID: ${phone}\n🔒 Secure PIN: ${pin}\n\nLogin here: https://businesssaarthi.com/login.html\n\nPlease do not share this PIN with anyone.`;
+            const url = `https://wa.me/91${phone}?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
         }
     </script>
 </body>
