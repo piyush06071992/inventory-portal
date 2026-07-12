@@ -77,30 +77,30 @@
         .btn-udhaar { background: linear-gradient(135deg, #f59e0b, #d97706); }
 
         /* --- MOBILE RESPONSIVENESS --- */
-@media (max-width: 800px) { 
-    .pos-header { flex-direction: column; gap: 12px; padding: 12px; text-align: center; height: auto; }
-    .header-actions { justify-content: center; width: 100%; }
+        @media (max-width: 800px) { 
+            .pos-header { flex-direction: column; gap: 12px; padding: 12px; text-align: center; height: auto; }
+            .header-actions { justify-content: center; width: 100%; }
 
-    body{
-        min-height:100dvh;
-    }
+            body{
+                min-height:100dvh;
+            }
 
-    .pos-layout {
-        padding: 0;
-        height: auto;
-        min-height: calc(100dvh - 65px);
-    }
+            .pos-layout {
+                padding: 0;
+                height: auto;
+                min-height: calc(100dvh - 65px);
+            }
 
-    .cart-panel {
-        border-radius: 0;
-        border: none;
-        box-shadow: none;
-        height: calc(100dvh - 65px);
-    }
+            .cart-panel {
+                border-radius: 0;
+                border: none;
+                box-shadow: none;
+                height: calc(100dvh - 65px);
+            }
 
-    .checkout-btns { gap: 8px; }
-    .btn-checkout { padding: 12px 6px; font-size: 13px; }
-}
+            .checkout-btns { gap: 8px; }
+            .btn-checkout { padding: 12px 6px; font-size: 13px; }
+        }
 
         /* Modals & Overlays */
         #loading-overlay { position: fixed; inset: 0; background: white; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; color: var(--primary);}
@@ -114,32 +114,7 @@
         .qr-container { background: #f8fafc; padding: 20px; border-radius: 16px; margin-bottom: 20px; border: 2px dashed #cbd5e1;}
         .qr-container img { width: 200px; height: 200px; border-radius: 10px;}
 
-        /* PDF/PRINT RECEIPT STYLES */
-        #print-receipt-container { display: none; }
-        @media print {
-            body * { visibility: hidden; }
-            body { background: white; margin: 0; padding: 0; }
-            #print-receipt-container, #print-receipt-container * { visibility: visible; }
-            #print-receipt-container { display: flex; justify-content: center; position: absolute; left: 0; top: 0; width: 100%; padding: 20px; box-sizing: border-box; }
-            
-            .receipt-card { background: white; width: 100%; max-width: 400px; border-radius: 16px; padding: 25px; box-shadow: none; position: relative; overflow: hidden; font-family: 'Inter', sans-serif; color: var(--navy); }
-            .r-header { text-align: center; margin-bottom: 20px; border-bottom: 2px dashed var(--border); padding-bottom: 15px; }
-            .r-shop-name { font-size: 24px; font-weight: 900; margin: 0 0 5px 0; letter-spacing: -0.5px; }
-            .r-date { font-size: 12px; font-weight: 700; color: var(--text-light); margin: 0; }
-            .r-customer { background: #f8fafc; padding: 12px; border-radius: 8px; margin-bottom: 20px; border: 1px solid var(--border); }
-            .r-customer p { margin: 2px 0; font-size: 13px; font-weight: 700; }
-            .r-items { margin-bottom: 20px; }
-            .item-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; font-weight: 700; }
-            .item-name { flex: 1; padding-right: 10px; }
-            .item-qty { width: 40px; text-align: center; color: var(--text-light); }
-            .item-total { width: 70px; text-align: right; }
-            .r-summary { border-top: 2px dashed var(--border); padding-top: 15px; margin-bottom: 20px; }
-            .summary-row { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 13px; font-weight: 700; color: var(--text-light); }
-            .summary-total { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 20px; font-weight: 900; color: var(--navy); }
-            .r-khata { background: #fffbeb; border: 1px solid #fde68a; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
-            .r-khata-title { font-size: 12px; font-weight: 900; color: #d97706; text-transform: uppercase; margin: 0 0 10px 0; letter-spacing: 0.5px; }
-            .thank-you { text-align: center; font-size: 14px; font-weight: 800; color: var(--text-light); margin-top: 20px; }
-        }
+        .return-item-row { background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; }
     </style>
 </head>
 <body>
@@ -151,7 +126,7 @@
     <div class="header-actions">
         <button class="btn-nav btn-hold" onclick="holdCart()"><i class="bi bi-pause-circle-fill"></i> Hold</button>
         <button class="btn-nav" onclick="showDrafts()"><i class="bi bi-list-ul"></i> Drafts</button>
-        <button class="btn-nav" onclick="showRecentSales()" style="background:#e0f2fe; color:#0284c7; border-color:#bae6fd;"><i class="bi bi-clock-history"></i> Sales</button>
+        <button class="btn-nav" onclick="showRecentSales()" style="background:#e0f2fe; color:#0284c7; border-color:#bae6fd;"><i class="bi bi-clock-history"></i> Sales & Returns</button>
         <a href="javascript:history.back()" class="btn-nav"><i class="bi bi-x-lg"></i> Exit</a>
     </div>
 </div>
@@ -159,7 +134,6 @@
 <div class="pos-layout">
     <div class="cart-panel" style="position: relative; background: #f8fafc;">
         
-        <!-- DYNAMIC BACKGROUND WATERMARK -->
         <div id="pos-watermark" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.05; pointer-events: none; z-index: 1; text-align: center; width: 90%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
             <i class="bi bi-shop" style="font-size: 100px; margin-bottom: 0px;"></i>
             <h2 id="watermark-branch" style="font-size: 45px; font-weight: 900; margin: 0; line-height: 1.1; letter-spacing: -1px;">STORE</h2>
@@ -187,9 +161,24 @@
             <div id="udhaar-badge" style="display:none; font-size:14px; font-weight:900; color:var(--danger); text-align:right; margin-bottom:12px; background: #fee2e2; padding: 8px 12px; border-radius: 8px;"></div>
 
             <div class="summary-row"><span>Subtotal:</span> <span id="cart-subtotal">₹0.00</span></div>
-            <div class="summary-row" style="color:var(--danger);"><span>Discounts:</span> <span id="cart-discount">- ₹0.00</span></div>
+            <div class="summary-row" id="row-extra-charge" style="display:none; color:var(--warning);">
+                <span><span id="charge-name-disp">Extra Charge</span> <i class="bi bi-pencil-square" style="cursor:pointer;" onclick="openCartChargeModal()"></i>:</span> 
+                <span id="cart-charge">+ ₹0.00</span>
+            </div>
+            <div class="summary-row" style="color:var(--danger);">
+                <span>Discounts <i class="bi bi-pencil-square" style="cursor:pointer;" onclick="openCartDiscountModal()"></i>:</span> 
+                <span id="cart-discount">- ₹0.00</span>
+            </div>
+            
+            <!-- Adjustments Quick Links -->
+            <div style="display:flex; justify-content:flex-start; gap:15px; margin-bottom: 8px; border-bottom: 1px dashed var(--border); padding-bottom: 6px;">
+                <button onclick="openCartChargeModal()" style="background:none; border:none; color:var(--primary); font-size:11px; font-weight:800; cursor:pointer; padding:0;">+ Add Extra Charge</button>
+                <button onclick="openCartDiscountModal()" style="background:none; border:none; color:var(--primary); font-size:11px; font-weight:800; cursor:pointer; padding:0;">+ Adjust Discount</button>
+            </div>
+
             <div class="summary-row" style="color:var(--text-light); font-size: 12px;"><span>Includes GST:</span> <span id="cart-gst">₹0.00</span></div>
-          <div class="summary-total" style="align-items: flex-end;">
+            
+            <div class="summary-total" style="align-items: flex-end;">
                 <span>Total:</span> 
                 <span id="cart-total" style="text-align: right; line-height: 1.2;">
                     ₹0.00 <span style="font-size:12px; color:var(--text-light); font-weight:700; display:block;">0 Items</span>
@@ -205,6 +194,48 @@
                 <button class="btn-checkout btn-upi" onclick="openUpiModal()"><i class="bi bi-qr-code-scan"></i> UPI</button>
                 <button class="btn-checkout btn-udhaar" onclick="openUdhaarModal()"><i class="bi bi-journal-text"></i> UDHAAR</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Extra Charge Modal -->
+<div class="modal-overlay" id="cart-charge-modal">
+    <div class="modal-card">
+        <button class="modal-close" onclick="document.getElementById('cart-charge-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 15px 0; font-size:22px; font-weight:900; color:var(--warning);"><i class="bi bi-plus-circle"></i> Extra Charge</h2>
+        
+        <label style="text-align: left; margin-bottom: 5px;">Charge Name</label>
+        <input type="text" id="cc-name" class="modal-input" placeholder="e.g. Delivery, Packaging" style="font-size: 14px; text-align: left;">
+        
+        <label style="text-align: left; margin-bottom: 5px;">Amount (₹)</label>
+        <input type="number" id="cc-val" class="modal-input" placeholder="0.00">
+        
+        <div style="display:flex; gap:10px;">
+            <button class="btn-modal-action" style="background:var(--danger); flex:1; font-size: 14px;" onclick="clearCartCharge()">Remove</button>
+            <button class="btn-modal-action" style="background:var(--warning); flex:2; font-size: 14px;" onclick="applyCartCharge()">Apply Charge</button>
+        </div>
+    </div>
+</div>
+
+<!-- Cart Discount Modal -->
+<div class="modal-overlay" id="cart-discount-modal">
+    <div class="modal-card">
+        <button class="modal-close" onclick="document.getElementById('cart-discount-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 15px 0; font-size:22px; font-weight:900; color:var(--primary);"><i class="bi bi-tags-fill"></i> Bill Discount</h2>
+        
+        <label style="text-align: left; margin-bottom: 5px;">Discount Type</label>
+        <select id="cd-type" class="modal-input" style="font-size: 14px; text-align: left;">
+            <option value="fixed">Set New Fixed Price (e.g. 5000)</option>
+            <option value="flat">Flat Amount Off (₹)</option>
+            <option value="pct">Percentage Off (%)</option>
+        </select>
+        
+        <label style="text-align: left; margin-bottom: 5px;">Value</label>
+        <input type="number" id="cd-val" class="modal-input" placeholder="0">
+        
+        <div style="display:flex; gap:10px;">
+            <button class="btn-modal-action" style="background:var(--danger); flex:1; font-size: 14px;" onclick="clearCartDiscount()">Remove</button>
+            <button class="btn-modal-action" style="background:var(--primary); flex:2; font-size: 14px;" onclick="applyCartDiscount()">Apply Discount</button>
         </div>
     </div>
 </div>
@@ -268,7 +299,7 @@
             Return Change: <span id="cash-return">₹0</span>
         </div>
         
-        <button class="btn-modal-action" style="background:var(--emerald);" onclick="processSale('CASH')">Complete Sale & Print</button>
+        <button class="btn-modal-action" id="btn-cash-submit" style="background:var(--emerald);" onclick="processSale('CASH')">Complete Sale & Print</button>
     </div>
 </div>
 
@@ -279,9 +310,14 @@
         <p style="margin:0 0 15px 0; font-size:28px; font-weight:900; color:var(--navy);" id="upi-bill-amt">₹0</p>
         
         <div class="qr-container"><img id="upi-qr-img" src="" alt="UPI QR"></div>
-        <p style="font-size:14px; font-weight:800; color:var(--text-light); margin-bottom:20px;">Ask customer to scan using GPay, PhonePe, or Paytm.</p>
+        <p style="font-size:14px; font-weight:800; color:var(--text-light); margin-bottom:15px;">Ask customer to scan using GPay, PhonePe, or Paytm.</p>
         
-        <button class="btn-modal-action" style="background:#8b5cf6;" onclick="processSale('UPI')">Payment Received -> Print</button>
+        <input type="number" id="upi-given" class="modal-input" placeholder="Amount Received via UPI (₹)" oninput="calcUpiChange()">
+        <div style="background:#dcfce7; color:#065f46; padding:15px; border-radius:12px; font-size:20px; font-weight:900; margin-bottom:20px; display:none;" id="upi-change-box">
+            Return Cash Change: <span id="upi-return">₹0</span>
+        </div>
+
+        <button class="btn-modal-action" style="background:#8b5cf6;" id="btn-upi-submit" onclick="processSale('UPI')">Payment Received -> Print</button>
     </div>
 </div>
 
@@ -316,12 +352,23 @@
             <div style="display:flex; justify-content:space-between; font-size:20px; font-weight:900; color:var(--warning);"><span>Total Khata:</span> <span id="u-total-khata">₹0</span></div>
         </div>
         
-        <label style="text-align:left; color:var(--emerald); display:block; font-weight: 800; margin-bottom: 5px;">Cash Paid Now (Partial Payment)</label>
+        <label style="text-align:left; color:var(--emerald); display:block; font-weight: 800; margin-bottom: 5px;">Cash/UPI Paid Now (Partial Payment)</label>
         <input type="number" id="udhaar-paid-now" class="modal-input" placeholder="₹0" oninput="calcUdhaarMath()">
         
         <div style="display:flex; justify-content:space-between; font-size:20px; font-weight:900; color:var(--danger); margin-bottom:20px; padding:0 10px;"><span>Final Pending:</span> <span id="u-final-pending">₹0</span></div>
         
         <button class="btn-modal-action" style="background:var(--warning); color:white;" onclick="processSale('UDHAAR')">Confirm Udhaar & Print</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="return-modal">
+    <div class="modal-card" style="max-width: 500px;">
+        <button class="modal-close" onclick="closeReturnModal()"><i class="bi bi-x-lg"></i></button>
+        <h2 style="color:var(--danger); margin-top:0; font-size:24px; font-weight:900;"><i class="bi bi-arrow-return-left"></i> Process Return</h2>
+        <div id="return-details" style="text-align:left; margin-bottom:15px; font-size:13px; color:var(--text-light); background:#f1f5f9; padding:10px; border-radius:8px;"></div>
+        <p style="text-align:left; font-size:12px; font-weight:800; margin-bottom:8px;">Select quantity to refund:</p>
+        <div id="return-items-list" style="text-align:left; max-height:300px; overflow-y:auto;"></div>
+        <button class="btn-modal-action" style="background:var(--danger); margin-top:15px;" onclick="processReturn()">Confirm & Process Refund</button>
     </div>
 </div>
 
@@ -336,7 +383,7 @@
 <div class="modal-overlay" id="sales-history-modal">
     <div class="modal-card" style="max-width: 650px;">
         <button onclick="document.getElementById('sales-history-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
-        <h2 style="margin:0 0 15px 0; font-size:24px; font-weight:900;">Sales History</h2>
+        <h2 style="margin:0 0 15px 0; font-size:24px; font-weight:900;">Sales & Returns</h2>
         
         <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap; text-align: left;">
             <div style="flex:1; min-width:120px;"><label style="font-weight: 800; color: var(--text-light); font-size: 12px; margin-bottom: 4px; display: block;">Start Date</label><input type="date" id="filter-start-date" class="modal-input" style="font-size: 14px; margin-bottom:0;" onchange="fetchFilteredSales()"></div>
@@ -365,31 +412,20 @@
 
 <div class="modal-overlay" id="scan-confirm-modal">
     <div class="modal-card">
-        <h2 style="margin-bottom:15px;font-size:22px;font-weight:900;">
-            Scanned Item
-        </h2>
-
-        <div id="scan-confirm-details"
-             style="text-align:left;background:#f8fafc;padding:15px;border-radius:12px;margin-bottom:20px;">
-        </div>
-
-        <button class="btn-modal-action"
-                style="background:var(--emerald);"
-                onclick="confirmScannedItem()">
-            ✓ Confirm & Add To Cart
-        </button>
-
-        <button class="btn-modal-action"
-                style="background:#e2e8f0;color:var(--navy);"
-                onclick="closeScanConfirmModal()">
-            Cancel
-        </button>
+        <h2 style="margin-bottom:15px;font-size:22px;font-weight:900;">Scanned Item</h2>
+        <div id="scan-confirm-details" style="text-align:left;background:#f8fafc;padding:15px;border-radius:12px;margin-bottom:20px;"></div>
+        <button class="btn-modal-action" style="background:var(--emerald);" onclick="confirmScannedItem()">✓ Confirm & Add To Cart</button>
+        <button class="btn-modal-action" style="background:#e2e8f0;color:var(--navy);" onclick="closeScanConfirmModal()">Cancel</button>
     </div>
 </div>
 
-<div id="print-receipt-container"></div>
-
 <script>
+    // --- ENABLE ZERO-READ OFFLINE PERSISTENCE ---
+    try {
+        firebase.firestore().enablePersistence({ synchronizeTabs: true })
+        .catch(err => console.warn("Persistence error:", err.code));
+    } catch(e) {}
+
     // --- APP STATE ---
     let activeUserPhone = localStorage.getItem("activeUserPhone");
     let assignedBranch = localStorage.getItem("assignedBranch");
@@ -404,14 +440,18 @@
     let udhaarPaidNow = 0;
     let searchTimeout = null;
     let currentKhataNumber = null;
-  let selectedCustomer = null;
+    let selectedCustomer = null;
     let cart = [];
     let heldDrafts = [];
     let finalSaleData = {}; 
+    
+    // Custom Adjustments
+    let cartDiscount = { type: 'none', val: 0 }; 
+    let cartCharge = { name: '', val: 0 };
 
     // --- CONTINUOUS AUTO-SAVE ENGINE ---
     function saveCartState() {
-        const state = { cart: cart, customer: selectedCustomer };
+        const state = { cart: cart, customer: selectedCustomer, discount: cartDiscount, charge: cartCharge };
         localStorage.setItem('pos_active_cart', JSON.stringify(state));
     }
 
@@ -420,6 +460,9 @@
             const saved = localStorage.getItem('pos_active_cart');
             if (saved) {
                 const state = JSON.parse(saved);
+                if (state.discount) cartDiscount = state.discount;
+                if (state.charge) cartCharge = state.charge;
+                
                 if (state.cart && state.cart.length > 0) {
                     cart = state.cart;
                     if (state.customer) {
@@ -439,6 +482,47 @@
         } catch(e) { console.error("Auto-save load failed", e); }
     }
 
+    // --- CART ADJUSTMENT LOGIC ---
+    function openCartDiscountModal() {
+        document.getElementById('cd-type').value = cartDiscount.type === 'none' ? 'fixed' : cartDiscount.type;
+        document.getElementById('cd-val').value = cartDiscount.val || '';
+        document.getElementById('cart-discount-modal').style.display = 'flex';
+    }
+    
+    function applyCartDiscount() {
+        let t = document.getElementById('cd-type').value;
+        let v = parseFloat(document.getElementById('cd-val').value) || 0;
+        if(v > 0) { cartDiscount = { type: t, val: v }; } else { cartDiscount = { type: 'none', val: 0 }; }
+        document.getElementById('cart-discount-modal').style.display = 'none';
+        renderCart();
+    }
+    
+    function clearCartDiscount() {
+        cartDiscount = { type: 'none', val: 0 };
+        document.getElementById('cart-discount-modal').style.display = 'none';
+        renderCart();
+    }
+
+    function openCartChargeModal() {
+        document.getElementById('cc-name').value = cartCharge.name;
+        document.getElementById('cc-val').value = cartCharge.val || '';
+        document.getElementById('cart-charge-modal').style.display = 'flex';
+    }
+    
+    function applyCartCharge() {
+        let n = document.getElementById('cc-name').value.trim() || 'Extra Charge';
+        let v = parseFloat(document.getElementById('cc-val').value) || 0;
+        if(v > 0) { cartCharge = { name: n, val: v }; } else { cartCharge = { name: '', val: 0 }; }
+        document.getElementById('cart-charge-modal').style.display = 'none';
+        renderCart();
+    }
+    
+    function clearCartCharge() {
+        cartCharge = { name: '', val: 0 };
+        document.getElementById('cart-charge-modal').style.display = 'none';
+        renderCart();
+    }
+
     // --- SINGLE DEVICE / SESSION CONTROLLER ---
     let mySessionId = Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
     let sessionListener = null;
@@ -450,29 +534,25 @@
         if (activeStaffId && activeStaffId !== 'admin') {
             sessionRef = db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId);
         } else {
-            // If the Owner is logged in
             sessionRef = db.collection('companies').doc(activeUserPhone).collection('settings').doc('owner_session');
         }
 
         try {
-            // 1. Register this device's unique session in the cloud
             await sessionRef.set({ currentSessionId: mySessionId, lastLogin: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
             
-            // 2. Listen to the cloud. If the session ID changes, someone else logged in.
             sessionListener = sessionRef.onSnapshot((doc) => {
                 if (doc.exists) {
                     const dbSession = doc.data().currentSessionId;
                     if (dbSession && dbSession !== mySessionId) {
-                        saveCartState(); // Force a final local auto-save to preserve the cart
-                        if (sessionListener) sessionListener(); // Stop listening
+                        saveCartState(); 
+                        if (sessionListener) sessionListener(); 
                         
                         alert("⚠️ Security Alert: Account Logged In Elsewhere\n\nYour account was just used to log in on another device.\nTo protect your store, you have been securely logged out of this screen.\n\nDon't worry, your current unbilled cart has been safely preserved locally on this device.");
                         
-                        // Force log out and redirect to login page
                         firebase.auth().signOut().then(() => {
                             localStorage.removeItem("activeUserPhone");
                             localStorage.removeItem("activeStaffId");
-                            window.location.replace("/login.html"); // Redirects to login
+                            window.location.replace("/login.html"); 
                         }).catch(() => {
                             window.location.replace("/login.html");
                         });
@@ -493,11 +573,10 @@
             await loadBusinessDetails(); 
             if(activeBranchId) startLiveInventorySync();
             
-            setWatermarkDetails(); // Initialize the background watermark
+            setWatermarkDetails(); 
 
-            // --- UNIFIED MULTI-DEVICE SECURITY (Synced with Dashboard) ---
+            // Multi-Device Security
             const myLoginTime = localStorage.getItem("myLoginTime");
-            
             if (activeStaffId && activeStaffId !== 'admin' && myLoginTime) {
                 const db = firebase.firestore();
                 db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId)
@@ -507,14 +586,9 @@
                         if (data.lastLoginTime) {
                             const dbTime = new Date(data.lastLoginTime).getTime();
                             const localTime = new Date(myLoginTime).getTime();
-                            
-                            // 5-Second Buffer matching your Dashboard logic
                             if ((dbTime - localTime) > 5000) {
-                                saveCartState(); // Instantly rescue and save the active cart locally
-                                
+                                saveCartState(); 
                                 alert("⚠️ Security Alert: Account Logged In Elsewhere\n\nYour account was just used to log in on another device.\nTo protect your store, you have been securely logged out of this screen.\n\nDon't worry, your current unbilled cart has been safely preserved locally on this device.");
-                                
-                                // Force exact logout sequence from dashboard
                                 localStorage.clear();
                                 sessionStorage.clear();
                                 firebase.auth().signOut().then(() => window.location.replace('/login.html'))
@@ -524,8 +598,6 @@
                     }
                 });
             }
-            
-            // Boot up the auto-save recovery
             setTimeout(loadCartState, 500); 
         });
     });
@@ -570,7 +642,6 @@
             }
         } catch(e) { console.error("Error fetching business details:", e); }
         
-        // Fetch and display active billing staff name
         let uName = "OWNER";
         let uRole = "ADMIN";
         if (activeStaffId && activeStaffId !== 'admin') {
@@ -594,8 +665,6 @@
 
         let uRole = "ADMIN";
         let uName = "OWNER";
-
-        // If logged in as staff, fetch their specific name and role
         if (activeStaffId && activeStaffId !== 'admin') {
             try {
                 const doc = await db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId).get();
@@ -605,10 +674,10 @@
                 }
             } catch(e) { console.error("Watermark fetch error", e); }
         }
-        
         document.getElementById('watermark-user').innerText = `${uRole} : ${uName}`;
     }
 
+    // ZERO READ INVENTORY SYNC
     function startLiveInventorySync() {
         firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory')
           .onSnapshot((snapshot) => {
@@ -627,9 +696,8 @@
         
         if(query.length === 0) { dropdown.style.display = 'none'; return; }
 
-        // --- NEW: HARDWARE SCANNER RECEIPT VALIDATION ---
         if (query.includes('receipt.html?id=')) {
-            document.getElementById('main-search').value = ""; // Clear search bar instantly
+            document.getElementById('main-search').value = ""; 
             dropdown.style.display = 'none';
             try {
                 document.getElementById('loading-overlay').style.display = 'flex';
@@ -638,19 +706,10 @@
                 const rBranch = urlObj.searchParams.get('branch');
                 
                 const saleDoc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(rBranch || activeBranchId).collection('sales').doc(rId).get();
-                
                 document.getElementById('loading-overlay').style.display = 'none';
 
                 if(saleDoc.exists) {
-                    let saleData = { id: saleDoc.id, ...saleDoc.data() };
-                    const exists = loadedSales.find(s => s.id === rId);
-                    if(!exists) loadedSales.push(saleData);
-                    
-                    if (typeof openReturnModal === "function") {
-                        openReturnModal(rId);
-                    } else {
-                        alert("✅ SECURE RECEIPT VERIFIED!\n(Note: The Return Engine code needs to be added to process the actual refund).");
-                    }
+                    openReturnModal(rId); 
                 } else { alert("❌ FRAUD ALERT: Receipt not found in database!"); }
             } catch(e) {
                 document.getElementById('loading-overlay').style.display = 'none';
@@ -658,7 +717,6 @@
             }
             return;
         }
-        // -------------------------------------------------
 
         if (query.length > 3) {
             const exactMatches = liveInventory.filter(item => item.barcode && item.barcode.toLowerCase() === query);
@@ -717,7 +775,6 @@ let scannedPendingItem = null;
         document.getElementById('loose-qty').value = "";
         document.getElementById('loose-price').value = "";
         
-        // Hide search dropdown if open
         const dp = document.getElementById('main-search-dropdown');
         if(dp) dp.style.display = 'none';
 
@@ -780,7 +837,7 @@ let scannedPendingItem = null;
             unit: currentLooseItem.unit
         });
 
-        document.getElementById('main-search').value = ""; // clear search
+        document.getElementById('main-search').value = "";
         closeLooseModal();
         renderCart();
     }
@@ -789,7 +846,6 @@ let scannedPendingItem = null;
         const item = liveInventory.find(i => i.docId === docId);
         if (!item || item.qty <= 0) return;
 
-        // Smart Bulk Check
         const bulkUnits = ['KG', 'LITRES', 'METERS'];
         if (item.unit && bulkUnits.includes(item.unit.toUpperCase())) {
             openLooseModal(item);
@@ -817,16 +873,20 @@ let scannedPendingItem = null;
    function renderCart() {
         const container = document.getElementById('cart-container');
         let subtotal = 0; 
-        let totalDisc = 0; 
+        let totalItemDisc = 0; 
         let totalGst = 0; 
-        let totalItemsCount = 0; // Declared exactly ONCE here
+        let totalItemsCount = 0; 
         
         if (cart.length === 0) {
             container.innerHTML = `<div class="empty-cart"><i class="bi bi-basket" style="font-size:70px; opacity:0.2; display:block; margin-bottom:15px;"></i>Ready for next customer.<br><span style="font-size:12px; font-weight:600;">Scan or search to begin.</span></div>`;
             document.getElementById('cart-subtotal').innerText = '₹0.00'; 
             document.getElementById('cart-discount').innerText = '- ₹0.00'; 
+            document.getElementById('cart-charge').innerText = '+ ₹0.00'; 
+            document.getElementById('row-extra-charge').style.display = 'none';
             document.getElementById('cart-gst').innerText = '₹0.00'; 
             document.getElementById('cart-total').innerHTML = `₹0.00 <span style="font-size:12px; color:var(--text-light); font-weight:700; display:block; text-align:right;">0 Items</span>`;
+            cartDiscount = { type: 'none', val: 0 };
+            cartCharge = { name: '', val: 0 };
             return;
         }
 
@@ -847,7 +907,7 @@ let scannedPendingItem = null;
                 }
             }
             subtotal += base; 
-            totalDisc += disc;
+            totalItemDisc += disc;
             let finalPrice = base - disc;
             
             let gstRate = item.gstRate || 0;
@@ -882,28 +942,53 @@ let scannedPendingItem = null;
                 </div>`;
         });
         
+        let baseAfterItems = subtotal - totalItemDisc;
+        let finalCharge = cartCharge.val;
+        let baseWithCharge = baseAfterItems + finalCharge;
+        
+        let finalCartDisc = 0;
+        if(cartDiscount.type === 'pct') finalCartDisc = baseWithCharge * (cartDiscount.val / 100);
+        else if(cartDiscount.type === 'flat') finalCartDisc = cartDiscount.val;
+        else if(cartDiscount.type === 'fixed') {
+            finalCartDisc = baseWithCharge - cartDiscount.val;
+            if(finalCartDisc < 0) finalCartDisc = 0;
+        }
+        
+        let totalAllDiscounts = totalItemDisc + finalCartDisc;
+        let finalTot = baseWithCharge - finalCartDisc;
+
         document.getElementById('cart-subtotal').innerText = `₹${subtotal.toFixed(2)}`;
-        document.getElementById('cart-discount').innerText = `- ₹${totalDisc.toFixed(2)}`;
+        document.getElementById('cart-discount').innerText = `- ₹${totalAllDiscounts.toFixed(2)}`;
         document.getElementById('cart-gst').innerText = `₹${totalGst.toFixed(2)}`;
         
-        let finalTot = subtotal - totalDisc;
+        const rowCharge = document.getElementById('row-extra-charge');
+        if(finalCharge > 0) {
+            rowCharge.style.display = 'flex';
+            document.getElementById('charge-name-disp').innerText = cartCharge.name || "Extra Charge";
+            document.getElementById('cart-charge').innerText = `+ ₹${finalCharge.toFixed(2)}`;
+        } else {
+            rowCharge.style.display = 'none';
+        }
         
         document.getElementById('cart-total').innerHTML = `₹${finalTot.toFixed(2)} <span style="font-size:12px; color:var(--text-light); font-weight:700; display:block; text-align:right;">${totalItemsCount} Items</span>`;
         
-      finalSaleData.sub = subtotal; 
-        finalSaleData.disc = totalDisc; 
+        finalSaleData.sub = subtotal; 
+        finalSaleData.disc = totalAllDiscounts; 
         finalSaleData.gst = totalGst; 
         finalSaleData.tot = finalTot;
         
-        saveCartState(); // Silently save every time cart renders
+        saveCartState(); 
     }
 
  // --- HOLD BILL (DRAFTS) ---
     function holdCart() {
         if(cart.length === 0) return;
-        heldDrafts.push({ id: new Date().toLocaleTimeString(), items: [...cart], tot: finalSaleData.tot });
-        cart = []; renderCart(); alert("Cart put on hold.");
-        localStorage.removeItem('pos_active_cart'); // Clear auto-save
+        heldDrafts.push({ id: new Date().toLocaleTimeString(), items: [...cart], tot: finalSaleData.tot, cartDiscount: {...cartDiscount}, cartCharge: {...cartCharge} });
+        cart = []; 
+        cartDiscount = { type: 'none', val: 0 };
+        cartCharge = { name: '', val: 0 };
+        renderCart(); alert("Cart put on hold.");
+        localStorage.removeItem('pos_active_cart'); 
     }
     function showDrafts() {
         const list = document.getElementById('draft-list'); list.innerHTML = "";
@@ -916,7 +1001,14 @@ let scannedPendingItem = null;
         });
         document.getElementById('drafts-modal').style.display = 'flex';
     }
-    function restoreDraft(i) { cart = [...heldDrafts[i].items]; heldDrafts.splice(i, 1); renderCart(); document.getElementById('drafts-modal').style.display = 'none'; }
+    function restoreDraft(i) { 
+        cart = [...heldDrafts[i].items]; 
+        if(heldDrafts[i].cartDiscount) cartDiscount = heldDrafts[i].cartDiscount;
+        if(heldDrafts[i].cartCharge) cartCharge = heldDrafts[i].cartCharge;
+        heldDrafts.splice(i, 1); 
+        renderCart(); 
+        document.getElementById('drafts-modal').style.display = 'none'; 
+    }
 
     // --- SALES HISTORY ENGINE ---
     let loadedSales = [];
@@ -983,18 +1075,148 @@ let scannedPendingItem = null;
             const itemsText = data.items.map(i => `${i.cartQty}x ${i.name.replace(/\s*\([^)]*\)/g, '').trim()}`).join(', ');
             const custText = (data.customerName || data.customerPhone) ? `👤 ${data.customerName || ''} 📱 ${data.customerPhone || ''}` : "👤 Guest Customer";
             
+            const isRet = data.isReturn ? `<span style="color:var(--danger); font-weight:900; font-size:12px; border:1px solid var(--danger); padding:2px 6px; border-radius:4px; margin-left:8px;">RETURN</span>` : ``;
+
             list.innerHTML += `
                 <div style="background:#fff; padding:15px; border:1px solid var(--border); border-radius:12px; margin-bottom:12px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
                     <div style="display:flex; justify-content:space-between; margin-bottom:8px; align-items:center;">
-                        <span style="font-weight:900; color:var(--navy); font-size:18px;">₹${(data.totalAmount || 0).toFixed(2)}</span>
+                        <span style="font-weight:900; color:${data.isReturn ? 'var(--danger)' : 'var(--navy)'}; font-size:18px;">₹${(data.totalAmount || 0).toFixed(2)} ${isRet}</span>
                         <span style="font-size:12px; font-weight:900; background:#f1f5f9; color:var(--text-light); padding:4px 10px; border-radius:8px; border:1px solid #cbd5e1;">${data.paymentMode || 'N/A'}</span>
                     </div>
                     <div style="font-size:14px; font-weight:800; color:var(--primary); margin-bottom:6px;">${custText}</div>
                     <div style="font-size:13px; color:var(--text-light); margin-bottom:8px; line-height:1.4;">${itemsText}</div>
                     <div style="font-size:12px; font-weight:800; color:#94a3b8; border-top:1px dashed #e2e8f0; padding-top:8px;">${timeString}</div>
+                    
+                    ${!data.isReturn ? `
+                    <div style="display:flex; gap: 8px; margin-top: 10px;">
+                        <button onclick="window.open('/receipt.html?id=${data.id}&branch=${activeBranchId}&phone=${activeUserPhone}', '_blank')" class="btn-nav" style="background:#e0f2fe; color:#0284c7; border:none; padding:8px 12px; font-size:12px;"><i class="bi bi-receipt"></i> View Bill</button>
+                        <button onclick="openReturnModal('${data.id}')" class="btn-nav" style="background:#fee2e2; color:#ef4444; border:none; padding:8px 12px; font-size:12px;"><i class="bi bi-arrow-return-left"></i> Return / Refund</button>
+                    </div>` : ''}
                 </div>`;
         });
     }
+
+    // --- THE RETURN ENGINE ---
+    let currentReturnSale = null;
+    let returnItemsData = [];
+
+    async function openReturnModal(receiptId) {
+        document.getElementById('loading-overlay').style.display = 'flex';
+        try {
+            const db = firebase.firestore();
+            const doc = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('sales').doc(receiptId).get();
+            if(!doc.exists) { alert("Receipt not found!"); document.getElementById('loading-overlay').style.display = 'none'; return; }
+            currentReturnSale = { id: doc.id, ...doc.data() };
+
+            if(currentReturnSale.isReturn) {
+                alert("Cannot process a return on an already returned receipt.");
+                document.getElementById('loading-overlay').style.display = 'none'; return;
+            }
+
+            document.getElementById('return-details').innerHTML = `
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Receipt:</span> <strong>${currentReturnSale.billNumber || receiptId}</strong></div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Customer:</span> <strong>${currentReturnSale.customerName || 'Walk-in'}</strong></div>
+                <div style="display:flex; justify-content:space-between;"><span>Payment:</span> <strong>${currentReturnSale.paymentMode} | ₹${currentReturnSale.totalAmount.toFixed(2)}</strong></div>
+            `;
+
+            returnItemsData = currentReturnSale.items.map(i => ({...i, returnQty: 0}));
+            renderReturnItems();
+
+            document.getElementById('sales-history-modal').style.display = 'none';
+            document.getElementById('return-modal').style.display = 'flex';
+        } catch(e) { alert("Error loading receipt: " + e.message); }
+        document.getElementById('loading-overlay').style.display = 'none';
+    }
+
+    function renderReturnItems() {
+        let html = '';
+        returnItemsData.forEach((item, index) => {
+            html += `
+            <div class="return-item-row">
+                <div style="flex:1; padding-right:10px;">
+                    <div style="font-weight:900; color:var(--navy); font-size:13px;">${item.name}</div>
+                    <div style="font-size:11px; color:#64748b; font-weight:700;">Purchased: ${item.cartQty} | ₹${item.msp}/ea</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; background:#f1f5f9; padding:4px; border-radius:8px;">
+                    <button onclick="changeReturnQty(${index}, -1)" style="background:white; border:1px solid #cbd5e1; width:24px; height:24px; border-radius:4px; font-weight:900; cursor:pointer;">-</button>
+                    <span style="font-weight:900; width:20px; text-align:center; color:var(--danger);">${item.returnQty}</span>
+                    <button onclick="changeReturnQty(${index}, 1)" style="background:white; border:1px solid #cbd5e1; width:24px; height:24px; border-radius:4px; font-weight:900; cursor:pointer;">+</button>
+                </div>
+            </div>`;
+        });
+        document.getElementById('return-items-list').innerHTML = html;
+    }
+
+    function changeReturnQty(index, change) {
+        let item = returnItemsData[index];
+        item.returnQty += change;
+        if(item.returnQty < 0) item.returnQty = 0;
+        if(item.returnQty > item.cartQty) item.returnQty = item.cartQty;
+        renderReturnItems();
+    }
+
+    function closeReturnModal() {
+        document.getElementById('return-modal').style.display = 'none';
+        currentReturnSale = null;
+    }
+
+    async function processReturn() {
+        const returningItems = returnItemsData.filter(i => i.returnQty > 0);
+        if(returningItems.length === 0) return alert("Select at least 1 item to return by clicking the '+' button.");
+
+        if(!confirm("Process Return?\n\nThis will instantly refund the amount, restock the inventory, and update Khata ledgers if applicable.")) return;
+
+        document.getElementById('loading-overlay').style.display = 'flex';
+        try {
+            const db = firebase.firestore();
+            const batch = db.batch();
+            let refundTotal = 0;
+            let refundCost = 0;
+
+            returningItems.forEach(item => {
+                let itemRefund = item.returnQty * item.msp;
+                refundTotal += itemRefund;
+                refundCost += item.returnQty * item.costPer;
+
+                const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(item.docId);
+                batch.update(invRef, { qty: firebase.firestore.FieldValue.increment(item.returnQty) });
+            });
+
+            if(currentReturnSale.paymentMode === 'UDHAAR' && currentReturnSale.customerPhone) {
+                const custRef = db.collection('companies').doc(activeUserPhone).collection('customers').doc(currentReturnSale.customerPhone);
+                batch.update(custRef, { totalUdhaar: firebase.firestore.FieldValue.increment(-refundTotal) });
+                const ledgerRef = custRef.collection('ledger').doc();
+                batch.set(ledgerRef, {
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    type: 'REFUND', billAmount: -refundTotal, amountPaid: 0, udhaarAdded: -refundTotal,
+                    note: `Return from Bill ${currentReturnSale.billNumber}`
+                });
+            }
+
+            let activeStaffName = "Admin";
+            const billedByEl = document.getElementById('billed-by-name');
+            if (billedByEl && billedByEl.innerText !== "Loading...") activeStaffName = billedByEl.innerText; 
+
+            const returnRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('sales').doc();
+            batch.set(returnRef, {
+                timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                isReturn: true, originalReceiptId: currentReturnSale.id, billNumber: currentReturnSale.billNumber + "-RET",
+                items: returningItems, totalAmount: -refundTotal, totalCost: -refundCost, profit: -(refundTotal - refundCost),
+                paymentMode: currentReturnSale.paymentMode, customerName: currentReturnSale.customerName || "",
+                customerPhone: currentReturnSale.customerPhone || "", staffName: activeStaffName
+            });
+
+            await batch.commit();
+            alert(`Return Processed Successfully!\n\nRefund Customer: ₹${refundTotal.toFixed(2)}`);
+            closeReturnModal();
+            fetchFilteredSales(); // Refresh the list
+        } catch(e) {
+            console.error("Return error:", e);
+            alert("Failed to process return: " + e.message);
+        }
+        document.getElementById('loading-overlay').style.display = 'none';
+    }
+
 
     // --- CUSTOMER SEARCH & KHATA LOGIC ---
     function handleCustomerSearch() {
@@ -1070,7 +1292,7 @@ let scannedPendingItem = null;
             document.getElementById('udhaar-badge').style.display = 'block';
         } else { document.getElementById('udhaar-badge').style.display = 'none'; }
         
-        saveCartState(); // Silently save customer attachment
+        saveCartState(); 
     }
 
     function clearCustomerSelection(clearInput = true) {
@@ -1085,7 +1307,7 @@ let scannedPendingItem = null;
             document.getElementById('customer-search').focus();
         }
         
-        saveCartState(); // Silently save customer detachment
+        saveCartState(); 
     }
 
     document.addEventListener('click', (e) => {
@@ -1141,6 +1363,12 @@ let scannedPendingItem = null;
         if(cart.length === 0) return;
         document.getElementById('cash-bill-amt').innerText = `₹${finalSaleData.tot.toFixed(0)}`;
         document.getElementById('cash-given').value = ""; document.getElementById('change-box').style.display = "none";
+        
+        const btn = document.getElementById('btn-cash-submit');
+        btn.innerText = "Complete Sale & Print";
+        btn.style.background = "var(--emerald)";
+        btn.onclick = () => processSale('CASH');
+
         document.getElementById('cash-modal').style.display = 'flex';
     }
     function setCash(amt) { document.getElementById('cash-given').value = amt; calcChange(); }
@@ -1148,7 +1376,7 @@ let scannedPendingItem = null;
         const given = parseFloat(document.getElementById('cash-given').value) || 0;
         const diff = given - finalSaleData.tot;
         const box = document.getElementById('change-box');
-        const btn = document.querySelector('#cash-modal .btn-modal-action');
+        const btn = document.getElementById('btn-cash-submit');
         
         if (given < finalSaleData.tot && given > 0) {
             box.style.display = 'none';
@@ -1163,6 +1391,9 @@ let scannedPendingItem = null;
             btn.onclick = () => processSale('CASH');
         } else {
             box.style.display = 'none';
+            btn.innerText = "Complete Sale & Print";
+            btn.style.background = "var(--emerald)";
+            btn.onclick = () => processSale('CASH');
         }
     }
 
@@ -1175,11 +1406,45 @@ let scannedPendingItem = null;
         }
 
         document.getElementById('upi-bill-amt').innerText = `₹${finalSaleData.tot.toFixed(0)}`;
+        document.getElementById('upi-given').value = finalSaleData.tot.toFixed(0); 
+        document.getElementById('upi-change-box').style.display = "none";
+        
+        const btn = document.getElementById('btn-upi-submit');
+        btn.innerText = "Payment Received -> Print";
+        btn.style.background = "#8b5cf6";
+        btn.onclick = () => processSale('UPI');
+
         const upiString = encodeURIComponent(`upi://pay?pa=${shopUpiId}&pn=${shopName}&am=${finalSaleData.tot.toFixed(2)}`);
         
         document.getElementById('upi-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${upiString}`;
         document.getElementById('upi-modal').style.display = 'flex';
     }
+
+    function calcUpiChange() {
+        const given = parseFloat(document.getElementById('upi-given').value) || 0;
+        const diff = given - finalSaleData.tot;
+        const box = document.getElementById('upi-change-box');
+        const btn = document.getElementById('btn-upi-submit');
+        
+        if (given < finalSaleData.tot && given >= 0) {
+            box.style.display = 'none';
+            btn.innerText = "Insufficient UPI -> Move to Khata";
+            btn.style.background = "var(--warning)";
+            btn.onclick = () => { document.getElementById('upi-modal').style.display='none'; openUdhaarModal(); document.getElementById('udhaar-paid-now').value = given; calcUdhaarMath(); };
+        } else if(diff > 0) { 
+            document.getElementById('upi-return').innerText = `₹${diff.toFixed(0)}`; 
+            box.style.display = 'block'; 
+            btn.innerText = "Complete Sale & Print";
+            btn.style.background = "var(--emerald)";
+            btn.onclick = () => processSale('UPI');
+        } else {
+            box.style.display = 'none';
+            btn.innerText = "Payment Received -> Print";
+            btn.style.background = "#8b5cf6";
+            btn.onclick = () => processSale('UPI');
+        }
+    }
+
 
     // --- CHECKOUT (ATOMIC SYNC) ---
     async function processSale(mode) {
@@ -1210,13 +1475,12 @@ let scannedPendingItem = null;
             }
         });
 
-  document.getElementById('udhaar-modal').style.display = 'none';
+        document.getElementById('udhaar-modal').style.display = 'none';
         const saleRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('sales').doc();
         
         finalSaleData.paymentMode = mode;
         finalSaleData.receiptId = saleRef.id; 
         
-        // Grab the active staff name from the UI element we just created
         let activeStaffName = "Admin";
         const billedByEl = document.getElementById('billed-by-name');
         if (billedByEl && billedByEl.innerText !== "Loading...") { 
@@ -1227,7 +1491,9 @@ let scannedPendingItem = null;
             timestamp: firebase.firestore.FieldValue.serverTimestamp(),
             items: cart, totalAmount: finalSaleData.tot, totalCost: saleCost, totalGst: finalSaleData.gst, profit: finalSaleData.tot - saleCost,
             paymentMode: mode, customerName: finalSaleData.name, customerPhone: finalSaleData.phone,
-            staffName: activeStaffName // <--- This saves the cashier's name to the database!
+            staffName: activeStaffName,
+            cartDiscount: cartDiscount,
+            cartCharge: cartCharge
         };
 
         try {
@@ -1276,11 +1542,9 @@ let scannedPendingItem = null;
                     lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
                 };
 
-        if (mode === 'UDHAAR') {
-                    // --- SECURITY VALIDATION ---
+                if (mode === 'UDHAAR') {
                     if (!finalSaleData.name || finalSaleData.name.length < 3) throw new Error("Customer Name is required.");
                     if (!finalSaleData.phone || finalSaleData.phone.length !== 10) throw new Error("A valid 10-digit Mobile Number is required for Khata.");
-                    // ---------------------------
 
                     finalSaleData.cashPaid = udhaarPaidNow;
                     finalSaleData.udhaarAdded = finalSaleData.tot - udhaarPaidNow;
@@ -1302,7 +1566,6 @@ let scannedPendingItem = null;
                 
                 batch.set(custRef, custUpdate, { merge: true });
             } else if (mode === 'UDHAAR') {
-                // This triggers if no customer is selected and fields are empty
                 throw new Error("Udhaar requires a Customer Name and 10-digit Phone Number.");
             }
 
@@ -1310,10 +1573,9 @@ let scannedPendingItem = null;
             await batch.commit();
             
             cart = []; clearCustomerSelection(true); renderCart();
-            localStorage.removeItem('pos_active_cart'); // Clear auto-save after success
-            
-           // We no longer build a separate static HTML receipt here.
-            // Printing is now handled entirely by the live receipt.html file to ensure 100% sync.
+            localStorage.removeItem('pos_active_cart'); 
+            cartDiscount = { type: 'none', val: 0 };
+            cartCharge = { name: '', val: 0 };
             
             document.getElementById('btn-whatsapp').style.display = finalSaleData.phone ? 'block' : 'none';
             document.getElementById('success-modal').style.display = 'flex';
@@ -1323,11 +1585,10 @@ let scannedPendingItem = null;
     // --- LIVE PRINT ENGINE ---
     window.printLiveReceipt = function() {
         const domain = window.location.origin; 
-        // We add '&autoprint=true' to the URL so the receipt knows to trigger the printer
         const receiptLink = `${domain}/receipt.html?id=${finalSaleData.receiptId}&phone=${activeUserPhone}&branch=${activeBranchId}&autoprint=true`;
         
         window.open(receiptLink, '_blank');
-        document.getElementById('success-modal').style.display = 'none'; // Close the modal so Yamuna can start the next sale
+        document.getElementById('success-modal').style.display = 'none'; 
     }
 
     // --- WHATSAPP ENGINE ---
@@ -1409,7 +1670,6 @@ let scannedPendingItem = null;
         new Audio('https://www.soundjay.com/buttons/beep-07.wav').play();
     } catch(e){}
 
-    // --- NEW: ANTI-FRAUD RECEIPT VALIDATION LOGIC ---
     if (decodedText.includes('receipt.html?id=')) {
         try {
             document.getElementById('loading-overlay').style.display = 'flex';
@@ -1417,22 +1677,12 @@ let scannedPendingItem = null;
             const rId = urlObj.searchParams.get('id');
             const rBranch = urlObj.searchParams.get('branch');
             
-            // Fetch the 'Ground Truth' directly from Firestore
             const saleDoc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(rBranch || activeBranchId).collection('sales').doc(rId).get();
             
             document.getElementById('loading-overlay').style.display = 'none';
 
             if(saleDoc.exists) {
-                // Inject it into loadedSales so the Return Engine can use it
-                let saleData = { id: saleDoc.id, ...saleDoc.data() };
-                const exists = loadedSales.find(s => s.id === rId);
-                if(!exists) loadedSales.push(saleData);
-                
-                if (typeof openReturnModal === "function") {
-                    openReturnModal(rId); // Automatically pop open the secure return modal
-                } else {
-                    alert("✅ SECURE RECEIPT VERIFIED!\n(Note: The Return Engine code needs to be added to process the actual refund).");
-                }
+                openReturnModal(rId); 
                 return;
             } else {
                 alert("❌ FRAUD ALERT: Receipt not found in secure database!");
@@ -1444,7 +1694,6 @@ let scannedPendingItem = null;
             return;
         }
     }
-    // -------------------------------------
 
     const itemMatch = liveInventory.find(
         i => i.barcode &&
