@@ -23,7 +23,8 @@
             --emerald: #10b981; --danger: #ef4444; --warning: #f59e0b;
             --text-light: #64748b; --border: #cbd5e1; --bg: #f8fafc;
         }
-        body { font-family: 'Inter', sans-serif; background-color: #000; margin: 0; padding: 0; color: var(--navy); font-size: 13px; }
+        
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--navy); font-size: 13px; }
         .wrapper { padding: 0; max-width: 1600px; margin: auto; padding-bottom: 80px; }
         
         .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;}
@@ -35,58 +36,50 @@
         .dash-pill { padding: 8px 12px; border-radius: 8px; color: white; display: flex; align-items: center; gap: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); min-width: 150px;}
         .dash-pill h3 { margin: 0; font-size: 18px; font-weight: 900; }
         .dash-pill p { margin: 0; font-size: 10px; font-weight: 800; text-transform: uppercase; opacity: 0.9;}
-        .pill-total { background: linear-gradient(135deg, #0ea5e9, #10b981); }
+        .pill-total { background: linear-gradient(135deg, #0ea5e9, #3b82f6); }
         .pill-danger { background: linear-gradient(135deg, #f43f5e, #f97316); }
         
-        .filter-input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; font-weight: 600; background: #f8fafc; flex: 1; min-width: 110px; outline: none;}
+        .filter-input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 600; background: white; flex: 1; min-width: 110px; outline: none;}
 
-        /* BOOKSHELF STYLES */
-        #inventory-racks-container { 
-            background-color: #5c3a21; /* Wood Background */
-            min-height: 100vh; padding: 40px 15px;
-        }
-
-        .shelf-row { 
-            position: relative; display: flex; gap: 15px; padding: 45px 15px 15px 15px; 
-            margin-bottom: 30px; 
-            background: linear-gradient(to bottom, #4a2e1b 0%, #5c3a21 100%);
-            border-bottom: 12px solid #3a1e0b; /* Shelf Edge */
-            box-shadow: 0 10px 15px rgba(0,0,0,0.5); flex-wrap: wrap;
-        }
-
-        .shelf-label {
-            position: absolute; top: -15px; left: 15px; padding: 6px 16px;
-            background: #0ea5e9; color: white; font-weight: 900; font-size: 14px;
-            border-radius: 20px; text-transform: uppercase; box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-            display: flex; align-items: center; gap: 8px; z-index: 10; border: 2px solid #fff;
-            cursor: pointer;
-        }
-
-        /* EXACT STICKER CARD STYLE */
-        .shelf-item { 
-            width: 145px; border-radius: 8px; cursor: pointer;
-            display: flex; flex-direction: column; overflow: hidden;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3); position: relative; transition: 0.2s;
-            background: #111; 
-            border: 2px solid #3b82f6; 
-            min-height: 100px;
-        }
-        .shelf-item:hover { transform: translateY(-5px); box-shadow: 0 8px 16px rgba(0,0,0,0.5); }
+        /* CLEAN 2-COLUMN MOBILE UI STYLES */
+        #inventory-racks-container { min-height: 100vh; padding-bottom: 30px; }
         
-        .qty-badge { 
-            position: absolute; top: -5px; right: -5px; background: #dc2626; color: white; 
-            width: 26px; height: 26px; border-radius: 50%; font-size: 12px; font-weight: 900; 
-            display: flex; align-items: center; justify-content: center; border: 2px solid white; z-index: 2;
+        .grid-acc-header { 
+            background: white; padding: 12px 15px; border-radius: 12px; margin: 15px 10px 10px 10px; 
+            border: 1px solid #e2e8f0; font-size: 15px; font-weight: 800; color: var(--navy); 
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
         }
-
-        .shelf-item-bottom { padding: 15px 10px 10px 10px; display: flex; flex-direction: column; flex-grow: 1; text-align: center;}
-        .shelf-item-name { font-size: 12px; font-weight: 900; color: white; line-height: 1.2; margin-bottom: 5px; text-transform: uppercase; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .shelf-item-dept { font-size: 9px; font-weight: 800; color: #fff; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-        .shelf-item-params { font-size: 9px; color: #94a3b8; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
         
-        .shelf-item-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: auto; }
-        .shelf-item-qty-text { font-size: 11px; font-weight: 800; color: #10b981; }
-        .shelf-item-price { font-size: 18px; font-weight: 900; color: #60a5fa; }
+        .grid-acc-body { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 10px; }
+        
+        .grid-card { 
+            background: white; border: 1px solid #e2e8f0; border-radius: 12px; 
+            display: flex; flex-direction: column; position: relative; overflow: hidden; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03); cursor: pointer; transition: 0.2s;
+        }
+        .grid-card:active { transform: scale(0.98); }
+        
+        .grid-card-img { 
+            width: 100%; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; 
+            background: #f8fafc; font-size: 28px; color: #94a3b8; border-bottom: 1px solid #f1f5f9;
+        }
+        .grid-card-content { padding: 10px; flex-grow: 1; display: flex; flex-direction: column; }
+        .grid-card-title { font-weight: 800; font-size: 12px; line-height: 1.2; text-transform: uppercase; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--navy);}
+        .grid-card-meta { font-size: 10px; font-weight: 600; color: #64748b; margin-bottom: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .grid-card-bottom { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 8px; }
+        .grid-card-price { font-weight: 900; font-size: 15px; color: var(--primary); }
+        .grid-card-qty { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; }
+        
+        .qty-ok { background: #dcfce3; color: #16a34a; }
+        .qty-low { background: #fee2e2; color: #dc2626; }
+        
+        .grid-card-edit { 
+            position: absolute; top: 6px; right: 6px; background: rgba(255,255,255,0.9); 
+            border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; 
+            justify-content: center; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); 
+            border: 1px solid #e2e8f0; color: var(--primary); z-index: 2; 
+        }
 
         /* SIDEBAR MENU STYLES */
         #control-panel-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; backdrop-filter: blur(2px); }
@@ -123,9 +116,9 @@
 </head>
 <body>
 
-<div style="background: #0f172a; padding: 15px; display: flex; align-items: center; position: sticky; top: 0; z-index: 1000; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.3);">
-    <i class="bi bi-list" style="font-size: 28px; cursor: pointer; margin-right: 15px;" onclick="toggleMenu()"></i>
-    <h1 style="margin: 0; font-size: 18px; font-weight: 900; letter-spacing: 1px;">STORE INVENTORY</h1>
+<div style="background: #ffffff; padding: 15px; display: flex; align-items: center; position: sticky; top: 0; z-index: 1000; color: var(--navy); box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-bottom: 1px solid #e2e8f0;">
+    <i class="bi bi-list" style="font-size: 28px; cursor: pointer; margin-right: 15px; color: var(--primary);" onclick="toggleMenu()"></i>
+    <h1 style="margin: 0; font-size: 18px; font-weight: 900; letter-spacing: 0.5px;">STORE INVENTORY</h1>
 </div>
 
 <div id="control-panel-overlay" onclick="toggleMenu()"></div>
@@ -142,7 +135,7 @@
         <div><p>Low Stock</p><h3 id="dash-low">0</h3></div>
     </div>
 
-    <div style="background: #fffbeb; padding: 10px; border-radius: 8px; border: 1px solid #fcd34d; margin-bottom: 20px;">
+    <div id="gold-rate-box" style="display: none; background: #fffbeb; padding: 12px; border-radius: 8px; border: 1px solid #fcd34d; margin-bottom: 20px;">
         <label style="color: #b45309;">Today's Base Rate (₹ per 1g)</label>
         <div style="display:flex; gap:5px;">
             <input type="number" id="global-gold-rate" class="modal-input" placeholder="e.g. 7200" style="margin-bottom:0;" onchange="saveGoldRate()">
@@ -162,15 +155,12 @@
 
 <div class="wrapper">
     <div id="inventory-racks-container">
-        <div style="text-align: center; padding: 60px; color: #fff; font-weight: 800; font-size: 16px;">
+        <div style="text-align: center; padding: 60px; color: var(--text-light); font-weight: 800; font-size: 16px;">
             Loading Store Shelves...
         </div>
     </div>
 </div>
 
-<!-- MODALS SECTION -->
-
-<!-- Item Details Modal -->
 <div class="modal-overlay" id="item-details-modal">
     <div class="modal-card" style="max-width: 450px;">
         <button onclick="closeItemDetailsModal()" style="position:absolute; top:15px; right:15px; background:#f1f5f9; border:none; border-radius:50%; width:32px; height:32px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
@@ -194,12 +184,10 @@
 
         <label style="margin-bottom: 10px;">Store Actions</label>
         <div class="action-grid" id="detail-actions-container">
-            <!-- Buttons dynamically injected via JS -->
-        </div>
+            </div>
     </div>
 </div>
 
-<!-- Blueprint Modal -->
 <div class="modal-overlay" id="blueprint-modal">
     <div class="modal-card">
         <button onclick="closeBlueprintModal()" style="position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
@@ -219,7 +207,6 @@
             </div>
         </div>
 
-        <!-- CAMERA / GALLERY UPLOAD INTEGRATION -->
         <div style="background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px;">
             <label>Product Photo (Camera / Gallery)</label>
             <div style="display: flex; gap: 10px; align-items: center;">
@@ -377,7 +364,6 @@
             </div>
         </div>
 
-        <!-- THE NEW SAVE BUTTON LOGIC (DUAL BUTTONS) -->
         <div style="display: flex; gap: 10px; margin-top: 15px;">
             <button class="btn-save-modal" id="btn-save-blueprint" onclick="saveBlueprint(false)" style="flex:1;">Save Item</button>
             <button class="btn-save-modal" id="btn-save-as-new" onclick="saveBlueprint(true)" style="flex:1; display:none; background: var(--emerald);">Save as New Variety</button>
@@ -385,7 +371,6 @@
     </div>
 </div>
 
-<!-- Promo Modal -->
 <div class="modal-overlay" id="promo-modal">
     <div class="modal-card" style="max-width: 450px;">
         <button onclick="closePromoModal()" style="position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
@@ -422,7 +407,6 @@
     </div>
 </div>
 
-<!-- Wastage Modal -->
 <div class="modal-overlay" id="wastage-modal">
     <div class="modal-card" style="max-width: 400px;">
         <button onclick="closeWastageModal()" style="position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
@@ -444,7 +428,6 @@
     </div>
 </div>
 
-<!-- Move Modal -->
 <div class="modal-overlay" id="move-modal">
     <div class="modal-card" style="max-width: 400px;">
         <button onclick="closeMoveModal()" style="position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
@@ -458,7 +441,6 @@
     </div>
 </div>
 
-<!-- Global Deals Modal -->
 <div class="modal-overlay" id="global-modal">
     <div class="modal-card">
         <button onclick="closeGlobalDealsModal()" style="position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
@@ -474,13 +456,12 @@
     </div>
 </div>
 
-<!-- JAVASCRIPT -->
 <script>
     let activeUserPhone = localStorage.getItem("activeUserPhone");
     let assignedBranch = localStorage.getItem("assignedBranch");
     const activeStaffId = localStorage.getItem("activeStaffId");
 
- let rawInventory = []; let globalBranches = []; 
+    let rawInventory = []; let globalBranches = []; 
     let activeShopDepartments = []; // Stores the tenant's chosen departments
     let currentMoveItem = null; let currentWasteItem = null;
     let currentPromoDocId = null; let currentMspForMath = 0; let currentCpForMath = 0; let currentGstForMath = 0;
@@ -490,7 +471,7 @@
     let masterTaxonomyList = []; 
     let localShopTaxonomy = [];
 
-   document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', () => {
         const savedRate = localStorage.getItem('todayGoldRate');
         if (savedRate && document.getElementById('global-gold-rate')) {
             document.getElementById('global-gold-rate').value = savedRate;
@@ -519,7 +500,7 @@
         } catch(e) { console.error("Error loading taxonomy", e); }
     }
 
-async function loadShopParams() {
+    async function loadShopParams() {
         try {
             const db = firebase.firestore();
             // 1. Load Custom Params
@@ -532,6 +513,10 @@ async function loadShopParams() {
             const profileDoc = await db.collection('companies').doc(activeUserPhone).get();
             if (profileDoc.exists && profileDoc.data().activeDepartments) {
                 activeShopDepartments = profileDoc.data().activeDepartments;
+                // Reveal Gold Rate if Jewellery is selected
+                if (activeShopDepartments.includes('JEWELLERY')) {
+                    document.getElementById('gold-rate-box').style.display = 'block';
+                }
             }
         } catch(e) { console.error("Error loading params", e); }
     }
@@ -599,92 +584,99 @@ async function loadShopParams() {
 
     window.renderInventory = function() {
         const container = document.getElementById('inventory-racks-container');
-        const query = document.getElementById('search-input').value.toLowerCase().trim();
+        const query = (document.getElementById('search-input') ? document.getElementById('search-input').value : "").toLowerCase().trim();
         const cleanStr = (str) => str ? String(str).replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
 
         let totalItems = 0; let lowStock = 0;
 
-        window.requestAnimationFrame(() => {
-            let filtered = rawInventory.filter(item => {
-                if (activeFilters.lowStock && parseFloat(item.qty || 0) >= parseFloat(item.minStock || 5)) return false;
-                if (activeFilters.offers && !item.offer) return false;
-                if (query) {
-                    const n = (item.name || "").toLowerCase();
-                    const b = (item.barcode || "").toLowerCase();
-                    return n.includes(query) || b.includes(query);
-                }
-                return true;
-            });
-
-            const deptColors = { 
-                "STATIONARY": "#ea580c", "COSMETICS": "#16a34a", "GROCERY": "#2563eb", 
-                "BEVERAGES": "#9333ea", "STAPLES": "#ca8a04", "HARDWARE": "#475569" 
-            };
-            const deptIcons = {
-                "STATIONARY": "bi-pencil-fill", "COSMETICS": "bi-magic", "GROCERY": "bi-cart-fill",
-                "BEVERAGES": "bi-cup-straw", "STAPLES": "bi-bag-fill", "HARDWARE": "bi-tools"
-            };
-
-            let grouped = {};
-            filtered.forEach(i => {
-                totalItems++;
-                if(parseFloat(i.qty || 0) < parseFloat(i.minStock || 5)) lowStock++;
-                let key = (i.department || "General").toUpperCase();
-                if(!grouped[key]) grouped[key] = [];
-                grouped[key].push(i);
-            });
-
-            if (Object.keys(grouped).length === 0) {
-                container.innerHTML = `<div style="text-align:center; padding:60px; color:#fff;"><h3>No items found.</h3></div>`;
-                document.getElementById('dash-total').innerText = 0; document.getElementById('dash-low').innerText = 0;
-                return;
+        let filtered = rawInventory.filter(item => {
+            if (activeFilters && activeFilters.lowStock && parseFloat(item.qty || 0) >= parseFloat(item.minStock || 5)) return false;
+            if (activeFilters && activeFilters.offers && !item.offer) return false;
+            if (query) {
+                const n = (item.name || "").toLowerCase();
+                const b = (item.barcode || "").toLowerCase();
+                return n.includes(query) || b.includes(query);
             }
-
-            let html = ``;
-            Object.keys(grouped).sort().forEach(k => {
-                const bg = deptColors[k] || "#0ea5e9";
-                const icon = deptIcons[k] || "bi-tag-fill";
-                const isOpen = query !== "" ? true : (openAccordions[k] === true);
-                
-                html += `<div class="shelf-row" style="padding-bottom: ${isOpen ? '15px' : '0px'}; min-height: ${isOpen ? 'auto' : '20px'};">
-                            <div class="shelf-label" onclick="toggleAccordion('${k}')" style="background:${bg}; cursor:pointer;">
-                                <i class="bi ${icon}"></i> ${cleanStr(k)} (${grouped[k].length} Items) ${isOpen ? '<i class="bi bi-chevron-up" style="margin-left:5px;"></i>' : '<i class="bi bi-chevron-down" style="margin-left:5px;"></i>'}
-                            </div>`;
-                
-                if (isOpen) {
-                    grouped[k].forEach(item => {
-                        const params = item.customParams ? Object.values(item.customParams).slice(0,2).join(' • ') : '';
-                        const isLow = parseFloat(item.qty || 0) < parseFloat(item.minStock || 5);
-                        const displayName = cleanStr(item.name);
-                        const catName = cleanStr(item.category || "GENERAL");
-                        
-                        html += `
-                            <div class="shelf-item" onclick="openItemDetailsModal('${item.docId}')" style="border-color: ${bg}; min-height: 100px;">
-                                <div class="qty-badge" style="top: -5px; right: -5px;">${item.qty}</div>
-                                <div class="shelf-item-bottom" style="padding-top:15px;">
-                                    <div class="shelf-item-name">${displayName}</div>
-                                    <div class="shelf-item-dept" style="color:${bg};">${catName}</div>
-                                    <div class="shelf-item-params">${params}</div>
-                                    <div class="shelf-item-footer">
-                                        <div class="shelf-item-qty-text" style="color: ${isLow ? '#ef4444' : '#10b981'};">Qty ${item.qty}</div>
-                                        <div class="shelf-item-price">₹${parseFloat(item.msp || 0).toFixed(0)}</div>
-                                    </div>
-                                </div>
-                            </div>`;
-                    });
-                }
-                html += `</div>`;
-            });
-
-            container.innerHTML = html;
-            document.getElementById('dash-total').innerText = totalItems;
-            document.getElementById('dash-low').innerText = lowStock;
+            return true;
         });
+
+        let grouped = {};
+        filtered.forEach(i => {
+            totalItems++;
+            if(parseFloat(i.qty || 0) < parseFloat(i.minStock || 5)) lowStock++;
+            let key = (i.department || "General").toUpperCase();
+            if(!grouped[key]) grouped[key] = [];
+            grouped[key].push(i);
+        });
+
+        if (Object.keys(grouped).length === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:60px; color:#64748b;"><h3>No items found.</h3></div>`;
+            document.getElementById('dash-total').innerText = 0; document.getElementById('dash-low').innerText = 0;
+            return;
+        }
+
+        let html = ``;
+        const deptIcons = { "STATIONARY": "bi-pen", "COSMETICS": "bi-stars", "GROCERY": "bi-basket", "JEWELLERY": "bi-gem", "GENERAL": "bi-box-seam" };
+
+        Object.keys(grouped).sort().forEach(k => {
+            const cleanKey = k.replace(/[^a-zA-Z0-9]/g, '');
+            const count = grouped[k].length;
+            const icon = deptIcons[k] || "bi-box";
+            const isOpen = query !== "" ? true : (openAccordions[cleanKey] !== false); // Default to open
+            
+            html += `
+                <div class="grid-acc-header" onclick="toggleGridAccordion('${cleanKey}')">
+                    <span><i class="bi ${icon}" style="margin-right:8px; color:var(--primary);"></i>${cleanStr(k)} <span style="color:#64748b; font-size:12px; margin-left:5px;">(${count})</span></span>
+                    <i class="bi bi-chevron-${isOpen ? 'up' : 'down'}" id="grid-acc-icon-${cleanKey}"></i>
+                </div>
+                <div class="grid-acc-body" id="grid-acc-body-${cleanKey}" style="display: ${isOpen ? 'grid' : 'none'};">
+            `;
+            
+            grouped[k].forEach(item => {
+                const isLow = parseFloat(item.qty || 0) < parseFloat(item.minStock || 5);
+                const badgeClass = isLow ? 'qty-low' : 'qty-ok';
+                const qtyText = isLow ? `Low: ${item.qty}` : `Qty: ${item.qty}`;
+                const paramString = cleanStr(item.category || "General");
+                
+                const imgHtml = item.imageUrl 
+                    ? `<img src="${item.imageUrl}" style="width:100%; height:100%; object-fit:cover; border-radius: 12px 12px 0 0;">`
+                    : `<i class="bi bi-image" style="opacity:0.3;"></i>`;
+
+                html += `
+                    <div class="grid-card" onclick="openItemDetailsModal('${item.docId}')">
+                        <div class="grid-card-edit"><i class="bi bi-pencil-fill" style="font-size:12px;"></i></div>
+                        <div class="grid-card-img">${imgHtml}</div>
+                        <div class="grid-card-content">
+                            <div class="grid-card-title">${cleanStr(item.name)}</div>
+                            <div class="grid-card-meta">${paramString}</div>
+                            <div class="grid-card-bottom">
+                                <span class="grid-card-price">₹${parseFloat(item.msp || 0).toFixed(0)}</span>
+                                <span class="grid-card-qty ${badgeClass}">${qtyText}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+        });
+
+        container.innerHTML = html;
+        document.getElementById('dash-total').innerText = totalItems;
+        document.getElementById('dash-low').innerText = lowStock;
     };
 
-    window.toggleAccordion = function(key) {
-        openAccordions[key] = !openAccordions[key];
-        renderInventory();
+    window.toggleGridAccordion = function(key) {
+        const body = document.getElementById('grid-acc-body-' + key);
+        const icon = document.getElementById('grid-acc-icon-' + key);
+        if (body.style.display === 'none') {
+            body.style.display = 'grid';
+            icon.classList.replace('bi-chevron-down', 'bi-chevron-up');
+            openAccordions[key] = true;
+        } else {
+            body.style.display = 'none';
+            icon.classList.replace('bi-chevron-up', 'bi-chevron-down');
+            openAccordions[key] = false;
+        }
     };
 
     window.setNavPath = function(){};
@@ -759,7 +751,8 @@ async function loadShopParams() {
         document.getElementById('bp-net-wt').value = net >= 0 ? net.toFixed(3) : 0;
 
         let purityRatio = 1;
-        if(purity === '22K') purityRatio = 91.6 / 100;
+        if(purity === '24K') purityRatio = 99.9 / 100;
+        else if(purity === '22K') purityRatio = 91.6 / 100;
         else if(purity === '18K') purityRatio = 75.0 / 100;
         else if(purity === '14K') purityRatio = 58.3 / 100;
         
@@ -819,7 +812,7 @@ async function loadShopParams() {
         if (level === 'subcat') renderSmartTemplate();
     };
 
-function populateDeptDropdown() {
+    function populateDeptDropdown() {
         const select = document.getElementById('bp-dept'); 
         select.innerHTML = '<option value="">Select...</option>';
         
@@ -951,49 +944,49 @@ function populateDeptDropdown() {
                 document.getElementById('bp-image-preview').src = item.imageUrl;
             }
 
-      if(item.department) {
-                        const deptEl = document.getElementById('bp-dept');
-                        if(!Array.from(deptEl.options).some(o => o.value === item.department)) deptEl.add(new Option(item.department, item.department));
-                        deptEl.value = item.department; 
-                        updateCatDropdown();
+            if(item.department) {
+                const deptEl = document.getElementById('bp-dept');
+                if(!Array.from(deptEl.options).some(o => o.value === item.department)) deptEl.add(new Option(item.department, item.department));
+                deptEl.value = item.department; 
+                updateCatDropdown();
+                
+                if(item.category) {
+                    const catEl = document.getElementById('bp-cat');
+                    if(!Array.from(catEl.options).some(o => o.value === item.category)) catEl.add(new Option(item.category, item.category));
+                    catEl.disabled = false;
+                    catEl.value = item.category; 
+                    updateSubcatDropdown();
+                    
+                    if(item.subCategory) {
+                        const subcatEl = document.getElementById('bp-subcat');
+                        if(!Array.from(subcatEl.options).some(o => o.value === item.subCategory)) subcatEl.add(new Option(item.subCategory, item.subCategory));
+                        subcatEl.disabled = false;
+                        subcatEl.value = item.subCategory; 
+                        renderSmartTemplate();
                         
-                        if(item.category) {
-                            const catEl = document.getElementById('bp-cat');
-                            if(!Array.from(catEl.options).some(o => o.value === item.category)) catEl.add(new Option(item.category, item.category));
-                            catEl.disabled = false;
-                            catEl.value = item.category; 
-                            updateSubcatDropdown();
-                            
-                            if(item.subCategory) {
-                                const subcatEl = document.getElementById('bp-subcat');
-                                if(!Array.from(subcatEl.options).some(o => o.value === item.subCategory)) subcatEl.add(new Option(item.subCategory, item.subCategory));
-                                subcatEl.disabled = false;
-                                subcatEl.value = item.subCategory; 
-                                renderSmartTemplate();
-                                
-                                // Failsafe: Ensure grid exists even if taxonomy rule is missing
-                                const paramsContainer = document.getElementById('bp-dynamic-params');
-                                if(!document.getElementById('params-grid')) {
-                                    paramsContainer.style.display = 'block';
-                                    paramsContainer.innerHTML = '<div class="grid-2" id="params-grid"></div>';
-                                }
+                        // Failsafe: Ensure grid exists even if taxonomy rule is missing
+                        const paramsContainer = document.getElementById('bp-dynamic-params');
+                        if(!document.getElementById('params-grid')) {
+                            paramsContainer.style.display = 'block';
+                            paramsContainer.innerHTML = '<div class="grid-2" id="params-grid"></div>';
+                        }
 
-                                if(item.customParams) {
-                                    Object.keys(item.customParams).forEach(key => {
-                                        const cleanKeyId = key.replace(/[^a-zA-Z0-9]/g, '_');
-                                        if(!document.getElementById(`bp-param-${cleanKeyId}`)) injectParamSelect(key);
-                                        const el = document.getElementById(`bp-param-${cleanKeyId}`);
-                                        if(el) {
-                                            let exists = false;
-                                            for(let i=0; i<el.options.length; i++) { if(el.options[i].value === item.customParams[key]) exists = true; }
-                                            if(!exists) el.add(new Option(item.customParams[key], item.customParams[key]));
-                                            el.value = item.customParams[key];
-                                        }
-                                    });
+                        if(item.customParams) {
+                            Object.keys(item.customParams).forEach(key => {
+                                const cleanKeyId = key.replace(/[^a-zA-Z0-9]/g, '_');
+                                if(!document.getElementById(`bp-param-${cleanKeyId}`)) injectParamSelect(key);
+                                const el = document.getElementById(`bp-param-${cleanKeyId}`);
+                                if(el) {
+                                    let exists = false;
+                                    for(let i=0; i<el.options.length; i++) { if(el.options[i].value === item.customParams[key]) exists = true; }
+                                    if(!exists) el.add(new Option(item.customParams[key], item.customParams[key]));
+                                    el.value = item.customParams[key];
                                 }
-                            }
+                            });
                         }
                     }
+                }
+            }
             setTimeout(() => { document.getElementById('bp-unit').value = item.unit || "PIECES"; }, 50);
             document.getElementById('bp-barcode').disabled = true;
         } else {
@@ -1053,6 +1046,7 @@ function populateDeptDropdown() {
         const netWt = isJewellery ? (parseFloat(document.getElementById('bp-net-wt').value) || 0) : null;
         const makingCharge = isJewellery ? (parseFloat(document.getElementById('bp-making-charge').value) || 0) : null;
         const makingType = isJewellery ? document.getElementById('bp-making-type').value : null;
+        
        if(!name || !category || !subCategory) return alert("Name, Category, and Sub-Category are mandatory!");
         if(isBulk && (!bulkUnitName || bulkMultiplier <= 0)) return alert("Bulk Item must have a Unit Name and Multiplier greater than 0.");
 
@@ -1089,15 +1083,6 @@ function populateDeptDropdown() {
 
         const btn = isSaveAsNew ? document.getElementById('btn-save-as-new') : document.getElementById('btn-save-blueprint');
         const originalText = btn.innerText; btn.innerText = "SAVING..."; btn.disabled = true;
-        const paramSelects = document.querySelectorAll('#bp-dynamic-params select');
-        paramSelects.forEach(select => {
-            const realKey = select.getAttribute('data-key'); const val = select.value.trim();
-            if(val && val !== 'ADD_NEW' && realKey) {
-                customParams[realKey] = val;
-                if(!savedShopParams[realKey]) savedShopParams[realKey] = [];
-                if(!savedShopParams[realKey].includes(val)) { savedShopParams[realKey].push(val); needToUpdateGlobalParams = true; }
-            }
-        });
 
         let finalImageUrl = document.getElementById('bp-image-url').value;
         const imageFile = document.getElementById('bp-image-upload').files[0];
@@ -1150,7 +1135,6 @@ function populateDeptDropdown() {
 
             if(needToUpdateGlobalParams) {
                 await db.collection('companies').doc(activeUserPhone).collection('settings').doc('params').set({ customParams: savedShopParams }, { merge: true });
-                rebuildDatalists();
             }
             closeBlueprintModal(); fetchInventory(); 
         } catch(e) { alert("Error saving: " + e.message); }
