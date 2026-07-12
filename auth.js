@@ -10,18 +10,20 @@ const DASHBOARD_REGISTRY = {
     expenses: { label: "Expenses", icon: "bi-wallet2", color: "color-red", url: "/expenses.html" },
     financeReports: { label: "Finance Reports", icon: "bi-bar-chart-line-fill", color: "color-emerald", url: "/finance-reports.html" },
     udhaarKhata: { label: "Udhaar Khata", icon: "bi-journal-bookmark-fill", color: "color-slate", url: "/udhaar-khata.html" }
-};// auth.js - CENTRAL CONFIG AND SECURITY ENFORCER
+};
 
 // 0. Security Enforcer: Bypass Owner Security on Public & Staff pages
-const isPublicPage = window.location.pathname.includes("login.html") || 
-                     window.location.pathname.includes("index.html") || 
-                     window.location.pathname.includes("billing.html") ||
-                     window.location.pathname.includes("staff-") || 
-                     window.location.pathname.includes("receipt.html") ||
-                     window.location.pathname === "/";
+const currentPath = window.location.pathname;
+const isPublicPage = currentPath.includes("login.html") || 
+                     currentPath.includes("index.html") || 
+                     currentPath.includes("billing.html") ||
+                     currentPath.includes("staff-") || 
+                     currentPath.includes("receipt.html") ||
+                     currentPath.includes("developer.html") || // <-- Developer Safe Zone Added
+                     currentPath === "/";
 
 if (!isPublicPage) {
-    // Safely injects the hiding style without wiping the document
+    // Safely injects the hiding style without wiping the document to prevent UI flickering
     const style = document.createElement('style');
     style.id = 'security-style-tag';
     style.innerHTML = 'body { display: none !important; }';
@@ -48,7 +50,6 @@ function initializeSecurityMonitor() {
     if (isPublicPage) return;
 
     // STAFF BYPASS: If a staff badge is detected, let them through!
-    // Individual pages (like enter-stock) will handle their specific permissions.
     const isStaffSession = localStorage.getItem("activeStaffId");
     if (isStaffSession) {
         const styleTag = document.getElementById('security-style-tag');
@@ -58,18 +59,37 @@ function initializeSecurityMonitor() {
     }
 
     const activePhone = localStorage.getItem("activeUserPhone");
-    const myLoginTime = localStorage.getItem("myLoginTime");
-
-    if (!activePhone || !myLoginTime) {
+    if (!activePhone) {
         window.location.replace('/login.html');
         return;
     }
 
-    // THE FIX: Wait for Firebase to securely attach the token BEFORE querying the database
+    // Wait for Firebase to securely attach the token BEFORE querying the database
     firebase.auth().onAuthStateChanged((user) => {
+        if (!user) {
+            forceLogout("Authentication error. Please log in again.");
+            return;
+        }
+
         const db = firebase.firestore();
 
-        // One powerful real-time listener for the company document
+        // A. GLOBAL SINGLE-DEVICE LOGOUT ENGINE
+        const uid = user.uid;
+        const localSession = localStorage.getItem('deviceSessionId');
+        if (!localSession) {
+            const newSession = Date.now().toString(36) + Math.random().toString(36).substr(2);
+            localStorage.setItem('deviceSessionId', newSession);
+            db.collection('active_sessions').doc(uid).set({ sessionId: newSession });
+        }
+        
+        db.collection('active_sessions').doc(uid).onSnapshot(sessionDoc => {
+            if (sessionDoc.exists && sessionDoc.data().sessionId !== localStorage.getItem('deviceSessionId')) {
+                forceLogout("SECURITY ALERT: Your account was accessed from another device. You have been logged out.");
+                return;
+            }
+        });
+
+        // B. REAL-TIME COMPANY SUBSCRIPTION MONITOR
         db.collection('companies').doc(activePhone).onSnapshot((doc) => {
             if (!doc.exists) {
                 forceLogout("Account not found. Please log in again.");
@@ -79,30 +99,23 @@ function initializeSecurityMonitor() {
             const data = doc.data();
             const now = new Date();
 
-            // A. Midnight Check
+            // Midnight Check
             const lastAccess = localStorage.getItem("lastAccessDate");
             const today = now.toDateString();
-            
             if (lastAccess && lastAccess !== today) {
-                forceLogout("Session expired at midnight. Please login again.");
+                forceLogout("Session expired at midnight. Please login again to sync offline data.");
                 return;
             }
             localStorage.setItem("lastAccessDate", today);
 
-            // B. Subscription Expiry Guard
-            const lockoutDate = new Date(data.lockoutEndsAt);
-            if (data.paymentStatus !== "PAID" && now > lockoutDate) {
-                window.location.replace('/billing.html');
+            // B2B Annual License Expiry Guard
+            const licenseDate = new Date(data.licenseEndsAt || data.lockoutEndsAt || data.trialEndsAt);
+            if (data.paymentStatus !== "PAID_ANNUAL" && data.paymentStatus !== "PAID" && now > licenseDate) {
+                forceLogout("Your Business License has expired. Please contact Business Saarthi administration to renew.");
                 return;
             }
 
-            // C. Multi-Device Single Session Check
-            if (data.lastLoginTime && data.lastLoginTime !== myLoginTime) {
-                forceLogout("SECURITY ALERT: You are logged in on another device.");
-                return;
-            }
-
-            // D. IF ALL CHECKS PASS: Reveal the page safely
+            // IF ALL CHECKS PASS: Reveal the page safely
             const styleTag = document.getElementById('security-style-tag');
             if (styleTag) styleTag.remove(); 
             document.body.style.display = 'block';
@@ -121,13 +134,13 @@ function forceLogout(message) {
     sessionStorage.clear();
     if (typeof firebase !== 'undefined' && firebase.auth) {
         firebase.auth().signOut().then(() => {
-            alert(message);
+            if (message) alert(message);
             window.location.replace('/login.html');
         }).catch(() => {
             window.location.replace('/login.html');
         });
     } else {
-        alert(message);
+        if (message) alert(message);
         window.location.replace('/login.html');
     }
 }
