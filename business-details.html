@@ -67,6 +67,13 @@
         </div>
 
         <div class="form-group">
+            <label>Business Categories (Select all that apply)</label>
+            <div id="departments-container" style="display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 10px;">
+                <span style="font-size: 12px; color: #64748b; font-weight: 600;">Loading categories from server...</span>
+            </div>
+        </div>
+
+        <div class="form-group">
             <label>Registered Owner Names</label>
             <div id="owners-container"></div>
             <button type="button" class="btn-add-more" onclick="addOwnerField('')">
@@ -224,48 +231,72 @@
         container.appendChild(div);
     }
 
-    // Fetch existing data when the page loads securely
+  // Fetch existing data when the page loads securely
     document.addEventListener('DOMContentLoaded', () => {
-        // Wait for Firebase to initialize
-        firebase.auth().onAuthStateChanged((user) => {
+        firebase.auth().onAuthStateChanged(async (user) => {
             if (user) {
                 const activeUserPhone = localStorage.getItem("activeUserPhone");
                 if (activeUserPhone) {
                     const db = firebase.firestore();
-                    db.collection('companies').doc(activeUserPhone).get()
-                        .then((doc) => {
-                            if (doc.exists) {
-                                const profile = doc.data();
-                                document.getElementById('biz-name').value = profile.businessName || '';
-                                document.getElementById('biz-tagline').value = profile.tagline || '';
-                                document.getElementById('biz-address').value = profile.address || '';
-                                document.getElementById('biz-state').value = profile.state || '';
-                                document.getElementById('biz-pin').value = profile.pinCode || '';
-                                document.getElementById('tax-gst').value = profile.gstNumber || '';
-                                document.getElementById('tax-tan').value = profile.tanNumber || '';
-                                document.getElementById('invoice-terms').value = profile.invoiceTerms || '';
-                                
-                                if (profile.owners && profile.owners.length > 0) {
-                                    profile.owners.forEach(owner => addOwnerField(owner));
-                                } else { addOwnerField(''); }
-                                
-                                if (profile.phoneNumbers && profile.phoneNumbers.length > 0) {
-                                    profile.phoneNumbers.forEach(num => addPhoneField(num));
-                                } else if (profile.ownerPhone) {
-                                    addPhoneField(profile.ownerPhone);
-                                } else { addPhoneField(''); }
+                    try {
+                        // 1. Load Master Taxonomy (Departments)
+                        const taxonomyDoc = await db.collection('admin_settings').doc('master_taxonomy').get();
+                        let availableDepts = [];
+                        if (taxonomyDoc.exists && taxonomyDoc.data().dictionary) {
+                            availableDepts = [...new Set(taxonomyDoc.data().dictionary.map(item => item.dept).filter(Boolean))];
+                        }
 
-                                if (profile.upiIds && profile.upiIds.length > 0) {
-                                    profile.upiIds.forEach(upi => addUpiField(upi));
-                                } else { addUpiField(''); }
-                            } else {
-                                addOwnerField('');
-                                addPhoneField('');
-                                addUpiField('');
-                            }
-                        }).catch(err => {
-                            console.error("Failed to load business profile:", err);
-                        });
+                        // 2. Load User Profile
+                        const profileDoc = await db.collection('companies').doc(activeUserPhone).get();
+                        let activeDepts = [];
+                        if (profileDoc.exists) {
+                            const profile = profileDoc.data();
+                            activeDepts = profile.activeDepartments || [];
+                            
+                            document.getElementById('biz-name').value = profile.businessName || '';
+                            document.getElementById('biz-tagline').value = profile.tagline || '';
+                            document.getElementById('biz-address').value = profile.address || '';
+                            document.getElementById('biz-state').value = profile.state || '';
+                            document.getElementById('biz-pin').value = profile.pinCode || '';
+                            document.getElementById('tax-gst').value = profile.gstNumber || '';
+                            document.getElementById('tax-tan').value = profile.tanNumber || '';
+                            document.getElementById('invoice-terms').value = profile.invoiceTerms || '';
+                            
+                            if (profile.owners && profile.owners.length > 0) {
+                                profile.owners.forEach(owner => addOwnerField(owner));
+                            } else { addOwnerField(''); }
+                            
+                            if (profile.phoneNumbers && profile.phoneNumbers.length > 0) {
+                                profile.phoneNumbers.forEach(num => addPhoneField(num));
+                            } else if (profile.ownerPhone) {
+                                addPhoneField(profile.ownerPhone);
+                            } else { addPhoneField(''); }
+
+                            if (profile.upiIds && profile.upiIds.length > 0) {
+                                profile.upiIds.forEach(upi => addUpiField(upi));
+                            } else { addUpiField(''); }
+                        } else {
+                            addOwnerField(''); addPhoneField(''); addUpiField('');
+                        }
+
+                        // 3. Render Department Checkboxes
+                        const deptContainer = document.getElementById('departments-container');
+                        deptContainer.innerHTML = '';
+                        if(availableDepts.length === 0) {
+                            deptContainer.innerHTML = '<span style="font-size: 12px; color: #ef4444; font-weight: 600;">No departments found. Developer needs to initialize taxonomy.</span>';
+                        } else {
+                            availableDepts.sort().forEach(dept => {
+                                const isChecked = activeDepts.includes(dept) ? 'checked' : '';
+                                deptContainer.innerHTML += `
+                                    <label style="display:flex; align-items:center; gap:8px; background:white; padding:10px 14px; border-radius:8px; border:1px solid #cbd5e1; cursor:pointer; font-weight:700; color:#0f172a; font-size:13px; flex: 1 1 calc(50% - 10px); box-sizing: border-box; transition: 0.2s;">
+                                        <input type="checkbox" class="dept-checkbox" value="${dept}" ${isChecked} style="width:18px; height:18px; cursor:pointer; accent-color:#3b82f6;"> ${dept}
+                                    </label>
+                                `;
+                            });
+                        }
+                    } catch (err) {
+                        console.error("Failed to load data:", err);
+                    }
                 }
             }
         });
@@ -289,9 +320,14 @@
             if(input.value.trim()) upiArray.push(input.value.trim().toLowerCase());
         });
 
-        const phonesArray = [];
+    const phonesArray = [];
         document.querySelectorAll('.phone-input-item').forEach(input => {
             if(input.value.trim()) phonesArray.push(input.value.trim());
+        });
+
+        const selectedDepts = [];
+        document.querySelectorAll('.dept-checkbox:checked').forEach(checkbox => {
+            selectedDepts.push(checkbox.value);
         });
 
         const updatedProfileData = {
@@ -305,7 +341,8 @@
             gstNumber: document.getElementById('tax-gst').value.trim().toUpperCase(),
             tanNumber: document.getElementById('tax-tan').value.trim().toUpperCase(),
             upiIds: upiArray,
-            invoiceTerms: document.getElementById('invoice-terms').value.trim(),
+         invoiceTerms: document.getElementById('invoice-terms').value.trim(),
+            activeDepartments: selectedDepts,
             lastSavedAt: new Date().toISOString()
         };
 
