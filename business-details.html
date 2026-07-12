@@ -8,6 +8,9 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    
+    <!-- QR Code Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -31,7 +34,10 @@
         
         /* Dynamic Multi-Input Elements Layout */
         .dynamic-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
-        .btn-remove { background-color: #ef4444; color: white; border: none; padding: 12px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .btn-remove { background-color: #ef4444; color: white; border: none; padding: 12px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s;}
+        .btn-remove:active { transform: scale(0.95); }
+        .btn-scan { background-color: #3b82f6; color: white; border: none; padding: 12px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s;}
+        .btn-scan:active { transform: scale(0.95); }
         .btn-add-more { background-color: #f1f5f9; color: #1e3a8a; border: 2px dashed #cbd5e1; padding: 10px; width: 100%; border-radius: 10px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; }
         .btn-add-more:hover { background-color: #e2e8f0; }
         
@@ -42,6 +48,12 @@
         
         .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
         @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; gap: 0; } }
+
+        /* QR Scanner Modal */
+        .scanner-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.9); z-index: 3000; align-items: center; justify-content: center; flex-direction: column; backdrop-filter: blur(4px); padding: 20px; box-sizing: border-box;}
+        .scanner-container { background: white; padding: 20px; border-radius: 16px; width: 100%; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); text-align: center;}
+        #qr-reader { width: 100%; margin-bottom: 15px; border-radius: 12px; overflow: hidden; border: 2px solid #e2e8f0;}
+        .btn-close-scan { background: #ef4444; color: white; border: none; padding: 12px 20px; border-radius: 10px; font-weight: 700; width: 100%; cursor: pointer;}
     </style>
 </head>
 <body>
@@ -132,14 +144,9 @@
                     <option value="Uttar Pradesh">Uttar Pradesh</option>
                     <option value="Uttarakhand">Uttarakhand</option>
                     <option value="West Bengal">West Bengal</option>
-                    <option value="Andaman and Nicobar Islands">Andaman and Nicobar Islands</option>
                     <option value="Chandigarh">Chandigarh</option>
-                    <option value="Dadra and Nagar Haveli and Daman and Diu">Dadra and Nagar Haveli and Daman and Diu</option>
                     <option value="Delhi">Delhi</option>
                     <option value="Jammu and Kashmir">Jammu and Kashmir</option>
-                    <option value="Ladakh">Ladakh</option>
-                    <option value="Lakshadweep">Lakshadweep</option>
-                    <option value="Puducherry">Puducherry</option>
                 </select>
             </div>
             <div class="form-group">
@@ -168,7 +175,7 @@
             <label>Registered Billing UPI IDs</label>
             <div id="upi-container"></div>
             <button type="button" class="btn-add-more" onclick="addUpiField('')">
-                <i class="bi bi-qr-code"></i> Link Another UPI ID
+                <i class="bi bi-qr-code"></i> Add UPI ID Manually
             </button>
         </div>
 
@@ -185,6 +192,16 @@
         </button>
     </div>
 
+</div>
+
+<!-- Camera QR Scanner Modal -->
+<div class="scanner-overlay" id="qr-scanner-modal">
+    <div class="scanner-container">
+        <h3 style="margin: 0 0 15px 0; color: #1e3a8a;"><i class="bi bi-qr-code-scan"></i> Scan Shop QR Code</h3>
+        <p style="font-size: 12px; color: #64748b; margin-bottom: 15px; font-weight: 600;">Point your camera at your Paytm, PhonePe, or Google Pay counter standee.</p>
+        <div id="qr-reader"></div>
+        <button class="btn-close-scan" onclick="stopScanner()">Cancel Scan</button>
+    </div>
 </div>
 
 <script src="/auth.js"></script>
@@ -209,12 +226,16 @@
         container.appendChild(div);
     }
 
+    let upiCounter = 0;
     function addUpiField(value) {
+        upiCounter++;
+        const inputId = `upi-input-${upiCounter}`;
         const container = document.getElementById('upi-container');
         const div = document.createElement('div');
         div.className = 'dynamic-row';
         div.innerHTML = `
-            <input type="text" class="form-control-custom upi-input-item" placeholder="username@upi / mobile@ybl" value="${value}">
+            <input type="text" id="${inputId}" class="form-control-custom upi-input-item" placeholder="username@upi / mobile@ybl" value="${value}">
+            <button type="button" class="btn-scan" onclick="startScanner('${inputId}')" title="Scan QR Code"><i class="bi bi-camera-fill"></i></button>
             <button type="button" class="btn-remove" onclick="this.parentElement.remove()"><i class="bi bi-trash3-fill"></i></button>
         `;
         container.appendChild(div);
@@ -231,7 +252,61 @@
         container.appendChild(div);
     }
 
-  // Fetch existing data when the page loads securely
+    // --- QR SCANNER ENGINE ---
+    let html5QrcodeScanner = null;
+    let targetUpiInputId = "";
+
+    function startScanner(inputId) {
+        targetUpiInputId = inputId;
+        document.getElementById('qr-scanner-modal').style.display = 'flex';
+        
+        // Initialize HTML5 QR Code Scanner
+        html5QrcodeScanner = new Html5QrcodeScanner(
+            "qr-reader", 
+            { fps: 10, qrbox: {width: 250, height: 250}, aspectRatio: 1.0 }, 
+            false
+        );
+        
+        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+        // Indian QR Codes are URIs that look like: upi://pay?pa=merchant@okaxis&pn=MerchantName
+        try {
+            if (decodedText.toLowerCase().startsWith('upi://')) {
+                const urlParams = new URLSearchParams(decodedText.split('?')[1]);
+                const payeeAddress = urlParams.get('pa');
+                
+                if (payeeAddress) {
+                    document.getElementById(targetUpiInputId).value = payeeAddress;
+                    stopScanner();
+                } else {
+                    alert("Valid UPI ID not found in this QR code. Please scan a payment QR.");
+                }
+            } else {
+                alert("This is not a valid UPI QR Code. Please scan your shop payment standee.");
+            }
+        } catch (e) {
+            console.error("QR Parsing Error:", e);
+            alert("Error reading QR Code data.");
+        }
+    }
+
+    function onScanFailure(error) {
+        // handle scan failure quietly (fires every frame a QR isn't found)
+    }
+
+    function stopScanner() {
+        if (html5QrcodeScanner) {
+            html5QrcodeScanner.clear().catch(error => {
+                console.error("Failed to clear scanner", error);
+            });
+        }
+        document.getElementById('qr-scanner-modal').style.display = 'none';
+    }
+
+
+    // Fetch existing data when the page loads securely
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async (user) => {
             if (user) {
@@ -320,7 +395,7 @@
             if(input.value.trim()) upiArray.push(input.value.trim().toLowerCase());
         });
 
-    const phonesArray = [];
+        const phonesArray = [];
         document.querySelectorAll('.phone-input-item').forEach(input => {
             if(input.value.trim()) phonesArray.push(input.value.trim());
         });
@@ -341,7 +416,7 @@
             gstNumber: document.getElementById('tax-gst').value.trim().toUpperCase(),
             tanNumber: document.getElementById('tax-tan').value.trim().toUpperCase(),
             upiIds: upiArray,
-         invoiceTerms: document.getElementById('invoice-terms').value.trim(),
+            invoiceTerms: document.getElementById('invoice-terms').value.trim(),
             activeDepartments: selectedDepts,
             lastSavedAt: new Date().toISOString()
         };
