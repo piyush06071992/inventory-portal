@@ -84,7 +84,6 @@
         </button>
     </div>
 
-    <!-- 1. BILL MASTER DETAILS -->
     <div class="card">
         <h2><i class="bi bi-receipt text-primary"></i> 1. Bill Details</h2>
         <div class="grid-2">
@@ -105,7 +104,6 @@
         </div>
     </div>
 
-    <!-- 2. ADD PRODUCTS (Clean Search First) -->
     <div class="card">
         <h2><i class="bi bi-upc-scan text-primary"></i> 2. Select Product</h2>
         
@@ -126,7 +124,6 @@
             <i class="bi bi-qr-code-scan"></i> Open Camera Scanner
         </button>
 
-        <!-- HIDDEN BLOCK: Only appears when an item is selected -->
         <div id="active-entry-block">
             <div class="selected-item-card">
                 <div class="sic-avatar" id="sel-avatar"></div>
@@ -138,7 +135,6 @@
                 <button onclick="clearSelection()" style="background:transparent; border:none; color:#dc2626; font-size:24px; cursor:pointer; padding:0; margin-top:-5px;"><i class="bi bi-x-circle-fill"></i></button>
             </div>
 
-            <!-- Hidden Technical Data -->
             <input type="hidden" id="sel-barcode">
             <input type="hidden" id="sel-unit">
             
@@ -181,7 +177,6 @@
         </div>
     </div>
 
-    <!-- 3. BILL SUMMARY -->
     <div class="card">
         <h2><i class="bi bi-cart-check text-primary"></i> 3. Bill Summary</h2>
         <div id="item-list" style="margin-bottom: 15px;">
@@ -195,7 +190,6 @@
     </div>
 </div>
 
-<!-- ITEM MISSING MODAL -->
 <div class="modal-overlay" id="missing-item-modal">
     <div class="modal-card">
         <i class="bi bi-database-fill-x" style="font-size: 50px; color: #f59e0b; display: block; margin-bottom: 10px;"></i>
@@ -210,7 +204,6 @@
     </div>
 </div>
 
-<!-- QUICK ADD SUPPLIER MODAL -->
 <div class="modal-overlay" id="quick-supplier-modal">
     <div class="modal-card">
         <button class="modal-close" onclick="closeQuickSupplier()"><i class="bi bi-x-lg"></i></button>
@@ -243,7 +236,7 @@
     let html5QrCode;
     let currentFacingMode = "environment"; 
     let pendingBarcodeSearch = "";
-    let currentItemRequiresExpiry = false; // Expiry Track Memory
+    let currentItemRequiresExpiry = false; 
     let unsubscribeCatalog = null;
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -291,7 +284,7 @@
     }
 
     // --- DATABASE LOADERS ---
- async function loadBranches() {
+    async function loadBranches() {
         const db = firebase.firestore();
         const select = document.getElementById('branch-select');
         select.innerHTML = '<option value="">Select Branch</option>';
@@ -299,12 +292,7 @@
         
         let allowedBranches = [];
         if (assignedBranch && assignedBranch !== "admin") {
-            try { 
-                // Handle both single string formats and JSON array formats
-                allowedBranches = assignedBranch.startsWith('[') ? JSON.parse(assignedBranch) : [assignedBranch]; 
-            } catch(e) { 
-                allowedBranches = [assignedBranch]; 
-            }
+            try { allowedBranches = assignedBranch.startsWith('[') ? JSON.parse(assignedBranch) : [assignedBranch]; } catch(e) { allowedBranches = [assignedBranch]; }
         }
         
         snap.forEach(doc => {
@@ -313,27 +301,20 @@
             }
         });
 
-        // --- NEW AUTO-SELECT & LOCK LOGIC ---
-        if (select.options.length > 1) { // If there are branches to pick from
-            
-            // Scenario 1: Owner (Admin) - Auto-select Main Branch, keep dropdown open
+        if (select.options.length > 1) {
             if (!activeStaffId || assignedBranch === "admin") {
                 const mainOpt = [...select.options].find(o => o.text.toLowerCase().includes('main'));
                 select.value = mainOpt ? mainOpt.value : select.options[1].value;
                 select.disabled = false;
             } 
-            // Scenario 2: Staff with EXACTLY ONE allowed branch - Auto-select it and lock dropdown
             else if (allowedBranches.length === 1) {
                 select.value = allowedBranches[0];
                 select.disabled = true;
             }
-            // Scenario 3: Staff with MULTIPLE allowed branches - Auto-select the first one, keep open
             else {
-                select.value = select.options[1].value; // Auto-select the first available branch
+                select.value = select.options[1].value; 
                 select.disabled = false;
             }
-            
-            // Instantly load the catalog for whatever branch was just selected
             loadProductCatalog(); 
         }
     }
@@ -368,8 +349,8 @@
         } catch(e) { console.error("Error loading catalog", e); }
     }
 
-    // --- SMART SEARCH & TYPEAHEAD ---
-    function handleSmartSearch() {
+    // --- SMART SEARCH & MASTER CATALOG TYPEAHEAD ---
+    window.handleSmartSearch = async function() {
         const branchId = document.getElementById('branch-select').value;
         const query = document.getElementById('search-input').value.trim().toLowerCase();
         const suggestionsBox = document.getElementById('search-suggestions');
@@ -384,7 +365,7 @@
         
         if (query.length < 2) { suggestionsBox.style.display = 'none'; return; }
         
-        // INSTANT AUTO-SELECT: Check for exact barcode match first
+        // INSTANT AUTO-SELECT: Check for exact barcode match locally first
         const exactMatch = globalProductCatalog.find(p => String(p.barcode).toLowerCase() === query);
         if (exactMatch) {
             suggestionsBox.style.display = 'none';
@@ -398,6 +379,21 @@
         ).slice(0, 10);
         
         if (matches.length === 0) { 
+            // CROSS-BRANCH MASTER CATALOG CHECK
+            try {
+                document.getElementById('search-input').placeholder = "Checking Master Catalog...";
+                const masterDoc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('products_master').doc(query.toUpperCase()).get();
+                if (masterDoc.exists) {
+                    document.getElementById('search-input').placeholder = "🔍 Search Name or Scan Barcode...";
+                    document.getElementById('search-input').value = "";
+                    suggestionsBox.style.display = 'none';
+                    selectItemForEntry(masterDoc.data());
+                    return; 
+                }
+            } catch(e) { console.error(e); }
+
+            // Still not found
+            document.getElementById('search-input').placeholder = "🔍 Search Name or Scan Barcode...";
             suggestionsBox.innerHTML = `
                 <div class="suggestion-item" onclick="showMissingModal('${query}')">
                     <span class="sugg-name" style="color:var(--warning);"><i class="bi bi-plus-circle"></i> Item not found. Click to Add New.</span>
@@ -557,6 +553,7 @@
         
         removeItem(id);
         
+        // This will find it locally or we already pulled it from master!
         const catalogItem = globalProductCatalog.find(p => p.barcode === cartItem.barcode) || cartItem;
         selectItemForEntry(catalogItem);
         
@@ -658,19 +655,33 @@
                 method: "UNPAID", status: "APPROVED", receiptUrl: imageUrl || null, date: new Date().toISOString(), submittedBy: activeStaffId || 'Owner', isAuto: true 
             });
             
-            // INVENTORY LOOP
+            // INVENTORY LOOP WITH MASTER CATALOG SYNC
             for (const item of currentBillItems) {
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
+                
+                // ALWAYS Sync to Master Catalog
+                const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
+                let masterData = {
+                    barcode: item.barcode, name: item.name, department: item.department || "General", 
+                    category: item.category || "", subCategory: item.subCategory || "",
+                    unit: item.unit, costPer: item.costPer, msp: item.msp, gstRate: item.gstRate, 
+                    customParams: item.customParams || null, hasExpiry: item.hasExpiry || false, 
+                    lastUpdated: new Date().toISOString()
+                };
+                batch.set(masterRef, masterData, { merge: true });
+
                 if (existingItem) {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
-                    
                     let updateData = { 
                         qty: firebase.firestore.FieldValue.increment(item.qty),
                         costPer: item.costPer, msp: item.msp, gstRate: item.gstRate, lastUpdated: new Date().toISOString()
                     };
                     if (item.expiryDate) updateData.expiryDate = item.expiryDate;
-                    
                     batch.update(invRef, updateData);
+                } else {
+                    const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
+                    let isSystemBarcode = item.barcode.startsWith("SYS-");
+                    batch.set(invRef, { ...item, supplierId, billNum: billNum || "N/A", isSystemBarcode: isSystemBarcode, lastUpdated: new Date().toISOString() });
                 }
             }
             
