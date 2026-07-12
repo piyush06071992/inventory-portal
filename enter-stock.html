@@ -156,8 +156,8 @@
             <div class="grid-2">
                 <div><label>Total Cost (₹)</label><input type="number" id="total-cost" placeholder="0.00"></div>
                 <div>
-                    <label>Expiry Date (Optional)</label>
-                    <input type="date" id="expiry-date" style="color: #475569;">
+                    <label id="lbl-expiry">Expiry Date (Optional)</label>
+                    <input type="date" id="expiry-date" style="color: #475569; margin-bottom: 0;">
                 </div>
             </div>
 
@@ -243,6 +243,7 @@
     let html5QrCode;
     let currentFacingMode = "environment"; 
     let pendingBarcodeSearch = "";
+    let currentItemRequiresExpiry = false; // Expiry Track Memory
     let unsubscribeCatalog = null;
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -368,7 +369,7 @@
         if (exactMatch) {
             suggestionsBox.style.display = 'none';
             selectItemForEntry(exactMatch);
-            return; // Stop right here, we found it!
+            return; 
         }
 
         const matches = globalProductCatalog.filter(p => 
@@ -402,7 +403,6 @@
     function selectItemForEntry(item) {
         document.getElementById('active-entry-block').style.display = 'block';
         
-        // Populate Visual Card
         if (item.imageUrl) {
             document.getElementById('sel-avatar').innerHTML = `<img src="${item.imageUrl}" style="width:100%; height:100%; object-fit:contain; background:white;">`;
         } else {
@@ -412,7 +412,6 @@
         document.getElementById('sel-name').innerText = item.name;
         document.getElementById('sel-hierarchy').innerText = `${item.department || ''} > ${item.category || ''}`;
         
-        // Render Custom Parameter Pills
         let paramsHtml = '';
         if(item.customParams) {
             for(const [k, v] of Object.entries(item.customParams)) { 
@@ -425,15 +424,23 @@
         document.getElementById('sel-unit').value = item.unit || "PCS";
         document.getElementById('lbl-unit').innerText = `(in ${item.unit || "PCS"})`;
         
-        // Pre-fill Math & Clear Inputs
         document.getElementById('qty').value = "";
         document.getElementById('cost-per').value = item.costPer || "";
         document.getElementById('total-cost').value = "";
         document.getElementById('msp').value = item.msp || "";
         document.getElementById('gst-rate').value = item.gstRate || "0";
-        document.getElementById('expiry-date').value = ""; // Always clear so they can enter the new fresh date
+        document.getElementById('expiry-date').value = ""; 
 
-        // Memory: Auto-Select Last Supplier
+        // Expiry Guard Logic
+        currentItemRequiresExpiry = item.hasExpiry || false;
+        if (currentItemRequiresExpiry) {
+            document.getElementById('lbl-expiry').innerHTML = 'Expiry Date <span style="color:var(--danger);">*Mandatory</span>';
+            document.getElementById('expiry-date').style.borderColor = "var(--danger)";
+        } else {
+            document.getElementById('lbl-expiry').innerText = 'Expiry Date (Optional)';
+            document.getElementById('expiry-date').style.borderColor = "var(--border)";
+        }
+
         if (item.supplierId) {
             const supSelect = document.getElementById('supplier-select');
             if ([...supSelect.options].some(o => o.value === item.supplierId)) {
@@ -448,7 +455,7 @@
     function clearSelection() {
         document.getElementById('active-entry-block').style.display = 'none';
         document.getElementById('sel-barcode').value = "";
-        document.getElementById('search-input').value = ""; // Clear main search box so it's fresh
+        document.getElementById('search-input').value = ""; 
     }
 
     // --- CALCULATORS ---
@@ -472,6 +479,11 @@
             return alert("Quantity and Total Cost are mandatory.");
         }
 
+        const expiryDate = document.getElementById('expiry-date').value;
+        if (currentItemRequiresExpiry && !expiryDate) {
+            return alert("🚨 Expiry Date is MANDATORY for this specific item! Please check the packaging and enter the date.");
+        }
+
         const item = {
             id: Date.now().toString(), 
             barcode: barcode,
@@ -483,7 +495,7 @@
             gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, 
             gstType: document.getElementById('gst-type').value,
             msp: parseFloat(document.getElementById('msp').value) || 0,
-            expiryDate: document.getElementById('expiry-date').value
+            expiryDate: expiryDate
         };
 
         currentBillItems.push(item); 
@@ -636,7 +648,7 @@
                         qty: firebase.firestore.FieldValue.increment(item.qty),
                         costPer: item.costPer, msp: item.msp, gstRate: item.gstRate, lastUpdated: new Date().toISOString()
                     };
-                    if (item.expiryDate) updateData.expiryDate = item.expiryDate; // Pass new expiry date to master inventory
+                    if (item.expiryDate) updateData.expiryDate = item.expiryDate;
                     
                     batch.update(invRef, updateData);
                 }
@@ -710,7 +722,7 @@
             (decodedText) => { 
                 document.getElementById('search-input').value = decodedText; 
                 stopScanner(); 
-                handleSmartSearch(); // This will auto-select if it's an exact match!
+                handleSmartSearch(); 
             },
             (errorMessage) => { }
         ).catch(err => { alert("Camera Error: Check permissions."); stopScanner(); });
