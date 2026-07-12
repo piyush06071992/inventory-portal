@@ -291,29 +291,49 @@
     }
 
     // --- DATABASE LOADERS ---
-    async function loadBranches() {
+ async function loadBranches() {
         const db = firebase.firestore();
         const select = document.getElementById('branch-select');
         select.innerHTML = '<option value="">Select Branch</option>';
         const snap = await db.collection('companies').doc(activeUserPhone).collection('branches').get();
+        
         let allowedBranches = [];
         if (assignedBranch && assignedBranch !== "admin") {
-            try { allowedBranches = assignedBranch.startsWith('[') ? JSON.parse(assignedBranch) : [assignedBranch]; } catch(e) { allowedBranches = [assignedBranch]; }
+            try { 
+                // Handle both single string formats and JSON array formats
+                allowedBranches = assignedBranch.startsWith('[') ? JSON.parse(assignedBranch) : [assignedBranch]; 
+            } catch(e) { 
+                allowedBranches = [assignedBranch]; 
+            }
         }
+        
         snap.forEach(doc => {
             if (allowedBranches.length === 0 || allowedBranches.includes(doc.data().branchId)) {
                 select.innerHTML += `<option value="${doc.data().branchId}">${doc.data().branchName}</option>`;
             }
         });
 
-        if (select.options.length > 1) {
+        // --- NEW AUTO-SELECT & LOCK LOGIC ---
+        if (select.options.length > 1) { // If there are branches to pick from
+            
+            // Scenario 1: Owner (Admin) - Auto-select Main Branch, keep dropdown open
             if (!activeStaffId || assignedBranch === "admin") {
                 const mainOpt = [...select.options].find(o => o.text.toLowerCase().includes('main'));
                 select.value = mainOpt ? mainOpt.value : select.options[1].value;
-            } else { 
-                select.value = assignedBranch; 
+                select.disabled = false;
+            } 
+            // Scenario 2: Staff with EXACTLY ONE allowed branch - Auto-select it and lock dropdown
+            else if (allowedBranches.length === 1) {
+                select.value = allowedBranches[0];
                 select.disabled = true;
             }
+            // Scenario 3: Staff with MULTIPLE allowed branches - Auto-select the first one, keep open
+            else {
+                select.value = select.options[1].value; // Auto-select the first available branch
+                select.disabled = false;
+            }
+            
+            // Instantly load the catalog for whatever branch was just selected
             loadProductCatalog(); 
         }
     }
