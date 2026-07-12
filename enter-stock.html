@@ -12,633 +12,310 @@
     <script src="https://unpkg.com/html5-qrcode"></script> 
     <script src="/auth.js"></script>
     
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
     <style>
-        :root { --navy: #1e3a8a; --emerald: #059669; --slate: #f8fafc; --text: #0f172a; }
+        :root { --navy: #1e3a8a; --emerald: #10b981; --slate: #f8fafc; --text: #0f172a; --border: #e2e8f0; }
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--text); }
-        .wrapper { padding: 16px; max-width: 700px; margin: auto; padding-bottom: 50px; }
+        .wrapper { padding: 16px; max-width: 700px; margin: auto; padding-bottom: 80px; }
         
-        .card { background: white; padding: 18px; border-radius: 16px; margin-bottom: 16px; border: 1px solid #e2e8f0; box-shadow: 0 4px 10px rgba(0,0,0,0.02);}
-        h2 { font-size: 18px; margin: 0 0 15px 0; color: var(--navy); display: flex; align-items: center; gap: 8px;}
+        .card { background: white; padding: 20px; border-radius: 16px; margin-bottom: 16px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02);}
+        h2 { font-size: 16px; margin: 0 0 15px 0; color: var(--navy); display: flex; align-items: center; gap: 8px; font-weight: 900; text-transform: uppercase;}
         
-        label { display: block; font-size: 12px; font-weight: 700; color: #64748b; margin-bottom: 4px; text-transform: uppercase; }
-        input, select { width: 100%; padding: 14px; margin-bottom: 12px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 15px; box-sizing: border-box; background: white; font-weight: 600; color: var(--text);}
+        label { display: block; font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 6px; text-transform: uppercase; }
+        input, select { width: 100%; padding: 14px; margin-bottom: 15px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; box-sizing: border-box; background: white; font-weight: 700; color: var(--text); transition: 0.2s;}
         input:focus, select:focus { border-color: var(--navy); outline: none; }
-        input[disabled], select[disabled] { background-color: #e2e8f0; color: #64748b; cursor: not-allowed; opacity: 0.8; }
+        input[disabled], select[disabled] { background-color: var(--border); color: #64748b; cursor: not-allowed; opacity: 0.7; }
         
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         
-        .btn-main { width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; color: white; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 8px;}
-        .btn-emerald { background: var(--emerald); }
-        .btn-navy { background: var(--navy); }
+        .btn-main { width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; color: white; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;}
+        .btn-main:active { transform: scale(0.98); }
+        .btn-emerald { background: var(--emerald); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2); }
+        .btn-navy { background: var(--navy); box-shadow: 0 4px 12px rgba(30, 58, 138, 0.2); }
         .btn-outline { background: white; color: var(--navy); border: 2px solid var(--navy); }
         
         #scanner-container { display: none; margin-bottom: 15px; }
         #reader { width: 100%; border-radius: 12px; overflow: hidden; border: 3px solid var(--navy); }
         
-        .item-list { margin-top: 15px; border-top: 2px dashed #e2e8f0; padding-top: 15px; }
-        .cart-item { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;}
-        .cart-item h4 { margin: 0 0 4px 0; font-size: 15px; color: var(--navy); }
-        .cart-item p { margin: 0; font-size: 12px; color: #64748b; line-height: 1.4;}
-        .btn-remove { background: #fee2e2; color: #ef4444; border: none; padding: 10px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        /* Search Suggestions */
+        .search-box-container { position: relative; margin-bottom: 15px; }
+        .search-input-lg { font-size: 16px; padding: 16px; border-color: var(--navy); border-width: 2px; }
+        #search-suggestions { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: white; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15); max-height: 250px; overflow-y: auto; z-index: 50; padding: 5px; box-sizing: border-box;}
+        .suggestion-item { padding: 12px 15px; border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: 0.1s;}
+        .suggestion-item:hover { background: #f8fafc; }
+        .sugg-name { font-size: 14px; font-weight: 800; color: var(--navy); }
+        .sugg-meta { font-size: 11px; font-weight: 600; color: #64748b; font-family: monospace;}
         
-        .tax-split-box { background: #e0f2fe; border: 1px dashed #7dd3fc; padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #0369a1; text-align: center; margin-bottom: 12px; display: none;}
-        .param-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+        /* Dynamic Entry Block */
+        #active-entry-block { display: none; margin-top: 15px; padding-top: 20px; border-top: 2px dashed var(--border); animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
         
-        .quick-shelf { display: flex; overflow-x: auto; gap: 10px; padding: 10px 0; margin-bottom: 15px; scroll-snap-type: x mandatory; }
-        .quick-shelf::-webkit-scrollbar { height: 4px; }
-        .quick-shelf::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        .quick-item { min-width: 110px; max-width: 110px; background: white; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; transition: 0.1s; scroll-snap-align: start; flex-shrink: 0;}
-        .quick-item:active { transform: scale(0.95); border-color: var(--navy); }
-        .quick-avatar { height: 36px; width: 36px; border-radius: 8px; margin: 0 auto 8px auto; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; color: white; }
-        .quick-name { font-size: 11px; font-weight: 800; line-height: 1.2; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 0 4px 0;}
-        .quick-price { font-size: 10px; color: #64748b; font-weight: 700; margin: 0;}
-
-        /* Quick Add Supplier Modal */
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
-        .modal-card { background: white; width: 100%; max-width: 400px; border-radius: 16px; padding: 24px; position: relative;}
+        .selected-item-card { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 15px; border-radius: 12px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;}
+        .sic-left h3 { margin: 0 0 5px 0; font-size: 16px; color: #166534; font-weight: 900;}
+        .sic-left p { margin: 0; font-size: 11px; color: #15803d; font-weight: 700; text-transform: uppercase;}
+        
+        /* Cart List */
+        .cart-item { background: #f8fafc; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;}
+        .cart-item h4 { margin: 0 0 6px 0; font-size: 15px; font-weight: 800; color: var(--navy); }
+        .cart-item p { margin: 0; font-size: 12px; font-weight: 600; color: #64748b; }
+        .btn-remove { background: #fee2e2; color: #ef4444; border: none; padding: 12px; border-radius: 10px; cursor: pointer; font-size: 16px;}
+        
+        /* Modals */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
+        .modal-card { background: white; width: 100%; max-width: 400px; border-radius: 20px; padding: 25px; position: relative; text-align: center;}
         .modal-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; color: #475569;}
+        
+        .draft-badge { background: #fef08a; color: #854d0e; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; border: 1px solid #fde047;}
     </style>
 </head>
 <body>
 
 <div class="wrapper">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-        <h1 style="font-size: 20px; color: var(--navy); margin: 0; font-weight: 900;"><i class="bi bi-box-arrow-in-down"></i> Enter Stock</h1>
-        <button onclick="history.back()" style="background: white; border: 1px solid #cbd5e1; padding: 8px 12px; border-radius: 8px; font-weight: 700; color: #475569; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+        <div style="display: flex; align-items: center;">
+            <h1 style="font-size: 20px; color: var(--navy); margin: 0; font-weight: 900;"><i class="bi bi-box-arrow-in-down"></i> Enter Stock</h1>
+            <span id="draft-indicator" class="draft-badge" style="display: none;"><i class="bi bi-save2-fill"></i> Draft Saved</span>
+        </div>
+        <button onclick="history.back()" style="background: white; border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 800; color: #475569; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
             <i class="bi bi-x-lg"></i> Exit
         </button>
     </div>
 
     <div class="card">
-        <h2><i class="bi bi-receipt"></i> 1. Bill Details</h2>
-        <label>Select Branch</label>
-        <select id="branch-select" onchange="loadProductCatalog()"><option value="">Loading branches...</option></select>
-        
-        <label>Supplier *</label>
-        <select id="supplier-select" onchange="handleSupplierDropdown()">
-            <option value="">Loading suppliers...</option>
-        </select>
-        
+        <h2><i class="bi bi-receipt text-primary"></i> 1. Bill Details</h2>
         <div class="grid-2">
-            <div><label>Bill Number (Optional)</label><input type="text" id="bill-num" placeholder="Enter Bill #"></div>
-            <div><label>Upload Bill (Optional)</label><input type="file" id="bill-image" accept="image/*" style="padding: 10px;"></div>
+            <div>
+                <label>Branch</label>
+                <select id="branch-select" onchange="loadProductCatalog(); autoSaveDraft();"><option value="">Loading...</option></select>
+            </div>
+            <div>
+                <label>Supplier *</label>
+                <select id="supplier-select" onchange="handleSupplierDropdown(); autoSaveDraft();">
+                    <option value="">Loading...</option>
+                </select>
+            </div>
+        </div>
+        <div class="grid-2">
+            <div><label>Bill Number</label><input type="text" id="bill-num" placeholder="Optional" onchange="autoSaveDraft()"></div>
+            <div><label>Bill Photo</label><input type="file" id="bill-image" accept="image/*" style="padding: 10px;"></div>
         </div>
     </div>
 
     <div class="card">
-        <h2><i class="bi bi-box-seam"></i> 2. Add Products</h2>
+        <h2><i class="bi bi-upc-scan text-primary"></i> 2. Select Product</h2>
         
+        <div class="search-box-container">
+            <input type="text" id="search-input" class="search-input-lg" placeholder="🔍 Search Name or Scan Barcode..." oninput="handleSmartSearch()" autocomplete="off">
+            <div id="search-suggestions"></div>
+        </div>
+
         <div id="scanner-container">
             <div id="reader"></div>
             <div class="grid-2" style="margin-top: 10px;">
-                <button class="btn-main btn-outline" onclick="switchCamera()">
-                    <i class="bi bi-camera-reverse"></i> SWITCH CAMERA
-                </button>
-                <button class="btn-main btn-outline" style="color: #ef4444; border-color: #fca5a5;" onclick="stopScanner()">
-                    <i class="bi bi-x-circle"></i> STOP SCANNER
-                </button>
+                <button class="btn-main btn-outline" onclick="switchCamera()"><i class="bi bi-camera-reverse"></i> Switch</button>
+                <button class="btn-main btn-outline" style="color: #ef4444; border-color: #fca5a5;" onclick="stopScanner()"><i class="bi bi-x-circle"></i> Stop</button>
             </div>
         </div>
         
         <button class="btn-main btn-navy" id="start-scan-btn" onclick="startScanner()">
-            <i class="bi bi-qr-code-scan"></i> SCAN BARCODE
-        </button>
-        
-        <label>Search Product / Barcode</label>
-        <div style="position: relative;">
-            <input type="text" id="barcode" placeholder="Scan Barcode or Type Name..." oninput="handleSmartSearch()" autocomplete="off">
-            <div id="search-suggestions" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; background: white; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); max-height: 200px; overflow-y: auto; z-index: 50;"></div>
-        </div>
-        
-        <div class="quick-shelf" id="quick-shelf-container">
-            </div>
-        
-        <label>Product Name</label>
-        <input type="text" id="item-name" placeholder="Item Name" oninput="this.value = this.value.toUpperCase()">
-        
-        <div class="grid-3">
-            <div>
-                <label>Department</label>
-                <select id="department" onchange="handleDropdownChange('department')"><option value="">Loading...</option></select>
-            </div>
-            <div>
-                <label>Category</label>
-                <select id="category" onchange="handleDropdownChange('category')" disabled><option value="">Select Dept First</option></select>
-            </div>
-            <div>
-                <label>Sub-Category</label>
-                <select id="subcategory" onchange="handleDropdownChange('subcategory')" disabled><option value="">Select Cat First</option></select>
-            </div>
-        </div>
-        
-        <div style="margin-bottom: 12px;">
-            <label>Unit Base</label>
-            <select id="unit" onchange="handleDropdownAdd('unit')">
-                <option value="">Select...</option>
-                <option value="Pieces">Pieces</option>
-                <option value="Litres">Litres</option>
-                <option value="Box">Box</option>
-                <option value="Kg">Kg</option>
-                <option value="ADD_NEW">+ Add New Unit</option>
-            </select>
-        </div>
-
-        <div id="dynamic-params"></div>
-        <button class="btn-main" style="background:#f1f5f9; color:#475569; border: 1px dashed #cbd5e1; margin-bottom: 15px;" onclick="addParam()">
-            <i class="bi bi-node-plus"></i> Add Custom Parameter (Size, Color, etc.)
+            <i class="bi bi-qr-code-scan"></i> Open Camera Scanner
         </button>
 
-        <label>Expiry Date (Optional)</label>
-        <input type="date" id="expiry-date" style="color: #475569;">
+        <div id="active-entry-block">
+            <div class="selected-item-card">
+                <div class="sic-left">
+                    <h3 id="sel-name">Product Name</h3>
+                    <p id="sel-hierarchy">Dept > Category</p>
+                </div>
+                <button onclick="clearSelection()" style="background:transparent; border:none; color:#166534; font-size:20px; cursor:pointer;"><i class="bi bi-x-circle-fill"></i></button>
+            </div>
 
-        <div id="bulk-entry-toggle" style="display: none; background: #fffbeb; padding: 10px; border-radius: 8px; border: 1px dashed #fcd34d; margin-bottom: 12px;">
-            <label style="color: #d97706; margin-bottom: 6px;">How is this arriving?</label>
-            <div style="display: flex; gap: 10px;">
-                <label style="flex: 1; background: white; padding: 8px; border-radius: 6px; border: 1px solid #fcd34d; text-align: center; cursor: pointer; text-transform: none; font-size: 13px; font-weight: 600;">
-                    <input type="radio" name="entry_unit" value="loose" checked onchange="handleUnitToggle()"> In Loose (<span id="lbl-loose-unit">Kg</span>)
-                </label>
-                <label style="flex: 1; background: white; padding: 8px; border-radius: 6px; border: 1px solid #fcd34d; text-align: center; cursor: pointer; text-transform: none; font-size: 13px; font-weight: 600;">
-                    <input type="radio" name="entry_unit" value="bulk" onchange="handleUnitToggle()"> In Bulk (<span id="lbl-bulk-unit">Bag</span>)
-                </label>
-            </div>
-            <div id="bulk-math-preview" style="font-size: 11px; text-align: center; margin-top: 6px; color: #b45309; font-weight: 700;"></div>
-        </div>
-
-        <div class="grid-2">
-            <div>
-                <label>Qty <span id="lbl-input-qty" style="color:var(--emerald); text-transform:none;"></span></label>
-                <input type="number" id="qty" placeholder="0">
-            </div>
-            <div>
-                <label>Cost / <span id="lbl-input-cost" style="text-transform:none;">Unit</span> (₹)</label>
-                <input type="number" id="cost-per" placeholder="0.00">
-            </div>
-        </div>
-        
-        <div class="grid-2">
-            <div><label>Total Cost (₹)</label><input type="number" id="total-cost" placeholder="0.00"></div>
-            <div>
-                <label>GST Config</label>
-                <div style="display:flex; gap:5px;">
-                    <input type="number" id="gst-rate" placeholder="0%" style="width: 50%;">
-                    <select id="gst-type" style="width: 50%; padding: 12px; font-size: 14px;" onchange="triggerTaxUpdate()">
-                        <option value="split">C+S</option>
-                        <option value="single">IGST</option>
-                    </select>
+            <input type="hidden" id="sel-barcode">
+            <input type="hidden" id="sel-unit">
+            
+            <div class="grid-2">
+                <div>
+                    <label>Qty <span id="lbl-unit" style="color:var(--primary); text-transform:none;"></span></label>
+                    <input type="number" id="qty" placeholder="0">
+                </div>
+                <div>
+                    <label>Cost / Unit (₹)</label>
+                    <input type="number" id="cost-per" placeholder="0.00">
                 </div>
             </div>
-        </div>
-        
-        <div id="tax-split" class="tax-split-box"></div>
+            
+            <div class="grid-2">
+                <div><label>Total Cost (₹)</label><input type="number" id="total-cost" placeholder="0.00"></div>
+                <div>
+                    <label>GST Rate</label>
+                    <div style="display:flex; gap:5px;">
+                        <input type="number" id="gst-rate" placeholder="0%" style="width: 50%;">
+                        <select id="gst-type" style="width: 50%; padding: 12px;">
+                            <option value="split">C+S</option>
+                            <option value="single">IGST</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
 
-        <div class="grid-2" style="background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid #cbd5e1; margin-bottom: 15px;">
-            <div><label style="color:var(--emerald);">Target Profit %</label><input type="number" id="profit-pct" placeholder="e.g. 20"></div>
-            <div><label style="color:var(--emerald);">Min Sale Price (₹)</label><input type="number" id="msp" placeholder="0.00"></div>
-        </div>
+            <div class="grid-2" style="background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 15px;">
+                <div><label style="color:var(--emerald);">Profit Margin %</label><input type="number" id="profit-pct" placeholder="e.g. 20"></div>
+                <div><label style="color:var(--emerald);">Sell Price (MRP)</label><input type="number" id="msp" placeholder="0.00"></div>
+            </div>
 
-        <button class="btn-main btn-outline" onclick="addItemToBill()">
-            <i class="bi bi-plus-circle-fill"></i> SAVE ITEM TO BILL
-        </button>
+            <button class="btn-main btn-outline" onclick="addItemToBill()" style="border-style: dashed;">
+                <i class="bi bi-plus-circle-fill"></i> Add to Current Bill
+            </button>
+        </div>
     </div>
 
     <div class="card">
-        <h2><i class="bi bi-cart-check"></i> 3. Bill Summary</h2>
-        <div id="item-list" class="item-list">
-            <p style="text-align: center; color: #94a3b8; font-size: 14px;">No items added yet.</p>
+        <h2><i class="bi bi-cart-check text-primary"></i> 3. Bill Summary</h2>
+        <div id="item-list" style="margin-bottom: 15px;">
+            <p style="text-align: center; color: #94a3b8; font-size: 14px; font-weight: 600; padding: 20px 0;">No items added yet.</p>
         </div>
-        <h3 id="grand-total" style="text-align: right; color: var(--navy);">Total: ₹0.00</h3>
+        <h3 id="grand-total" style="text-align: right; color: var(--navy); font-size: 22px; font-weight: 900;">Total: ₹0.00</h3>
         
         <button class="btn-main btn-emerald" onclick="saveWholeBill()" id="save-bill-btn" style="margin-top: 15px;">
-            <i class="bi bi-cloud-arrow-up-fill"></i> SAVE WHOLE BILL
+            <i class="bi bi-cloud-arrow-up-fill"></i> SAVE COMPLETE BILL
         </button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="missing-item-modal">
+    <div class="modal-card">
+        <i class="bi bi-database-fill-x" style="font-size: 50px; color: #f59e0b; display: block; margin-bottom: 10px;"></i>
+        <h2 style="font-size: 20px; color: var(--navy); margin: 0 0 10px 0;">Item Not Found</h2>
+        <p style="font-size: 13px; color: #64748b; font-weight: 600; line-height: 1.5; margin-bottom: 20px;">
+            This barcode or item does not exist in your master catalog. You need to create its blueprint first.
+        </p>
+        <button class="btn-main btn-navy" onclick="goToViewStock()">
+            <i class="bi bi-save-fill"></i> Save Draft & Create Item
+        </button>
+        <button class="btn-main btn-outline" onclick="closeMissingModal()" style="margin-bottom: 0;">Cancel</button>
     </div>
 </div>
 
 <div class="modal-overlay" id="quick-supplier-modal">
     <div class="modal-card">
         <button class="modal-close" onclick="closeQuickSupplier()"><i class="bi bi-x-lg"></i></button>
-        <h2 style="font-size: 18px; color: var(--navy); margin-top: 0;"><i class="bi bi-person-plus-fill"></i> Quick Add Supplier</h2>
-        
-        <label>Supplier Business Name *</label>
-        <input type="text" id="quick-sup-name" placeholder="e.g., Local Farms" oninput="this.value = this.value.toUpperCase()">
-        
-        <label>Mobile Number *</label>
-        <input type="number" id="quick-sup-phone" placeholder="10-Digit Mobile" inputmode="numeric">
-        
-        <button class="btn-main btn-navy" onclick="saveQuickSupplier()" id="btn-quick-sup">Save & Select Supplier</button>
+        <h2 style="font-size: 18px; color: var(--navy); margin-top: 0;"><i class="bi bi-person-plus-fill"></i> Quick Supplier</h2>
+        <div style="text-align: left;">
+            <label>Business Name *</label>
+            <input type="text" id="quick-sup-name" placeholder="e.g., Local Farms" oninput="this.value = this.value.toUpperCase()">
+            <label>Mobile Number *</label>
+            <input type="number" id="quick-sup-phone" placeholder="10-Digit Mobile" inputmode="numeric">
+        </div>
+        <button class="btn-main btn-navy" onclick="saveQuickSupplier()" id="btn-quick-sup" style="margin-bottom: 0;">Save & Select</button>
     </div>
 </div>
 
 <script>
     let activeUserPhone = localStorage.getItem("activeUserPhone");
     let assignedBranch = localStorage.getItem("assignedBranch");
-    let currentBillItems = [];
     let activeStaffId = localStorage.getItem("activeStaffId");
     
+    let currentBillItems = [];
+    let globalProductCatalog = []; 
     let html5QrCode;
     let currentFacingMode = "environment"; 
-    let isRetryingScanner = false; 
-
-    // Sync variables matching viewstock.html perfectly
-    let masterTaxonomyList = []; 
-    let localShopTaxonomy = [];
-    let savedShopParams = {}; 
-    let globalProductCatalog = []; 
-    let currentBulkConfig = null;
-    let activeShopDepartments = []; 
-
-    function setFormLockState(isLocked) {
-        document.getElementById('item-name').disabled = isLocked;
-        document.getElementById('department').disabled = isLocked;
-        document.getElementById('category').disabled = isLocked;
-        document.getElementById('subcategory').disabled = isLocked;
-        document.getElementById('unit').disabled = isLocked;
-    }
-
-    async function loadMasterSettings() {
-        const db = firebase.firestore();
-        try {
-            // Pull Exact Taxonomy from Master
-            const masterDoc = await db.collection('admin_settings').doc('master_taxonomy').get();
-            if(masterDoc.exists && masterDoc.data().dictionary) masterTaxonomyList = masterDoc.data().dictionary;
-            
-            // Pull Exact Local Taxonomy
-            const localDoc = await db.collection('companies').doc(activeUserPhone).collection('settings').doc('local_taxonomy').get();
-            if(localDoc.exists && localDoc.data().dictionary) localShopTaxonomy = localDoc.data().dictionary;
-            
-         // Pull Exact Params
-            const paramDoc = await db.collection('companies').doc(activeUserPhone).collection('settings').doc('params').get();
-            if (paramDoc.exists && paramDoc.data().customParams) savedShopParams = paramDoc.data().customParams;
-            
-            // Load their chosen Active Departments
-            const profileDoc = await db.collection('companies').doc(activeUserPhone).get();
-            if (profileDoc.exists && profileDoc.data().activeDepartments) {
-                activeShopDepartments = profileDoc.data().activeDepartments;
-            }
-
-            populateDeptDropdown();
-        } catch (e) { console.error("Error loading master settings", e); }
-    }
-
-    function getCombinedTaxonomy() { return [...masterTaxonomyList, ...localShopTaxonomy]; }
+    let pendingBarcodeSearch = "";
 
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async (user) => {
             if (!user) return window.location.replace('/login.html');
-            
-            if (!activeUserPhone && user.email && user.email.includes('@')) {
-                activeUserPhone = user.email.split('@')[0];
-                localStorage.setItem("activeUserPhone", activeUserPhone);
-            }
-
             if (activeUserPhone) {
-                await loadMasterSettings(); 
-                clearItemForm(); 
-                loadSuppliers(); setupCalculators(); 
                 await loadBranches(); 
+                await loadSuppliers(); 
+                setupCalculators(); 
+                restoreDraftState(); // Instantly restore bill if returning from View Stock
             }
         });
     });
 
-    async function loadProductCatalog() {
-        const branchId = document.getElementById('branch-select').value;
-        if (!branchId) return;
-        
-        try {
-            const db = firebase.firestore();
-            const snap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').get();
-            globalProductCatalog = [];
-            snap.forEach(doc => {
-                globalProductCatalog.push({ docId: doc.id, ...doc.data() });
-            });
-            renderQuickShelf(); 
-        } catch(e) { console.error("Error loading catalog for search", e); }
+    // --- DRAFT MEMORY ENGINE ---
+    function autoSaveDraft() {
+        const draft = {
+            branchId: document.getElementById('branch-select').value,
+            supplierId: document.getElementById('supplier-select').value,
+            billNum: document.getElementById('bill-num').value,
+            items: currentBillItems
+        };
+        localStorage.setItem(`enterStockDraft_${activeUserPhone}`, JSON.stringify(draft));
+        document.getElementById('draft-indicator').style.display = 'inline-flex';
     }
 
-    function renderQuickShelf() {
-        const shelf = document.getElementById('quick-shelf-container');
-        if (!shelf) return;
-        
-        if (globalProductCatalog.length === 0) {
-            shelf.innerHTML = '<p style="font-size: 11px; color: #94a3b8; width: 100%; text-align: center; margin:0;">Your saved items will appear here.</p>';
-            return;
-        }
-
-        shelf.innerHTML = '';
-        const colors = ['#3b82f6', '#10b981', '#f43f5e', '#8b5cf6', '#eab308'];
-        const sortedCatalog = [...globalProductCatalog].sort((a,b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0)).slice(0, 20);
-
-        sortedCatalog.forEach((p, i) => {
-            const firstLetter = p.name ? p.name.charAt(0).toUpperCase() : 'B';
-            const bg = colors[i % colors.length];
-            shelf.innerHTML += `
-                <div class="quick-item" onclick="lookupProduct('${p.barcode}')">
-                    <div class="quick-avatar" style="background: ${bg};">${firstLetter}</div>
-                    <h4 class="quick-name">${p.name}</h4>
-                    <p class="quick-price">MSP: ₹${parseFloat(p.msp || p.currentMsp || 0).toFixed(0)}</p>
-                </div>
-            `;
-        });
-    }
-
-    function startScanner() {
-        document.getElementById('start-scan-btn').style.display = 'none';
-        document.getElementById('scanner-container').style.display = 'block';
-        
-        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
-
-        const isMobile = window.innerWidth < 600;
-        html5QrCode.start(
-            { facingMode: currentFacingMode },
-            { fps: 15, qrbox: { width: isMobile ? 250 : 350, height: isMobile ? 120 : 150 } },
-            (decodedText) => {
-                document.getElementById('barcode').value = decodedText;
-                stopScanner(); lookupProduct(); 
-            },
-            (errorMessage) => { }
-        ).catch(err => {
-            if (currentFacingMode === "environment" && !isRetryingScanner) {
-                console.warn("Back camera failed, trying front...");
-                currentFacingMode = "user";
-                isRetryingScanner = true;
-                startScanner();
-            } else {
-                alert("Camera Error: Ensure permissions are granted.");
-                stopScanner();
+    function restoreDraftState() {
+        const draftStr = localStorage.getItem(`enterStockDraft_${activeUserPhone}`);
+        if (draftStr) {
+            const draft = JSON.parse(draftStr);
+            if (draft.branchId) document.getElementById('branch-select').value = draft.branchId;
+            if (draft.supplierId) document.getElementById('supplier-select').value = draft.supplierId;
+            if (draft.billNum) document.getElementById('bill-num').value = draft.billNum;
+            if (draft.items && draft.items.length > 0) {
+                currentBillItems = draft.items;
+                renderCart();
             }
-        });
-    }
-
-    function stopScanner() {
-        if (html5QrCode && html5QrCode.isScanning) {
-            html5QrCode.stop().then(() => resetScannerUI());
-        } else { resetScannerUI(); }
-    }
-    
-    function resetScannerUI() {
-        document.getElementById('scanner-container').style.display = 'none';
-        document.getElementById('start-scan-btn').style.display = 'flex';
-        isRetryingScanner = false;
-    }
-
-    function switchCamera() {
-        if (html5QrCode && html5QrCode.isScanning) {
-            html5QrCode.stop().then(() => {
-                currentFacingMode = (currentFacingMode === "environment") ? "user" : "environment";
-                startScanner();
-            });
+            if(draft.branchId || currentBillItems.length > 0) document.getElementById('draft-indicator').style.display = 'inline-flex';
         }
     }
 
-    window.handleDropdownChange = function(level) {
-        let selectEl = document.getElementById(level);
-        
-        if (selectEl.value === 'ADD_NEW') {
-            let newVal = prompt(`Enter New ${level.toUpperCase()}:`);
-            if (newVal) {
-                newVal = newVal.trim().toUpperCase();
-                let exists = false;
-                for (let i = 0; i < selectEl.options.length; i++) { if (selectEl.options[i].value === newVal) exists = true; }
-                
-                if (exists) {
-                    alert("⚠️ ALREADY EXISTS!"); selectEl.value = "";
-                } else {
-                    selectEl.add(new Option(newVal, newVal), 1); 
-                    selectEl.value = newVal;
-                }
-            } else { selectEl.value = ""; }
-        }
-
-        if (level === 'department') updateCatDropdown();
-        if (level === 'category') updateSubcatDropdown();
-    };
-
-   function populateDeptDropdown() {
-        const select = document.getElementById('department'); 
-        select.innerHTML = '<option value="">Select Department...</option>';
-        
-        // Only show departments the shopkeeper selected in Business Details
-        if (activeShopDepartments.length > 0) {
-            activeShopDepartments.sort().forEach(d => { 
-                select.innerHTML += `<option value="${d}">${d}</option>`; 
-            });
-        } else {
-            // Fallback if they haven't set up their profile yet
-            const uniqueDepts = [...new Set(getCombinedTaxonomy().map(i => i.dept).filter(Boolean))];
-            uniqueDepts.sort().forEach(d => { select.innerHTML += `<option value="${d}">${d}</option>`; });
-        }
+    function clearDraft() {
+        localStorage.removeItem(`enterStockDraft_${activeUserPhone}`);
+        document.getElementById('draft-indicator').style.display = 'none';
     }
 
-    function updateCatDropdown() {
-        const dept = document.getElementById('department').value;
-        const catSelect = document.getElementById('category'); 
-        const subcatSelect = document.getElementById('subcategory');
-        
-        catSelect.innerHTML = '<option value="">Select Category...</option><option value="ADD_NEW" style="color:var(--emerald); font-weight:bold;">+ Add New</option>';
-        subcatSelect.innerHTML = '<option value="">Select Sub-Category...</option>';
-        
-        if(!dept || dept === 'ADD_NEW') { catSelect.disabled = true; subcatSelect.disabled = true; return; }
-        
-        catSelect.disabled = false; subcatSelect.disabled = true;
-        const uniqueCats = [...new Set(getCombinedTaxonomy().filter(i => i.dept === dept).map(i => i.cat).filter(Boolean))];
-        uniqueCats.sort().forEach(c => { catSelect.innerHTML += `<option value="${c}">${c}</option>`; });
-    }
-
-    function updateSubcatDropdown() {
-        const dept = document.getElementById('department').value; 
-        const cat = document.getElementById('category').value;
-        const subcatSelect = document.getElementById('subcategory');
-        
-        subcatSelect.innerHTML = '<option value="">Select Sub-Category...</option><option value="ADD_NEW" style="color:var(--emerald); font-weight:bold;">+ Add New</option>';
-        if(!cat || cat === 'ADD_NEW') { subcatSelect.disabled = true; return; }
-        
-        subcatSelect.disabled = false;
-        const uniqueSubcats = [...new Set(getCombinedTaxonomy().filter(i => i.dept === dept && i.cat === cat).map(i => i.subcat).filter(Boolean))];
-        uniqueSubcats.sort().forEach(sc => { subcatSelect.innerHTML += `<option value="${sc}">${sc}</option>`; });
-    }
-
-    function addParam(key = "", val = "") {
-        const div = document.createElement('div');
-        div.className = 'param-row';
-        
-        let keyOptions = `<option value="">Select Parameter...</option>`;
-        for(let k in savedShopParams) { keyOptions += `<option value="${k}" ${k===key ? 'selected':''}>${k}</option>`; }
-        if(key && !savedShopParams[key]) keyOptions += `<option value="${key}" selected>${key}</option>`;
-        keyOptions += `<option value="ADD_NEW">+ Add New Parameter</option>`;
-
-        let valOptions = `<option value="">Select Value...</option>`;
-        if(key && savedShopParams[key]) {
-            savedShopParams[key].forEach(v => { valOptions += `<option value="${v}" ${v===val ? 'selected':''}>${v}</option>`; });
-        }
-        if(val && (!savedShopParams[key] || !savedShopParams[key].includes(val))) valOptions += `<option value="${val}" selected>${val}</option>`;
-        valOptions += `<option value="ADD_NEW">+ Add New Value</option>`;
-
-        div.innerHTML = `
-            <select class="param-name" onchange="handleParamNameChange(this)" style="margin-bottom:0; flex:1; padding:12px; font-size:14px;">${keyOptions}</select>
-            <select class="param-val" onchange="handleParamValChange(this)" style="margin-bottom:0; flex:1; padding:12px; font-size:14px;">${valOptions}</select>
-            <button onclick="this.parentElement.remove()" style="background:#fee2e2; color:#ef4444; border:none; padding:12px; border-radius:10px; cursor:pointer;"><i class="bi bi-trash"></i></button>
-        `;
-        document.getElementById('dynamic-params').appendChild(div);
-    }
-
-    function handleParamNameChange(selectElem) {
-        if(selectElem.value === 'ADD_NEW') {
-            const newVal = prompt("Enter new parameter name (e.g., Company, Size):");
-            if(newVal && newVal.trim() !== "") {
-                const upperVal = newVal.trim().toUpperCase();
-                selectElem.add(new Option(upperVal, upperVal), selectElem.options.length - 1);
-                selectElem.value = upperVal;
-                if(!savedShopParams[upperVal]) savedShopParams[upperVal] = [];
-            } else { selectElem.selectedIndex = 0; }
-        }
-        const valSelect = selectElem.parentElement.querySelector('.param-val');
-        valSelect.innerHTML = '<option value="">Select Value...</option>';
-        const selectedKey = selectElem.value;
-        if(savedShopParams[selectedKey]) {
-            savedShopParams[selectedKey].forEach(v => valSelect.add(new Option(v, v)));
-        }
-        valSelect.add(new Option("+ Add New Value", "ADD_NEW"));
-    }
-
-    function handleParamValChange(selectElem) {
-        if(selectElem.value === 'ADD_NEW') {
-            const newVal = prompt("Enter new value:");
-            if(newVal && newVal.trim() !== "") {
-                selectElem.add(new Option(newVal, newVal), selectElem.options.length - 1);
-                selectElem.value = newVal;
-                const key = selectElem.parentElement.querySelector('.param-name').value;
-                if(key && savedShopParams[key] && !savedShopParams[key].includes(newVal)) savedShopParams[key].push(newVal);
-            } else { selectElem.selectedIndex = 0; }
-        }
-    }
-
+    // --- DATABASE LOADERS ---
     async function loadBranches() {
         const db = firebase.firestore();
         const select = document.getElementById('branch-select');
         select.innerHTML = '<option value="">Select Branch</option>';
-        
         const snap = await db.collection('companies').doc(activeUserPhone).collection('branches').get();
         let allowedBranches = [];
         if (assignedBranch && assignedBranch !== "admin") {
-            try {
-                allowedBranches = assignedBranch.startsWith('[') ? JSON.parse(assignedBranch) : [assignedBranch];
-            } catch(e) { allowedBranches = [assignedBranch]; }
+            try { allowedBranches = assignedBranch.startsWith('[') ? JSON.parse(assignedBranch) : [assignedBranch]; } catch(e) { allowedBranches = [assignedBranch]; }
         }
-
         snap.forEach(doc => {
-            const bId = doc.data().branchId;
-            if (allowedBranches.length === 0 || allowedBranches.includes(bId)) {
-                select.innerHTML += `<option value="${bId}">${doc.data().branchName}</option>`;
+            if (allowedBranches.length === 0 || allowedBranches.includes(doc.data().branchId)) {
+                select.innerHTML += `<option value="${doc.data().branchId}">${doc.data().branchName}</option>`;
             }
         });
-
         if (assignedBranch && assignedBranch !== "admin" && allowedBranches.length === 1) {
-            select.value = allowedBranches[0];
-            select.disabled = true;
-        } else {
-            select.disabled = false;
+            select.value = allowedBranches[0]; select.disabled = true;
         }
         if(select.value) loadProductCatalog();
     }
 
-    // --- SUPPLIER QUICK ADD LOGIC ---
     async function loadSuppliers() {
         const db = firebase.firestore();
         const select = document.getElementById('supplier-select');
-        
-        // Preserve current selection if reloading
         const currentSelection = select.value;
 
-        select.innerHTML = '<option value="">Select Supplier</option>';
-        select.innerHTML += '<option value="QUICK_ADD" style="color:var(--emerald); font-weight:bold;">+ Add New Supplier</option>';
-        
+        select.innerHTML = '<option value="">Select Supplier</option><option value="QUICK_ADD" style="color:var(--emerald); font-weight:bold;">+ Quick Add New</option>';
         const snap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').get();
-        snap.forEach(doc => {
-            select.innerHTML += `<option value="${doc.data().id}">${doc.data().businessName}</option>`;
-        });
-
-        if (currentSelection && currentSelection !== "QUICK_ADD") {
-            select.value = currentSelection;
-        }
-    }
-
-    function handleSupplierDropdown() {
-        const select = document.getElementById('supplier-select');
-        if (select.value === 'QUICK_ADD') {
-            document.getElementById('quick-supplier-modal').style.display = 'flex';
-            select.selectedIndex = 0; // Reset visual dropdown temporarily
-        }
-    }
-
-    function closeQuickSupplier() {
-        document.getElementById('quick-supplier-modal').style.display = 'none';
-        document.getElementById('quick-sup-name').value = '';
-        document.getElementById('quick-sup-phone').value = '';
-    }
-
-    async function saveQuickSupplier() {
-        const name = document.getElementById('quick-sup-name').value.trim();
-        const phone = document.getElementById('quick-sup-phone').value.trim();
+        snap.forEach(doc => { select.innerHTML += `<option value="${doc.data().id}">${doc.data().businessName}</option>`; });
         
-        if (!name || phone.length !== 10) return alert("Business Name and a 10-Digit Mobile are mandatory.");
-        
-        const btn = document.getElementById('btn-quick-sup');
-        btn.innerText = "SAVING..."; btn.disabled = true;
+        if (currentSelection && currentSelection !== "QUICK_ADD") select.value = currentSelection;
+    }
 
+    async function loadProductCatalog() {
+        const branchId = document.getElementById('branch-select').value;
+        if (!branchId) return;
         try {
-            const db = firebase.firestore();
-            const supplierId = 'sup_' + Date.now();
-            
-            await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).set({
-                id: supplierId,
-                businessName: name,
-                phoneNumbers: [phone],
-                addedAt: new Date().toISOString()
-            });
-
-            await loadSuppliers();
-            document.getElementById('supplier-select').value = supplierId; // Auto-select new supplier
-            closeQuickSupplier();
-        } catch (e) {
-            alert("Error: " + e.message);
-        } finally {
-            btn.innerText = "Save & Select Supplier"; btn.disabled = false;
-        }
+            const snap = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').get();
+            globalProductCatalog = [];
+            snap.forEach(doc => { globalProductCatalog.push({ docId: doc.id, ...doc.data() }); });
+        } catch(e) { console.error("Error loading catalog", e); }
     }
 
-    function handleDropdownAdd(elemId) {
-        const el = document.getElementById(elemId);
-        if(el.value === 'ADD_NEW') {
-            const newVal = prompt(`Enter new ${elemId}:`);
-            if(newVal && newVal.trim() !== "") {
-                el.add(new Option(newVal, newVal), el.options[1]);
-                el.value = newVal;
-            } else { el.selectedIndex = 0; }
-        }
-    }
-
+    // --- SMART SEARCH & TYPEAHEAD ---
     function handleSmartSearch() {
-        const query = document.getElementById('barcode').value.trim().toLowerCase();
+        const query = document.getElementById('search-input').value.trim().toLowerCase();
         const suggestionsBox = document.getElementById('search-suggestions');
         
-        setFormLockState(false); 
-        ['item-name', 'expiry-date', 'qty', 'cost-per', 'total-cost', 'profit-pct', 'msp', 'gst-rate'].forEach(id => document.getElementById(id).value = "");
-        document.getElementById('department').selectedIndex = 0;
-        document.getElementById('category').innerHTML = '<option value="">Select Dept First</option>';
-        document.getElementById('subcategory').innerHTML = '<option value="">Select Cat First</option>';
-        document.getElementById('unit').selectedIndex = 0;
-        document.getElementById('dynamic-params').innerHTML = "";
-        document.getElementById('tax-split').style.display = 'none';
-        
-        currentBulkConfig = null;
-        document.getElementById('bulk-entry-toggle').style.display = 'none';
-        document.getElementById('lbl-input-qty').innerText = "";
-        document.getElementById('lbl-input-cost').innerText = "Unit";
-        addParam("", ""); 
+        clearSelection(); // Hide entry block if typing
         
         if (query.length < 2) { suggestionsBox.style.display = 'none'; return; }
         
@@ -647,257 +324,128 @@
             (p.barcode && p.barcode.toLowerCase().includes(query))
         ).slice(0, 10);
         
-        if (matches.length === 0) { suggestionsBox.style.display = 'none'; return; }
+        if (matches.length === 0) { 
+            suggestionsBox.innerHTML = `
+                <div class="suggestion-item" onclick="showMissingModal('${query}')">
+                    <span class="sugg-name" style="color:var(--warning);"><i class="bi bi-plus-circle"></i> Item not found. Click to Add New.</span>
+                </div>`;
+            suggestionsBox.style.display = 'block';
+            return; 
+        }
         
         suggestionsBox.innerHTML = '';
         matches.forEach(match => {
             const div = document.createElement('div');
-            div.style.padding = '10px 15px'; div.style.borderBottom = '1px solid #f1f5f9';
-            div.style.cursor = 'pointer'; div.style.color = 'var(--navy)'; div.style.fontSize = '14px'; div.style.fontWeight = '600';
-            div.innerHTML = `${match.name} <span style="color:#94a3b8; font-size:12px; font-weight:500;">(${match.barcode})</span>`;
-            
-            div.onmouseover = () => div.style.background = '#f8fafc';
-            div.onmouseout = () => div.style.background = 'white';
-            
-            div.onclick = () => {
-                document.getElementById('barcode').value = match.barcode;
-                suggestionsBox.style.display = 'none';
-                lookupProduct(); 
-            };
+            div.className = 'suggestion-item';
+            div.innerHTML = `<span class="sugg-name">${match.name}</span><span class="sugg-meta">Barcode: ${match.barcode} | Unit: ${match.unit}</span>`;
+            div.onclick = () => { selectItemForEntry(match); suggestionsBox.style.display = 'none'; document.getElementById('search-input').value = ""; };
             suggestionsBox.appendChild(div);
         });
         suggestionsBox.style.display = 'block';
     }
 
-    document.addEventListener('click', (e) => {
-        if (e.target.id !== 'barcode') document.getElementById('search-suggestions').style.display = 'none';
-    });
+    document.addEventListener('click', (e) => { if (e.target.id !== 'search-input') document.getElementById('search-suggestions').style.display = 'none'; });
 
-    async function lookupProduct(passedBarcode = null) {
-        if (passedBarcode) {
-            document.getElementById('barcode').value = passedBarcode;
-            document.getElementById('search-suggestions').style.display = 'none';
-        }
+    // --- UI ACTIVATION (The Magic Reveal) ---
+    function selectItemForEntry(item) {
+        // 1. Reveal the Block
+        document.getElementById('active-entry-block').style.display = 'block';
         
-        const barcode = document.getElementById('barcode').value.trim();
-        if (!barcode) return;
+        // 2. Populate Read-Only Details
+        document.getElementById('sel-name').innerText = item.name;
+        document.getElementById('sel-hierarchy').innerText = `${item.department || ''} > ${item.category || ''}`;
+        document.getElementById('sel-barcode').value = item.barcode;
+        document.getElementById('sel-unit').value = item.unit || "PCS";
+        document.getElementById('lbl-unit').innerText = `(in ${item.unit || "PCS"})`;
         
-        // Auto-Clear
-        ['item-name', 'expiry-date', 'qty', 'cost-per', 'total-cost', 'profit-pct', 'msp', 'gst-rate'].forEach(id => document.getElementById(id).value = "");
-        document.getElementById('department').selectedIndex = 0;
-        document.getElementById('category').innerHTML = '<option value="">Select Dept First</option>';
-        document.getElementById('subcategory').innerHTML = '<option value="">Select Cat First</option>';
-        document.getElementById('unit').selectedIndex = 0;
-        document.getElementById('dynamic-params').innerHTML = "";
-        document.getElementById('tax-split').style.display = 'none';
-        
-        try {
-            const data = globalProductCatalog.find(p => p.barcode === barcode);
-            let productParams = {};
-            
-            if (data) {
-                document.getElementById('item-name').value = data.name || "";
-                
-                if (data.department) {
-                    let dEl = document.getElementById('department');
-                    if(![...dEl.options].some(o => o.value === data.department)) dEl.add(new Option(data.department, data.department), 1);
-                    dEl.value = data.department;
-                    updateCatDropdown(); 
-                }
-                if (data.category) {
-                    let cEl = document.getElementById('category');
-                    if(![...cEl.options].some(o => o.value === data.category)) cEl.add(new Option(data.category, data.category), 1);
-                    cEl.value = data.category;
-                    updateSubcatDropdown();
-                }
-                
-                const subToMatch = data.subCategory || data.subcategory;
-                if (subToMatch) {
-                    let sEl = document.getElementById('subcategory');
-                    if(![...sEl.options].some(o => o.value === subToMatch)) sEl.add(new Option(subToMatch, subToMatch), 1);
-                    sEl.value = subToMatch;
-                }
-
-                if (data.unit) {
-                    let uEl = document.getElementById('unit');
-                    if(![...uEl.options].some(o => o.value === data.unit)) uEl.add(new Option(data.unit, data.unit), 1);
-                    uEl.value = data.unit;
-                }
-                if (data.currentMsp || data.msp) {
-                    document.getElementById('msp').value = data.currentMsp || data.msp;
-                }
-                if (data.lastCostPrice || data.costPer) {
-                    document.getElementById('cost-per').value = data.lastCostPrice || data.costPer;
-                }
-                if (data.gstRate !== undefined) {
-                    document.getElementById('gst-rate').value = data.gstRate;
-                }
-
-                // DUAL-UNIT LOGIC ACTIVATION
-                if (data.isBulk) {
-                    currentBulkConfig = { name: data.bulkUnitName, multiplier: data.bulkMultiplier, base: data.unit };
-                    document.getElementById('bulk-entry-toggle').style.display = 'block';
-                    document.getElementById('lbl-loose-unit').innerText = data.unit;
-                    document.getElementById('lbl-bulk-unit').innerText = data.bulkUnitName;
-                    document.querySelector('input[name="entry_unit"][value="loose"]').checked = true;
-                    handleUnitToggle(); 
-                } else {
-                    currentBulkConfig = null;
-                    document.getElementById('bulk-entry-toggle').style.display = 'none';
-                    document.getElementById('lbl-input-qty').innerText = "";
-                    document.getElementById('lbl-input-cost').innerText = data.unit || "Unit";
-                }
-                
-                const loadedCp = parseFloat(document.getElementById('cost-per').value);
-                const loadedMsp = parseFloat(document.getElementById('msp').value);
-                if (loadedCp > 0 && loadedMsp > 0) {
-                    document.getElementById('profit-pct').value = (((loadedMsp - loadedCp) / loadedCp) * 100).toFixed(2);
-                }
-
-                if (data.customParams) {
-                    productParams = data.customParams;
-                }
-                setFormLockState(true); 
-            } else {
-                setFormLockState(false); 
-                currentBulkConfig = null;
-                document.getElementById('bulk-entry-toggle').style.display = 'none';
-                document.getElementById('lbl-input-qty').innerText = "";
-                document.getElementById('lbl-input-cost').innerText = "Unit";
-            }
-
-            for (const key of Object.keys(productParams)) {
-                addParam(key, productParams[key] || "");
-            }
-            addParam("", "");
-
-        } catch (e) { console.error(e); }
-    }
-
-    window.handleUnitToggle = function() {
-        if(!currentBulkConfig) return;
-        const mode = document.querySelector('input[name="entry_unit"]:checked').value;
-        const qtyLabel = document.getElementById('lbl-input-qty');
-        const costLabel = document.getElementById('lbl-input-cost');
-        const preview = document.getElementById('bulk-math-preview');
-        
-        if(mode === 'bulk') {
-            qtyLabel.innerText = `(in ${currentBulkConfig.name}s)`;
-            costLabel.innerText = currentBulkConfig.name;
-            preview.innerText = `System converts: 1 ${currentBulkConfig.name} = ${currentBulkConfig.multiplier} ${currentBulkConfig.base}`;
-        } else {
-            qtyLabel.innerText = `(in ${currentBulkConfig.base})`;
-            costLabel.innerText = currentBulkConfig.base;
-            preview.innerText = `Direct entry into inventory.`;
-        }
-        
+        // 3. Pre-fill Math
         document.getElementById('qty').value = "";
-        document.getElementById('cost-per').value = "";
+        document.getElementById('cost-per').value = item.costPer || "";
         document.getElementById('total-cost').value = "";
-    };
+        document.getElementById('msp').value = item.msp || "";
+        document.getElementById('gst-rate').value = item.gstRate || "0";
+        
+        // 4. Calculate existing profit %
+        if (item.costPer > 0 && item.msp > 0) {
+            const preTax = item.msp / (1 + (item.gstRate/100));
+            document.getElementById('profit-pct').value = (((preTax - item.costPer) / item.costPer) * 100).toFixed(1);
+        } else {
+            document.getElementById('profit-pct').value = "";
+        }
 
-    function triggerTaxUpdate() {
-        const t = parseFloat(document.getElementById('total-cost').value) || 0; 
-        const g = parseFloat(document.getElementById('gst-rate').value) || 0;
-        const type = document.getElementById('gst-type').value;
-        const taxSplit = document.getElementById('tax-split');
-
-        if(t > 0 && g > 0) {
-            const base = t / (1 + (g/100));
-            const taxAmt = t - base;
-            taxSplit.style.display = 'block';
-            if(type === 'split') {
-                taxSplit.innerHTML = `Base: ₹${base.toFixed(2)} | CGST (${g/2}%): ₹${(taxAmt/2).toFixed(2)} | SGST (${g/2}%): ₹${(taxAmt/2).toFixed(2)}`;
-            } else {
-                taxSplit.innerHTML = `Base Value: ₹${base.toFixed(2)} | IGST (${g}%): ₹${taxAmt.toFixed(2)}`;
+        // 5. Memory: Auto-Select Last Supplier
+        if (item.supplierId) {
+            const supSelect = document.getElementById('supplier-select');
+            if ([...supSelect.options].some(o => o.value === item.supplierId)) {
+                supSelect.value = item.supplierId;
+                autoSaveDraft();
             }
-        } else { taxSplit.style.display = 'none'; }
+        }
+        
+        // Focus Qty box immediately
+        document.getElementById('qty').focus();
     }
 
+    function clearSelection() {
+        document.getElementById('active-entry-block').style.display = 'none';
+        document.getElementById('sel-barcode').value = "";
+    }
+
+    // --- CALCULATORS ---
     function setupCalculators() {
         const qty = document.getElementById('qty'), costPer = document.getElementById('cost-per'), 
-              total = document.getElementById('total-cost'), gst = document.getElementById('gst-rate');
-        const profitPct = document.getElementById('profit-pct'), msp = document.getElementById('msp');
+              total = document.getElementById('total-cost'), gst = document.getElementById('gst-rate'),
+              profitPct = document.getElementById('profit-pct'), msp = document.getElementById('msp');
 
-        costPer.addEventListener('input', () => {
-            if(qty.value) { total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); triggerTaxUpdate(); }
-            triggerMspCalc();
-        });
-        total.addEventListener('input', () => {
-            if(qty.value && qty.value > 0) { costPer.value = (parseFloat(total.value) / parseFloat(qty.value)).toFixed(2); triggerTaxUpdate(); }
-            triggerMspCalc();
-        });
-        qty.addEventListener('input', () => { 
-            if(costPer.value) { total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); } 
-            triggerTaxUpdate(); triggerMspCalc();
-        });
-        gst.addEventListener('input', triggerTaxUpdate);
-
+        costPer.addEventListener('input', () => { if(qty.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); triggerMspCalc(); });
+        total.addEventListener('input', () => { if(qty.value && qty.value > 0) costPer.value = (parseFloat(total.value) / parseFloat(qty.value)).toFixed(2); triggerMspCalc(); });
+        qty.addEventListener('input', () => { if(costPer.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
+        
         profitPct.addEventListener('input', () => {
-            const cp = parseFloat(costPer.value); const pct = parseFloat(profitPct.value);
-            if(cp && pct) msp.value = (cp + (cp * (pct/100))).toFixed(2);
+            const cp = parseFloat(costPer.value); const pct = parseFloat(profitPct.value); const g = parseFloat(gst.value) || 0;
+            if(cp && pct) { const preTax = cp + (cp * (pct/100)); msp.value = (preTax * (1 + (g/100))).toFixed(2); }
         });
         msp.addEventListener('input', () => {
-            const cp = parseFloat(costPer.value); const m = parseFloat(msp.value);
-            if(cp && m) profitPct.value = (((m - cp) / cp) * 100).toFixed(2);
+            const cp = parseFloat(costPer.value); const m = parseFloat(msp.value); const g = parseFloat(gst.value) || 0;
+            if(cp && m) { const preTax = m / (1 + (g/100)); profitPct.value = (((preTax - cp) / cp) * 100).toFixed(2); }
         });
 
         function triggerMspCalc() {
-            if(profitPct.value && costPer.value) { msp.value = (parseFloat(costPer.value) * (1 + parseFloat(profitPct.value)/100)).toFixed(2); }
+            if(profitPct.value && costPer.value) { 
+                const g = parseFloat(gst.value) || 0;
+                const preTax = parseFloat(costPer.value) * (1 + parseFloat(profitPct.value)/100);
+                msp.value = (preTax * (1 + (g/100))).toFixed(2); 
+            }
         }
     }
 
-    async function addItemToBill() {
-        let customData = {};
-        document.querySelectorAll('.param-row').forEach(row => {
-            let key = row.querySelector('.param-name').value.trim();
-            let val = row.querySelector('.param-val').value.trim();
-            if(key && key !== "ADD_NEW") {
-                if(val && val !== "ADD_NEW") {
-                    customData[key] = val;
-                }
-            }
-        });
-
-        let rawBarcode = document.getElementById('barcode').value.trim();
-        if (!rawBarcode) {
-            rawBarcode = "SYS-" + Date.now().toString().slice(-8) + Math.floor(10000 + Math.random() * 90000).toString();
-        }
-
-        let inputQty = parseFloat(document.getElementById('qty').value) || 0;
-        let inputCostPer = parseFloat(document.getElementById('cost-per').value) || 0;
-        let displayStr = ""; 
-
-        if (currentBulkConfig && document.querySelector('input[name="entry_unit"]:checked').value === 'bulk') {
-            displayStr = ` (Arrived as ${inputQty} ${currentBulkConfig.name}s @ ₹${inputCostPer}/${currentBulkConfig.name})`;
-            inputCostPer = inputCostPer / currentBulkConfig.multiplier;
-            inputQty = inputQty * currentBulkConfig.multiplier;
+    // --- CART ENGINE ---
+    function addItemToBill() {
+        const barcode = document.getElementById('sel-barcode').value;
+        const name = document.getElementById('sel-name').innerText;
+        const qty = parseFloat(document.getElementById('qty').value);
+        const total = parseFloat(document.getElementById('total-cost').value);
+        
+        if (!barcode || isNaN(qty) || qty <= 0 || isNaN(total) || total <= 0) {
+            return alert("Quantity and Total Cost are mandatory.");
         }
 
         const item = {
             id: Date.now().toString(), 
-            barcode: rawBarcode,
-            name: document.getElementById('item-name').value.trim(),
-            displayInfo: displayStr,
-            department: document.getElementById('department').value,
-            category: document.getElementById('category').value,
-            subCategory: document.getElementById('subcategory').value, 
-            unit: document.getElementById('unit').value, 
-            qty: inputQty,
-            costPer: inputCostPer, 
-            totalCost: parseFloat(document.getElementById('total-cost').value) || 0,
+            barcode: barcode,
+            name: name,
+            unit: document.getElementById('sel-unit').value,
+            qty: qty,
+            costPer: parseFloat(document.getElementById('cost-per').value) || 0, 
+            totalCost: total,
             gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, 
-            gstType: document.getElementById('gst-type').value,
             msp: parseFloat(document.getElementById('msp').value) || 0,
-            expiryDate: document.getElementById('expiry-date').value,
-            customParams: customData
         };
 
-        if(!item.name || item.qty <= 0 || item.totalCost <= 0) {
-            return alert("Product Name, valid Qty, and Total Cost are mandatory!");
-        }
-
-        currentBillItems.push(item); renderCart(); clearItemForm();
+        currentBillItems.push(item); 
+        renderCart(); 
+        clearSelection();
+        autoSaveDraft();
     }
 
     function renderCart() {
@@ -906,49 +454,25 @@
         
         currentBillItems.forEach(item => {
             grandTotal += item.totalCost;
-            
-            let paramString = "";
-            for (const [key, value] of Object.entries(item.customParams)) {
-                paramString += `<span style="background:#e2e8f0; padding:2px 6px; border-radius:4px; font-size:10px; margin-right:4px;">${key}: ${value}</span>`;
-            }
-
             list.innerHTML += `
                 <div class="cart-item">
                     <div>
-                        <h4>${item.name} <span style="color:#d97706; font-size:11px;">${item.displayInfo || ''}</span></h4>
-                        <p>Qty: ${item.qty} ${item.unit} | Cost: ₹${item.costPer.toFixed(2)}/u | Tax: ${item.gstRate}% (${item.gstType}) ${item.expiryDate ? `| <span style="color:#ef4444; font-weight:700;">Exp: ${new Date(item.expiryDate).toLocaleDateString('en-IN', {month:'short', year:'numeric'})}</span>` : ''}</p>
-                        <div style="margin-top:5px;">${paramString}</div>
+                        <h4>${item.name}</h4>
+                        <p>Qty: ${item.qty} ${item.unit} | Cost: ₹${item.costPer.toFixed(2)}/u</p>
                     </div>
                     <div style="text-align:right;">
-                        <span style="font-weight: 700; color: var(--navy); display:block; margin-bottom:8px;">₹${item.totalCost.toFixed(2)}</span>
+                        <span style="font-weight: 800; color: var(--navy); display:block; margin-bottom:8px; font-size:16px;">₹${item.totalCost.toFixed(2)}</span>
                         <button class="btn-remove" onclick="removeItem('${item.id}')"><i class="bi bi-trash"></i></button>
                     </div>
                 </div>`;
         });
         document.getElementById('grand-total').innerText = `Total: ₹${grandTotal.toFixed(2)}`;
-        if(currentBillItems.length === 0) list.innerHTML = '<p style="text-align: center; color: #94a3b8; font-size: 14px;">No items added yet.</p>';
+        if(currentBillItems.length === 0) list.innerHTML = '<p style="text-align: center; color: #94a3b8; font-size: 14px; font-weight:600; padding:20px 0;">No items added yet.</p>';
     }
 
-    function removeItem(id) { currentBillItems = currentBillItems.filter(i => i.id !== id); renderCart(); }
-    
-    function clearItemForm() {
-        ['barcode', 'item-name', 'expiry-date', 'qty', 'cost-per', 'total-cost', 'profit-pct', 'msp', 'gst-rate'].forEach(id => document.getElementById(id).value = "");
-        document.getElementById('department').selectedIndex = 0;
-        document.getElementById('category').innerHTML = '<option value="">Select Dept First</option>';
-        document.getElementById('subcategory').innerHTML = '<option value="">Select Cat First</option>';
-        document.getElementById('unit').selectedIndex = 0;
-        document.getElementById('dynamic-params').innerHTML = ""; 
-        document.getElementById('tax-split').style.display = 'none';
-        
-        setFormLockState(false); 
-        addParam("", ""); 
-        currentBulkConfig = null;
-        document.getElementById('bulk-entry-toggle').style.display = 'none';
-        document.getElementById('lbl-input-qty').innerText = "";
-        document.getElementById('lbl-input-cost').innerText = "Unit";
-        document.getElementById('barcode').focus();
-    }
+    function removeItem(id) { currentBillItems = currentBillItems.filter(i => i.id !== id); renderCart(); autoSaveDraft(); }
 
+    // --- SAVE WHOLE BILL ---
     async function saveWholeBill() {
         if (currentBillItems.length === 0) return alert("Add items to the bill first.");
         
@@ -959,7 +483,6 @@
         
         if (!branchId || !supplierId) return alert("Branch and Supplier are mandatory!");
         
-        // Optional Bill Warning Logic
         if (!billNum || !fileInput) {
             const proceed = confirm("Warning: You are saving this stock entry without attaching a Bill Number or a Bill Image.\n\nPress OK to proceed anyway.");
             if (!proceed) return;
@@ -973,14 +496,9 @@
             let imageUrl = "";
 
             if (fileInput) {
-                try {
-                    const storageRef = firebase.storage().ref(`bills/${activeUserPhone}/${Date.now()}_${fileInput.name}`);
-                    await storageRef.put(fileInput);
-                    imageUrl = await storageRef.getDownloadURL();
-                } catch (imgErr) {
-                    console.error("Image upload failed:", imgErr);
-                    alert("Image upload failed, saving text data only.");
-                }
+                const storageRef = firebase.storage().ref(`bills/${activeUserPhone}/${Date.now()}_${fileInput.name}`);
+                await storageRef.put(fileInput);
+                imageUrl = await storageRef.getDownloadURL();
             }
 
             const grandTotal = currentBillItems.reduce((sum, item) => sum + item.totalCost, 0);
@@ -990,51 +508,104 @@
                 billNum: billNum || "N/A", amount: grandTotal, type: 'Purchase', billImageUrl: imageUrl, date: new Date().toISOString(), timestamp: new Date().toISOString()
             });
 
-            // --- AUTO-PUSH TO GENERAL EXPENSES (COGS) ---
+            // AUTO-PUSH TO EXPENSES
             const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
-            const expenseData = {
-                category: "COGS", 
-                amount: grandTotal,
-                vendor: `Supplier Bill ${billNum ? '#' + billNum : '(No Bill #)'} (${supplierName})`,
-                method: "UNPAID", 
-                status: "APPROVED",
-                receiptUrl: imageUrl || null,
-                date: new Date().toISOString(),
-                submittedBy: activeStaffId || 'Owner',
-                isAuto: true 
-            };
             const expenseRef = db.collection('companies').doc(activeUserPhone).collection('expenses').doc();
-            
             const batch = db.batch();
-            batch.set(expenseRef, expenseData);
-            // ---------------------------------------------
             
+            batch.set(expenseRef, {
+                category: "COGS", amount: grandTotal, vendor: `Supplier Bill ${billNum ? '#' + billNum : '(No Bill #)'} (${supplierName})`,
+                method: "UNPAID", status: "APPROVED", receiptUrl: imageUrl || null, date: new Date().toISOString(), submittedBy: activeStaffId || 'Owner', isAuto: true 
+            });
+            
+            // INVENTORY LOOP
             for (const item of currentBillItems) {
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
-                
                 if (existingItem) {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
                     batch.update(invRef, { 
                         qty: firebase.firestore.FieldValue.increment(item.qty),
-                        costPer: item.costPer,
-                        msp: item.msp,
-                        gstRate: item.gstRate,
-                        lastUpdated: new Date().toISOString()
+                        costPer: item.costPer, msp: item.msp, gstRate: item.gstRate, lastUpdated: new Date().toISOString()
                     });
-                } else {
-                    const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
-                    let isSystemBarcode = item.barcode.startsWith("SYS-");
-                    batch.set(invRef, { ...item, supplierId, billNum: billNum || "N/A", isSystemBarcode: isSystemBarcode, lastUpdated: new Date().toISOString() });
                 }
             }
             
             await batch.commit();
+            clearDraft(); // Success! Wipe memory.
             alert("Success! Bill Saved & Inventory Updated.");
             window.location.reload();
         } catch (e) { 
             console.error(e); alert("Database Error: " + e.message); 
-            btn.innerHTML = "SAVE WHOLE BILL"; btn.disabled = false;
+            btn.innerHTML = "SAVE COMPLETE BILL"; btn.disabled = false;
         }
+    }
+
+    // --- QUICK ADD SUPPLIER ---
+    function handleSupplierDropdown() {
+        const select = document.getElementById('supplier-select');
+        if (select.value === 'QUICK_ADD') {
+            document.getElementById('quick-supplier-modal').style.display = 'flex';
+            select.selectedIndex = 0; 
+        }
+    }
+
+    function closeQuickSupplier() { document.getElementById('quick-supplier-modal').style.display = 'none'; document.getElementById('quick-sup-name').value = ''; document.getElementById('quick-sup-phone').value = ''; }
+
+    async function saveQuickSupplier() {
+        const name = document.getElementById('quick-sup-name').value.trim();
+        const phone = document.getElementById('quick-sup-phone').value.trim();
+        if (!name || phone.length !== 10) return alert("Business Name and a 10-Digit Mobile are mandatory.");
+        
+        const btn = document.getElementById('btn-quick-sup');
+        btn.innerText = "SAVING..."; btn.disabled = true;
+
+        try {
+            const supplierId = 'sup_' + Date.now();
+            await firebase.firestore().collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).set({
+                id: supplierId, businessName: name, phoneNumbers: [phone], addedAt: new Date().toISOString()
+            });
+
+            await loadSuppliers();
+            document.getElementById('supplier-select').value = supplierId;
+            autoSaveDraft();
+            closeQuickSupplier();
+        } catch (e) { alert("Error: " + e.message); } finally { btn.innerText = "Save & Select"; btn.disabled = false; }
+    }
+
+    // --- MISSING ITEM / REDIRECT LOGIC ---
+    function showMissingModal(barcode) {
+        pendingBarcodeSearch = barcode;
+        document.getElementById('search-suggestions').style.display = 'none';
+        document.getElementById('missing-item-modal').style.display = 'flex';
+    }
+    
+    function closeMissingModal() {
+        document.getElementById('missing-item-modal').style.display = 'none';
+        document.getElementById('search-input').value = "";
+    }
+
+    function goToViewStock() {
+        autoSaveDraft(); // Ensure current progress is locked in
+        window.location.href = '/viewstock.html'; // They build the blueprint, then return here.
+    }
+
+    // --- SCANNER ENGINE ---
+    function startScanner() {
+        document.getElementById('start-scan-btn').style.display = 'none';
+        document.getElementById('scanner-container').style.display = 'block';
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+        html5QrCode.start({ facingMode: currentFacingMode }, { fps: 10, qrbox: { width: 250, height: 150 } },
+            (decodedText) => { document.getElementById('search-input').value = decodedText; stopScanner(); handleSmartSearch(); },
+            (errorMessage) => { }
+        ).catch(err => { alert("Camera Error: Check permissions."); stopScanner(); });
+    }
+
+    function stopScanner() {
+        if (html5QrCode && html5QrCode.isScanning) { html5QrCode.stop().then(() => { document.getElementById('scanner-container').style.display = 'none'; document.getElementById('start-scan-btn').style.display = 'flex'; }); }
+    }
+
+    function switchCamera() {
+        if (html5QrCode && html5QrCode.isScanning) { html5QrCode.stop().then(() => { currentFacingMode = (currentFacingMode === "environment") ? "user" : "environment"; startScanner(); }); }
     }
 </script>
 </body>
