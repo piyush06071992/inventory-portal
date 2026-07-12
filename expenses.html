@@ -10,7 +10,6 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
     
-    <!-- Chart.js for Premium Analytics -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -20,117 +19,167 @@
         :root {
             --navy: #0f172a; --primary: #3b82f6; --emerald: #10b981; 
             --danger: #ef4444; --warning: #f59e0b; --purple: #8b5cf6;
-            --text-light: #64748b; --border: #e2e8f0; --bg: #f8fafc;
+            --text-light: #64748b; --border: #cbd5e1; --bg: #f8fafc;
         }
         
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--navy); }
-        .wrapper { display: flex; flex-direction: column; align-items: center; min-height: 100vh; width: 100%; padding: 20px 12px; box-sizing: border-box; padding-bottom: 80px; }
+        .wrapper { display: flex; flex-direction: column; align-items: center; min-height: 100vh; width: 100%; padding: 0 12px 80px 12px; box-sizing: border-box; }
         
-        .header-section { width: 100%; max-width: 800px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .header-section h1 { font-size: 22px; font-weight: 900; color: var(--navy); margin: 0; display: flex; align-items: center; gap: 8px;}
-        .btn-top-action-back { background: #ffffff; color: #475569; border: 2px solid var(--border); padding: 10px 16px; border-radius: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px;}
+        /* Sticky Top Navigation */
+        .top-nav { width: 100%; max-width: 800px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #f1f5f9; z-index: 100; padding: 15px 0; border-bottom: 1px solid var(--border); margin-bottom: 15px;}
+        .nav-left { display: flex; align-items: center; gap: 12px; }
+        .menu-icon { font-size: 26px; color: var(--primary); cursor: pointer; }
+        .page-title { margin: 0; font-size: 18px; font-weight: 900; color: var(--navy); display: flex; flex-direction: column; line-height: 1.1;}
+        .page-subtitle { font-size: 11px; font-weight: 700; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px;}
+        .btn-back { background: white; color: var(--navy); border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px; font-size: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);}
+
+        /* Side Menu Styles */
+        #control-panel-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.6); z-index: 2000; backdrop-filter: blur(2px); }
+        #control-panel { position: fixed; top: 0; left: -320px; width: 280px; height: 100%; background: white; z-index: 2001; transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); overflow-y: auto; padding: 20px; box-sizing: border-box; box-shadow: 5px 0 15px rgba(0,0,0,0.1); display: flex; flex-direction: column;}
+        #control-panel.open { left: 0; }
+        
+        .profile-card { background: var(--bg); border: 1px solid var(--border); padding: 15px; border-radius: 12px; display: flex; align-items: center; gap: 12px; margin-bottom: 25px; }
+        .profile-avatar { width: 45px; height: 45px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; }
+        .profile-info h3 { margin: 0 0 4px 0; font-size: 15px; font-weight: 900; color: var(--navy); }
+        .profile-info p { margin: 0; font-size: 11px; font-weight: 700; color: var(--emerald); text-transform: uppercase; padding: 2px 6px; background: #dcfce7; border-radius: 4px; display: inline-block;}
+        
+        .btn-menu-action { width: 100%; background: var(--navy); color: white; border: none; padding: 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 15px; transition: 0.2s;}
+        .btn-menu-action:active { transform: scale(0.98); }
+
+        /* Filter Section */
+        .filter-box { width: 100%; max-width: 800px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;}
+        .date-select { padding: 12px 15px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); background: white; outline: none; width: 100%; box-shadow: 0 2px 4px rgba(0,0,0,0.02);}
+        .custom-date-row { display: none; gap: 10px; }
+        .custom-date-row input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-family: 'Inter'; font-size: 12px; font-weight: 600;}
 
         /* Dashboard Cards */
-        .dashboard-grid { width: 100%; max-width: 800px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
-        .dash-card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between;}
+        .dashboard-grid { width: 100%; max-width: 800px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .dash-card { background: white; padding: 16px; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between;}
         .dash-card.gradient-navy { background: linear-gradient(135deg, #1e293b, #0f172a); color: white; border: none;}
-        .dash-card.gradient-danger { background: linear-gradient(135deg, #f43f5e, #be123c); color: white; border: none;}
-        .dash-card.gradient-warning { background: linear-gradient(135deg, #f59e0b, #b45309); color: white; border: none;}
         .dash-title { font-size: 11px; font-weight: 800; text-transform: uppercase; opacity: 0.9; margin-bottom: 8px; letter-spacing: 0.5px;}
-        .dash-value { font-size: 28px; font-weight: 900; margin: 0; }
-
-        /* Chart Area */
-        .chart-container { width: 100%; max-width: 800px; background: white; border-radius: 16px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); border: 1px solid var(--border); margin-bottom: 20px; box-sizing: border-box;}
-
-        /* Form & Inputs */
-        .form-card { width: 100%; max-width: 800px; background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); margin-bottom: 20px; border: 1px solid var(--border); box-sizing: border-box;}
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; font-size: 11px; font-weight: 800; color: var(--text-light); margin-bottom: 6px; text-transform: uppercase; }
-        .form-control-custom { width: 100%; padding: 14px; font-size: 15px; border: 2px solid var(--border); border-radius: 10px; box-sizing: border-box; background-color: var(--bg); color: var(--navy); font-weight: 600; transition: 0.2s;}
-        .form-control-custom:focus { outline: none; border-color: var(--primary); background: white;}
-        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-        
-        .btn-save { width: 100%; background: var(--primary); color: white; border: none; padding: 16px; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px;}
+        .dash-value { font-size: 24px; font-weight: 900; margin: 0; }
 
         /* Tabs */
         .tab-container { width: 100%; max-width: 800px; display: flex; gap: 10px; margin-bottom: 15px; overflow-x: auto; padding-bottom: 5px;}
-        .tab-btn { flex: 1; min-width: 120px; padding: 12px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; background: white; color: var(--text-light); border: 1px solid var(--border); transition: all 0.2s; white-space: nowrap;}
+        .tab-btn { flex: 1; min-width: 100px; padding: 10px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; background: white; color: var(--text-light); border: 1px solid var(--border); transition: all 0.2s; white-space: nowrap; font-size: 12px;}
         .tab-btn.active { background: var(--navy); color: #ffffff; border-color: var(--navy);}
 
         /* Expense List */
         .expense-list { width: 100%; max-width: 800px; display: flex; flex-direction: column; gap: 12px; }
-        .exp-card { background: white; border-radius: 12px; padding: 16px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; position: relative; overflow: hidden;}
+        .exp-card { background: white; border-radius: 12px; padding: 15px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.02);}
         .exp-header { display: flex; justify-content: space-between; align-items: flex-start; }
-        .exp-title { font-size: 16px; font-weight: 800; color: var(--navy); margin: 0 0 4px 0; }
-        .exp-meta { font-size: 12px; color: var(--text-light); font-weight: 600; display: flex; gap: 10px; align-items: center;}
-        .exp-amount { font-size: 20px; font-weight: 900; color: var(--navy); text-align: right;}
+        .exp-title { font-size: 15px; font-weight: 800; color: var(--navy); margin: 0 0 4px 0; }
+        .exp-meta { font-size: 11px; color: var(--text-light); font-weight: 600; display: flex; gap: 8px; align-items: center;}
+        .exp-amount { font-size: 18px; font-weight: 900; color: var(--navy); text-align: right;}
         
-        /* Badges */
-        .badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+        .badge { padding: 3px 6px; border-radius: 4px; font-size: 9px; font-weight: 800; text-transform: uppercase; }
         .badge-pending { background: #fef3c7; color: #d97706; border: 1px solid #fcd34d;}
         .badge-approved { background: #dcfce7; color: #166534; }
         .badge-rejected { background: #fee2e2; color: #991b1b; }
         .badge-unpaid { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; display: inline-block; margin-top: 4px;}
         .badge-auto { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe;}
 
-        /* Admin Action Buttons */
-        .admin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 5px; padding-top: 12px; border-top: 1px dashed var(--border); }
-        .btn-action { padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; border: none; display: flex; align-items: center; justify-content: center; gap: 6px; }
-        .btn-approve { background: var(--emerald); color: white; }
-        .btn-reject { background: #fee2e2; color: #ef4444; }
-        .btn-pay { background: var(--purple); color: white; grid-column: span 2; }
+        /* Modal Styles */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.7); z-index: 3000; align-items: center; justify-content: center; padding: 15px; box-sizing: border-box; backdrop-filter: blur(4px); }
+        .modal-card { background: white; width: 100%; max-width: 500px; border-radius: 16px; padding: 20px; position: relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); max-height: 95vh; overflow-y: auto; box-sizing: border-box;}
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 11px; font-weight: 800; color: var(--text-light); margin-bottom: 6px; text-transform: uppercase; }
+        .form-control-custom { width: 100%; padding: 12px; font-size: 14px; border: 2px solid var(--border); border-radius: 8px; box-sizing: border-box; background-color: var(--bg); color: var(--navy); font-weight: 600; transition: 0.2s;}
+        .form-control-custom:focus { outline: none; border-color: var(--primary); background: white;}
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .btn-modal-save { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 10px; }
         
         .receipt-btn { background: #f1f5f9; color: var(--primary); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 4px; text-decoration: none;}
-
-        .admin-only { display: none; } /* Hidden for standard staff */
+        .admin-only { display: none; }
     </style>
 </head>
 <body>
 
 <div class="wrapper">
-    <div class="header-section">
-        <a href="/dashboard.html" class="btn-top-action-back"><i class="bi bi-arrow-left"></i> Back</a>
-        <h1><i class="bi bi-wallet2 text-primary"></i> EXPENSES</h1>
+    
+    <!-- TOP NAVIGATION -->
+    <div class="top-nav">
+        <div class="nav-left">
+            <i class="bi bi-list menu-icon" onclick="toggleMenu()"></i>
+            <h1 class="page-title">
+                Expenses
+                <span class="page-subtitle" id="header-date-label">Loading...</span>
+            </h1>
+        </div>
+        <a href="/dashboard.html" class="btn-back"><i class="bi bi-arrow-left"></i> Home</a>
     </div>
 
-    <!-- PREMIUM DASHBOARD (Hidden from Staff) -->
-    <div class="dashboard-grid admin-only" id="admin-dashboard-cards">
+    <!-- SIDE MENU -->
+    <div id="control-panel-overlay" onclick="toggleMenu()"></div>
+    <div id="control-panel">
+        <button style="position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; cursor: pointer; color: var(--text-light);" onclick="toggleMenu()"><i class="bi bi-x-lg"></i></button>
+        
+        <div class="profile-card">
+            <div class="profile-avatar" id="menu-avatar">U</div>
+            <div class="profile-info">
+                <h3 id="menu-name">Loading...</h3>
+                <p id="menu-role">Staff</p>
+            </div>
+        </div>
+
+        <button class="btn-menu-action" onclick="toggleMenu(); openExpenseModal();">
+            <i class="bi bi-plus-circle-fill"></i> Log New Expense
+        </button>
+    </div>
+
+    <!-- DATE FILTER -->
+    <div class="filter-box">
+        <select class="date-select" id="date-filter" onchange="handleDateFilterChange()">
+            <option value="this_month" selected>This Month</option>
+            <option value="last_month">Last Month</option>
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="custom">Custom Date Range...</option>
+        </select>
+        <div class="custom-date-row" id="custom-date-inputs">
+            <input type="date" id="date-start" onchange="applyCustomDate()">
+            <input type="date" id="date-end" onchange="applyCustomDate()">
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="dashboard-grid admin-only">
         <div class="dash-card gradient-navy">
-            <div class="dash-title"><i class="bi bi-fire"></i> Total Burn (This Month)</div>
+            <div class="dash-title"><i class="bi bi-fire"></i> Total Burn</div>
             <div class="dash-value" id="dash-total">₹0</div>
         </div>
-        <div class="dash-card gradient-danger">
-            <div class="dash-title"><i class="bi bi-exclamation-triangle-fill"></i> Unpaid Bills (Udhaar)</div>
-            <div class="dash-value" id="dash-unpaid">₹0</div>
-        </div>
-        <div class="dash-card gradient-warning">
-            <div class="dash-title"><i class="bi bi-hourglass-split"></i> Pending Approvals</div>
-            <div class="dash-value" id="dash-pending">₹0</div>
+        <div class="dash-card" style="border-color: var(--danger); background: #fef2f2;">
+            <div class="dash-title" style="color: var(--danger);"><i class="bi bi-exclamation-triangle-fill"></i> Unpaid Bills</div>
+            <div class="dash-value" style="color: var(--danger);" id="dash-unpaid">₹0</div>
         </div>
     </div>
 
-    <!-- CHART AREA (Hidden from Staff) -->
-    <div class="chart-container admin-only" id="admin-chart-area">
-        <h3 style="margin: 0 0 15px 0; font-size: 14px; font-weight: 800; text-transform: uppercase; color: var(--text-light);">Expense Distribution</h3>
-        <div style="position: relative; height: 250px; width: 100%;">
-            <canvas id="expenseChart"></canvas>
-        </div>
+    <!-- TAB FILTERS -->
+    <div class="tab-container">
+        <button class="tab-btn active" onclick="filterList('ALL')" id="tab-ALL">All Records</button>
+        <button class="tab-btn admin-only" onclick="filterList('PENDING')" id="tab-PENDING">Pending Approval</button>
+        <button class="tab-btn admin-only" onclick="filterList('UNPAID')" id="tab-UNPAID">Udhaar (Unpaid)</button>
     </div>
 
-    <!-- ADD EXPENSE FORM -->
-    <div class="form-card">
-        <h2 style="font-size: 18px; margin-top: 0; color: var(--navy); border-bottom: 2px solid var(--bg); padding-bottom: 10px;"><i class="bi bi-plus-circle-fill text-primary"></i> Log New Expense</h2>
+    <!-- EXPENSE LEDGER -->
+    <div class="expense-list" id="expense-list-container">
+        <p style="text-align: center; color: var(--text-light); font-weight: 600; padding: 40px 0;">Loading ledger...</p>
+    </div>
+
+</div>
+
+<!-- ADD EXPENSE MODAL -->
+<div class="modal-overlay" id="expense-modal">
+    <div class="modal-card">
+        <button onclick="closeExpenseModal()" style="position:absolute; top:15px; right:15px; background:#f1f5f9; border:none; border-radius:50%; width:32px; height:32px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="font-size: 18px; margin: 0 0 15px 0; color: var(--navy);"><i class="bi bi-receipt text-primary"></i> Log Expense</h2>
         
         <div class="grid-2">
             <div class="form-group">
                 <label>Category *</label>
-                <select id="exp-category" class="form-control-custom">
-                    <option value="">Select Category...</option>
-                    <option value="OPEX">Operating Expense (Rent, Electricity)</option>
-                    <option value="COGS">Cost of Goods (Stock, Packaging)</option>
-                    <option value="PAYROLL">Payroll (Salaries, Advances)</option>
-                    <option value="MARKETING">Marketing (Ads, Printing)</option>
-                    <option value="MISC">Miscellaneous (Tea, Cleaning)</option>
+                <select id="exp-category" class="form-control-custom" onchange="handleCategoryChange()">
+                    <option value="">Select...</option>
+                    <option value="ADD_NEW" style="color:var(--primary); font-weight:bold;">+ Add New Category</option>
                 </select>
             </div>
             <div class="form-group">
@@ -141,43 +190,30 @@
 
         <div class="form-group">
             <label>Vendor / Description *</label>
-            <input type="text" id="exp-vendor" class="form-control-custom" placeholder="e.g. State Electricity Board, Plumber Repair">
+            <input type="text" id="exp-vendor" class="form-control-custom" placeholder="e.g. Electricity Bill, Plumber">
         </div>
 
         <div class="grid-2">
             <div class="form-group">
                 <label>Payment Method *</label>
                 <select id="exp-method" class="form-control-custom">
-                    <option value="CASH">Paid via Cash (Till)</option>
-                    <option value="BANK">Paid via Bank / UPI</option>
-                    <option value="UNPAID">Unpaid (Accounts Payable)</option>
+                    <option value="CASH">Cash (Till)</option>
+                    <option value="BANK">Bank / UPI</option>
+                    <option value="UNPAID">Unpaid (Udhaar)</option>
                 </select>
             </div>
             <div class="form-group">
-                <label>Digital Receipt (Optional)</label>
-                <input type="file" id="exp-receipt" class="form-control-custom" accept="image/*" capture="environment" style="padding: 10px;">
+                <label>Photo of Bill</label>
+                <input type="file" id="exp-receipt" class="form-control-custom" accept="image/*" capture="environment" style="padding: 9px;">
             </div>
         </div>
 
-        <button class="btn-save" onclick="saveExpense()" id="btn-save-exp">
+        <button class="btn-modal-save" onclick="saveExpense()" id="btn-save-exp">
             <i class="bi bi-cloud-arrow-up-fill"></i> Submit Expense
         </button>
         <p id="staff-warning" style="text-align: center; font-size: 11px; color: var(--warning); margin: 10px 0 0 0; font-weight: 700; display: none;">
-            <i class="bi bi-info-circle-fill"></i> Your submission will require Owner approval.
+            <i class="bi bi-info-circle-fill"></i> Submission requires Owner approval.
         </p>
-    </div>
-
-    <!-- TAB FILTERS -->
-    <div class="tab-container">
-        <button class="tab-btn active" onclick="filterList('ALL')" id="tab-ALL">All Records</button>
-        <button class="tab-btn admin-only" onclick="filterList('PENDING')" id="tab-PENDING">Needs Approval</button>
-        <button class="tab-btn admin-only" onclick="filterList('UNPAID')" id="tab-UNPAID">Unpaid (Udhaar)</button>
-        <button class="tab-btn" onclick="filterList('AUTO')" id="tab-AUTO">Auto-Generated</button>
-    </div>
-
-    <!-- EXPENSE LEDGER -->
-    <div class="expense-list" id="expense-list-container">
-        <p style="text-align: center; color: var(--text-light); font-weight: 600;">Loading ledger...</p>
     </div>
 </div>
 
@@ -190,30 +226,164 @@
     let isAdmin = (!activeStaffId || assignedBranch === "admin");
     
     let allExpenses = [];
+    let customCategories = [];
     let currentFilter = 'ALL';
-    let chartInstance = null;
+    let dateRange = { start: new Date(), end: new Date() };
 
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged((user) => {
             if (!activeUserPhone) return window.location.replace('/login.html');
             
             setupRoleUI();
-            loadExpensesRealtime();
+            loadUserProfile();
+            loadCategories();
+            handleDateFilterChange(); // Sets default date range and triggers load
         });
     });
+
+    function toggleMenu() {
+        const panel = document.getElementById('control-panel');
+        const overlay = document.getElementById('control-panel-overlay');
+        if (panel.classList.contains('open')) {
+            panel.classList.remove('open');
+            overlay.style.display = 'none';
+        } else {
+            panel.classList.add('open');
+            overlay.style.display = 'block';
+        }
+    }
+
+    function openExpenseModal() {
+        document.getElementById('expense-modal').style.display = 'flex';
+    }
+    function closeExpenseModal() {
+        document.getElementById('expense-modal').style.display = 'none';
+    }
+
+    async function loadUserProfile() {
+        const db = firebase.firestore();
+        if (activeStaffId) {
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId).get();
+            if(snap.exists) {
+                const name = snap.data().name || "Staff";
+                document.getElementById('menu-name').innerText = name;
+                document.getElementById('menu-role').innerText = snap.data().role || "User";
+                document.getElementById('menu-avatar').innerText = name.charAt(0).toUpperCase();
+            }
+        } else {
+            document.getElementById('menu-name').innerText = "Shop Owner";
+            document.getElementById('menu-role').innerText = "Administrator";
+            document.getElementById('menu-avatar').innerText = "O";
+        }
+    }
 
     function setupRoleUI() {
         if (isAdmin) {
             document.querySelectorAll('.admin-only').forEach(el => el.style.display = '');
-            // Make grid display properly for dashboard
-            document.getElementById('admin-dashboard-cards').style.display = 'grid';
         } else {
             document.getElementById('staff-warning').style.display = 'block';
             document.getElementById('btn-save-exp').innerText = "Submit for Approval";
         }
     }
 
-    // --- 1. SAVE EXPENSE ---
+    // --- DATE FILTER LOGIC ---
+    function handleDateFilterChange() {
+        const filter = document.getElementById('date-filter').value;
+        const customRow = document.getElementById('custom-date-inputs');
+        const now = new Date();
+        
+        let start = new Date();
+        let end = new Date();
+        let displayLabel = "";
+
+        if (filter === 'custom') {
+            customRow.style.display = 'flex';
+            return; // Wait for user to pick dates
+        } else {
+            customRow.style.display = 'none';
+        }
+
+        if (filter === 'this_month') {
+            start = new Date(now.getFullYear(), now.getMonth(), 1);
+            end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+            displayLabel = start.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+        } 
+        else if (filter === 'last_month') {
+            start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+            displayLabel = start.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+        } 
+        else if (filter === 'today') {
+            start.setHours(0,0,0,0);
+            end.setHours(23,59,59,999);
+            displayLabel = "Today, " + start.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+        } 
+        else if (filter === 'yesterday') {
+            start.setDate(now.getDate() - 1); start.setHours(0,0,0,0);
+            end.setDate(now.getDate() - 1); end.setHours(23,59,59,999);
+            displayLabel = "Yesterday, " + start.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+        }
+
+        dateRange = { start, end };
+        document.getElementById('header-date-label').innerText = displayLabel;
+        loadExpenses();
+    }
+
+    function applyCustomDate() {
+        const sVal = document.getElementById('date-start').value;
+        const eVal = document.getElementById('date-end').value;
+        if(sVal && eVal) {
+            let start = new Date(sVal); start.setHours(0,0,0,0);
+            let end = new Date(eVal); end.setHours(23,59,59,999);
+            dateRange = { start, end };
+            
+            document.getElementById('header-date-label').innerText = 
+                start.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }) + " - " + 
+                end.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: '2-digit' });
+            
+            loadExpenses();
+        }
+    }
+
+    // --- CATEGORY LOGIC ---
+    async function loadCategories() {
+        const db = firebase.firestore();
+        const snap = await db.collection('companies').doc(activeUserPhone).collection('settings').doc('expense_categories').get();
+        if (snap.exists && snap.data().list) {
+            customCategories = snap.data().list;
+        } else {
+            // Default Fallbacks
+            customCategories = ["RENT", "ELECTRICITY", "SALARY", "PACKAGING", "TEA/SNACKS"];
+        }
+        populateCategoryDropdown();
+    }
+
+    function populateCategoryDropdown() {
+        const sel = document.getElementById('exp-category');
+        sel.innerHTML = '<option value="">Select Category...</option><option value="ADD_NEW" style="color:var(--primary); font-weight:bold;">+ Add New Category</option>';
+        customCategories.sort().forEach(c => sel.add(new Option(c, c)));
+    }
+
+    async function handleCategoryChange() {
+        const sel = document.getElementById('exp-category');
+        if (sel.value === 'ADD_NEW') {
+            let newVal = prompt("Enter new Expense Category (e.g. MAINTENANCE, FUEL):");
+            if (newVal) {
+                newVal = newVal.trim().toUpperCase();
+                if (!customCategories.includes(newVal)) {
+                    customCategories.push(newVal);
+                    // Save to Firebase
+                    await firebase.firestore().collection('companies').doc(activeUserPhone).collection('settings').doc('expense_categories').set({ list: customCategories }, {merge: true});
+                }
+                populateCategoryDropdown();
+                sel.value = newVal;
+            } else {
+                sel.selectedIndex = 0;
+            }
+        }
+    }
+
+    // --- SAVE EXPENSE ---
     async function saveExpense() {
         const category = document.getElementById('exp-category').value;
         const amount = parseFloat(document.getElementById('exp-amount').value);
@@ -221,7 +391,7 @@
         const method = document.getElementById('exp-method').value;
         const fileInput = document.getElementById('exp-receipt').files[0];
 
-        if (!category || !amount || !vendor || !method) {
+        if (!category || isNaN(amount) || !vendor || !method) {
             return alert("Please fill all mandatory fields.");
         }
 
@@ -233,7 +403,6 @@
             const db = firebase.firestore();
             let receiptUrl = null;
 
-            // Handle Image Upload (Digital Vault)
             if (fileInput) {
                 const storageRef = firebase.storage().ref();
                 const imageRef = storageRef.child(`receipts/${activeUserPhone}/${Date.now()}_${fileInput.name}`);
@@ -241,7 +410,6 @@
                 receiptUrl = await snapshot.ref.getDownloadURL();
             }
 
-            // Determine Status based on Maker-Checker rules
             const status = isAdmin ? 'APPROVED' : 'PENDING';
 
             const expenseData = {
@@ -258,13 +426,14 @@
 
             await db.collection('companies').doc(activeUserPhone).collection('expenses').add(expenseData);
 
-            alert(isAdmin ? "Expense Logged!" : "Expense Submitted for Approval!");
+            alert(isAdmin ? "Expense Logged successfully!" : "Expense Submitted for Owner Approval!");
             
-            // Clear Form
+            // Clear Form & Close
             document.getElementById('exp-amount').value = "";
             document.getElementById('exp-vendor').value = "";
             document.getElementById('exp-receipt').value = "";
             document.getElementById('exp-category').selectedIndex = 0;
+            closeExpenseModal();
 
         } catch (error) {
             console.error(error);
@@ -275,103 +444,58 @@
         }
     }
 
-    // --- 2. LOAD EXPENSES ---
-    function loadExpensesRealtime() {
+    // --- LOAD EXPENSES ---
+    let unsubscribe = null;
+    function loadExpenses() {
         const db = firebase.firestore();
         
-        db.collection('companies').doc(activeUserPhone).collection('expenses')
-          .orderBy('date', 'desc')
+        if (unsubscribe) unsubscribe();
+
+        const container = document.getElementById('expense-list-container');
+        container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-weight: 600; padding: 40px 0;">Fetching records...</p>`;
+
+        // Fetching expenses within the selected date range
+        unsubscribe = db.collection('companies').doc(activeUserPhone).collection('expenses')
+          .where('date', '>=', dateRange.start.toISOString())
+          .where('date', '<=', dateRange.end.toISOString())
           .onSnapshot((snapshot) => {
               allExpenses = [];
               snapshot.forEach(doc => {
                   allExpenses.push({ id: doc.id, ...doc.data() });
               });
               
+              // Sort descending by date locally
+              allExpenses.sort((a, b) => new Date(b.date) - new Date(a.date));
+              
               updateAnalytics();
               renderList();
+          }, (error) => {
+              console.error("Error fetching expenses:", error);
+              container.innerHTML = `<p style="text-align: center; color: var(--danger); font-weight: 600;">Error loading data. Check console.</p>`;
           });
     }
 
-    // --- 3. ANALYTICS & CHARTS (Admin Only) ---
+    // --- ANALYTICS ---
     function updateAnalytics() {
         if (!isAdmin) return;
 
         let totalBurn = 0;
-        let pendingAmt = 0;
         let unpaidAmt = 0;
 
-        const categoryTotals = {
-            'OPEX': 0, 'COGS': 0, 'PAYROLL': 0, 'MARKETING': 0, 'MISC': 0, 'AUTO': 0
-        };
-
-        const currentMonth = new Date().getMonth();
-
         allExpenses.forEach(exp => {
-            const expMonth = new Date(exp.date).getMonth();
-            
-            // Unpaid calculation (Lifetime)
             if (exp.method === 'UNPAID' && exp.status === 'APPROVED') {
                 unpaidAmt += exp.amount;
             }
-
-            // Pending calculation (Lifetime)
-            if (exp.status === 'PENDING') {
-                pendingAmt += exp.amount;
-            }
-
-            // Burn calculation (Current Month Approved Only)
-            if (exp.status === 'APPROVED' && expMonth === currentMonth) {
+            if (exp.status === 'APPROVED') {
                 totalBurn += exp.amount;
-                
-                if (exp.isAuto) categoryTotals['AUTO'] += exp.amount;
-                else if (categoryTotals[exp.category] !== undefined) categoryTotals[exp.category] += exp.amount;
-                else categoryTotals['MISC'] += exp.amount;
             }
         });
 
         document.getElementById('dash-total').innerText = `₹${totalBurn.toLocaleString('en-IN')}`;
-        document.getElementById('dash-pending').innerText = `₹${pendingAmt.toLocaleString('en-IN')}`;
         document.getElementById('dash-unpaid').innerText = `₹${unpaidAmt.toLocaleString('en-IN')}`;
-
-        renderChart(categoryTotals);
     }
 
-    function renderChart(dataObj) {
-        const ctx = document.getElementById('expenseChart');
-        if (!ctx) return;
-
-        const labels = Object.keys(dataObj).filter(k => dataObj[k] > 0);
-        const dataValues = labels.map(k => dataObj[k]);
-        
-        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#64748b', '#ec4899'];
-
-        if (chartInstance) {
-            chartInstance.destroy();
-        }
-
-        chartInstance = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: labels,
-                datasets: [{
-                    data: dataValues,
-                    backgroundColor: colors,
-                    borderWidth: 0,
-                    hoverOffset: 4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '70%',
-                plugins: {
-                    legend: { position: 'right', labels: { boxWidth: 12, font: { family: 'Inter', size: 11, weight: 'bold'} } }
-                }
-            }
-        });
-    }
-
-    // --- 4. RENDER LIST ---
+    // --- RENDER LIST ---
     function filterList(filterType) {
         currentFilter = filterType;
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -385,18 +509,16 @@
 
         let filtered = allExpenses;
 
-        // Apply Tab Filters
         if (currentFilter === 'PENDING') filtered = allExpenses.filter(e => e.status === 'PENDING');
         if (currentFilter === 'UNPAID') filtered = allExpenses.filter(e => e.method === 'UNPAID' && e.status === 'APPROVED');
         if (currentFilter === 'AUTO') filtered = allExpenses.filter(e => e.isAuto === true);
 
-        // Security Filter: Staff can only see their own submissions
         if (!isAdmin) {
             filtered = filtered.filter(e => e.submittedBy === activeStaffId);
         }
 
         if (filtered.length === 0) {
-            container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-weight: 600; padding: 20px;">No expenses found.</p>`;
+            container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-weight: 600; padding: 40px 0;">No expenses found for this period.</p>`;
             return;
         }
 
@@ -408,26 +530,26 @@
             else if (exp.status === 'APPROVED') statusBadge = `<span class="badge badge-approved"><i class="bi bi-check-circle-fill"></i> Approved</span>`;
             else if (exp.status === 'REJECTED') statusBadge = `<span class="badge badge-rejected"><i class="bi bi-x-circle-fill"></i> Rejected</span>`;
 
-            let autoBadge = exp.isAuto ? `<span class="badge badge-auto"><i class="bi bi-robot"></i> Auto-Entry</span>` : '';
-            let unpaidBadge = (exp.method === 'UNPAID' && exp.status === 'APPROVED') ? `<span class="badge badge-unpaid"><i class="bi bi-exclamation-circle-fill"></i> Payment Pending</span>` : '';
+            let autoBadge = exp.isAuto ? `<span class="badge badge-auto"><i class="bi bi-robot"></i> Auto</span>` : '';
+            let unpaidBadge = (exp.method === 'UNPAID' && exp.status === 'APPROVED') ? `<span class="badge badge-unpaid"><i class="bi bi-exclamation-circle-fill"></i> Unpaid</span>` : '';
 
             let receiptHtml = exp.receiptUrl 
-                ? `<a href="${exp.receiptUrl}" target="_blank" class="receipt-btn"><i class="bi bi-receipt"></i> View Bill</a>` 
-                : `<span style="font-size:11px; color:#94a3b8;"><i class="bi bi-file-earmark-x"></i> No Bill attached</span>`;
+                ? `<a href="${exp.receiptUrl}" target="_blank" class="receipt-btn"><i class="bi bi-receipt"></i> Bill</a>` 
+                : `<span style="font-size:10px; color:#94a3b8;"><i class="bi bi-file-earmark-x"></i> No Bill</span>`;
 
             let adminActionsHtml = "";
             if (isAdmin) {
                 if (exp.status === 'PENDING') {
                     adminActionsHtml = `
-                        <div class="admin-actions">
-                            <button class="btn-action btn-reject" onclick="updateExpenseStatus('${exp.id}', 'REJECTED')"><i class="bi bi-x-lg"></i> Reject</button>
-                            <button class="btn-action btn-approve" onclick="updateExpenseStatus('${exp.id}', 'APPROVED')"><i class="bi bi-check-lg"></i> Approve</button>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);">
+                            <button style="padding:8px; border-radius:8px; border:none; background:#fee2e2; color:var(--danger); font-weight:700; cursor:pointer;" onclick="updateStatus('${exp.id}', 'REJECTED')">Reject</button>
+                            <button style="padding:8px; border-radius:8px; border:none; background:var(--emerald); color:white; font-weight:700; cursor:pointer;" onclick="updateStatus('${exp.id}', 'APPROVED')">Approve</button>
                         </div>
                     `;
                 } else if (exp.status === 'APPROVED' && exp.method === 'UNPAID') {
                     adminActionsHtml = `
-                        <div class="admin-actions">
-                            <button class="btn-action btn-pay" onclick="markAsPaid('${exp.id}')"><i class="bi bi-cash-coin"></i> Mark as Paid (Settle Udhaar)</button>
+                        <div style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);">
+                            <button style="width:100%; padding:8px; border-radius:8px; border:none; background:var(--purple); color:white; font-weight:700; cursor:pointer;" onclick="markAsPaid('${exp.id}')"><i class="bi bi-cash-coin"></i> Settle Udhaar (Mark Paid)</button>
                         </div>
                     `;
                 }
@@ -441,16 +563,17 @@
                             <div class="exp-meta">
                                 <span>${exp.category}</span> • <span>${dateStr}</span>
                             </div>
-                            <div style="margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;">
-                                ${statusBadge} ${autoBadge} ${unpaidBadge}
-                            </div>
                         </div>
                         <div class="exp-amount">₹${exp.amount.toLocaleString('en-IN')}</div>
                     </div>
                     
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: -4px;">
+                        ${statusBadge} ${autoBadge} ${unpaidBadge}
+                    </div>
+
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
                         ${receiptHtml}
-                        <span style="font-size:10px; color:#94a3b8; font-family:monospace;">Via: ${exp.method}</span>
+                        <span style="font-size:10px; color:#94a3b8; font-weight:700;">Via: ${exp.method}</span>
                     </div>
 
                     ${adminActionsHtml}
@@ -460,28 +583,26 @@
         });
     }
 
-    // --- 5. ADMIN ACTIONS ---
-    async function updateExpenseStatus(id, newStatus) {
-        if (!confirm(`Are you sure you want to mark this expense as ${newStatus}?`)) return;
+    // --- ADMIN ACTIONS ---
+    async function updateStatus(id, newStatus) {
+        if (!confirm(`Mark this expense as ${newStatus}?`)) return;
         try {
             await firebase.firestore().collection('companies').doc(activeUserPhone).collection('expenses').doc(id).update({
                 status: newStatus,
                 actionedAt: new Date().toISOString()
             });
-        } catch (e) { alert("Error updating status: " + e.message); }
+        } catch (e) { alert("Error: " + e.message); }
     }
 
     async function markAsPaid(id) {
         const method = prompt("How was this Udhaar settled? (Type 'CASH' or 'BANK'):", "BANK");
         if (!method) return;
-        
         try {
             await firebase.firestore().collection('companies').doc(activeUserPhone).collection('expenses').doc(id).update({
                 method: method.toUpperCase(),
                 settledAt: new Date().toISOString()
             });
-            alert("Expense marked as Paid!");
-        } catch (e) { alert("Error updating payment: " + e.message); }
+        } catch (e) { alert("Error: " + e.message); }
     }
 </script>
 
