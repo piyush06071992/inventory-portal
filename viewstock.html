@@ -51,7 +51,7 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.02);
         }
         
-   /* Responsive Grid: 2 cols on mobile, auto-adapts to 6+ cols on PC */
+        /* Responsive Grid: 2 cols on mobile, auto-adapts to 6+ cols on PC */
         .grid-acc-body { 
             display: grid; 
             grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); 
@@ -137,7 +137,7 @@
     <div class="dash-pill pill-total" style="margin-bottom:10px; min-width:100%;">
         <div><p>Varieties</p><h3 id="dash-total">0</h3></div>
     </div>
-  <div class="dash-pill pill-danger" style="margin-bottom:20px; min-width:100%;">
+    <div class="dash-pill pill-danger" style="margin-bottom:20px; min-width:100%;">
         <div><p>Low Stock</p><h3 id="dash-low">0</h3></div>
     </div>
 
@@ -189,8 +189,7 @@
         </div>
 
         <label style="margin-bottom: 10px;">Store Actions</label>
-        <div class="action-grid" id="detail-actions-container">
-            </div>
+        <div class="action-grid" id="detail-actions-container"></div>
     </div>
 </div>
 
@@ -201,9 +200,9 @@
         
         <div class="grid-2" style="margin-bottom: 10px;">
             <div>
-                <label>SKU / Barcode <span style="text-transform:none;">(Auto-Gen if empty)</span></label>
+                <label>SKU / Barcode <span style="text-transform:none;">(Auto-Pulls existing)</span></label>
                 <div style="display: flex; gap: 4px;">
-                    <input type="text" id="bp-barcode" class="modal-input" placeholder="Scan or empty" style="margin-bottom: 0;">
+                    <input type="text" id="bp-barcode" class="modal-input" placeholder="Scan or empty" style="margin-bottom: 0;" oninput="autoPullItemData()">
                     <button onclick="startBlueprintScanner()" style="background:#e0f2fe; color:var(--primary); border:none; border-radius:6px; padding:0 12px; cursor:pointer;"><i class="bi bi-qr-code-scan"></i></button>
                 </div>
             </div>
@@ -213,7 +212,7 @@
             </div>
         </div>
 
-       <div style="background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px;">
+        <div style="background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px;">
             <label style="display: flex; justify-content: space-between;">
                 Product Photo
                 <span id="remove-photo-btn" style="color: var(--danger); cursor: pointer; display: none; font-size: 11px;" onclick="removeBlueprintPhoto()"><i class="bi bi-trash-fill"></i> Remove</span>
@@ -235,7 +234,7 @@
             </div>
         </div>
 
-      <div style="background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px;">
+        <div style="background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px;">
             <div class="grid-3">
                 <div>
                     <label>Department</label>
@@ -377,6 +376,13 @@
             <button class="btn-save-modal" id="btn-save-blueprint" onclick="saveBlueprint(false)" style="flex:1;">Save Item</button>
             <button class="btn-save-modal" id="btn-save-as-new" onclick="saveBlueprint(true)" style="flex:1; display:none; background: var(--emerald);">Save as New Variety</button>
         </div>
+
+        <div id="delete-btn-container" style="display: none; margin-top: 10px;">
+            <button class="btn-save-modal" style="background: var(--danger);" onclick="deleteItem()">
+                <i class="bi bi-trash-fill"></i> Permanently Delete Item
+            </button>
+        </div>
+
     </div>
 </div>
 
@@ -471,11 +477,11 @@
     const activeStaffId = localStorage.getItem("activeStaffId");
 
     let rawInventory = []; let globalBranches = []; 
-    let activeShopDepartments = []; // Stores the tenant's chosen departments
+    let activeShopDepartments = []; 
     let currentMoveItem = null; let currentWasteItem = null;
     let currentPromoDocId = null; let currentMspForMath = 0; let currentCpForMath = 0; let currentGstForMath = 0;
     let editingBlueprintId = null; 
-    let openAccordions = {}; // ACCORDION STATE
+    let openAccordions = {}; 
     let savedShopParams = {};
     let masterTaxonomyList = []; 
     let localShopTaxonomy = [];
@@ -512,17 +518,14 @@
     async function loadShopParams() {
         try {
             const db = firebase.firestore();
-            // 1. Load Custom Params
             const paramsDoc = await db.collection('companies').doc(activeUserPhone).collection('settings').doc('params').get();
             if (paramsDoc.exists && paramsDoc.data().customParams) {
                 savedShopParams = paramsDoc.data().customParams;
             }
             
-            // 2. Load their chosen Active Departments
             const profileDoc = await db.collection('companies').doc(activeUserPhone).get();
             if (profileDoc.exists && profileDoc.data().activeDepartments) {
                 activeShopDepartments = profileDoc.data().activeDepartments;
-                // Reveal Gold Rate if Jewellery is selected
                 if (activeShopDepartments.includes('JEWELLERY')) {
                     document.getElementById('gold-rate-box').style.display = 'block';
                 }
@@ -631,7 +634,7 @@
             const cleanKey = k.replace(/[^a-zA-Z0-9]/g, '');
             const count = grouped[k].length;
             const icon = deptIcons[k] || "bi-box";
-            const isOpen = query !== "" ? true : (openAccordions[cleanKey] !== false); // Default to open
+            const isOpen = query !== "" ? true : (openAccordions[cleanKey] !== false); 
             
             html += `
                 <div class="grid-acc-header" onclick="toggleGridAccordion('${cleanKey}')">
@@ -825,13 +828,11 @@
         const select = document.getElementById('bp-dept'); 
         select.innerHTML = '<option value="">Select...</option>';
         
-        // Only show departments the shopkeeper selected in Business Details
         if (activeShopDepartments.length > 0) {
             activeShopDepartments.sort().forEach(d => { 
                 select.innerHTML += `<option value="${d}">${d}</option>`; 
             });
         } else {
-            // Fallback if they haven't set up their profile yet
             const uniqueDepts = [...new Set(getCombinedTaxonomy().map(i => i.dept).filter(Boolean))];
             uniqueDepts.sort().forEach(d => { select.innerHTML += `<option value="${d}">${d}</option>`; });
         }
@@ -908,6 +909,20 @@
         document.getElementById('disp-margin').innerText = `${margin.toFixed(1)}% / ${markup.toFixed(1)}%`; document.getElementById('disp-margin').style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)";
     }
 
+    // --- AUTO-PULL BARCODE ENGINE ---
+    window.autoPullItemData = function() {
+        const barcode = document.getElementById('bp-barcode').value.trim();
+        if (!barcode) return;
+        
+        // Scan the loaded branch inventory for an existing match
+        const item = rawInventory.find(i => i.barcode === barcode);
+        if (item) {
+            // Trigger Edit Mode implicitly without closing the modal
+            openBlueprintModal(item.docId);
+            document.getElementById('bp-barcode').value = item.barcode; // keep the barcode visible
+        }
+    };
+
     function openBlueprintModal(docId = null) {
         editingBlueprintId = docId;
         const modal = document.getElementById('blueprint-modal');
@@ -922,13 +937,20 @@
             // SHOW SAVE AS NEW BUTTON IF EDITING
             document.getElementById('btn-save-as-new').style.display = 'block';
             document.getElementById('btn-save-blueprint').innerText = "Update Item";
+            
+            // SECURITY: ONLY OWNER CAN SEE DELETE BUTTON
+            if (!activeStaffId || assignedBranch === "admin") {
+                document.getElementById('delete-btn-container').style.display = 'block';
+            } else {
+                document.getElementById('delete-btn-container').style.display = 'none';
+            }
 
             const item = rawInventory.find(i => i.docId === docId);
             document.getElementById('bp-barcode').value = item.barcode || ""; document.getElementById('bp-name').value = item.name || "";
             document.getElementById('bp-gst').value = item.gstRate || "0"; document.getElementById('bp-cost').value = item.costPer || "0";
-           document.getElementById('bp-msp').value = item.msp || "0"; document.getElementById('bp-min').value = item.minStock !== undefined ? item.minStock : "5";
+            document.getElementById('bp-msp').value = item.msp || "0"; document.getElementById('bp-min').value = item.minStock !== undefined ? item.minStock : "5";
             
-           document.getElementById('bp-is-bulk').checked = item.isBulk || false;
+            document.getElementById('bp-is-bulk').checked = item.isBulk || false;
             document.getElementById('bulk-fields').style.display = item.isBulk ? 'grid' : 'none';
             document.getElementById('bp-bulk-unit').value = item.bulkUnitName || "";
             document.getElementById('bp-bulk-qty').value = item.bulkMultiplier || "";
@@ -976,7 +998,6 @@
                         subcatEl.value = item.subCategory; 
                         renderSmartTemplate();
                         
-                        // Failsafe: Ensure grid exists even if taxonomy rule is missing
                         const paramsContainer = document.getElementById('bp-dynamic-params');
                         if(!document.getElementById('params-grid')) {
                             paramsContainer.style.display = 'block';
@@ -1002,15 +1023,16 @@
             setTimeout(() => { document.getElementById('bp-unit').value = item.unit || "PIECES"; }, 50);
             document.getElementById('bp-barcode').disabled = true;
         } else {
-            // HIDE SAVE AS NEW BUTTON IF CREATING FRESH
+            // HIDE EXTRA BUTTONS IF CREATING FRESH
             document.getElementById('btn-save-as-new').style.display = 'none';
+            document.getElementById('delete-btn-container').style.display = 'none';
             document.getElementById('btn-save-blueprint').innerText = "Save Blueprint";
 
             document.getElementById('bp-barcode').disabled = false;
             document.getElementById('bp-barcode').value = ""; document.getElementById('bp-name').value = "";
             document.getElementById('bp-dept').value = ""; updateCatDropdown();
             document.getElementById('bp-gst').value = "0"; document.getElementById('bp-unit').value = "PIECES";
-           document.getElementById('bp-cost').value = "0"; document.getElementById('bp-msp').value = "";
+            document.getElementById('bp-cost').value = "0"; document.getElementById('bp-msp').value = "";
             document.getElementById('bp-min').value = "5"; document.getElementById('bp-dynamic-params').style.display = 'none';
             
             document.getElementById('bp-is-bulk').checked = false;
@@ -1153,6 +1175,30 @@
         btn.innerText = originalText; btn.disabled = false;
     }
 
+    // --- DELETE SECURE ENGINE ---
+    window.deleteItem = async function() {
+        if (!editingBlueprintId) return;
+        if (!confirm("WARNING: Are you sure you want to permanently delete this item? This action cannot be undone.")) return;
+        
+        const branchId = document.getElementById('filter-branch').value;
+        const btn = document.querySelector('#delete-btn-container button');
+        btn.innerText = "DELETING..."; btn.disabled = true;
+        
+        try {
+            await firebase.firestore().collection('companies').doc(activeUserPhone)
+                .collection('branches').doc(branchId)
+                .collection('inventory').doc(editingBlueprintId).delete();
+            
+            alert("Item deleted successfully.");
+            closeBlueprintModal();
+            fetchInventory();
+        } catch (e) {
+            alert("Error deleting item: " + e.message);
+            btn.innerHTML = `<i class="bi bi-trash-fill"></i> Permanently Delete Item`;
+            btn.disabled = false;
+        }
+    };
+
     // --- OTHER MODALS ---
     function openPromoModal(docId) {
         const item = rawInventory.find(i => i.docId === docId); currentPromoDocId = docId; currentMspForMath = parseFloat(item.msp||0); currentCpForMath = parseFloat(item.costPer||0); currentGstForMath = parseFloat(item.gstRate||0);
@@ -1246,7 +1292,7 @@
     }
 
     let html5QrCodeBlueprint; let currentFacingModeBlueprint = "environment";
-    function startBlueprintScanner() { document.getElementById('bp-scanner-container').style.display = 'block'; if (!html5QrCodeBlueprint) html5QrCodeBlueprint = new Html5Qrcode("bp-reader"); html5QrCodeBlueprint.start( { facingMode: currentFacingModeBlueprint }, { fps: 10, qrbox: { width: 250, height: 150 } }, (decodedText) => { document.getElementById('bp-barcode').value = decodedText; stopBlueprintScanner(); }, (errorMessage) => { } ).catch(err => { if (currentFacingModeBlueprint === "environment") { currentFacingModeBlueprint = "user"; startBlueprintScanner(); } else { alert("Camera Error: Ensure permissions are granted."); stopBlueprintScanner(); } }); }
+    function startBlueprintScanner() { document.getElementById('bp-scanner-container').style.display = 'block'; if (!html5QrCodeBlueprint) html5QrCodeBlueprint = new Html5Qrcode("bp-reader"); html5QrCodeBlueprint.start( { facingMode: currentFacingModeBlueprint }, { fps: 10, qrbox: { width: 250, height: 150 } }, (decodedText) => { document.getElementById('bp-barcode').value = decodedText; stopBlueprintScanner(); autoPullItemData(); }, (errorMessage) => { } ).catch(err => { if (currentFacingModeBlueprint === "environment") { currentFacingModeBlueprint = "user"; startBlueprintScanner(); } else { alert("Camera Error: Ensure permissions are granted."); stopBlueprintScanner(); } }); }
     function stopBlueprintScanner() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { document.getElementById('bp-scanner-container').style.display = 'none'; }).catch(err => console.error(err)); } else { document.getElementById('bp-scanner-container').style.display = 'none'; } }
     function switchBlueprintCamera() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { currentFacingModeBlueprint = (currentFacingModeBlueprint === "environment") ? "user" : "environment"; startBlueprintScanner(); }); } }
 window.previewNewPhoto = function(input) {
