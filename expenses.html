@@ -48,16 +48,17 @@
 
         /* Filter Section */
         .filter-box { width: 100%; max-width: 800px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;}
-        .date-select { padding: 12px 15px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); background: white; outline: none; width: 100%; box-shadow: 0 2px 4px rgba(0,0,0,0.02);}
+        .filter-row { display: flex; gap: 10px; width: 100%; }
+        .date-select { padding: 12px 15px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--navy); background: white; outline: none; width: 100%; box-shadow: 0 2px 4px rgba(0,0,0,0.02);}
         .custom-date-row { display: none; gap: 10px; }
         .custom-date-row input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-family: 'Inter'; font-size: 12px; font-weight: 600;}
 
         /* Dashboard Cards */
-        .dashboard-grid { width: 100%; max-width: 800px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .dashboard-grid { width: 100%; max-width: 800px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
         .dash-card { background: white; padding: 16px; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between;}
         .dash-card.gradient-navy { background: linear-gradient(135deg, #1e293b, #0f172a); color: white; border: none;}
         .dash-title { font-size: 11px; font-weight: 800; text-transform: uppercase; opacity: 0.9; margin-bottom: 8px; letter-spacing: 0.5px;}
-        .dash-value { font-size: 24px; font-weight: 900; margin: 0; }
+        .dash-value { font-size: 20px; font-weight: 900; margin: 0; }
 
         /* Tabs */
         .tab-container { width: 100%; max-width: 800px; display: flex; gap: 10px; margin-bottom: 15px; overflow-x: auto; padding-bottom: 5px;}
@@ -96,7 +97,6 @@
 <body>
 
 <div class="wrapper">
-    
     <!-- TOP NAVIGATION -->
     <div class="top-nav">
         <div class="nav-left">
@@ -127,15 +127,21 @@
         </button>
     </div>
 
-    <!-- DATE FILTER -->
+    <!-- FILTER BOX WITH CATEGORIES -->
     <div class="filter-box">
-        <select class="date-select" id="date-filter" onchange="handleDateFilterChange()">
-            <option value="this_month" selected>This Month</option>
-            <option value="last_month">Last Month</option>
-            <option value="today">Today</option>
-            <option value="yesterday">Yesterday</option>
-            <option value="custom">Custom Date Range...</option>
-        </select>
+        <div class="filter-row">
+            <select class="date-select" id="date-filter" onchange="handleDateFilterChange()" style="flex: 1;">
+                <option value="this_month" selected>This Month</option>
+                <option value="last_month">Last Month</option>
+                <option value="today">Today</option>
+                <option value="yesterday">Yesterday</option>
+                <option value="custom">Custom Date...</option>
+            </select>
+            
+            <select class="date-select" id="cat-filter" onchange="renderList()" style="flex: 1;">
+                <option value="ALL">All Categories</option>
+            </select>
+        </div>
         <div class="custom-date-row" id="custom-date-inputs">
             <input type="date" id="date-start" onchange="applyCustomDate()">
             <input type="date" id="date-end" onchange="applyCustomDate()">
@@ -145,20 +151,20 @@
     <!-- DASHBOARD -->
     <div class="dashboard-grid admin-only">
         <div class="dash-card gradient-navy">
-            <div class="dash-title"><i class="bi bi-fire"></i> Total Burn</div>
+            <div class="dash-title"><i class="bi bi-fire"></i> Total Burn (Cleared)</div>
             <div class="dash-value" id="dash-total">₹0</div>
         </div>
         <div class="dash-card" style="border-color: var(--danger); background: #fef2f2;">
-            <div class="dash-title" style="color: var(--danger);"><i class="bi bi-exclamation-triangle-fill"></i> Unpaid Bills</div>
+            <div class="dash-title" style="color: var(--danger);"><i class="bi bi-exclamation-triangle-fill"></i> Udhaar / Unpaid</div>
             <div class="dash-value" style="color: var(--danger);" id="dash-unpaid">₹0</div>
         </div>
     </div>
 
     <!-- TAB FILTERS -->
     <div class="tab-container">
-        <button class="tab-btn active" onclick="filterList('ALL')" id="tab-ALL">All Records</button>
-        <button class="tab-btn admin-only" onclick="filterList('PENDING')" id="tab-PENDING">Pending Approval</button>
-        <button class="tab-btn admin-only" onclick="filterList('UNPAID')" id="tab-UNPAID">Udhaar (Unpaid)</button>
+        <button class="tab-btn active" onclick="filterTab('ALL')" id="tab-ALL">All Records</button>
+        <button class="tab-btn admin-only" onclick="filterTab('PENDING')" id="tab-PENDING">Needs Approval</button>
+        <button class="tab-btn admin-only" onclick="filterTab('UNPAID')" id="tab-UNPAID">Unpaid Expenses</button>
     </div>
 
     <!-- EXPENSE LEDGER -->
@@ -199,7 +205,7 @@
                 <select id="exp-method" class="form-control-custom">
                     <option value="CASH">Cash (Till)</option>
                     <option value="BANK">Bank / UPI</option>
-                    <option value="UNPAID">Unpaid (Udhaar)</option>
+                    <option value="UNPAID">Unpaid</option>
                 </select>
             </div>
             <div class="form-group">
@@ -227,17 +233,37 @@
     
     let allExpenses = [];
     let customCategories = [];
-    let currentFilter = 'ALL';
+    let currentTab = 'ALL';
     let dateRange = { start: new Date(), end: new Date() };
+
+    // MULTI-DEVICE LOGOUT SCRIPT
+    function enforceSingleDevice() {
+        const uid = firebase.auth().currentUser?.uid;
+        if(!uid) return;
+        const localSession = localStorage.getItem('deviceSessionId');
+        if(!localSession) {
+            const newSession = Date.now().toString(36) + Math.random().toString(36).substr(2);
+            localStorage.setItem('deviceSessionId', newSession);
+            firebase.firestore().collection('active_sessions').doc(uid).set({ sessionId: newSession });
+        }
+        
+        firebase.firestore().collection('active_sessions').doc(uid).onSnapshot(doc => {
+            if(doc.exists && doc.data().sessionId !== localStorage.getItem('deviceSessionId')) {
+                alert("Security Alert: You have been logged out because your account was accessed from another device.");
+                firebase.auth().signOut().then(() => window.location.replace('/login.html'));
+            }
+        });
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged((user) => {
-            if (!activeUserPhone) return window.location.replace('/login.html');
+            if (!activeUserPhone || !user) return window.location.replace('/login.html');
             
+            enforceSingleDevice(); // Triggers device security
             setupRoleUI();
             loadUserProfile();
             loadCategories();
-            handleDateFilterChange(); // Sets default date range and triggers load
+            handleDateFilterChange(); 
         });
     });
 
@@ -253,12 +279,8 @@
         }
     }
 
-    function openExpenseModal() {
-        document.getElementById('expense-modal').style.display = 'flex';
-    }
-    function closeExpenseModal() {
-        document.getElementById('expense-modal').style.display = 'none';
-    }
+    function openExpenseModal() { document.getElementById('expense-modal').style.display = 'flex'; }
+    function closeExpenseModal() { document.getElementById('expense-modal').style.display = 'none'; }
 
     async function loadUserProfile() {
         const db = firebase.firestore();
@@ -298,7 +320,7 @@
 
         if (filter === 'custom') {
             customRow.style.display = 'flex';
-            return; // Wait for user to pick dates
+            return; 
         } else {
             customRow.style.display = 'none';
         }
@@ -352,16 +374,22 @@
         if (snap.exists && snap.data().list) {
             customCategories = snap.data().list;
         } else {
-            // Default Fallbacks
-            customCategories = ["RENT", "ELECTRICITY", "SALARY", "PACKAGING", "TEA/SNACKS"];
+            customCategories = ["RENT", "ELECTRICITY", "SALARY", "PACKAGING", "COGS", "TEA/SNACKS"];
         }
-        populateCategoryDropdown();
+        populateCategoryDropdowns();
     }
 
-    function populateCategoryDropdown() {
-        const sel = document.getElementById('exp-category');
-        sel.innerHTML = '<option value="">Select Category...</option><option value="ADD_NEW" style="color:var(--primary); font-weight:bold;">+ Add New Category</option>';
-        customCategories.sort().forEach(c => sel.add(new Option(c, c)));
+    function populateCategoryDropdowns() {
+        const modalSel = document.getElementById('exp-category');
+        const filterSel = document.getElementById('cat-filter');
+        
+        modalSel.innerHTML = '<option value="">Select Category...</option><option value="ADD_NEW" style="color:var(--primary); font-weight:bold;">+ Add New Category</option>';
+        filterSel.innerHTML = '<option value="ALL">All Categories</option>';
+        
+        customCategories.sort().forEach(c => {
+            modalSel.add(new Option(c, c));
+            filterSel.add(new Option(c, c));
+        });
     }
 
     async function handleCategoryChange() {
@@ -372,10 +400,9 @@
                 newVal = newVal.trim().toUpperCase();
                 if (!customCategories.includes(newVal)) {
                     customCategories.push(newVal);
-                    // Save to Firebase
                     await firebase.firestore().collection('companies').doc(activeUserPhone).collection('settings').doc('expense_categories').set({ list: customCategories }, {merge: true});
                 }
-                populateCategoryDropdown();
+                populateCategoryDropdowns();
                 sel.value = newVal;
             } else {
                 sel.selectedIndex = 0;
@@ -428,7 +455,6 @@
 
             alert(isAdmin ? "Expense Logged successfully!" : "Expense Submitted for Owner Approval!");
             
-            // Clear Form & Close
             document.getElementById('exp-amount').value = "";
             document.getElementById('exp-vendor').value = "";
             document.getElementById('exp-receipt').value = "";
@@ -448,13 +474,11 @@
     let unsubscribe = null;
     function loadExpenses() {
         const db = firebase.firestore();
-        
         if (unsubscribe) unsubscribe();
 
         const container = document.getElementById('expense-list-container');
         container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-weight: 600; padding: 40px 0;">Fetching records...</p>`;
 
-        // Fetching expenses within the selected date range
         unsubscribe = db.collection('companies').doc(activeUserPhone).collection('expenses')
           .where('date', '>=', dateRange.start.toISOString())
           .where('date', '<=', dateRange.end.toISOString())
@@ -464,14 +488,12 @@
                   allExpenses.push({ id: doc.id, ...doc.data() });
               });
               
-              // Sort descending by date locally
               allExpenses.sort((a, b) => new Date(b.date) - new Date(a.date));
-              
               updateAnalytics();
               renderList();
           }, (error) => {
               console.error("Error fetching expenses:", error);
-              container.innerHTML = `<p style="text-align: center; color: var(--danger); font-weight: 600;">Error loading data. Check console.</p>`;
+              container.innerHTML = `<p style="text-align: center; color: var(--danger); font-weight: 600;">Error loading data.</p>`;
           });
     }
 
@@ -486,7 +508,7 @@
             if (exp.method === 'UNPAID' && exp.status === 'APPROVED') {
                 unpaidAmt += exp.amount;
             }
-            if (exp.status === 'APPROVED') {
+            if (exp.status === 'APPROVED' && exp.method !== 'UNPAID') {
                 totalBurn += exp.amount;
             }
         });
@@ -496,10 +518,10 @@
     }
 
     // --- RENDER LIST ---
-    function filterList(filterType) {
-        currentFilter = filterType;
+    function filterTab(tabName) {
+        currentTab = tabName;
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById(`tab-${filterType}`).classList.add('active');
+        document.getElementById(`tab-${tabName}`).classList.add('active');
         renderList();
     }
 
@@ -509,16 +531,20 @@
 
         let filtered = allExpenses;
 
-        if (currentFilter === 'PENDING') filtered = allExpenses.filter(e => e.status === 'PENDING');
-        if (currentFilter === 'UNPAID') filtered = allExpenses.filter(e => e.method === 'UNPAID' && e.status === 'APPROVED');
-        if (currentFilter === 'AUTO') filtered = allExpenses.filter(e => e.isAuto === true);
+        if (currentTab === 'PENDING') filtered = filtered.filter(e => e.status === 'PENDING');
+        if (currentTab === 'UNPAID') filtered = filtered.filter(e => e.method === 'UNPAID' && e.status === 'APPROVED');
+
+        const selectedCat = document.getElementById('cat-filter').value;
+        if (selectedCat !== 'ALL') {
+            filtered = filtered.filter(e => e.category === selectedCat);
+        }
 
         if (!isAdmin) {
             filtered = filtered.filter(e => e.submittedBy === activeStaffId);
         }
 
         if (filtered.length === 0) {
-            container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-weight: 600; padding: 40px 0;">No expenses found for this period.</p>`;
+            container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-weight: 600; padding: 40px 0;">No expenses match this filter.</p>`;
             return;
         }
 
@@ -530,8 +556,8 @@
             else if (exp.status === 'APPROVED') statusBadge = `<span class="badge badge-approved"><i class="bi bi-check-circle-fill"></i> Approved</span>`;
             else if (exp.status === 'REJECTED') statusBadge = `<span class="badge badge-rejected"><i class="bi bi-x-circle-fill"></i> Rejected</span>`;
 
-            let autoBadge = exp.isAuto ? `<span class="badge badge-auto"><i class="bi bi-robot"></i> Auto</span>` : '';
-            let unpaidBadge = (exp.method === 'UNPAID' && exp.status === 'APPROVED') ? `<span class="badge badge-unpaid"><i class="bi bi-exclamation-circle-fill"></i> Unpaid</span>` : '';
+            let autoBadge = exp.isAuto ? `<span class="badge badge-auto"><i class="bi bi-robot"></i> System Generated</span>` : '';
+            let unpaidBadge = (exp.method === 'UNPAID' && exp.status === 'APPROVED') ? `<span class="badge badge-unpaid"><i class="bi bi-exclamation-circle-fill"></i> Udhaar/Unpaid</span>` : '';
 
             let receiptHtml = exp.receiptUrl 
                 ? `<a href="${exp.receiptUrl}" target="_blank" class="receipt-btn"><i class="bi bi-receipt"></i> Bill</a>` 
@@ -549,7 +575,7 @@
                 } else if (exp.status === 'APPROVED' && exp.method === 'UNPAID') {
                     adminActionsHtml = `
                         <div style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);">
-                            <button style="width:100%; padding:8px; border-radius:8px; border:none; background:var(--purple); color:white; font-weight:700; cursor:pointer;" onclick="markAsPaid('${exp.id}')"><i class="bi bi-cash-coin"></i> Settle Udhaar (Mark Paid)</button>
+                            <p style="font-size: 11px; text-align: center; color: var(--text-light); margin: 0; font-weight: 700;"><i class="bi bi-info-circle"></i> Settle Udhaar inside the Khata Book module.</p>
                         </div>
                     `;
                 }
@@ -561,7 +587,7 @@
                         <div>
                             <h4 class="exp-title">${exp.vendor}</h4>
                             <div class="exp-meta">
-                                <span>${exp.category}</span> • <span>${dateStr}</span>
+                                <span style="font-weight: 800; color: var(--primary);">${exp.category}</span> • <span>${dateStr}</span>
                             </div>
                         </div>
                         <div class="exp-amount">₹${exp.amount.toLocaleString('en-IN')}</div>
@@ -583,24 +609,12 @@
         });
     }
 
-    // --- ADMIN ACTIONS ---
     async function updateStatus(id, newStatus) {
         if (!confirm(`Mark this expense as ${newStatus}?`)) return;
         try {
             await firebase.firestore().collection('companies').doc(activeUserPhone).collection('expenses').doc(id).update({
                 status: newStatus,
                 actionedAt: new Date().toISOString()
-            });
-        } catch (e) { alert("Error: " + e.message); }
-    }
-
-    async function markAsPaid(id) {
-        const method = prompt("How was this Udhaar settled? (Type 'CASH' or 'BANK'):", "BANK");
-        if (!method) return;
-        try {
-            await firebase.firestore().collection('companies').doc(activeUserPhone).collection('expenses').doc(id).update({
-                method: method.toUpperCase(),
-                settledAt: new Date().toISOString()
             });
         } catch (e) { alert("Error: " + e.message); }
     }
