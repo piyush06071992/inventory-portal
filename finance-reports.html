@@ -223,55 +223,64 @@
         return { start: start.toISOString(), end: end.toISOString() };
     }
 
-    async function fetchFinancialData() {
+  async function fetchFinancialData() {
         if (!activeUserPhone) return;
         const db = firebase.firestore();
         const dates = getDateRange();
 
         try {
-            // MOCK DATA FETCHING ARCHITECTURE 
-            // Replace these with your actual Firestore Collection queries once connected to your Billing Engine
-
-            // 1. Fetch Sales (Revenue, Liquid Cash, GST Collected)
-            // Query: db.collection('companies').doc(phone).collection('sales').where('date', '>=', dates.start)...
             let totalRevenue = 0;
             let liquidCash = 0;
             let gstCollected = 0;
             let salesCount = 0;
             let lendaari = 0; 
             
-            // 2. Fetch Expenses (Stock purchases, Opex, Payroll, GST Paid, Dendari)
-            // Query: db.collection('companies').doc(phone).collection('expenses').where('date', '>=', dates.start)...
             let totalExpenses = 0;
             let dendari = 0;
             let gstPaid = 0;
             
-            let expenseBreakdown = {
-                'Stock/COGS': 0,
-                'Operations': 0,
-                'Payroll': 0,
-                'Marketing': 0
-            };
+            let expenseBreakdown = { 'OPEX': 0, 'COGS': 0, 'PAYROLL': 0, 'MARKETING': 0, 'MISC': 0, 'AUTO': 0 };
+            const debtorsMap = {}; 
 
-            // --- SIMULATED DATA FOR DEMONSTRATION ---
-            // Simulating real database results based on "This Month"
-            totalRevenue = Math.floor(Math.random() * 500000) + 100000;
-            totalExpenses = Math.floor(totalRevenue * 0.6); // 60% margin
-            salesCount = Math.floor(Math.random() * 300) + 50;
-            
-            // Unpaid calculation
-            lendaari = Math.floor(totalRevenue * 0.15); // 15% sold on Udhaar
-            dendari = Math.floor(totalExpenses * 0.20); // 20% bought on Udhaar
-            
-            liquidCash = totalRevenue - lendaari; // Money actually received
-            
-            gstCollected = totalRevenue * 0.18; // Assuming 18% avg GST
-            gstPaid = totalExpenses * 0.12;     // Input tax credit
-            
-            expenseBreakdown['Stock/COGS'] = totalExpenses * 0.65;
-            expenseBreakdown['Operations'] = totalExpenses * 0.15;
-            expenseBreakdown['Payroll'] = totalExpenses * 0.15;
-            expenseBreakdown['Marketing'] = totalExpenses * 0.05;
+            // 1. FETCH REAL EXPENSES FROM FIREBASE
+            const expSnap = await db.collection('companies').doc(activeUserPhone).collection('expenses')
+                .where('date', '>=', dates.start)
+                .where('date', '<=', dates.end)
+                .get();
+
+            expSnap.forEach(doc => {
+                const exp = doc.data();
+                if (exp.status === 'APPROVED') {
+                    totalExpenses += exp.amount || 0;
+                    if (exp.method === 'UNPAID') dendari += exp.amount || 0;
+                    
+                    const cat = exp.category || 'MISC';
+                    if (expenseBreakdown[cat] !== undefined) expenseBreakdown[cat] += exp.amount || 0;
+                    else expenseBreakdown['MISC'] += exp.amount || 0;
+                }
+            });
+
+            // 2. FETCH REAL SALES FROM FIREBASE (Ready for when we build the Billing Module)
+            const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('sales')
+                .where('date', '>=', dates.start)
+                .where('date', '<=', dates.end)
+                .get();
+
+            salesSnap.forEach(doc => {
+                const sale = doc.data();
+                salesCount++;
+                totalRevenue += sale.grandTotal || 0;
+                gstCollected += sale.totalTax || 0;
+
+                if (sale.paymentMethod === 'UNPAID' || sale.paymentMethod === 'UDHAAR') {
+                    lendaari += sale.grandTotal || 0;
+                    const cName = sale.customerName || "Unknown Customer";
+                    if (!debtorsMap[cName]) debtorsMap[cName] = { amt: 0, date: sale.date };
+                    debtorsMap[cName].amt += sale.grandTotal || 0;
+                } else {
+                    liquidCash += sale.grandTotal || 0;
+                }
+            });
 
             // --- UI UPDATES ---
             
@@ -291,33 +300,34 @@
             // Smart Alert Logic
             const alertBox = document.getElementById('smart-alert');
             const alertText = document.getElementById('smart-alert-text');
-            if (dendari > liquidCash) {
+            if (dendari > liquidCash && liquidCash > 0) {
                 alertBox.style.display = 'flex';
                 alertText.innerText = "CRITICAL: Your pending payables (Dendari) exceed your Liquid Cash. Collect pending Lendaari immediately.";
-            } else if (lendaari > (totalRevenue * 0.2)) {
+            } else if (lendaari > (totalRevenue * 0.2) && totalRevenue > 0) {
                 alertBox.style.display = 'flex';
                 alertText.innerText = "WARNING: More than 20% of your revenue is stuck in Udhaar. Tighten credit rules.";
             } else {
                 alertBox.style.display = 'none';
             }
 
-            // Top Debtors List (Simulated)
-            const debtors = [
-                { name: "Rahul Sharma", amt: Math.floor(lendaari * 0.4), date: "12 Days Ago" },
-                { name: "Gupta Traders", amt: Math.floor(lendaari * 0.25), date: "18 Days Ago" },
-                { name: "Priya Singh", amt: Math.floor(lendaari * 0.15), date: "5 Days Ago" }
-            ];
-            
+            // Top Debtors List Generation
             let debtorsHtml = "";
-            if(lendaari === 0) {
+            if (lendaari === 0) {
                 debtorsHtml = `<div class="udhaar-row"><p class="u-name" style="color:var(--emerald);"><i class="bi bi-check-circle-fill"></i> No pending udhaar!</p></div>`;
             } else {
-                debtors.forEach(d => {
+                // Sort debtors by highest amount and take top 3
+                const sortedDebtors = Object.keys(debtorsMap)
+                    .map(name => ({ name, amt: debtorsMap[name].amt, date: new Date(debtorsMap[name].date) }))
+                    .sort((a, b) => b.amt - a.amt)
+                    .slice(0, 3);
+
+                sortedDebtors.forEach(d => {
+                    const dateStr = d.date.toLocaleDateString('en-IN', {day:'numeric', month:'short'});
                     debtorsHtml += `
                         <div class="udhaar-row">
                             <div>
                                 <p class="u-name">${d.name}</p>
-                                <p class="u-date">Pending since: ${d.date}</p>
+                                <p class="u-date">Last Bill: ${dateStr}</p>
                             </div>
                             <div class="u-amt text-red">₹${d.amt.toLocaleString('en-IN')}</div>
                         </div>
@@ -336,7 +346,8 @@
             renderChart(expenseBreakdown);
 
         } catch (error) {
-            console.error("Error fetching financial data: ", error);
+            console.error("Error fetching real financial data: ", error);
+            alert("Database Error: Check console for details.");
         }
     }
 
