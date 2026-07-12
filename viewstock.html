@@ -1053,13 +1053,42 @@ function populateDeptDropdown() {
         const netWt = isJewellery ? (parseFloat(document.getElementById('bp-net-wt').value) || 0) : null;
         const makingCharge = isJewellery ? (parseFloat(document.getElementById('bp-making-charge').value) || 0) : null;
         const makingType = isJewellery ? document.getElementById('bp-making-type').value : null;
-        if(!name || !category || !subCategory) return alert("Name, Category, and Sub-Category are mandatory!");
+       if(!name || !category || !subCategory) return alert("Name, Category, and Sub-Category are mandatory!");
         if(isBulk && (!bulkUnitName || bulkMultiplier <= 0)) return alert("Bulk Item must have a Unit Name and Multiplier greater than 0.");
+
+        let customParams = {}; let needToUpdateGlobalParams = false;
+        const paramSelects = document.querySelectorAll('#bp-dynamic-params select');
+        paramSelects.forEach(select => {
+            const realKey = select.getAttribute('data-key'); const val = select.value.trim();
+            if(val && val !== 'ADD_NEW' && realKey) {
+                customParams[realKey] = val;
+                if(!savedShopParams[realKey]) savedShopParams[realKey] = [];
+                if(!savedShopParams[realKey].includes(val)) { savedShopParams[realKey].push(val); needToUpdateGlobalParams = true; }
+            }
+        });
+
+        // ==========================================
+        // SMART GUARD: Prevent accidental duplicates
+        // ==========================================
+        if (isSaveAsNew && editingBlueprintId) {
+            const orig = rawInventory.find(i => i.docId === editingBlueprintId);
+            if (orig) {
+                const paramsMatch = JSON.stringify(orig.customParams || {}) === JSON.stringify(customParams || {});
+                const isPhysicallySame = 
+                    orig.name === name && orig.department === department && 
+                    orig.category === category && orig.subCategory === subCategory && 
+                    orig.unit === unit && orig.isBulk === isBulk &&
+                    (orig.purity || null) === purity && (orig.grossWt || null) === grossWt && 
+                    (orig.stoneWt || null) === stoneWt && paramsMatch;
+
+                if (isPhysicallySame) {
+                    return alert("💡 SMART GUARD: No physical changes detected! You only changed the Price or Tax. Please use the 'Update Item' button instead, or change a physical attribute (like Name, Weight, or Brand) to create a new variety.");
+                }
+            }
+        }
 
         const btn = isSaveAsNew ? document.getElementById('btn-save-as-new') : document.getElementById('btn-save-blueprint');
         const originalText = btn.innerText; btn.innerText = "SAVING..."; btn.disabled = true;
-        
-        let customParams = {}; let needToUpdateGlobalParams = false;
         const paramSelects = document.querySelectorAll('#bp-dynamic-params select');
         paramSelects.forEach(select => {
             const realKey = select.getAttribute('data-key'); const val = select.value.trim();
