@@ -19,7 +19,7 @@ const isPublicPage = currentPath.includes("login.html") ||
                      currentPath.includes("billing.html") ||
                      currentPath.includes("staff-") || 
                      currentPath.includes("receipt.html") ||
-                     currentPath.includes("developer.html") || // <-- Developer Safe Zone Added
+                     currentPath.includes("developer.html") || 
                      currentPath === "/";
 
 if (!isPublicPage) {
@@ -65,23 +65,39 @@ function initializeSecurityMonitor() {
     }
 
     // Wait for Firebase to securely attach the token BEFORE querying the database
-    firebase.auth().onAuthStateChanged((user) => {
+    firebase.auth().onAuthStateChanged(async (user) => {
         if (!user) {
             forceLogout("Authentication error. Please log in again.");
             return;
         }
 
         const db = firebase.firestore();
-
-        // A. GLOBAL SINGLE-DEVICE LOGOUT ENGINE
         const uid = user.uid;
-        const localSession = localStorage.getItem('deviceSessionId');
-        if (!localSession) {
-            const newSession = Date.now().toString(36) + Math.random().toString(36).substr(2);
-            localStorage.setItem('deviceSessionId', newSession);
-            db.collection('active_sessions').doc(uid).set({ sessionId: newSession });
+
+        // --- BULLETPROOF MULTI-TAB & STALE CACHE ENGINE ---
+        try {
+            // Get the exact physical login timestamp from Firebase's core token
+            const tokenResult = await user.getIdTokenResult();
+            const currentAuthTime = tokenResult.claims.auth_time.toString();
+            const storedAuthTime = localStorage.getItem('lastAuthTime');
+
+            // If the Firebase auth time is different from local memory, it's a completely fresh login.
+            // We forcefully CLAIM the session and crush any old ghost data from previous logins.
+            if (currentAuthTime !== storedAuthTime) {
+                const newSession = Date.now().toString(36) + Math.random().toString(36).substr(2);
+                localStorage.setItem('deviceSessionId', newSession);
+                localStorage.setItem('lastAuthTime', currentAuthTime);
+                
+                await db.collection('active_sessions').doc(uid).set({ 
+                    sessionId: newSession 
+                });
+            }
+        } catch(e) {
+            console.error("Session sync error:", e);
         }
-        
+
+        // Now safely start listening. Because all tabs share the exact same `deviceSessionId` from localStorage, 
+        // they will peacefully coexist without triggering the hacker alert.
         db.collection('active_sessions').doc(uid).onSnapshot(sessionDoc => {
             if (sessionDoc.exists && sessionDoc.data().sessionId !== localStorage.getItem('deviceSessionId')) {
                 forceLogout("SECURITY ALERT: Your account was accessed from another device. You have been logged out.");
@@ -122,7 +138,6 @@ function initializeSecurityMonitor() {
 
         }, (error) => {
             console.error("Security Monitor Error: ", error);
-            // Fallback: If permissions genuinely fail, send back to login
             window.location.replace('/login.html');
         });
     });
