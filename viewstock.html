@@ -183,6 +183,7 @@
         <div style="background: #f8fafc; padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid var(--border);">
             <div class="detail-row"><span>Classification</span><span id="detail-hierarchy">Dept / Cat / Subcat</span></div>
             <div class="detail-row"><span>Available Stock</span><span id="detail-stock" style="font-size: 16px;">0</span></div>
+          <div class="detail-row"><span>HSN Code</span><span id="detail-hsn">-</span></div>
             <div class="detail-row"><span>Cost Price (CP)</span><span id="detail-cp">₹0.00</span></div>
             <div class="detail-row"><span>Sell Price (MRP)</span><span id="detail-mrp" style="color:var(--primary); font-size: 15px;">₹0.00</span></div>
             <div class="detail-row"><span>Margin / Profit</span><span id="detail-margins">0% / 0%</span></div>
@@ -261,10 +262,14 @@
             <div id="bp-dynamic-params" style="display:none; margin-bottom: 10px;"></div>
             <button class="btn-action" style="background: white; border: 1px solid var(--primary); color: var(--primary); font-size: 10px; padding: 4px 8px;" onclick="addNewParameterUI()"><i class="bi bi-plus"></i> Add Custom Parameter</button>
         </div>
-        <div class="grid-3">
+        <div class="grid-2">
+            <div>
+                <label>HSN / SAC Code</label>
+                <input type="text" id="bp-hsn" class="modal-input" placeholder="e.g. 1905" style="margin-bottom: 10px;">
+            </div>
             <div>
                 <label>GST Rate (%)</label>
-                <select id="bp-gst" class="modal-input" onchange="updateProfitCalculations()">
+                <select id="bp-gst" class="modal-input" onchange="updateProfitCalculations()" style="margin-bottom: 10px;">
                     <option value="0">0% (Exempt)</option>
                     <option value="5">5%</option>
                     <option value="12">12%</option>
@@ -272,10 +277,14 @@
                     <option value="28">28%</option>
                 </select>
             </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:10px;">
             <div>
                 <label>Base Selling Unit</label>
-                <select id="bp-unit" class="modal-input" onchange="document.getElementById('bulk-lbl-unit').innerText = this.value;">
-                    <option value="PIECES">Pieces/Pkt</option>
+                <select id="bp-unit" class="modal-input" onchange="document.getElementById('bulk-lbl-unit').innerText = this.value;" style="margin-bottom:0;">
+                    <opti
+                        on value="PIECES">Pieces/Pkt</option>
                     <option value="KG">Kg/Gms</option>
                     <option value="LITRES">Litres/Ml</option>
                     <option value="METERS">Meters</option>
@@ -748,7 +757,8 @@
             for(const [k, v] of Object.entries(item.customParams)) { paramsHtml += `<span style="background:#e2e8f0; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; color:var(--navy);">${k}: ${v}</span>`; }
         }
         document.getElementById('detail-params').innerHTML = paramsHtml;
-        document.getElementById('detail-hierarchy').innerText = `${item.department || '-'} / ${item.category || '-'} / ${item.subCategory || '-'}`;
+document.getElementById('detail-hierarchy').innerText = `${item.department || '-'} / ${item.category || '-'} / ${item.subCategory || '-'}`;
+        document.getElementById('detail-hsn').innerText = item.hsnCode || 'N/A';
         
         const qty = parseFloat(item.qty || 0); const minStock = parseFloat(item.minStock !== undefined ? item.minStock : 5);
         document.getElementById('detail-stock').innerText = `${qty} ${item.unit || 'PCS'}`; document.getElementById('detail-stock').style.color = qty <= 0 ? "var(--danger)" : (qty < minStock ? "var(--warning)" : "var(--emerald)");
