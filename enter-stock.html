@@ -666,7 +666,8 @@
                 // ALWAYS Sync to Master Catalog
                 const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
                 let masterData = {
-                    barcode: item.barcode, name: item.name, department: item.department || "General", 
+                    barcode: item.barcode, name: item.name, hsnCode: item.hsnCode || "",
+                    department: item.department || "General", 
                     category: item.category || "", subCategory: item.subCategory || "",
                     unit: item.unit, costPer: item.costPer, msp: item.msp, gstRate: item.gstRate, 
                     customParams: item.customParams || null, hasExpiry: item.hasExpiry || false, 
