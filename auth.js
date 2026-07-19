@@ -74,36 +74,43 @@ function initializeSecurityMonitor() {
         const db = firebase.firestore();
         const uid = user.uid;
 
-        // --- BULLETPROOF MULTI-TAB & STALE CACHE ENGINE ---
+        // --- BULLETPROOF MULTI-TAB & NEW DEVICE ENGINE ---
         try {
             // Get the exact physical login timestamp from Firebase's core token
             const tokenResult = await user.getIdTokenResult();
             const currentAuthTime = tokenResult.claims.auth_time.toString();
+            
             const storedAuthTime = localStorage.getItem('lastAuthTime');
+            let localSession = localStorage.getItem('deviceSessionId');
 
-            // If the Firebase auth time is different from local memory, it's a completely fresh login.
-            // We forcefully CLAIM the session and crush any old ghost data from previous logins.
-            if (currentAuthTime !== storedAuthTime) {
-                const newSession = Date.now().toString(36) + Math.random().toString(36).substr(2);
-                localStorage.setItem('deviceSessionId', newSession);
+            // We FORCE a new session ONLY if they truly logged in again, or if local storage is missing
+            if (!localSession || currentAuthTime !== storedAuthTime) {
+                localSession = Date.now().toString(36) + Math.random().toString(36).substr(2);
+                localStorage.setItem('deviceSessionId', localSession);
                 localStorage.setItem('lastAuthTime', currentAuthTime);
                 
+                // Write this new master session to the cloud to claim the account
                 await db.collection('active_sessions').doc(uid).set({ 
-                    sessionId: newSession 
+                    sessionId: localSession 
                 });
             }
+
+            // Now safely start listening. 
+            // All tabs open on THIS computer share the exact same `deviceSessionId` from localStorage.
+            // They will peacefully coexist. But if a NEW phone logs in, the DB changes, and this computer gets kicked out.
+            db.collection('active_sessions').doc(uid).onSnapshot(sessionDoc => {
+                if (sessionDoc.exists) {
+                    const dbSession = sessionDoc.data().sessionId;
+                    if (dbSession && dbSession !== localStorage.getItem('deviceSessionId')) {
+                        forceLogout("SECURITY ALERT: Your account was accessed from another device. You have been logged out.");
+                        return;
+                    }
+                }
+            });
+
         } catch(e) {
             console.error("Session sync error:", e);
         }
-
-        // Now safely start listening. Because all tabs share the exact same `deviceSessionId` from localStorage, 
-        // they will peacefully coexist without triggering the hacker alert.
-        db.collection('active_sessions').doc(uid).onSnapshot(sessionDoc => {
-            if (sessionDoc.exists && sessionDoc.data().sessionId !== localStorage.getItem('deviceSessionId')) {
-                forceLogout("SECURITY ALERT: Your account was accessed from another device. You have been logged out.");
-                return;
-            }
-        });
 
         // B. REAL-TIME COMPANY SUBSCRIPTION MONITOR
         db.collection('companies').doc(activePhone).onSnapshot((doc) => {
@@ -138,6 +145,7 @@ function initializeSecurityMonitor() {
 
         }, (error) => {
             console.error("Security Monitor Error: ", error);
+            // Fallback: If permissions genuinely fail, send back to login
             window.location.replace('/login.html');
         });
     });
