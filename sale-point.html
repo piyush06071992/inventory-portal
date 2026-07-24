@@ -898,7 +898,7 @@ window.confirmLooseItem = function() {
      let params = currentLooseItem.customParams ? {...currentLooseItem.customParams} : {};
         params['Weight'] = `${finalQty} ${currentLooseItem.unit}`;
 
-        cart.push({ 
+     cart.push({ 
             docId: currentLooseItem.docId, 
             name: currentLooseItem.name, 
             hsnCode: currentLooseItem.hsnCode || "", 
@@ -933,7 +933,7 @@ window.confirmLooseItem = function() {
             return;
         }
 
-      const exist = cart.find(c => c.docId === docId && !c.isLoose);
+ const exist = cart.find(c => c.docId === docId && !c.isLoose);
         if (exist) {
             if (exist.cartQty < item.qty) exist.cartQty++;
         } else {
@@ -992,7 +992,7 @@ window.confirmLooseItem = function() {
             return;
         }
 
-     cart.forEach((item, index) => {
+cart.forEach((item, index) => {
             // --- AUTO WHOLESALE PRICING SWITCH ---
             if (billingMode === 'B2B' && item.isWholesale && item.wholesalePrice > 0) {
                 item.msp = item.wholesalePrice;
