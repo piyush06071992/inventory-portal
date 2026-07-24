@@ -78,8 +78,8 @@ function initializeSecurityMonitor() {
             const data = doc.data();
             const now = new Date();
 
-            // 1. SINGLE DEVICE ENFORCEMENT (Rock-solid lastLoginTime check)
-            if (myLoginTime && data.lastLoginTime && data.lastLoginTime !== myLoginTime) {
+            // 1. SINGLE DEVICE ENFORCEMENT (Shielded against stale offline cache reads!)
+            if (!doc.metadata.fromCache && myLoginTime && data.lastLoginTime && data.lastLoginTime !== myLoginTime) {
                 forceLogout("SECURITY ALERT: Your account was accessed from another device. You have been logged out.");
                 return;
             }
