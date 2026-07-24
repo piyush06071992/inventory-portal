@@ -459,18 +459,42 @@
                 
                 if (isPayment) totalPayments += amt; else totalPurchases += amt;
                 
-                const dateStr = new Date(data.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+               const dateStr = new Date(data.date || data.billDate || Date.now()).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                
+                // Format Entry Date if it differs from the physical Bill Date
+                let entryMetaStr = '';
+                if (!isPayment && data.entryDate) {
+                    const entryDateFormatted = new Date(data.entryDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+                    entryMetaStr = `<span style="font-size:11px; color:#64748b; display:block; margin-top:2px;">🕒 System Entry: ${entryDateFormatted}</span>`;
+                }
+
+                // Operator Identity Badge
+                let operatorBadge = '';
+                if (data.enteredBy) {
+                    operatorBadge = `<span style="background:#f1f5f9; color:#334155; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; display:inline-block; margin-top:4px; border:1px solid #cbd5e1;">👤 ${data.enteredBy}</span>`;
+                }
+
+                // Unpaid Audit Tag for Accountant
+                let statusTag = '';
+                if (!isPayment) {
+                    statusTag = `<span style="color:#ef4444; font-size:10px; font-weight:900; background:#fee2e2; padding:2px 6px; border-radius:4px; display:inline-block; margin-bottom:4px; border:1px solid #fca5a5;">🔴 UNPAID BILL</span>`;
+                } else {
+                    statusTag = `<span style="color:#059669; font-size:10px; font-weight:900; background:#dcfce7; padding:2px 6px; border-radius:4px; display:inline-block; margin-bottom:4px; border:1px solid #86efac;">🟢 SETTLEMENT</span>`;
+                }
                 
                 listHtml += `
                     <div class="ledger-item ${isPayment ? 'payment' : 'purchase'}">
                         <div class="ledger-item-left">
-                            <p><i class="bi bi-calendar3"></i> ${dateStr} | ${isPayment ? data.mode : 'Bill'}</p>
-                            <h4>${isPayment ? 'Payment Sent' : 'Bill #' + data.billNum}</h4>
-                            ${data.refId ? `<p style="font-size:11px; margin-top:2px;">Ref: ${data.refId}</p>` : ''}
+                            <p style="margin-bottom:2px;"><i class="bi bi-calendar3"></i> <strong>Bill Date: ${dateStr}</strong> | ${isPayment ? data.mode : 'Invoice'}</p>
+                            <h4>${isPayment ? 'Payment Sent' : 'Bill #' + (data.billNum || 'N/A')}</h4>
+                            ${data.refId ? `<p style="font-size:11px; margin-top:2px; color:#475569;">Ref: ${data.refId}</p>` : ''}
+                            ${entryMetaStr}
+                            ${operatorBadge}
                         </div>
-                        <div style="text-align: right;">
+                        <div style="text-align: right; display:flex; flex-direction:column; align-items:flex-end; justify-content:center;">
+                            ${statusTag}
                             <div class="ledger-amt ${isPayment ? 'amt-pay' : 'amt-pur'}">${isPayment ? '-' : '+'} ₹${amt.toFixed(2)}</div>
-                            ${data.billImageUrl ? `<button class="btn-view-bill" onclick="openImageModal('${data.billImageUrl}')"><i class="bi bi-image"></i> View</button>` : ''}
+                            ${data.billImageUrl ? `<button class="btn-view-bill" style="margin-top:4px;" onclick="openImageModal('${data.billImageUrl}')"><i class="bi bi-image"></i> View Bill</button>` : ''}
                         </div>
                     </div>
                 `;
