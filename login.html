@@ -183,24 +183,21 @@
             }
 
             const loginTime = Date.now().toString();
-            
-            // --- OWNER NAMESPACE ISOLATION ---
-            // Save active session ONLY under OWNER_{phone} so staff logins never overwrite it!
             const newSessionId = Date.now().toString(36) + Math.random().toString(36).substr(2);
-            localStorage.setItem('deviceSessionId', newSessionId);
-            await db.collection('active_sessions').doc("OWNER_" + userKey).set({ 
-                sessionId: newSessionId 
-            });
-            // ---------------------------------
             
-            await db.collection('companies').doc(userKey).update({
-                lastLoginTime: loginTime
-            });
-
+            localStorage.setItem('deviceSessionId', newSessionId);
             localStorage.setItem("myLoginTime", loginTime);
             localStorage.setItem("activeUserPhone", userKey);
-            localStorage.removeItem("activeStaffId"); // Ensure clean owner state
+            localStorage.removeItem("activeStaffId"); // Wipe staff IDs to guarantee clean owner state
             localStorage.removeItem("activeStaffName");
+            
+            // --- 100% OWNER ISOLATION ---
+            // Save active session ONLY under the root company document!
+            await db.collection('companies').doc(userKey).update({
+                lastLoginTime: loginTime,
+                currentSessionId: newSessionId
+            });
+            // ----------------------------
             
             msg.style.color = "green";
             msg.innerText = "ACCESS GRANTED! REDIRECTING...";
