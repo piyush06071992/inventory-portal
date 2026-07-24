@@ -663,15 +663,15 @@
             const systemEntryDate = new Date().toISOString();
             const operatorName = getOperatorName();
 
-            // --- SAVE UNPAID BILL TO SUPPLIER LEDGER ---
+           // --- SAVE UNPAID BILL TO SUPPLIER LEDGER ---
             await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({
                 billNum: billNum || "N/A", 
                 amount: grandTotal, 
                 type: 'Purchase', 
                 billImageUrl: imageUrl || null, 
-                billDate: printedBillDate,        
-                entryDate: systemEntryDate,       
-                date: printedBillDate,            
+                billDate: printedBillDate,        // Printed date on the physical invoice (e.g., 2026-07-24)
+                entryDate: systemEntryDate,       // Exact time staff entered it
+                date: systemEntryDate,            // Full timestamp prevents alphabetical sorting from pushing new bills down!
                 timestamp: systemEntryDate,
                 enteredBy: operatorName,          
                 status: 'UNPAID'                  
