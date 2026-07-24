@@ -995,14 +995,23 @@ window.confirmLooseItem = function() {
         }
 
 cart.forEach((item, index) => {
-            // --- AUTO WHOLESALE PRICING SWITCH ---
-            if (billingMode === 'B2B' && item.isWholesale && item.wholesalePrice > 0) {
-                item.msp = item.wholesalePrice;
-            } else {
-                item.msp = item.retailPrice || item.msp;
+            // --- 1. SELF-HEALING SYNC WITH LIVE INVENTORY (Fixes old cart items) ---
+            const liveItem = liveInventory.find(i => (i.docId && i.docId === item.docId) || (i.barcode && item.barcode && i.barcode === item.barcode) || i.name === item.name);
+            if (liveItem) {
+                item.docId = liveItem.docId || item.docId;
+                item.wholesalePrice = parseFloat(liveItem.wholesalePrice || 0);
+                item.retailPrice = parseFloat(liveItem.msp || item.retailPrice || item.msp || 0);
+                item.isWholesale = liveItem.isWholesale || false;
             }
 
-            let base = item.msp * item.cartQty; 
+            // --- 2. AUTOMATIC WHOLESALE vs RETAIL PRICING SWITCH ---
+            if (billingMode === 'B2B' && parseFloat(item.wholesalePrice || 0) > 0) {
+                item.msp = parseFloat(item.wholesalePrice);
+            } else {
+                item.msp = parseFloat(item.retailPrice || item.msp || 0);
+            }
+
+            let base = item.msp * item.cartQty;
             let disc = 0;
             totalItemsCount += item.isLoose ? 1 : item.cartQty; 
             
