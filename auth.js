@@ -48,6 +48,7 @@ function initializeSecurityMonitor() {
     const activePhone = localStorage.getItem("activeUserPhone");
     const activeStaffId = localStorage.getItem("activeStaffId");
     const myLoginTime = localStorage.getItem("myLoginTime");
+    const localSessionId = localStorage.getItem('deviceSessionId');
 
     if (!activePhone) {
         window.location.replace('/login.html');
@@ -63,43 +64,52 @@ function initializeSecurityMonitor() {
         const db = firebase.firestore();
         const now = new Date();
 
-        // --- BRANCH 1: GLOBAL REAL-TIME MONITOR FOR STAFF MEMBERS ---
+        // --- BRANCH 1: STAFF NAMESPACE MONITOR ---
         if (activeStaffId) {
+            // Monitor Staff Sub-document
             db.collection('companies').doc(activePhone).collection('staff').doc(activeStaffId)
             .onSnapshot((doc) => {
                 if (!doc.exists) {
                     forceLogout("Staff record no longer exists. Contact Administrator.");
                     return;
                 }
-
                 const data = doc.data();
-
-                // 1. Single Device Enforcement for Staff (with 5-second buffer)
-                const dbTime = new Date(data.lastLoginTime).getTime();
-                const localTime = new Date(myLoginTime).getTime();
-                if (!doc.metadata.fromCache && data.lastLoginTime && (dbTime - localTime) > 5000) {
-                    forceLogout("SECURITY ALERT: Your staff account was accessed from another device. Session closed.");
-                    return;
-                }
-
-                // 2. Immediate Revocation Check
                 if (data.status === 'Terminated') {
                     forceLogout("Your access has been revoked by the administrator.");
                     return;
                 }
-
-                // Everything is valid! Reveal the page.
-                const styleTag = document.getElementById('security-style-tag');
-                if (styleTag) styleTag.remove(); 
-                document.body.style.display = 'block';
             }, (error) => {
-                console.error("Staff Security Monitor Error: ", error);
+                console.error("Staff Monitor Error: ", error);
                 forceLogout("Connection lost. Please login again.");
             });
-            return; // Return here so staff don't get evaluated against owner rules below!
+
+            // Monitor ONLY Staff Active Session namespace (STAFF_{id})
+            if (localSessionId) {
+                db.collection('active_sessions').doc("STAFF_" + activeStaffId)
+                .onSnapshot((doc) => {
+                    if (doc.exists && doc.data().sessionId !== localSessionId) {
+                        forceLogout("SECURITY ALERT: Your staff account was accessed from another device. Session closed.");
+                    }
+                });
+            }
+
+            const styleTag = document.getElementById('security-style-tag');
+            if (styleTag) styleTag.remove(); 
+            document.body.style.display = 'block';
+            return; 
         }
 
-        // --- BRANCH 2: GLOBAL REAL-TIME MONITOR FOR OWNERS / ADMINS ---
+        // --- BRANCH 2: OWNER NAMESPACE MONITOR ---
+        // Monitor ONLY Owner Active Session namespace (OWNER_{phone})
+        if (localSessionId) {
+            db.collection('active_sessions').doc("OWNER_" + activePhone)
+            .onSnapshot((doc) => {
+                if (doc.exists && doc.data().sessionId !== localSessionId) {
+                    forceLogout("SECURITY ALERT: Your account was accessed from another device. You have been logged out.");
+                }
+            });
+        }
+
         db.collection('companies').doc(activePhone).onSnapshot((doc) => {
             if (!doc.exists) {
                 forceLogout("Account not found. Please log in again.");
@@ -108,13 +118,11 @@ function initializeSecurityMonitor() {
 
             const data = doc.data();
 
-            // 1. SINGLE DEVICE ENFORCEMENT (Shielded against stale offline cache reads!)
             if (!doc.metadata.fromCache && myLoginTime && data.lastLoginTime && data.lastLoginTime !== myLoginTime) {
                 forceLogout("SECURITY ALERT: Your account was accessed from another device. You have been logged out.");
                 return;
             }
 
-            // 2. MIDNIGHT SESSION SYNC
             const lastAccess = localStorage.getItem("lastAccessDate");
             const today = now.toDateString();
             if (lastAccess && lastAccess !== today) {
@@ -123,14 +131,12 @@ function initializeSecurityMonitor() {
             }
             localStorage.setItem("lastAccessDate", today);
 
-            // 3. LICENSE EXPIRATION CHECK
             const licenseDate = new Date(data.licenseEndsAt || data.lockoutEndsAt || data.trialEndsAt);
             if (data.paymentStatus !== "PAID_ANNUAL" && data.paymentStatus !== "PAID" && now > licenseDate) {
                 forceLogout("Your Business License has expired. Please contact Business Saarthi administration to renew.");
                 return;
             }
 
-            // Everything is valid! Reveal the page.
             const styleTag = document.getElementById('security-style-tag');
             if (styleTag) styleTag.remove(); 
             document.body.style.display = 'block';
