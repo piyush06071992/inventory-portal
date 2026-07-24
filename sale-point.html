@@ -146,17 +146,8 @@
 <div class="pos-layout">
     <div class="cart-panel" style="position: relative; background: white;">
         
-        <!-- LEFT COLUMN (60% ON PC / TOP ON MOBILE): CATALOG & CART ITEMS -->
+       <!-- LEFT COLUMN (60% ON PC / TOP ON MOBILE): CATALOG & CART ITEMS -->
         <div class="pos-left-col">
-            <div class="mode-toggle-bar">
-                <button class="btn-mode-tab active-b2c" id="tab-b2c" onclick="switchBillingMode('B2C')">
-                    <i class="bi bi-person-fill"></i> 🛍️ Retail (B2C)
-                </button>
-                <button class="btn-mode-tab" id="tab-b2b" onclick="switchBillingMode('B2B')">
-                    <i class="bi bi-building-fill"></i> 🏢 Wholesale (B2B Tax Invoice)
-                </button>
-            </div>
-
             <div id="pos-watermark" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.05; pointer-events: none; z-index: 1; text-align: center; width: 90%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
                 <i class="bi bi-shop" style="font-size: 100px; margin-bottom: 0px;"></i>
                 <h2 id="watermark-branch" style="font-size: 45px; font-weight: 900; margin: 0; line-height: 1.1; letter-spacing: -1px;">STORE</h2>
@@ -174,9 +165,24 @@
             <div class="cart-items-container" id="cart-container"></div>
         </div>
 
-        <!-- RIGHT COLUMN (40% ON PC / BOTTOM FOOTER ON MOBILE): CHECKOUT CONSOLE -->
+<!-- RIGHT COLUMN (40% ON PC / BOTTOM FOOTER ON MOBILE): CHECKOUT CONSOLE -->
         <div class="pos-right-col">
             <div>
+                <!-- BILLING MODE SWITCHER IN CHECKOUT CONSOLE -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; background: #f1f5f9; padding: 4px; border-radius: 10px; border: 1px solid var(--border);">
+                    <button class="btn-mode-tab active-b2c" id="tab-b2c" onclick="switchBillingMode('B2C')" style="padding: 8px; border-radius: 8px; font-weight: 900; font-size: 12px;">
+                        🛍️ Retail (B2C)
+                    </button>
+                    <button class="btn-mode-tab" id="tab-b2b" onclick="switchBillingMode('B2B')" style="padding: 8px; border-radius: 8px; font-weight: 900; font-size: 12px;">
+                        🏢 Wholesale (B2B)
+                    </button>
+                </div>
+
+                <!-- MANDATORY B2B COMPLIANCE WARNING -->
+                <div id="b2b-mandatory-warning" style="display: none; background: #fef2f2; border: 1px solid #f87171; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; color: #b91c1c; font-size: 11px; font-weight: 800; text-align: left;">
+                    <i class="bi bi-exclamation-triangle-fill"></i> MANDATORY: Search & select B2B Shopkeeper profile below to apply wholesale rates and issue Tax Invoice.
+                </div>
+
                 <div class="b2b-badge-box" id="b2b-active-buyer-box">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                         <div>
