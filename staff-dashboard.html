@@ -2,33 +2,33 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Staff Dashboard - Business Saarthi</title>
     
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link rel="stylesheet" href="/style.css">
 
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: #0f172a; }
         .dashboard-layout { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 100vh; width: 100%; padding: 20px 10px; box-sizing: border-box; }
         .shop-header-card { width: 100%; max-width: 650px; background: linear-gradient(135deg, #1e3a8a, #0f172a); color: #ffffff; padding: 25px 20px; border-radius: 16px; text-align: center; box-shadow: 0 10px 25px rgba(30, 58, 138, 0.15); margin-bottom: 20px; box-sizing: border-box; }
-        .shop-header-card h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
-        .shop-header-card p { margin: 5px 0 0 0; font-size: 15px; color: #93c5fd; font-weight: 600; }
+        .shop-header-card h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; }
+        .shop-header-card p { margin: 5px 0 0 0; font-size: 15px; color: #93c5fd; font-weight: 700; }
         .menu-grid-container { width: 100%; max-width: 650px; background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03); box-sizing: border-box; }
         
-        .btn-pos-huge { width: 100%; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border: none; border-radius: 14px; padding: 22px; font-size: 20px; font-weight: 700; letter-spacing: 0.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); transition: all 0.2s ease; margin-bottom: 20px; }
-        .btn-pos-huge:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(16, 185, 129, 0.4); }
-        .grid-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; }
+        .btn-pos-huge { width: 100%; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border: none; border-radius: 14px; padding: 22px; font-size: 20px; font-weight: 800; letter-spacing: 0.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); transition: all 0.2s ease; margin-bottom: 20px; }
+        .btn-pos-huge:active { transform: scale(0.98); }
+        .grid-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
         @media (max-width: 480px) { .grid-row { grid-template-columns: 1fr; gap: 12px; } }
         
-        .btn-dashboard-item { border: none; border-radius: 12px; padding: 16px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #ffffff; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); }
-        .btn-dashboard-item i { font-size: 24px; }
-        .btn-dashboard-item:hover { transform: translateY(-2px); filter: brightness(1.05); }
+        .btn-dashboard-item { border: none; border-radius: 12px; padding: 16px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #ffffff; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); }
+        .btn-dashboard-item i { font-size: 26px; }
+        .btn-dashboard-item:active { transform: scale(0.98); }
         
         .color-blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
         .color-indigo { background: linear-gradient(135deg, #6366f1, #4338ca); }
@@ -39,17 +39,21 @@
         .color-emerald { background: linear-gradient(135deg, #10b981, #047857); }
         .color-slate { background: linear-gradient(135deg, #64748b, #334155); }
         
-        .btn-logout-panel { width: 100%; background-color: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; }
+        /* Personal HR Button */
+        .btn-salary-panel { width: 100%; background: linear-gradient(135deg, #4f46e5, #3730a3); color: white; border: none; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 15px rgba(79, 70, 229, 0.25); margin-bottom: 15px; transition: 0.2s; }
+        .btn-salary-panel:active { transform: scale(0.98); }
+        
+        .btn-logout-panel { width: 100%; background-color: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; }
         .btn-logout-panel:hover { background-color: #fee2e2; color: #ef4444; border-color: #fca5a5; }
 
-        /* Sub-menu Modal Styles */
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); z-index: 1000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(6px);}
-        .modal-card { background: white; width: 100%; max-width: 380px; border-radius: 24px; padding: 30px 24px; position: relative; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);}
+        /* Sub-menu & Salary Modal Styles */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.8); z-index: 1000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(6px);}
+        .modal-card { background: white; width: 100%; max-width: 450px; border-radius: 24px; padding: 24px; position: relative; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); max-height: 85vh; display: flex; flex-direction: column; box-sizing: border-box;}
         @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         .modal-close { position: absolute; top: 16px; right: 16px; background: #f1f5f9; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; color: #64748b; transition: background 0.2s; display: flex; align-items: center; justify-content: center;}
         .modal-close:hover { background: #e2e8f0; color: #0f172a; }
-        .submenu-btn { width: 100%; background: #ffffff; border: 2px solid #e2e8f0; color: #1e293b; padding: 18px; border-radius: 16px; font-size: 16px; font-weight: 700; text-align: left; margin-bottom: 12px; cursor: pointer; display: flex; align-items: center; gap: 15px; transition: all 0.2s; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);}
-        .submenu-btn:hover { border-color: #3b82f6; background: #f8fafc; transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .submenu-btn { width: 100%; background: #ffffff; border: 2px solid #e2e8f0; color: #1e293b; padding: 18px; border-radius: 16px; font-size: 16px; font-weight: 800; text-align: left; margin-bottom: 12px; cursor: pointer; display: flex; align-items: center; gap: 15px; transition: all 0.2s; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);}
+        .submenu-btn:hover { border-color: #3b82f6; background: #f8fafc; transform: translateY(-2px); }
         .submenu-btn i { font-size: 24px; color: #3b82f6; }
     </style>
 </head>
@@ -65,16 +69,22 @@
         <div id="pos-container"></div>
         <div class="grid-row" id="dynamic-grid"></div>
 
+        <!-- PERMANENT STAFF HR BUTTON -->
+        <button class="btn-salary-panel" onclick="viewMySalaryHistory()">
+            <i class="bi bi-wallet2"></i> My Salary & Printable Slips
+        </button>
+
         <button class="btn-logout-panel" onclick="handleLogout()">
             <i class="bi bi-box-arrow-left"></i> Logout Securely
         </button>
     </div>
 </div>
 
+<!-- STOCK SUB-MENU MODAL -->
 <div class="modal-overlay" id="stock-menu-modal">
-    <div class="modal-card">
+    <div class="modal-card" style="max-width:380px;">
         <button class="modal-close" onclick="closeModal('stock-menu-modal')"><i class="bi bi-x-lg"></i></button>
-        <h2 style="margin-top:0; color:#1e3a8a; font-size:20px; margin-bottom: 20px;"><i class="bi bi-box-seam-fill"></i> Manage Stock</h2>
+        <h2 style="margin-top:0; color:#1e3a8a; font-size:20px; font-weight:900; margin-bottom: 20px;"><i class="bi bi-box-seam-fill"></i> Manage Stock</h2>
         <button class="submenu-btn" id="btn-enter-stock" onclick="window.location.href='/enter-stock.html'">
             <i class="bi bi-plus-circle-fill"></i> Enter New Stock
         </button>
@@ -84,9 +94,26 @@
     </div>
 </div>
 
+<!-- SALARY HISTORY & SLIPS MODAL -->
+<div class="modal-overlay" id="salary-history-modal">
+    <div class="modal-card">
+        <button class="modal-close" onclick="closeModal('salary-history-modal')"><i class="bi bi-x-lg"></i></button>
+        <div style="border-bottom:2px solid #f1f5f9; padding-bottom:12px; margin-bottom:15px;">
+            <h2 style="margin:0; color:#1e3a8a; font-size:18px; font-weight:900;"><i class="bi bi-clock-history text-primary"></i> My Salary History</h2>
+            <p style="margin:4px 0 0 0; font-size:12px; color:#64748b; font-weight:700;">View past wage transfers and download official vouchers</p>
+        </div>
+        
+        <div id="my-salary-list" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:4px;">
+            <p style="text-align:center; color:#64748b; font-weight:700; padding:20px 0;">Loading salary records...</p>
+        </div>
+    </div>
+</div>
+
 <script src="/auth.js"></script>
 
 <script>
+    let myStaffProfile = {};
+
     function openModal(id) { document.getElementById(id).style.display = 'flex'; }
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
@@ -97,7 +124,6 @@
         let hasAnyPerms = false;
 
         for (const [key, config] of Object.entries(DASHBOARD_REGISTRY)) {
-            // THE GATEKEEPER: Only draw the button if their permission is TRUE
             if (!aggregatedPerms[key]) continue; 
             
             hasAnyPerms = true;
@@ -115,8 +141,94 @@
         }
 
         if (!hasAnyPerms) {
-            grid.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: #64748b; font-size:14px; background:#f8fafc; padding:20px; border-radius:12px; border:1px dashed #cbd5e1;">You currently have no dashboard permissions enabled. Please ask the owner to grant access.</p>`;
+            grid.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: #64748b; font-size:14px; font-weight:700; background:#f8fafc; padding:20px; border-radius:12px; border:1px dashed #cbd5e1;">You currently have no module permissions enabled. You can still view your salary records below.</p>`;
         }
+    }
+
+    // --- SALARY HISTORY & PRINTABLE SLIP ENGINE ---
+    async function viewMySalaryHistory() {
+        openModal('salary-history-modal');
+        const listContainer = document.getElementById('my-salary-list');
+        listContainer.innerHTML = '<p style="text-align:center; color:#64748b; font-weight:700; padding:20px 0;"><i class="bi bi-hourglass-split"></i> Fetching records...</p>';
+
+        const activeUserPhone = localStorage.getItem("activeUserPhone");
+        const activeStaffId = localStorage.getItem("activeStaffId");
+        const db = firebase.firestore();
+
+        try {
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId).collection('salaryHistory').orderBy('date', 'desc').get();
+            
+            if (snap.empty) {
+                listContainer.innerHTML = '<p style="text-align:center; color:#64748b; padding:30px 0; font-weight:700;">No salary payment records found yet.</p>';
+                return;
+            }
+
+            listContainer.innerHTML = '';
+            snap.forEach(doc => {
+                const rec = doc.data();
+                const paidDate = new Date(rec.date).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+                const startStr = rec.start ? new Date(rec.start).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : 'N/A';
+                const endStr = rec.end ? new Date(rec.end).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : 'N/A';
+                const staffNameSafe = (myStaffProfile.name || "Staff Member").replace(/'/g, "\\'");
+
+                listContainer.innerHTML += `
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:14px; border-radius:14px; display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <p style="margin:0 0 4px 0; font-size:11px; color:#64748b; font-weight:800;"><i class="bi bi-calendar3"></i> PAID: ${paidDate} | Mode: ${rec.method}</p>
+                            <h4 style="margin:0 0 6px 0; font-size:14px; color:#0f172a; font-weight:900;">Period: ${startStr} to ${endStr}</h4>
+                            <span style="background:#dcfce7; color:#166534; font-size:13px; font-weight:900; padding:3px 10px; border-radius:6px; display:inline-block;">₹${parseFloat(rec.amt).toFixed(2)}</span>
+                        </div>
+                        <div>
+                            <button onclick="printSalarySlip('${staffNameSafe}', '${rec.amt}', '${startStr}', '${endStr}', '${rec.method}', '${paidDate}')" style="background:#e0e7ff; color:#4f46e5; border:none; padding:10px 14px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; box-shadow:0 2px 4px rgba(0,0,0,0.05);">
+                                <i class="bi bi-printer-fill" style="font-size:16px;"></i> Slip
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        } catch (error) {
+            listContainer.innerHTML = '<p style="text-align:center; color:#ef4444; font-size:13px; font-weight:800; padding:20px 0;">Error loading records. Index required.</p>';
+        }
+    }
+
+    function printSalarySlip(name, amt, start, end, method, date) {
+        const shopName = document.getElementById('display-shop-name') ? document.getElementById('display-shop-name').innerText : "Business Saarthi Shop";
+        const printWindow = window.open('', '_blank', 'width=600,height=600');
+        printWindow.document.write(`
+            <html>
+            <head>
+                <title>Salary Slip - ${name}</title>
+                <style>
+                    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 30px; color: #0f172a; }
+                    .slip-box { border: 2px solid #cbd5e1; border-radius: 12px; padding: 25px; max-width: 500px; margin: auto; }
+                    .header { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 15px; margin-bottom: 20px; }
+                    .header h2 { margin: 0; color: #1e3a8a; font-weight: 900; text-transform: uppercase; }
+                    .header p { margin: 5px 0 0 0; color: #64748b; font-size: 13px; font-weight: bold; }
+                    .row { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 14px; }
+                    .row .label { color: #64748b; font-weight: bold; }
+                    .row .val { font-weight: bold; color: #0f172a; }
+                    .total-row { border-top: 2px solid #0f172a; padding-top: 15px; margin-top: 15px; font-size: 18px; font-weight: 900; }
+                    .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #94a3b8; font-style: italic; line-height:1.5; }
+                </style>
+            </head>
+            <body>
+                <div class="slip-box">
+                    <div class="header">
+                        <h2>${shopName}</h2>
+                        <p>OFFICIAL SALARY PAYMENT VOUCHER</p>
+                    </div>
+                    <div class="row"><span class="label">Employee Name:</span> <span class="val">${name}</span></div>
+                    <div class="row"><span class="label">Payment Date:</span> <span class="val">${date}</span></div>
+                    <div class="row"><span class="label">Payment Mode:</span> <span class="val">${method}</span></div>
+                    <div class="row"><span class="label">Pay Period:</span> <span class="val">${start} to ${end}</span></div>
+                    <div class="row total-row"><span class="label">Net Amount Paid:</span> <span class="val" style="color:#10b981;">₹${parseFloat(amt).toFixed(2)}</span></div>
+                    <div class="footer">This is an automated computer-generated salary voucher.<br>Thank you for your dedication and hard work!</div>
+                </div>
+                <script>window.onload = function() { window.print(); window.close(); }<\/script>
+            </body>
+            </html>
+        `);
+        printWindow.document.close();
     }
 
     function handleLogout(customMessage = null) {
@@ -152,12 +264,14 @@
         .onSnapshot((doc) => {
             if (doc.exists) {
                 const data = doc.data();
+                myStaffProfile = data; 
+                myStaffProfile.id = doc.id;
 
-                // Multi-Device Protection with 5-Second Buffer to prevent false kick-outs!
+                // Multi-Device Protection with 5-Second Buffer
                 const dbTime = new Date(data.lastLoginTime).getTime();
                 const localTime = new Date(myLoginTime).getTime();
                 if (data.lastLoginTime && (dbTime - localTime) > 5000) {
-                    handleLogout("SECURITY ALERT: New login detected. Session closed.");
+                    handleLogout("SECURITY ALERT: New login detected from another device. Session closed.");
                     return;
                 }
 
@@ -168,7 +282,6 @@
 
                 document.getElementById('display-staff-name').innerHTML = `<i class="bi bi-person-badge-fill"></i> Welcome, ${data.name}`;
 
-                // Aggregate permissions across all branches assigned to this staff member
                 let aggregatedPerms = {};
                 if (data.permissions) {
                     for (const branchId in data.permissions) {
@@ -178,7 +291,6 @@
                     }
                 }
 
-                // Draw the dynamic dashboard based on their specific permissions!
                 renderStaffDashboard(aggregatedPerms);
 
             } else {
