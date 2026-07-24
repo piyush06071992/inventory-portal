@@ -135,14 +135,11 @@
             btn.innerText = "UPDATING PIN..."; btn.disabled = true;
 
             try {
-                // 1. Confirm OTP (This logs you in as the Phone User)
                 await resetConfirmationResult.confirm(code);
                 
-                // 2. Update the database PIN directly via Firestore
                 const db = firebase.firestore();
                 await db.collection('companies').doc(phone).update({ securePin: newPin });
                 
-                // 3. Sign out of the Phone Auth session
                 await firebase.auth().signOut();
                 
                 alert("PIN Updated Successfully! Please Login with your New PIN."); 
@@ -185,25 +182,25 @@
                 return;
             }
 
-         const loginTime = Date.now().toString();
+            const loginTime = Date.now().toString();
             
-            // --- THE TAKEOVER RULE ---
-            // Generate a fresh session ID for this specific device and claim the database
+            // --- OWNER NAMESPACE ISOLATION ---
+            // Save active session ONLY under OWNER_{phone} so staff logins never overwrite it!
             const newSessionId = Date.now().toString(36) + Math.random().toString(36).substr(2);
             localStorage.setItem('deviceSessionId', newSessionId);
+            await db.collection('active_sessions').doc("OWNER_" + userKey).set({ 
+                sessionId: newSessionId 
+            });
+            // ---------------------------------
             
             await db.collection('companies').doc(userKey).update({
                 lastLoginTime: loginTime
             });
-            
-            // Overwrite active_sessions in Firebase so auth.js recognizes this device as the rightful owner
-            await db.collection('active_sessions').doc(firebase.auth().currentUser.uid).set({ 
-                sessionId: newSessionId 
-            });
-            // -------------------------
 
             localStorage.setItem("myLoginTime", loginTime);
             localStorage.setItem("activeUserPhone", userKey);
+            localStorage.removeItem("activeStaffId"); // Ensure clean owner state
+            localStorage.removeItem("activeStaffName");
             
             msg.style.color = "green";
             msg.innerText = "ACCESS GRANTED! REDIRECTING...";
@@ -225,7 +222,6 @@
                 let phoneKey = identifier;
                 const db = firebase.firestore();
 
-                // Step 1: If it's an email, try to find the phone number using Firestore queries
                 if (!/^\d{10}$/.test(identifier)) {
                     try {
                         const snap = await db.collection('companies').where('emailId', '==', identifier).get();
@@ -244,11 +240,9 @@
                     authEmail = identifier + "@businesssaarthi.com";
                 }
 
-                // Step 2: Authenticate with the Master Key
                 const masterKey = phoneKey + "@SAARTHI";
                 await firebase.auth().signInWithEmailAndPassword(authEmail, masterKey);
 
-                // Step 3: Fetch data and check the REAL PIN from Firestore
                 const shopSnap = await db.collection('companies').doc(phoneKey).get();
                 if (shopSnap.exists) {
                     const shopData = shopSnap.data();
