@@ -364,29 +364,63 @@
                 </div>
             </div>
         </div>
-        <div class="grid-2">
+      <!-- 4-TIER PRICE HIERARCHY -->
+        <div class="grid-3" style="margin-bottom: 10px;">
             <div>
-                <label>Cost Price (CP) <span style="color:var(--danger); text-transform:none;">(Via Enter Stock)</span></label>
-                <input type="number" id="bp-cost" class="modal-input" disabled title="Update via Enter Stock module">
+                <label>Cost Price (CP) <span style="color:var(--danger); text-transform:none;">(Read-Only)</span></label>
+                <input type="number" id="bp-cost" class="modal-input" disabled style="margin-bottom:0; background:#f1f5f9; font-weight:900;" title="Update CP via Enter Stock or Purchases">
             </div>
             <div>
-                <label>Sell Price (MRP) <span style="text-transform:none;">(Incl. GST)</span></label>
-                <input type="number" id="bp-msp" class="modal-input" placeholder="0.00" oninput="updateProfitCalculations()">
+                <label>Printed MRP <span style="text-transform:none;">(Box Price)</span></label>
+                <input type="number" id="bp-mrp-print" class="modal-input" placeholder="0.00" style="margin-bottom:0;" oninput="syncMrpToMsp(); updateProfitCalculations();">
+            </div>
+            <div>
+                <label>Retail Sell Price <span style="color:var(--primary); text-transform:none;">(B2C Counter)</span></label>
+                <input type="number" id="bp-msp" class="modal-input" placeholder="0.00" style="margin-bottom:0; font-weight:900; color:var(--primary);" oninput="updateProfitCalculations()">
             </div>
         </div>
 
-        <div class="profit-preview-box">
-            <div>
-                <span style="display:block; font-size:10px; color:var(--text-light); text-transform:uppercase;">Pre-Tax MRP</span>
-                <strong id="disp-base-mrp" style="color:var(--navy);">₹0.00</strong>
+        <!-- WHOLESALE B2B PRICING TOGGLE -->
+        <div style="background: #faf5ff; padding: 12px; border-radius: 8px; border: 1px solid #d8b4fe; margin-bottom: 12px;">
+            <label style="color: #6b21a8; display: flex; align-items: center; gap: 6px; margin-bottom: 0; cursor: pointer; text-transform: none; font-size: 12px; font-weight: 800;">
+                <input type="checkbox" id="bp-is-wholesale" onchange="toggleWholesaleFields(this.checked)" style="width:16px; height:16px; margin:0; accent-color:#6b21a8;"> 
+                Available for Wholesale Dealer Billing (B2B)?
+            </label>
+            
+            <div class="grid-2" id="wholesale-fields-box" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #d8b4fe;">
+                <div>
+                    <label style="color: #6b21a8;">Wholesale Dealer Rate (₹)</label>
+                    <input type="number" id="bp-wholesale-price" class="modal-input" placeholder="0.00" style="margin-bottom:0; border-color:#c084fc; color:#581c87;" oninput="updateProfitCalculations()">
+                </div>
+                <div>
+                    <label style="color: #6b21a8;">Min Wholesale Qty <span style="text-transform:none;">(Optional Rule)</span></label>
+                    <input type="number" id="bp-wholesale-min-qty" class="modal-input" placeholder="e.g. 6" value="1" style="margin-bottom:0; border-color:#c084fc;">
+                </div>
             </div>
-            <div style="text-align: center;">
-                <span style="display:block; font-size:10px; color:var(--text-light); text-transform:uppercase;">Gross Profit</span>
-                <strong id="disp-profit" style="color:var(--primary);">₹0.00</strong>
+        </div>
+
+        <!-- DUAL-MARGIN PROFIT PREVIEW BOX -->
+        <div class="profit-preview-box" style="flex-direction: column; gap: 8px; align-items: stretch; background:#f8fafc;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <span style="display:block; font-size:10px; color:var(--text-light); text-transform:uppercase;">Retail (B2C) Profit</span>
+                    <strong id="disp-profit" style="color:var(--primary); font-size:13px;">₹0.00</strong>
+                </div>
+                <div style="text-align: right;">
+                    <span style="display:block; font-size:10px; color:var(--text-light); text-transform:uppercase;">Retail Margin / Markup</span>
+                    <strong id="disp-margin" style="color:var(--emerald); font-size:13px;">0% Mg / 0% Mk</strong>
+                </div>
             </div>
-            <div style="text-align: right;">
-                <span style="display:block; font-size:10px; color:var(--text-light); text-transform:uppercase;">Margin / Markup</span>
-                <strong id="disp-margin" style="color:var(--emerald);">0% / 0%</strong>
+            
+            <div id="wholesale-margin-row" style="display: none; justify-content: space-between; align-items: center; border-top: 1px dashed #cbd5e1; padding-top: 6px;">
+                <div>
+                    <span style="display:block; font-size:10px; color:#6b21a8; text-transform:uppercase;">Wholesale (B2B) Profit</span>
+                    <strong id="disp-ws-profit" style="color:#6b21a8; font-size:13px;">₹0.00</strong>
+                </div>
+                <div style="text-align: right;">
+                    <span style="display:block; font-size:10px; color:#6b21a8; text-transform:uppercase;">Wholesale Margin</span>
+                    <strong id="disp-ws-margin" style="color:#6b21a8; font-size:13px;">0% Mg</strong>
+                </div>
             </div>
         </div>
 
@@ -949,13 +983,54 @@ document.getElementById('detail-hierarchy').innerText = `${item.department || '-
         injectParamSelect(key);
     }
 
+    // --- AUTO-FILL RETAIL PRICE TO EQUAL PRINTED MRP BY DEFAULT ---
+    window.syncMrpToMsp = function() {
+        const mrpPrint = document.getElementById('bp-mrp-print').value;
+        const mspInput = document.getElementById('bp-msp');
+        // Only auto-fill if Retail Selling Price is empty or was identical to the previous Printed MRP
+        if (!mspInput.value || mspInput.getAttribute('data-synced') === 'true') {
+            mspInput.value = mrpPrint;
+            mspInput.setAttribute('data-synced', 'true');
+        }
+    };
+
+    // --- TOGGLE WHOLESALE PRICING UI ---
+    window.toggleWholesaleFields = function(isChecked) {
+        document.getElementById('wholesale-fields-box').style.display = isChecked ? 'grid' : 'none';
+        document.getElementById('wholesale-margin-row').style.display = isChecked ? 'flex' : 'none';
+        updateProfitCalculations();
+    };
+
+    // --- DUAL-MARGIN PROFIT CALCULATIONS ---
     function updateProfitCalculations() {
-        const cp = parseFloat(document.getElementById('bp-cost').value) || 0; const msp = parseFloat(document.getElementById('bp-msp').value) || 0; const gst = parseFloat(document.getElementById('bp-gst').value) || 0;
-        const preTaxMsp = msp / (1 + (gst/100)); const profit = preTaxMsp - cp;
-        document.getElementById('disp-base-mrp').innerText = `₹${preTaxMsp.toFixed(2)}`;
-        document.getElementById('disp-profit').innerText = `₹${profit.toFixed(2)}`; document.getElementById('disp-profit').style.color = profit >= 0 ? "var(--primary)" : "var(--danger)";
-        const margin = preTaxMsp > 0 ? (profit / preTaxMsp) * 100 : 0; const markup = cp > 0 ? (profit / cp) * 100 : 0;
-        document.getElementById('disp-margin').innerText = `${margin.toFixed(1)}% / ${markup.toFixed(1)}%`; document.getElementById('disp-margin').style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)";
+        const cp = parseFloat(document.getElementById('bp-cost').value) || 0; 
+        const msp = parseFloat(document.getElementById('bp-msp').value) || 0; 
+        const gst = parseFloat(document.getElementById('bp-gst').value) || 0;
+        
+        // 1. Retail (B2C) Math
+        const preTaxMsp = msp / (1 + (gst/100)); 
+        const profit = preTaxMsp - cp;
+        const margin = preTaxMsp > 0 ? (profit / preTaxMsp) * 100 : 0; 
+        const markup = cp > 0 ? (profit / cp) * 100 : 0;
+        
+        document.getElementById('disp-profit').innerText = `₹${profit.toFixed(2)}`; 
+        document.getElementById('disp-profit').style.color = profit >= 0 ? "var(--primary)" : "var(--danger)";
+        document.getElementById('disp-margin').innerText = `${margin.toFixed(1)}% Mg / ${markup.toFixed(1)}% Mk`; 
+        document.getElementById('disp-margin').style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)";
+
+        // 2. Wholesale (B2B) Math
+        const isWholesale = document.getElementById('bp-is-wholesale').checked;
+        if (isWholesale) {
+            const wsPrice = parseFloat(document.getElementById('bp-wholesale-price').value) || 0;
+            const preTaxWs = wsPrice / (1 + (gst/100));
+            const wsProfit = preTaxWs - cp;
+            const wsMargin = preTaxWs > 0 ? (wsProfit / preTaxWs) * 100 : 0;
+
+            document.getElementById('disp-ws-profit').innerText = `₹${wsProfit.toFixed(2)}`;
+            document.getElementById('disp-ws-profit').style.color = wsProfit >= 0 ? "#6b21a8" : "var(--danger)";
+            document.getElementById('disp-ws-margin').innerText = `${wsMargin.toFixed(1)}% Mg`;
+            document.getElementById('disp-ws-margin').style.color = wsProfit >= 0 ? "#6b21a8" : "var(--danger)";
+        }
     }
 
     window.autoPullItemData = function() {
@@ -988,11 +1063,22 @@ document.getElementById('detail-hierarchy').innerText = `${item.department || '-
                 document.getElementById('delete-btn-container').style.display = 'none';
             }
 
-            const item = rawInventory.find(i => i.docId === docId);
-           document.getElementById('bp-barcode').value = item.barcode || ""; document.getElementById('bp-name').value = item.name || "";
+       const item = rawInventory.find(i => i.docId === docId);
+            document.getElementById('bp-barcode').value = item.barcode || ""; document.getElementById('bp-name').value = item.name || "";
             document.getElementById('bp-hsn').value = item.hsnCode || "";
             document.getElementById('bp-gst').value = item.gstRate || "0"; document.getElementById('bp-cost').value = item.costPer || "0";
-            document.getElementById('bp-msp').value = item.msp || "0"; 
+            
+            // --- LOAD 4-TIER PRICING ---
+            document.getElementById('bp-mrp-print').value = item.mrpPrint || item.msp || "0";
+            document.getElementById('bp-msp').value = item.msp || "0";
+            document.getElementById('bp-msp').setAttribute('data-synced', 'false'); // Mark as manually loaded
+            
+            const isWs = item.isWholesale || false;
+            document.getElementById('bp-is-wholesale').checked = isWs;
+            document.getElementById('bp-wholesale-price').value = item.wholesalePrice || "";
+            document.getElementById('bp-wholesale-min-qty').value = item.wholesaleMinQty !== undefined ? item.wholesaleMinQty : "1";
+            toggleWholesaleFields(isWs);
+
             document.getElementById('bp-min').value = item.minStock !== undefined ? item.minStock : "5";
             document.getElementById('bp-has-expiry').checked = item.hasExpiry || false;
             
@@ -1138,11 +1224,23 @@ document.getElementById('detail-hierarchy').innerText = `${item.department || '-
             }
         }
 
-      const name = document.getElementById('bp-name').value.trim();
+const name = document.getElementById('bp-name').value.trim();
         const hsnCode = document.getElementById('bp-hsn').value.trim();
         const department = document.getElementById('bp-dept').value; const category = document.getElementById('bp-cat').value; const subCategory = document.getElementById('bp-subcat').value;
         const gstRate = parseFloat(document.getElementById('bp-gst').value) || 0; const unit = document.getElementById('bp-unit').value;
-       const costPer = parseFloat(document.getElementById('bp-cost').value) || 0; const msp = parseFloat(document.getElementById('bp-msp').value) || 0;
+        const costPer = parseFloat(document.getElementById('bp-cost').value) || 0; 
+        
+        // --- READ 4-TIER PRICING ---
+        const mrpPrint = parseFloat(document.getElementById('bp-mrp-print').value) || 0;
+        const msp = parseFloat(document.getElementById('bp-msp').value) || 0;
+        const isWholesale = document.getElementById('bp-is-wholesale').checked;
+        const wholesalePrice = parseFloat(document.getElementById('bp-wholesale-price').value) || 0;
+        const wholesaleMinQty = parseFloat(document.getElementById('bp-wholesale-min-qty').value) || 1;
+
+        if (isWholesale && wholesalePrice <= 0) {
+            return alert("Please enter a valid Wholesale Dealer Rate greater than ₹0, or uncheck the Wholesale option.");
+        }
+
         const minStock = parseFloat(document.getElementById('bp-min').value) || 0; const branchId = document.getElementById('filter-branch').value;
         const hasExpiry = document.getElementById('bp-has-expiry').checked;
 
@@ -1206,9 +1304,11 @@ document.getElementById('detail-hierarchy').innerText = `${item.department || '-
                 finalImageUrl = await snapshot.ref.getDownloadURL();
             }
 
-          const itemData = { 
+        const itemData = { 
                 barcode: inputBarcode, name, hsnCode, department, category, subCategory, 
-                gstRate, unit, minStock, costPer, msp, customParams, hasExpiry,
+                gstRate, unit, minStock, costPer, msp, mrpPrint, 
+                isWholesale, wholesalePrice: isWholesale ? wholesalePrice : null, wholesaleMinQty: isWholesale ? wholesaleMinQty : null,
+                customParams, hasExpiry,
                 isBulk, bulkUnitName, bulkMultiplier,
                 purity, grossWt, stoneWt, netWt, makingCharge, makingType,
                 isSystemBarcode, imageUrl: finalImageUrl || null, lastUpdated: new Date().toISOString() 
