@@ -1000,7 +1000,10 @@ window.confirmLooseItem = function() {
             return;
         }
 
-cart.forEach((item, index) => {
+        // --- WIPE THE SCREEN CLEAN BEFORE DRAWING THE UPDATED CART ---
+        container.innerHTML = "";
+
+        cart.forEach((item, index) => {
             // --- 1. SELF-HEALING SYNC WITH LIVE INVENTORY (Fixes old cart items) ---
             const liveItem = liveInventory.find(i => (i.docId && i.docId === item.docId) || (i.barcode && item.barcode && i.barcode === item.barcode) || i.name === item.name);
             if (liveItem) {
