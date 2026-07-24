@@ -98,9 +98,10 @@
                 </select>
             </div>
         </div>
-        <div class="grid-2">
-            <div><label>Bill Number</label><input type="text" id="bill-num" placeholder="Optional" onchange="autoSaveDraft()"></div>
-            <div><label>Bill Photo</label><input type="file" id="bill-image" accept="image/*" style="padding: 10px;"></div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 5px;">
+            <div><label>Bill Number</label><input type="text" id="bill-num" placeholder="e.g. INV-204" style="margin-bottom:0;" onchange="autoSaveDraft()"></div>
+            <div><label>Printed Bill Date *</label><input type="date" id="bill-date" style="margin-bottom:0; color:#0f172a;" onchange="autoSaveDraft()"></div>
+            <div><label>Bill Photo</label><input type="file" id="bill-image" accept="image/*" style="padding: 8px; margin-bottom:0;"></div>
         </div>
     </div>
 
@@ -641,12 +642,33 @@
                 }
             }
 
-            btn.innerHTML = "SAVING DATABASE...";
+       btn.innerHTML = "SAVING DATABASE...";
             const grandTotal = currentBillItems.reduce((sum, item) => sum + item.totalCost, 0);
 
-            // SAVE TO SUPPLIER LEDGER
+            // --- CAPTURE BILL DATE & OPERATOR IDENTITY ---
+            const printedBillDate = document.getElementById('bill-date').value || new Date().toISOString().split('T')[0];
+            const systemEntryDate = new Date().toISOString();
+            
+            let operatorName = "Owner / Admin";
+            const storedStaffName = localStorage.getItem("activeStaffName");
+            if (storedStaffName) {
+                operatorName = storedStaffName;
+            } else if (activeStaffId && activeStaffId !== 'admin') {
+                operatorName = `Staff (${activeStaffId})`;
+            }
+
+            // --- SAVE UNPAID BILL TO SUPPLIER LEDGER ---
             await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({
-                billNum: billNum || "N/A", amount: grandTotal, type: 'Purchase', billImageUrl: imageUrl, date: new Date().toISOString(), timestamp: new Date().toISOString()
+                billNum: billNum || "N/A", 
+                amount: grandTotal, 
+                type: 'Purchase', 
+                billImageUrl: imageUrl || null, 
+                billDate: printedBillDate,        // The date printed on the physical invoice
+                entryDate: systemEntryDate,       // The actual system timestamp when staff entered it
+                date: printedBillDate,            // Used for timeline sorting in ledger
+                timestamp: systemEntryDate,
+                enteredBy: operatorName,          // Captures who entered the stock
+                status: 'UNPAID'                  // Marked unpaid for accountant/owner settlement
             });
 
             // AUTO-PUSH TO EXPENSES
