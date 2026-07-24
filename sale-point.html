@@ -1860,10 +1860,10 @@ window.confirmLooseItem = function() {
         } catch(e) { alert("Checkout Failed: " + e.message); }
     }
 
-    // --- LIVE PRINT ENGINE ---
-    window.printLiveReceipt = function() {
+ // --- LIVE PRINT ENGINE (THERMAL vs A4 ROUTER) ---
+    window.printLiveReceipt = function(format = 'thermal') {
         const domain = window.location.origin; 
-        const receiptLink = `${domain}/receipt.html?id=${finalSaleData.receiptId}&phone=${activeUserPhone}&branch=${activeBranchId}&autoprint=true`;
+        const receiptLink = `${domain}/receipt.html?id=${finalSaleData.receiptId}&phone=${activeUserPhone}&branch=${activeBranchId}&format=${format}&autoprint=true`;
         
         window.open(receiptLink, '_blank');
         document.getElementById('success-modal').style.display = 'none'; 
@@ -1884,7 +1884,9 @@ window.confirmLooseItem = function() {
         }
         
         const domain = window.location.origin; 
-        const receiptLink = `${domain}/receipt.html?id=${finalSaleData.receiptId}&phone=${activeUserPhone}&branch=${activeBranchId}`;
+        // Default WhatsApp links to A4 format if B2B, otherwise thermal
+        const formatParam = finalSaleData.invoiceType === 'B2B' ? 'a4' : 'thermal';
+        const receiptLink = `${domain}/receipt.html?id=${finalSaleData.receiptId}&phone=${activeUserPhone}&branch=${activeBranchId}&format=${formatParam}`;
         
         text += `📄 *View / Download your Digital Bill here:*\n${receiptLink}\n\n`;
         text += `Thank you for shopping with us!`;
@@ -1893,7 +1895,6 @@ window.confirmLooseItem = function() {
         window.open(url, '_blank');
         document.getElementById('success-modal').style.display = 'none';
     }
-
     document.addEventListener('keypress', function(e) {
         if (e.target.tagName !== 'INPUT' && e.key === 'Enter') document.getElementById('main-search').focus();
     });
