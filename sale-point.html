@@ -549,9 +549,12 @@
     const activeStaffId = localStorage.getItem("activeStaffId");
     let activeBranchId = null;
 
-  let shopUpiId = ""; 
+ let shopUpiId = ""; 
     let shopName = "Store"; 
     let shopState = "Himachal Pradesh"; // Default shop state for CGST/SGST vs IGST routing
+    let shopGst = "";
+    let shopAddress = "";
+    let activeBranchName = "Main Branch";
 
     let billingMode = 'B2C'; // 'B2C' or 'B2B'
     let selectedB2BBuyer = null;
@@ -659,7 +662,7 @@
         });
     });
 
-    async function determineBranch() {
+async function determineBranch() {
         const db = firebase.firestore();
         try {
             const snap = await db.collection('companies').doc(activeUserPhone).collection('branches').get();
@@ -674,11 +677,13 @@
             if (!activeStaffId || assignedBranch === "admin") {
                 const main = branches.find(b => b.name.toLowerCase().includes('main'));
                 activeBranchId = main ? main.id : branches[0].id;
-                document.getElementById('active-branch-name').innerText = main ? main.name : branches[0].name;
+                activeBranchName = main ? main.name : branches[0].name;
+                document.getElementById('active-branch-name').innerText = activeBranchName;
             } else {
                 activeBranchId = Array.isArray(assignedBranch) ? assignedBranch[0] : assignedBranch;
                 const b = branches.find(b => b.id === activeBranchId);
-                document.getElementById('active-branch-name').innerText = b ? b.name : "Branch POS";
+                activeBranchName = b ? b.name : "Branch POS";
+                document.getElementById('active-branch-name').innerText = activeBranchName;
             }
         } catch(e) { console.error("Branch Error", e); }
     }
@@ -693,11 +698,17 @@
                     shopName = data.businessName;
                     document.getElementById('top-shop-name').innerText = shopName;
                 }
-          if (data.upiIds && data.upiIds.length > 0) {
+                if (data.upiIds && data.upiIds.length > 0) {
                     shopUpiId = data.upiIds[0];
                 }
                 if (data.state) {
                     shopState = data.state;
+                }
+                if (data.gstNumber) {
+                    shopGst = data.gstNumber;
+                }
+                if (data.address) {
+                    shopAddress = data.address;
                 }
             }
         } catch(e) { console.error("Error fetching business details:", e); }
@@ -1761,7 +1772,7 @@ window.confirmLooseItem = function() {
             return;
         }
 
-        let saleObj = {
+ let saleObj = {
             timestamp: firebase.firestore.FieldValue.serverTimestamp(),
             items: cart, totalAmount: finalSaleData.tot, totalCost: saleCost, totalGst: finalSaleData.gst, profit: finalSaleData.tot - saleCost,
             paymentMode: mode, 
@@ -1773,7 +1784,13 @@ window.confirmLooseItem = function() {
             // --- DUAL-MODE TAGS ---
             invoiceType: billingMode,
             b2bBuyerDetails: billingMode === 'B2B' ? selectedB2BBuyer : null,
-            isIgst: billingMode === 'B2B' && selectedB2BBuyer.state !== shopState
+            isIgst: billingMode === 'B2B' && selectedB2BBuyer.state !== shopState,
+            // --- DENORMALIZED ZERO-READ CACHE FIELDS ---
+            shopName: shopName,
+            shopGst: shopGst,
+            shopAddress: shopAddress,
+            shopState: shopState,
+            branchName: activeBranchName
         };
 
         try {
