@@ -144,90 +144,104 @@
 </div>
 
 <div class="pos-layout">
-<div class="cart-panel" style="position: relative; background: #f8fafc;">
+    <div class="cart-panel" style="position: relative; background: white;">
         
-        <!-- BILLING MODE SWITCHER -->
-        <div class="mode-toggle-bar">
-            <button class="btn-mode-tab active-b2c" id="tab-b2c" onclick="switchBillingMode('B2C')">
-                <i class="bi bi-person-fill"></i> 🛍️ Retail (B2C)
-            </button>
-            <button class="btn-mode-tab" id="tab-b2b" onclick="switchBillingMode('B2B')">
-                <i class="bi bi-building-fill"></i> 🏢 Wholesale (B2B Tax Invoice)
-            </button>
-        </div>
-
-        <div id="pos-watermark" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.05; pointer-events: none; z-index: 1; text-align: center; width: 90%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-            <i class="bi bi-shop" style="font-size: 100px; margin-bottom: 0px;"></i>
-            <h2 id="watermark-branch" style="font-size: 45px; font-weight: 900; margin: 0; line-height: 1.1; letter-spacing: -1px;">STORE</h2>
-            <p id="watermark-user" style="font-size: 20px; font-weight: 800; margin: 5px 0 0 0; text-transform: uppercase;">ADMIN</p>
-        </div>
-
-        <div class="main-search-wrapper" style="position: relative; z-index: 10;">
-            <div class="search-box">
-                <i class="bi bi-upc-scan search-icon" style="cursor: pointer; z-index: 10; pointer-events: auto;" onclick="openCameraScanner()" title="Open Camera Scanner"></i>
-                <input type="text" id="main-search" class="search-input" placeholder="Scan Barcode or Type Item Name..." oninput="handleMainSearch()" autocomplete="off">
+        <!-- LEFT COLUMN (60% ON PC / TOP ON MOBILE): CATALOG & CART ITEMS -->
+        <div class="pos-left-col">
+            <div class="mode-toggle-bar">
+                <button class="btn-mode-tab active-b2c" id="tab-b2c" onclick="switchBillingMode('B2C')">
+                    <i class="bi bi-person-fill"></i> 🛍️ Retail (B2C)
+                </button>
+                <button class="btn-mode-tab" id="tab-b2b" onclick="switchBillingMode('B2B')">
+                    <i class="bi bi-building-fill"></i> 🏢 Wholesale (B2B Tax Invoice)
+                </button>
             </div>
-            <div id="main-search-dropdown" style="display:none; position:absolute; top:100%; left:20px; right:20px; background:white; border:2px solid var(--primary); border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.15); max-height:350px; overflow-y:auto; z-index:100;"></div>
+
+            <div id="pos-watermark" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.05; pointer-events: none; z-index: 1; text-align: center; width: 90%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <i class="bi bi-shop" style="font-size: 100px; margin-bottom: 0px;"></i>
+                <h2 id="watermark-branch" style="font-size: 45px; font-weight: 900; margin: 0; line-height: 1.1; letter-spacing: -1px;">STORE</h2>
+                <p id="watermark-user" style="font-size: 20px; font-weight: 800; margin: 5px 0 0 0; text-transform: uppercase;">ADMIN</p>
+            </div>
+
+            <div class="main-search-wrapper">
+                <div class="search-box">
+                    <i class="bi bi-upc-scan search-icon" style="cursor: pointer; z-index: 10; pointer-events: auto;" onclick="openCameraScanner()" title="Open Camera Scanner"></i>
+                    <input type="text" id="main-search" class="search-input" placeholder="Scan Barcode or Type Item Name..." oninput="handleMainSearch()" autocomplete="off">
+                </div>
+                <div id="main-search-dropdown" style="display:none; position:absolute; top:100%; left:20px; right:20px; background:white; border:2px solid var(--primary); border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.15); max-height:350px; overflow-y:auto; z-index:100;"></div>
+            </div>
+
+            <div class="cart-items-container" id="cart-container"></div>
         </div>
 
-        <div class="cart-items-container" id="cart-container" style="background: transparent; position: relative; z-index: 2;"></div>
-        
- <div class="cart-footer" style="position: relative; z-index: 10;">
-            
-            <!-- B2B Active Buyer Display Box -->
-            <div class="b2b-badge-box" id="b2b-active-buyer-box">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                    <div>
-                        <strong id="b2b-disp-name">🏢 SHOPKEEPER NAME</strong>
-                        <span id="b2b-disp-gstin" style="font-family: monospace; font-weight: 700; color: #6b21a8;">GSTIN: 24AAAAA0000A1Z5</span>
-                        <div id="b2b-disp-meta" style="font-size: 11px; margin-top: 2px; color: #475569;">Himachal Pradesh | Ph: 9876543210</div>
+        <!-- RIGHT COLUMN (40% ON PC / BOTTOM FOOTER ON MOBILE): CHECKOUT CONSOLE -->
+        <div class="pos-right-col">
+            <div>
+                <div class="b2b-badge-box" id="b2b-active-buyer-box">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        <div>
+                            <strong id="b2b-disp-name">🏢 SHOPKEEPER NAME</strong>
+                            <span id="b2b-disp-gstin" style="font-family: monospace; font-weight: 700; color: #6b21a8;">GSTIN: 24AAAAA0000A1Z5</span>
+                            <div id="b2b-disp-meta" style="font-size: 11px; margin-top: 2px; color: #475569;">Himachal Pradesh | Ph: 9876543210</div>
+                        </div>
+                        <button onclick="clearB2BBuyer()" style="background:none; border:none; color:var(--danger); font-size:18px; cursor:pointer;"><i class="bi bi-x-circle-fill"></i></button>
                     </div>
-                    <button onclick="clearB2BBuyer()" style="background:none; border:none; color:var(--danger); font-size:18px; cursor:pointer;"><i class="bi bi-x-circle-fill"></i></button>
                 </div>
-            </div>
 
-            <div style="position: relative; margin-bottom: 15px;" id="customer-search-wrapper">
-                <div style="display:flex; align-items:center; background:#f8fafc; border:2px solid var(--primary); border-radius:12px; padding-right:10px;" id="search-box-border">
-                    <input type="text" id="customer-search" class="customer-input" placeholder="🔍 Search Name, Mobile, or Khata" style="border:none; background:transparent; margin-bottom:0; flex:1;" autocomplete="off" oninput="handleCustomerSearch()">
-                    <button id="btn-add-b2b" onclick="openB2BBuyerModal()" style="display:none; background:#7e22ce; color:white; border:none; border-radius:8px; padding:6px 10px; font-weight:800; font-size:11px; cursor:pointer; margin-right:6px; flex-shrink:0;">+ Add Shopkeeper</button>
-                    <i class="bi bi-x-circle-fill" id="clear-cust-btn" style="color:var(--text-light); cursor:pointer; display:none; font-size:22px;" onclick="clearCustomerSelection()"></i>
+                <div style="position: relative; margin-bottom: 8px;" id="customer-search-wrapper">
+                    <div style="display:flex; align-items:center; background:#f8fafc; border:2px solid var(--primary); border-radius:8px; padding-right:8px;" id="search-box-border">
+                        <input type="text" id="customer-search" class="customer-input" placeholder="🔍 Search Name, Mobile, or Khata" style="border:none; background:transparent; margin-bottom:0; flex:1;" autocomplete="off" oninput="handleCustomerSearch()">
+                        <button id="btn-add-b2b" onclick="openB2BBuyerModal()" style="display:none; background:#7e22ce; color:white; border:none; border-radius:6px; padding:4px 8px; font-weight:800; font-size:11px; cursor:pointer; margin-right:4px; flex-shrink:0;">+ Add Shopkeeper</button>
+                        <i class="bi bi-x-circle-fill" id="clear-cust-btn" style="color:var(--text-light); cursor:pointer; display:none; font-size:18px;" onclick="clearCustomerSelection()"></i>
+                    </div>
+                    <div id="customer-dropdown" style="display:none; position:absolute; bottom:100%; left:0; width:100%; background:white; border:2px solid var(--primary); border-radius:12px; box-shadow:0 -10px 25px rgba(0,0,0,0.15); max-height:250px; overflow-y:auto; z-index:100; margin-bottom: 5px;"></div>
                 </div>
-                <div id="customer-dropdown" style="display:none; position:absolute; bottom:100%; left:0; width:100%; background:white; border:2px solid var(--primary); border-radius:12px; box-shadow:0 -10px 25px rgba(0,0,0,0.15); max-height:250px; overflow-y:auto; z-index:100; margin-bottom: 5px;"></div>
-            </div>
-            <div id="udhaar-badge" style="display:none; font-size:14px; font-weight:900; color:var(--danger); text-align:right; margin-bottom:12px; background: #fee2e2; padding: 8px 12px; border-radius: 8px;"></div>
-
-            <div class="summary-row"><span>Subtotal:</span> <span id="cart-subtotal">₹0.00</span></div>
-            <div class="summary-row" id="row-extra-charge" style="display:none; color:var(--warning);">
-                <span><span id="charge-name-disp">Extra Charge</span> <i class="bi bi-pencil-square" style="cursor:pointer;" onclick="openCartChargeModal()"></i>:</span> 
-                <span id="cart-charge">+ ₹0.00</span>
-            </div>
-            <div class="summary-row" style="color:var(--danger);">
-                <span>Discounts <i class="bi bi-pencil-square" style="cursor:pointer;" onclick="openCartDiscountModal()"></i>:</span> 
-                <span id="cart-discount">- ₹0.00</span>
-            </div>
-            
-            <div style="display:flex; justify-content:flex-start; gap:15px; margin-bottom: 8px; border-bottom: 1px dashed var(--border); padding-bottom: 6px;">
-                <button onclick="openCartChargeModal()" style="background:none; border:none; color:var(--primary); font-size:11px; font-weight:800; cursor:pointer; padding:0;">+ Add Extra Charge</button>
-                <button onclick="openCartDiscountModal()" style="background:none; border:none; color:var(--primary); font-size:11px; font-weight:800; cursor:pointer; padding:0;">+ Adjust Discount</button>
+                <div id="udhaar-badge" style="display:none; font-size:13px; font-weight:900; color:var(--danger); text-align:right; margin-bottom:8px; background: #fee2e2; padding: 6px 10px; border-radius: 6px;"></div>
             </div>
 
-            <div class="summary-row" style="color:var(--text-light); font-size: 12px;"><span>Includes GST:</span> <span id="cart-gst">₹0.00</span></div>
-            
-            <div class="summary-total" style="align-items: flex-end;">
-                <span>Total:</span> 
-                <span id="cart-total" style="text-align: right; line-height: 1.2;">
-                    ₹0.00 <span style="font-size:12px; color:var(--text-light); font-weight:700; display:block;">0 Items</span>
-                </span>
-            </div>
-            
-            <div style="text-align: center; margin-bottom: 10px; font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; background: #f1f5f9; padding: 6px; border-radius: 6px; border: 1px dashed var(--border);">
-                <i class="bi bi-person-badge"></i> Billed By: <span id="billed-by-name" style="color: var(--primary); font-weight: 900;">Loading...</span>
-            </div>
-            
-            <div class="checkout-btns">
-                <button class="btn-checkout btn-cash" onclick="openCashModal()"><i class="bi bi-cash-stack"></i> CASH</button>
-                <button class="btn-checkout btn-upi" onclick="openUpiModal()"><i class="bi bi-qr-code-scan"></i> UPI</button>
-                <button class="btn-checkout btn-udhaar" onclick="openUdhaarModal()"><i class="bi bi-journal-text"></i> UDHAAR</button>
+            <div>
+                <!-- COMPACT ACCORDION TOGGLE BAR (VISIBLE ON MOBILE ONLY) -->
+                <div class="btn-summary-accordion" onclick="toggleSummaryAccordion()">
+                    <span id="accordion-title-text" style="font-weight: 900; color: var(--navy); font-size: 14px;">Total: ₹0.00</span>
+                    <span style="font-size: 12px; color: var(--primary); font-weight: 800;"><i class="bi bi-info-circle-fill"></i> Tax & Discounts <i class="bi bi-chevron-down" id="accordion-icon"></i></span>
+                </div>
+
+                <!-- SUMMARY DETAILS (ALWAYS OPEN ON DESKTOP PC, COLLAPSIBLE ON MOBILE) -->
+                <div class="summary-details-box" id="summary-details-box">
+                    <div class="summary-row"><span>Subtotal:</span> <span id="cart-subtotal">₹0.00</span></div>
+                    <div class="summary-row" id="row-extra-charge" style="display:none; color:var(--warning);">
+                        <span><span id="charge-name-disp">Extra Charge</span> <i class="bi bi-pencil-square" style="cursor:pointer;" onclick="openCartChargeModal()"></i>:</span> 
+                        <span id="cart-charge">+ ₹0.00</span>
+                    </div>
+                    <div class="summary-row" style="color:var(--danger);">
+                        <span>Discounts <i class="bi bi-pencil-square" style="cursor:pointer;" onclick="openCartDiscountModal()"></i>:</span> 
+                        <span id="cart-discount">- ₹0.00</span>
+                    </div>
+                    
+                    <div style="display:flex; justify-content:flex-start; gap:15px; margin-bottom: 6px; border-bottom: 1px dashed var(--border); padding-bottom: 6px;">
+                        <button onclick="openCartChargeModal()" style="background:none; border:none; color:var(--primary); font-size:11px; font-weight:800; cursor:pointer; padding:0;">+ Add Extra Charge</button>
+                        <button onclick="openCartDiscountModal()" style="background:none; border:none; color:var(--primary); font-size:11px; font-weight:800; cursor:pointer; padding:0;">+ Adjust Discount</button>
+                    </div>
+
+                    <div class="summary-row" style="color:var(--text-light); font-size: 11px;"><span>Includes GST:</span> <span id="cart-gst">₹0.00</span></div>
+                    
+                    <div class="summary-total" style="align-items: baseline;">
+                        <span>Total:</span> 
+                        <span id="cart-total" style="text-align: right; line-height: 1.2;">
+                            ₹0.00 <span style="font-size:11px; color:var(--text-light); font-weight:700; display:block;">0 Items</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div id="billed-by-box" style="text-align: center; margin-bottom: 8px; font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; background: #f1f5f9; padding: 4px; border-radius: 6px; border: 1px dashed var(--border);">
+                    <i class="bi bi-person-badge"></i> Billed By: <span id="billed-by-name" style="color: var(--primary); font-weight: 900;">Loading...</span>
+                </div>
+                
+                <div class="checkout-btns">
+                    <button class="btn-checkout btn-cash" onclick="openCashModal()"><i class="bi bi-cash-stack"></i> CASH</button>
+                    <button class="btn-checkout btn-upi" onclick="openUpiModal()"><i class="bi bi-qr-code-scan"></i> UPI</button>
+                    <button class="btn-checkout btn-udhaar" onclick="openUdhaarModal()"><i class="bi bi-journal-text"></i> UDHAAR</button>
+                </div>
             </div>
         </div>
     </div>
