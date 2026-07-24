@@ -137,8 +137,7 @@
             <input type="date" id="ledger-date-filter" style="padding:8px; border:1px solid var(--border); border-radius:8px; font-weight:700; outline:none;" onchange="renderLedgerEntries()">
         </div>
 
-        <div class="sheet-body" id="ledger-entries">
-            </div>
+        <div class="sheet-body" id="ledger-entries"></div>
 
         <div class="sheet-footer">
             <button class="btn-main btn-pay" onclick="openPaymentModal()"><i class="bi bi-wallet2"></i> Record Payment</button>
@@ -169,21 +168,22 @@
 
 <script>
     let activeUserPhone = localStorage.getItem("activeUserPhone");
-    let currentTab = 'customers'; // 'customers' or 'suppliers'
+    let currentTab = 'customers';
     
     let allCustomers = [];
     let allSuppliers = [];
     
-    let activeProfile = null; // Holds the currently opened customer/supplier data
-    let activeLedger = []; // Holds their specific transactions
+    let activeProfile = null;
+    let activeLedger = [];
 
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async (user) => {
-            if (!activeUserPhone) return window.location.replace('/login.html');
+            if (!activeUserPhone || !user) return window.location.replace('/login.html');
             await loadAllData();
         });
     });
 
+    // --- UPgraded DATA LOADER WITH SELF-HEALING SUPPLIER BALANCE ENGINE ---
     async function loadAllData() {
         const db = firebase.firestore();
         
@@ -194,11 +194,36 @@
             custSnap.forEach(doc => allCustomers.push({ id: doc.id, ...doc.data() }));
         } catch(e) { console.error("Customer fetch error", e); }
 
-        // 2. Fetch Suppliers (Dendaari)
+        // 2. Fetch Suppliers & Aggregating True Balance from Transactions (Dendaari)
         try {
             const suppSnap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').get();
             allSuppliers = [];
-            suppSnap.forEach(doc => allSuppliers.push({ id: doc.id, ...doc.data() }));
+            
+            const suppPromises = suppSnap.docs.map(async (doc) => {
+                let sData = { id: doc.id, ...doc.data() };
+                try {
+                    // Query transaction subcollection to calculate accurate pending balance
+                    const txSnap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(doc.id).collection('transactions').get();
+                    let pur = 0; let pay = 0;
+                    txSnap.forEach(txDoc => {
+                        const tx = txDoc.data();
+                        const amt = parseFloat(tx.amount) || 0;
+                        if (tx.type === 'Payment' || tx.type === 'PAYMENT') pay += amt;
+                        else pur += amt;
+                    });
+                    sData.totalPending = Math.max(0, pur - pay);
+                    
+                    // Silently write this calculated balance back to heal the database for instantaneous future loading!
+                    if (sData.totalPending !== doc.data().totalPending) {
+                        db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(doc.id).set({ totalPending: sData.totalPending }, { merge: true }).catch(()=>{});
+                    }
+                } catch(err) {
+                    sData.totalPending = parseFloat(sData.totalPending) || 0;
+                }
+                return sData;
+            });
+            
+            allSuppliers = await Promise.all(suppPromises);
         } catch(e) { console.error("Supplier fetch error", e); }
 
         updateFinancialDashboard();
@@ -209,22 +234,21 @@
         let lendaari = 0;
         let dendaari = 0;
 
-        allCustomers.forEach(c => { if(c.totalUdhaar > 0) lendaari += c.totalUdhaar; });
-        // Assuming suppliers have a totalPending field based on earlier architecture
-        allSuppliers.forEach(s => { if(s.totalPending > 0) dendaari += s.totalPending; });
+        allCustomers.forEach(c => { if(c.totalUdhaar > 0) lendaari += (parseFloat(c.totalUdhaar) || 0); });
+        allSuppliers.forEach(s => { if(s.totalPending > 0) dendaari += (parseFloat(s.totalPending) || 0); });
 
         let net = lendaari - dendaari;
 
-        document.getElementById('total-lendaari').innerText = `₹${lendaari.toFixed(0)}`;
-        document.getElementById('total-dendaari').innerText = `₹${dendaari.toFixed(0)}`;
-        document.getElementById('total-net').innerText = net >= 0 ? `+ ₹${net.toFixed(0)}` : `- ₹${Math.abs(net).toFixed(0)}`;
+        document.getElementById('total-lendaari').innerText = `₹${lendaari.toLocaleString('en-IN', {maximumFractionDigits: 0})}`;
+        document.getElementById('total-dendaari').innerText = `₹${dendaari.toLocaleString('en-IN', {maximumFractionDigits: 0})}`;
+        document.getElementById('total-net').innerText = net >= 0 ? `+ ₹${net.toLocaleString('en-IN', {maximumFractionDigits: 0})}` : `- ₹${Math.abs(net).toLocaleString('en-IN', {maximumFractionDigits: 0})}`;
     }
 
     function switchTab(tab) {
         currentTab = tab;
         document.getElementById('tab-cust').classList.toggle('active', tab === 'customers');
         document.getElementById('tab-supp').classList.toggle('active', tab === 'suppliers');
-        document.getElementById('search-input').value = ""; // Clear search on tab switch
+        document.getElementById('search-input').value = "";
         renderList();
     }
 
@@ -233,7 +257,6 @@
         const query = document.getElementById('search-input').value.trim().toLowerCase();
         let data = currentTab === 'customers' ? allCustomers : allSuppliers;
 
-        // Fuzzy Search Filter
         if (query) {
             data = data.filter(item => {
                 const name = (item.name || item.businessName || "").toLowerCase();
@@ -243,10 +266,9 @@
             });
         }
 
-        // Sort by highest pending amount first
         data.sort((a, b) => {
-            let pendingA = currentTab === 'customers' ? (a.totalUdhaar || 0) : (a.totalPending || 0);
-            let pendingB = currentTab === 'customers' ? (b.totalUdhaar || 0) : (b.totalPending || 0);
+            let pendingA = currentTab === 'customers' ? (parseFloat(a.totalUdhaar) || 0) : (parseFloat(a.totalPending) || 0);
+            let pendingB = currentTab === 'customers' ? (parseFloat(b.totalUdhaar) || 0) : (parseFloat(b.totalPending) || 0);
             return pendingB - pendingA;
         });
 
@@ -258,23 +280,23 @@
         }
 
         data.forEach(item => {
-            const name = currentTab === 'customers' ? item.name : item.businessName;
-            const phone = item.phone || item.id;
-            const pending = currentTab === 'customers' ? (item.totalUdhaar || 0) : (item.totalPending || 0);
+            const name = currentTab === 'customers' ? (item.name || "Unknown") : (item.businessName || "Unknown Supplier");
+            const phone = item.phone || item.id || "No Phone";
+            const pending = currentTab === 'customers' ? (parseFloat(item.totalUdhaar) || 0) : (parseFloat(item.totalPending) || 0);
             const khataStr = item.khataNumber ? ` | Khata #${item.khataNumber}` : ``;
             
-            let amtClass = pending > 0 ? (currentTab === 'customers' ? 'amt-red' : 'amt-red') : 'amt-zero';
+            let amtClass = pending > 0 ? 'amt-red' : 'amt-zero';
             if (pending === 0) amtClass = 'amt-zero';
 
             list.innerHTML += `
-                <div class="khata-card" onclick="openLedger('${item.id}', '${name}', '${phone}', ${pending}, '${item.khataNumber || ''}')">
+                <div class="khata-card" onclick="openLedger('${item.id}', '${name.replace(/'/g, "\\'")}', '${phone}', ${pending}, '${item.khataNumber || ''}')">
                     <div class="card-info">
                         <h4>${name}</h4>
                         <p>📱 ${phone}${khataStr}</p>
                     </div>
                     <div class="card-amt">
                         <p style="font-size:10px; font-weight:800; color:var(--text-light); margin-bottom:2px;">${pending > 0 ? 'DUE' : 'CLEARED'}</p>
-                        <h3 class="${amtClass}">₹${pending.toFixed(2)}</h3>
+                        <h3 class="${amtClass}">₹${pending.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</h3>
                     </div>
                 </div>
             `;
@@ -283,32 +305,45 @@
 
     // --- DETAILED LEDGER LOGIC ---
     async function openLedger(id, name, phone, pending, khata) {
-        activeProfile = { id, name, phone, pending, khata, type: currentTab };
+        activeProfile = { id, name, phone, pending: parseFloat(pending) || 0, khata, type: currentTab };
         
         document.getElementById('sheet-name').innerText = name;
         document.getElementById('sheet-details').innerText = `${phone} ${khata ? `| Khata #${khata}` : ''}`;
         
-        // Update Sheet Header Color based on tab (Customers owe us = Red, We owe Suppliers = Red)
         const pendingEl = document.getElementById('sheet-pending');
-        pendingEl.innerText = `₹${pending.toFixed(2)}`;
-        pendingEl.style.color = pending > 0 ? 'var(--danger)' : 'var(--emerald)';
+        pendingEl.innerText = `₹${activeProfile.pending.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        pendingEl.style.color = activeProfile.pending > 0 ? 'var(--danger)' : 'var(--emerald)';
 
         document.getElementById('ledger-modal').style.display = 'flex';
         document.getElementById('ledger-entries').innerHTML = `<div style="text-align:center; padding:30px; font-weight:800; color:var(--text-light);"><i class="bi bi-arrow-repeat bi-spin"></i> Fetching records...</div>`;
-        document.getElementById('ledger-date-filter').value = ""; // Reset date
+        document.getElementById('ledger-date-filter').value = "";
 
-        // Fetch Ledger
         const db = firebase.firestore();
         const collectionName = currentTab === 'customers' ? 'customers' : 'suppliers';
-        const subCollection = currentTab === 'customers' ? 'ledger' : 'transactions'; // Aligning with your supplier structure
+        const subCollection = currentTab === 'customers' ? 'ledger' : 'transactions';
         
         try {
-            const snap = await db.collection('companies').doc(activeUserPhone)
-                .collection(collectionName).doc(id).collection(subCollection)
-                .orderBy('timestamp', 'desc').get();
+            let snap;
+            try {
+                snap = await db.collection('companies').doc(activeUserPhone)
+                    .collection(collectionName).doc(id).collection(subCollection)
+                    .orderBy('timestamp', 'desc').get();
+            } catch(fallbackErr) {
+                // Fallback for older records missing timestamp indexes
+                snap = await db.collection('companies').doc(activeUserPhone)
+                    .collection(collectionName).doc(id).collection(subCollection).get();
+            }
             
             activeLedger = [];
             snap.forEach(doc => activeLedger.push({ docId: doc.id, ...doc.data() }));
+            
+            // Ensure robust chronological sorting in JavaScript
+            activeLedger.sort((a, b) => {
+                const timeA = new Date(a.timestamp?.toDate ? a.timestamp.toDate() : (a.timestamp || a.date || a.entryDate || 0)).getTime();
+                const timeB = new Date(b.timestamp?.toDate ? b.timestamp.toDate() : (b.timestamp || b.date || b.entryDate || 0)).getTime();
+                return timeB - timeA;
+            });
+
             renderLedgerEntries();
         } catch(e) {
             console.error("Ledger Fetch Error", e);
@@ -329,8 +364,9 @@
         let filtered = activeLedger;
         if (dateFilter) {
             filtered = activeLedger.filter(entry => {
-                if (!entry.timestamp) return false;
-                const d = entry.timestamp.toDate();
+                const rawDate = entry.timestamp?.toDate ? entry.timestamp.toDate() : (entry.timestamp || entry.date || entry.entryDate || null);
+                if (!rawDate) return false;
+                const d = new Date(rawDate);
                 const filterD = new Date(dateFilter);
                 return d.getDate() === filterD.getDate() && d.getMonth() === filterD.getMonth() && d.getFullYear() === filterD.getFullYear();
             });
@@ -342,10 +378,10 @@
         }
 
         filtered.forEach(entry => {
-            const dateObj = entry.timestamp ? entry.timestamp.toDate() : new Date();
+            const rawDate = entry.timestamp?.toDate ? entry.timestamp.toDate() : (entry.timestamp || entry.date || entry.entryDate || new Date());
+            const dateObj = new Date(rawDate);
             const timeStr = dateObj.toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
             
-            // Logic differs slightly between Customer (Udhaar) and Supplier (Purchase/Payment)
             let isPayment = false;
             let title = "";
             let amt = 0;
@@ -353,17 +389,16 @@
             if (activeProfile.type === 'customers') {
                 isPayment = entry.type === 'PAYMENT';
                 title = isPayment ? `Payment Received (${entry.mode || 'Cash'})` : `Bill Generated`;
-                amt = isPayment ? (entry.amountPaid || 0) : (entry.udhaarAdded || 0);
+                amt = isPayment ? (parseFloat(entry.amountPaid) || 0) : (parseFloat(entry.udhaarAdded) || 0);
             } else {
-                isPayment = entry.type === 'Payment';
+                isPayment = (entry.type === 'Payment' || entry.type === 'PAYMENT');
                 title = isPayment ? `Paid to Supplier (${entry.mode || 'Cash'})` : `Stock Purchase (Bill #${entry.billNum || 'N/A'})`;
-                amt = entry.amount || 0;
+                amt = parseFloat(entry.amount) || 0;
             }
 
-            // If it's a payment, it shows as green. If it's a bill adding to udhaar, it shows red.
             const amtColor = isPayment ? 'var(--emerald)' : 'var(--danger)';
             const sign = isPayment ? '-' : '+';
-            const isCleared = amt === 0; // Edge cases where bill was fully paid instantly
+            const isCleared = amt === 0;
 
             container.innerHTML += `
                 <div class="entry-row ${isCleared ? 'cleared' : ''}">
@@ -372,7 +407,7 @@
                         <div class="entry-desc">${title}</div>
                         ${entry.note && !isPayment ? `<div style="font-size:11px; color:var(--text-light);">${entry.note}</div>` : ''}
                     </div>
-                    <div class="entry-amt" style="color:${amtColor};">${sign} ₹${amt.toFixed(2)}</div>
+                    <div class="entry-amt" style="color:${amtColor};">${sign} ₹${amt.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
                 </div>
             `;
         });
@@ -384,9 +419,7 @@
         document.getElementById('pay-amt').value = "";
         document.getElementById('pay-subtitle').innerText = activeProfile.type === 'customers' ? `Receiving from ${activeProfile.name}` : `Paying to ${activeProfile.name}`;
         
-        // Auto-fill max pending amount
         if (activeProfile.pending > 0) document.getElementById('pay-amt').value = activeProfile.pending;
-        
         document.getElementById('pay-modal').style.display = 'flex';
     }
 
@@ -396,7 +429,7 @@
         const btn = document.getElementById('btn-confirm-pay');
 
         if (isNaN(amt) || amt <= 0) return alert("Enter a valid amount.");
-        if (amt > activeProfile.pending) return alert(`Amount cannot exceed pending balance of ₹${activeProfile.pending}`);
+        if (amt > activeProfile.pending) return alert(`Amount cannot exceed pending balance of ₹${activeProfile.pending.toFixed(2)}`);
 
         btn.innerText = "Saving..."; btn.disabled = true;
 
@@ -410,16 +443,21 @@
         const ledgerRef = mainRef.collection(subCollection).doc();
 
         try {
-            // 1. Update Master Balance (Decrement)
-            batch.update(mainRef, { 
-                [pendingField]: firebase.firestore.FieldValue.increment(-amt),
-                lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
-            });
+            if (activeProfile.type === 'customers') {
+                batch.update(mainRef, { 
+                    [pendingField]: firebase.firestore.FieldValue.increment(-amt),
+                    lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            } else {
+                batch.set(mainRef, { 
+                    [pendingField]: firebase.firestore.FieldValue.increment(-amt),
+                    lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+            }
 
-            // 2. Add Ledger Entry
             const ledgerData = {
                 timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-                amountPaid: amt, amount: amt, // Keep both fields to support mixed schemas
+                amountPaid: amt, amount: amt,
                 mode: mode,
                 note: `Manual Payment Record`
             };
@@ -431,22 +469,18 @@
             }
 
             batch.set(ledgerRef, ledgerData);
-
             await batch.commit();
 
-            // UI Updates
             activeProfile.pending -= amt;
-            document.getElementById('sheet-pending').innerText = `₹${activeProfile.pending.toFixed(2)}`;
+            document.getElementById('sheet-pending').innerText = `₹${activeProfile.pending.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
             if(activeProfile.pending === 0) document.getElementById('sheet-pending').style.color = 'var(--emerald)';
             
-            // Instantly inject the new payment into the UI list so we don't have to fetch again
             const tempDate = firebase.firestore.Timestamp.now();
             activeLedger.unshift({
                 timestamp: tempDate, type: activeProfile.type === 'customers' ? 'PAYMENT' : 'Payment', amountPaid: amt, amount: amt, mode: mode
             });
             renderLedgerEntries();
             
-            // Update Background Master Lists
             if(activeProfile.type === 'customers') {
                 const idx = allCustomers.findIndex(c => c.id === activeProfile.id);
                 if(idx > -1) allCustomers[idx].totalUdhaar = activeProfile.pending;
@@ -468,18 +502,15 @@
     function sendWhatsAppReminder() {
         if (!activeProfile || activeProfile.pending <= 0) return alert("Balance is clear. Nothing to remind!");
         
-        let text = `*SARANDIPITY KHATA STATEMENT*\n`;
+        let text = `*KHATA STATEMENT*\n`;
         text += `Dear ${activeProfile.name},\n\n`;
         text += `Your current outstanding balance is *Rs. ${activeProfile.pending.toFixed(2)}*.\n`;
-        
         if (activeProfile.khata) text += `Your Khata Number is: ${activeProfile.khata}\n`;
-        
         text += `\nPlease clear your dues at your earliest convenience. You can pay via Cash or UPI at the store.\n\nThank you!`;
         
         const url = `https://wa.me/91${activeProfile.phone}?text=${encodeURIComponent(text)}`;
         window.open(url, '_blank');
     }
-
 </script>
 </body>
 </html>
