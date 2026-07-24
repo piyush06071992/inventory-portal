@@ -11,82 +11,86 @@
     
     <script src="/auth.js"></script>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link rel="stylesheet" href="/style.css">
 
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: #0f172a; }
         .wrapper { display: flex; flex-direction: column; align-items: center; min-height: 100vh; width: 100%; padding: 20px 12px; box-sizing: border-box; }
         
         .header-section { width: 100%; max-width: 700px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .header-section h1 { font-size: 22px; font-weight: 700; color: #1e3a8a; margin: 0; display: flex; align-items: center; gap: 8px;}
+        .header-section h1 { font-size: 22px; font-weight: 900; color: #1e3a8a; margin: 0; display: flex; align-items: center; gap: 8px;}
         
-        .btn-top-action { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; border: none; padding: 12px 20px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
-        .btn-top-action-back { background: #ffffff; color: #475569; border: 2px solid #cbd5e1; padding: 10px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px;}
+        .btn-top-action { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; border: none; padding: 12px 20px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
+        .btn-top-action-back { background: #ffffff; color: #475569; border: 2px solid #cbd5e1; padding: 10px 16px; border-radius: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px;}
 
         /* Form Container */
-        .form-card { width: 100%; max-width: 700px; background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); margin-bottom: 20px; border: 1px solid #e2e8f0; display: none; }
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px; text-transform: uppercase; }
-        .form-control-custom { width: 100%; padding: 12px; font-size: 15px; border: 2px solid #cbd5e1; border-radius: 10px; box-sizing: border-box; background-color: #fff; color: #0f172a; font-weight: 500; }
+        .form-card { width: 100%; max-width: 700px; background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); margin-bottom: 20px; border: 1px solid #e2e8f0; display: none; box-sizing: border-box; }
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { display: block; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 6px; text-transform: uppercase; }
+        .form-control-custom { width: 100%; padding: 12px; font-size: 15px; border: 2px solid #cbd5e1; border-radius: 10px; box-sizing: border-box; background-color: #fff; color: #0f172a; font-weight: 600; }
         .form-control-custom:focus { outline: none; border-color: #3b82f6; }
         .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
         
         /* Dynamic Inputs */
         .dynamic-row { display: flex; gap: 10px; margin-bottom: 10px; }
         .btn-remove { background-color: #ef4444; color: white; border: none; padding: 12px; border-radius: 10px; cursor: pointer; }
-        .btn-add-more { background-color: #f1f5f9; color: #1e3a8a; border: 2px dashed #cbd5e1; padding: 10px; width: 100%; border-radius: 10px; font-weight: 600; cursor: pointer; display: flex; justify-content: center; gap: 6px; }
+        .btn-add-more { background-color: #f1f5f9; color: #1e3a8a; border: 2px dashed #cbd5e1; padding: 10px; width: 100%; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; justify-content: center; gap: 6px; }
         
         .action-row { display: flex; gap: 12px; margin-top: 20px; }
-        .btn-save { flex: 2; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 16px; border-radius: 12px; font-weight: 700; cursor: pointer; }
-        .btn-cancel { flex: 1; background-color: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; padding: 16px; border-radius: 12px; font-weight: 600; cursor: pointer; }
+        .btn-save { flex: 2; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 16px; border-radius: 12px; font-weight: 800; cursor: pointer; font-size: 15px; }
+        .btn-cancel { flex: 1; background-color: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; padding: 16px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 15px; }
 
         /* Supplier Cards with Accordion */
         .supplier-list-container { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 16px; }
-        .supplier-card { background: #ffffff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04); border: 1px solid #e2e8f0; transition: all 0.2s ease; }
+        .supplier-card { background: #ffffff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04); border: 1px solid #e2e8f0; transition: all 0.2s ease; box-sizing: border-box; }
         
         /* Clickable Header */
         .sc-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-        .sc-header-left { display: flex; flex-direction: column; }
-        .sc-name { font-size: 18px; font-weight: 700; color: #1e3a8a; margin: 0; text-transform: uppercase; }
-        .sc-owner { font-size: 14px; color: #64748b; margin: 4px 0 0 0; font-weight: 500;}
+        .sc-header-left { display: flex; flex-direction: column; text-align: left; }
+        .sc-name { font-size: 18px; font-weight: 900; color: #1e3a8a; margin: 0; text-transform: uppercase; }
+        .sc-owner { font-size: 13px; color: #64748b; margin: 4px 0 0 0; font-weight: 700;}
         .sc-toggle-icon { font-size: 20px; color: #94a3b8; transition: transform 0.3s; }
         
         /* Hidden Body */
-        .sc-body { display: none; margin-top: 15px; padding-top: 15px; border-top: 1px solid #f1f5f9; }
+        .sc-body { display: none; margin-top: 15px; padding-top: 15px; border-top: 1px solid #f1f5f9; text-align: left; }
         
-        .sc-details { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 16px; font-size: 14px; color: #334155; }
+        .sc-details { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 16px; font-size: 14px; color: #334155; font-weight: 600; }
         .sc-details i { color: #3b82f6; width: 20px; text-align: center; margin-right: 6px; }
 
         .sc-actions-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-        .btn-sc { border: none; padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; color: white; }
+        .btn-sc { border: none; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; color: white; transition: 0.2s; }
+        .btn-sc:active { transform: scale(0.98); }
         .btn-call { background: #3b82f6; }
         .btn-wa { background: #25D366; }
         .btn-pay { background: #8b5cf6; }
         .btn-bills { background: #f59e0b; }
         .btn-print { grid-column: span 2; background: #64748b; margin-top: 5px; }
-       /* Ledger UI & Balances */
+        
+        /* Ledger UI & Balances */
         .ledger-container { display: none; margin-top: 15px; border-top: 2px dashed #cbd5e1; padding-top: 15px; }
-        .ledger-balance-badge { background: #fee2e2; color: #ef4444; padding: 12px; border-radius: 10px; font-weight: 700; text-align: center; margin-bottom: 15px; font-size: 16px; border: 1px solid #fca5a5;}
-        .ledger-item { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .ledger-balance-badge { background: #fee2e2; color: #ef4444; padding: 12px; border-radius: 10px; font-weight: 900; text-align: center; margin-bottom: 15px; font-size: 16px; border: 1px solid #fca5a5;}
+        .ledger-item { background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-start; }
         .ledger-item.payment { border-left: 5px solid #10b981; }
         .ledger-item.purchase { border-left: 5px solid #ef4444; }
-        .ledger-item-left p { margin: 0 0 4px 0; font-size: 13px; color: #64748b; }
-        .ledger-item-left h4 { margin: 0; font-size: 14px; color: #0f172a; text-transform: uppercase; }
-        .ledger-amt { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+        .ledger-item-left p { margin: 0 0 4px 0; font-size: 12px; color: #64748b; font-weight: 700; }
+        .ledger-item-left h4 { margin: 0 0 4px 0; font-size: 15px; color: #0f172a; font-weight: 900; text-transform: uppercase; }
+        .ledger-amt { font-size: 16px; font-weight: 900; margin-bottom: 6px; }
         .amt-pay { color: #10b981; }
         .amt-pur { color: #ef4444; }
-        .btn-view-bill { background: #e0e7ff; color: #4f46e5; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-block;}
+        .btn-view-bill { background: #e0e7ff; color: #4f46e5; border: none; padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+        
+        .audit-badge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; display: inline-block; margin-top: 4px; border: 1px solid; }
 
         /* Modals */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
-        .modal-card { background: white; width: 100%; max-width: 450px; border-radius: 16px; padding: 24px; position: relative; max-height: 90vh; overflow-y: auto;}
+        .modal-card { background: white; width: 100%; max-width: 450px; border-radius: 20px; padding: 24px; position: relative; max-height: 90vh; overflow-y: auto; box-sizing: border-box; text-align: left; }
         .modal-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; color: #475569;}
         #img-modal-content { max-width: 100%; max-height: 80vh; border-radius: 8px; display: block; margin: auto; cursor: grab; }
 
         /* Admin Actions */
-        .admin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e2e8f0; }
+        .admin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; padding-top: 15px; border-top: 1px dashed #e2e8f0; }
         .btn-edit { background: #f1f5f9; color: #475569; }
         .btn-delete { background: #fee2e2; color: #ef4444; }
 
@@ -109,7 +113,7 @@
         
         <div class="form-group">
             <label>Supplier Business Name *</label>
-            <input type="text" id="sup-name" class="form-control-custom" placeholder="e.g., Wholesale Traders Ltd">
+            <input type="text" id="sup-name" class="form-control-custom" placeholder="e.g., Wholesale Traders Ltd" style="text-transform: uppercase;">
         </div>
         
         <div class="form-group">
@@ -149,11 +153,11 @@
         </div>
     </div>
 
- <div class="supplier-list-container" id="supplier-list">
-        <p style="text-align: center; color: #64748b; width: 100%;">Loading suppliers...</p>
+    <div class="supplier-list-container" id="supplier-list">
+        <p style="text-align: center; color: #64748b; width: 100%; font-weight: 700;">Loading suppliers...</p>
     </div>
 
- <!-- Modals -->
+    <!-- Image Pan/Zoom Modal -->
     <div class="modal-overlay" id="img-modal">
         <div class="modal-card" style="background: transparent; box-shadow: none; text-align: center; padding: 0; max-width: 95vw; height: 90vh; display: flex; flex-direction: column;">
             <button class="modal-close" style="top: 0px; right: 0px; background: white; z-index: 100;" onclick="closeModal('img-modal')"><i class="bi bi-x-lg"></i></button>
@@ -170,11 +174,12 @@
         </div>
     </div>
 
+    <!-- Payment Recording Modal -->
     <div class="modal-overlay" id="pay-modal">
         <div class="modal-card">
             <button class="modal-close" onclick="closeModal('pay-modal')"><i class="bi bi-x-lg"></i></button>
-            <h2 style="margin-top:0; color:var(--navy); font-size:18px;"><i class="bi bi-wallet2"></i> Record Payment</h2>
-            <h4 id="pay-sup-name" style="color:#64748b; margin-bottom:15px; margin-top:5px;"></h4>
+            <h2 style="margin-top:0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-wallet2"></i> Record Payment</h2>
+            <h4 id="pay-sup-name" style="color:#64748b; margin-bottom:15px; margin-top:5px; font-weight:800;"></h4>
             
             <div class="ledger-balance-badge" id="pay-current-balance">Total Pending: ₹0.00</div>
             
@@ -184,11 +189,11 @@
             </div>
             
             <div class="form-group">
-                <label>Amount Paid (₹)</label>
+                <label>Amount Paid (₹) *</label>
                 <input type="number" id="pay-amt" class="form-control-custom" placeholder="0.00" oninput="calcRemaining()">
             </div>
             
-            <div class="ledger-balance-badge" id="pay-remaining-balance" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc; display:none; padding:8px; font-size:14px;">Remaining Balance: ₹0.00</div>
+            <div class="ledger-balance-badge" id="pay-remaining-balance" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc; display:none; padding:10px; font-size:14px;">Remaining Balance: ₹0.00</div>
             
             <div class="form-group">
                 <label>Mode of Payment</label>
@@ -204,8 +209,37 @@
                 <input type="text" id="pay-ref" class="form-control-custom" placeholder="Enter Ref ID">
             </div>
             
-            <button class="btn-main btn-emerald" onclick="submitPayment()" id="btn-submit-pay">
+            <button class="btn-main btn-emerald" style="width:100%; padding:16px; border:none; border-radius:12px; color:white; font-size:15px; font-weight:900; cursor:pointer;" onclick="submitPayment()" id="btn-submit-pay">
                 <i class="bi bi-check-circle"></i> Save Payment & Notify
+            </button>
+        </div>
+    </div>
+
+    <!-- Bill Status & Verification Modal -->
+    <div class="modal-overlay" id="bill-status-modal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('bill-status-modal')"><i class="bi bi-x-lg"></i></button>
+            <h2 style="margin-top:0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-shield-check"></i> Bill Accounting Status</h2>
+            <p id="bsm-subtitle" style="font-size:13px; color:#64748b; font-weight:700; margin-top:4px; margin-bottom:15px;"></p>
+            
+            <input type="hidden" id="bsm-supplier-id">
+            <input type="hidden" id="bsm-doc-id">
+            
+            <div class="form-group">
+                <label>Select Accounting Status</label>
+                <select id="bsm-status-select" class="form-control-custom" style="padding:14px; font-weight:800;">
+                    <option value="UNPAID">🔴 Take on Credit (Unpaid Bill)</option>
+                    <option value="SETTLED">🟢 Verified & Paid in Full</option>
+                    <option value="ADVANCE">🟣 Already Settled (Advance / COD)</option>
+                </select>
+            </div>
+
+            <div style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #cbd5e1; margin-bottom:15px; font-size:12px; color:#334155; line-height:1.4;">
+                <i class="bi bi-info-circle-fill text-primary"></i> Changing this status will permanently record your logged-in name (<strong><span id="bsm-active-operator"></span></strong>) as the person who verified this bill.
+            </div>
+
+            <button class="btn-main btn-navy" style="width:100%; padding:16px; border:none; border-radius:12px; color:white; font-size:15px; font-weight:900; cursor:pointer; background:#1e3a8a;" onclick="saveBillStatus()" id="btn-save-bsm">
+                <i class="bi bi-check2-circle"></i> Update & Save Status
             </button>
         </div>
     </div>
@@ -215,7 +249,15 @@
     let currentEditingSupplierId = null;
     let globalSuppliersData = {}; 
 
-    // Fetch existing data when the page loads securely
+    // --- GET LOGGED IN OPERATOR IDENTITY ---
+    function getOperatorName() {
+        const storedStaffName = localStorage.getItem("activeStaffName");
+        const activeStaffId = localStorage.getItem("activeStaffId");
+        if (storedStaffName) return storedStaffName;
+        if (activeStaffId && activeStaffId !== 'admin') return `Staff (${activeStaffId})`;
+        return "Owner / Admin";
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged((user) => {
             if (user) {
@@ -381,13 +423,13 @@
             globalSuppliersData = {}; 
 
             if (querySnapshot.empty) {
-                listContainer.innerHTML = '<p style="text-align: center; color: #64748b; background: #fff; padding: 20px; border-radius: 12px;">No suppliers added yet. Click "Add Supplier" to start.</p>';
+                listContainer.innerHTML = '<p style="text-align: center; color: #64748b; background: #fff; padding: 20px; border-radius: 12px; font-weight:700;">No suppliers added yet. Click "Add Supplier" to start.</p>';
                 return;
             }
 
             querySnapshot.forEach((doc) => {
                 const sup = doc.data();
-                globalSuppliersData[sup.id] = sup; // Save for editing
+                globalSuppliersData[sup.id] = sup;
                 
                 const primaryPhone = sup.phoneNumbers && sup.phoneNumbers.length > 0 ? sup.phoneNumbers[0] : '';
                 
@@ -418,12 +460,11 @@
                             <button class="btn-sc btn-print" onclick="printLedger('${sup.businessName}')"><i class="bi bi-printer-fill"></i> Print Ledger / PDF</button>
                         </div>
 
-          <div class="admin-actions">
+                        <div class="admin-actions">
                             <button class="btn-sc btn-edit" onclick="editSupplier('${sup.id}')"><i class="bi bi-pencil-square"></i> Edit</button>
                             <button class="btn-sc btn-delete" onclick="deleteSupplier('${sup.id}', '${sup.businessName}')"><i class="bi bi-trash-fill"></i> Delete</button>
                         </div>
 
-                        <!-- Bill Ledger Container -->
                         <div class="ledger-container" id="ledger-${sup.id}"></div>
                     </div>
                 `;
@@ -431,24 +472,24 @@
             });
         }, (error) => {
             console.error("Error loading suppliers: ", error);
-            listContainer.innerHTML = '<p style="text-align: center; color: #ef4444;">Failed to load suppliers.</p>';
+            listContainer.innerHTML = '<p style="text-align: center; color: #ef4444; font-weight:800;">Failed to load suppliers.</p>';
         });
     }
 
-  async function toggleLedger(supplierId) {
+    async function toggleLedger(supplierId) {
         const ledgerDiv = document.getElementById('ledger-' + supplierId);
         if (ledgerDiv.style.display === 'block') { ledgerDiv.style.display = 'none'; return; }
         
         ledgerDiv.style.display = 'block';
-        ledgerDiv.innerHTML = '<p style="text-align:center; font-size:13px; color:#64748b;"><i class="bi bi-hourglass-split"></i> Loading ledger...</p>';
+        ledgerDiv.innerHTML = '<p style="text-align:center; font-size:13px; color:#64748b; font-weight:700;"><i class="bi bi-hourglass-split"></i> Loading ledger...</p>';
         
         const activeUserPhone = localStorage.getItem("activeUserPhone");
         const db = firebase.firestore();
         
         try {
             const snap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').orderBy('date', 'desc').get();
-                                 
-            if (snap.empty) { ledgerDiv.innerHTML = '<p style="text-align:center; font-size:13px; color:#64748b;">No transactions found.</p>'; return; }
+                                                  
+            if (snap.empty) { ledgerDiv.innerHTML = '<p style="text-align:center; font-size:13px; color:#64748b; font-weight:700;">No transactions found.</p>'; return; }
             
             let html = ''; let totalPurchases = 0; let totalPayments = 0; let listHtml = '';
             
@@ -459,37 +500,49 @@
                 
                 if (isPayment) totalPayments += amt; else totalPurchases += amt;
                 
-               const dateStr = new Date(data.date || data.billDate || Date.now()).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                const dateStr = new Date(data.date || data.billDate || Date.now()).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
                 
-                // Format Entry Date if it differs from the physical Bill Date
-                let entryMetaStr = '';
-                if (!isPayment && data.entryDate) {
-                    const entryDateFormatted = new Date(data.entryDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-                    entryMetaStr = `<span style="font-size:11px; color:#64748b; display:block; margin-top:2px;">🕒 System Entry: ${entryDateFormatted}</span>`;
-                }
-
-                // Operator Identity Badge
-                let operatorBadge = '';
+                // --- DUAL IDENTITY AUDIT BADGES ---
+                let enteredByBadge = '';
                 if (data.enteredBy) {
-                    operatorBadge = `<span style="background:#f1f5f9; color:#334155; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; display:inline-block; margin-top:4px; border:1px solid #cbd5e1;">👤 ${data.enteredBy}</span>`;
+                    enteredByBadge = `<span class="audit-badge" style="background:#f1f5f9; color:#334155; border-color:#cbd5e1;" title="Entered into system by">📦 Entered: ${data.enteredBy}</span>`;
                 }
 
-                // Unpaid Audit Tag for Accountant
+                let settledByBadge = '';
+                if (data.settledBy) {
+                    settledByBadge = `<span class="audit-badge" style="background:#dcfce7; color:#166534; border-color:#86efac; margin-left:4px;" title="Verified and settled by">✅ Settled: ${data.settledBy}</span>`;
+                }
+
+                // --- INTERACTIVE BILL STATUS TOGGLE FOR ACCOUNTANT ---
                 let statusTag = '';
                 if (!isPayment) {
-                    statusTag = `<span style="color:#ef4444; font-size:10px; font-weight:900; background:#fee2e2; padding:2px 6px; border-radius:4px; display:inline-block; margin-bottom:4px; border:1px solid #fca5a5;">🔴 UNPAID BILL</span>`;
+                    const statusVal = data.status || 'UNPAID';
+                    let badgeStyle = "background:#fee2e2; color:#ef4444; border-color:#fca5a5;";
+                    let badgeText = "🔴 UNPAID BILL 🔄";
+
+                    if (statusVal === 'SETTLED' || statusVal === 'PAID') {
+                        badgeStyle = "background:#dcfce7; color:#059669; border-color:#86efac;";
+                        badgeText = "🟢 PAID IN FULL 🔄";
+                    } else if (statusVal === 'ADVANCE') {
+                        badgeStyle = "background:#f3e8ff; color:#6b21a8; border-color:#d8b4fe;";
+                        badgeText = "🟣 ADVANCE / COD 🔄";
+                    }
+
+                    statusTag = `<span onclick="openBillStatusModal('${supplierId}', '${doc.id}', '${statusVal}', '${data.billNum || 'N/A'}')" style="${badgeStyle} font-size:10px; font-weight:900; padding:4px 8px; border-radius:6px; display:inline-block; margin-bottom:4px; border:1px solid; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,0.05);" title="Click to verify or change bill accounting status">${badgeText}</span>`;
                 } else {
-                    statusTag = `<span style="color:#059669; font-size:10px; font-weight:900; background:#dcfce7; padding:2px 6px; border-radius:4px; display:inline-block; margin-bottom:4px; border:1px solid #86efac;">🟢 SETTLEMENT</span>`;
+                    statusTag = `<span style="color:#0369a1; font-size:10px; font-weight:900; background:#e0f2fe; padding:3px 8px; border-radius:6px; display:inline-block; margin-bottom:4px; border:1px solid #bae6fd;">💸 PAYMENT SENT</span>`;
                 }
                 
                 listHtml += `
                     <div class="ledger-item ${isPayment ? 'payment' : 'purchase'}">
                         <div class="ledger-item-left">
-                            <p style="margin-bottom:2px;"><i class="bi bi-calendar3"></i> <strong>Bill Date: ${dateStr}</strong> | ${isPayment ? data.mode : 'Invoice'}</p>
+                            <p style="margin-bottom:2px;"><i class="bi bi-calendar3"></i> <strong>${dateStr}</strong> | ${isPayment ? data.mode : 'Invoice'}</p>
                             <h4>${isPayment ? 'Payment Sent' : 'Bill #' + (data.billNum || 'N/A')}</h4>
                             ${data.refId ? `<p style="font-size:11px; margin-top:2px; color:#475569;">Ref: ${data.refId}</p>` : ''}
-                            ${entryMetaStr}
-                            ${operatorBadge}
+                            <div style="margin-top:4px;">
+                                ${enteredByBadge}
+                                ${settledByBadge}
+                            </div>
                         </div>
                         <div style="text-align: right; display:flex; flex-direction:column; align-items:flex-end; justify-content:center;">
                             ${statusTag}
@@ -506,23 +559,69 @@
                     </div>`;
             ledgerDiv.innerHTML = html + listHtml;
             
-        } catch (error) { ledgerDiv.innerHTML = '<p style="text-align:center; color:#ef4444; font-size:13px;">Error loading ledger. Index required.</p>'; }
+        } catch (error) { ledgerDiv.innerHTML = '<p style="text-align:center; color:#ef4444; font-size:13px; font-weight:800;">Error loading ledger.</p>'; }
     }
 
-// --- MODALS & PAYMENTS ---
+    // --- BILL STATUS & OPERATOR AUDIT MODAL ---
+    function openBillStatusModal(supplierId, docId, currentStatus, billNum) {
+        document.getElementById('bsm-supplier-id').value = supplierId;
+        document.getElementById('bsm-doc-id').value = docId;
+        document.getElementById('bsm-status-select').value = currentStatus || 'UNPAID';
+        document.getElementById('bsm-subtitle').innerText = `Update accounting status for Bill #${billNum}`;
+        document.getElementById('bsm-active-operator').innerText = getOperatorName();
+        document.getElementById('bill-status-modal').style.display = 'flex';
+    }
+
+    async function saveBillStatus() {
+        const supplierId = document.getElementById('bsm-supplier-id').value;
+        const docId = document.getElementById('bsm-doc-id').value;
+        const newStatus = document.getElementById('bsm-status-select').value;
+        const activeUserPhone = localStorage.getItem("activeUserPhone");
+        
+        if (!activeUserPhone || !supplierId || !docId) return;
+
+        const btn = document.getElementById('btn-save-bsm');
+        btn.innerText = "Saving..."; btn.disabled = true;
+
+        try {
+            const db = firebase.firestore();
+            const operatorName = getOperatorName();
+            
+            const updatePayload = {
+                status: newStatus,
+                settledBy: operatorName,
+                settledAt: new Date().toISOString()
+            };
+
+            await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').doc(docId).update(updatePayload);
+            
+            closeModal('bill-status-modal');
+            // Instantly refresh ledger view without page reload
+            const ledgerDiv = document.getElementById('ledger-' + supplierId);
+            if (ledgerDiv && ledgerDiv.style.display === 'block') {
+                toggleLedger(supplierId); toggleLedger(supplierId);
+            }
+        } catch (e) {
+            alert("Error updating bill status: " + e.message);
+        } finally {
+            btn.innerHTML = `<i class="bi bi-check2-circle"></i> Update & Save Status`;
+            btn.disabled = false;
+        }
+    }
+
+    // --- MODALS & PAYMENTS ---
     let currentZoom = 1;
     
     function setZoom(step) {
         const img = document.getElementById('img-modal-content');
         if (step === 0) {
-            currentZoom = 1; // Reset to default
+            currentZoom = 1; 
         } else {
             currentZoom += step;
-            if (currentZoom < 0.5) currentZoom = 0.5; // Prevent zooming out too far
-            if (currentZoom > 4) currentZoom = 4;     // Max 4x zoom
+            if (currentZoom < 0.5) currentZoom = 0.5; 
+            if (currentZoom > 4) currentZoom = 4;     
         }
         
-        // Remove boundaries when zoomed in so user can scroll/pan around
         if (currentZoom > 1) {
             img.style.maxHeight = 'none';
             img.style.maxWidth = 'none';
@@ -537,12 +636,12 @@
     function openImageModal(url) {
         document.getElementById('img-modal-content').src = url;
         document.getElementById('img-modal').style.display = 'flex';
-        setZoom(0); // Always reset zoom when opening a new image
+        setZoom(0); 
     }
     
     function closeModal(modalId) {
         document.getElementById(modalId).style.display = 'none';
-        if(modalId === 'img-modal') setZoom(0); // Reset zoom on close
+        if(modalId === 'img-modal') setZoom(0); 
     }
 
     let currentPaySupplier = {};
@@ -551,7 +650,7 @@
     async function openPaymentModal(supplierId, name, phone) {
         currentPaySupplier = { id: supplierId, name: name, phone: phone };
         document.getElementById('pay-sup-name').innerText = name;
-        document.getElementById('pay-date').valueAsDate = new Date(); // Default to today
+        document.getElementById('pay-date').valueAsDate = new Date(); 
         document.getElementById('pay-amt').value = '';
         document.getElementById('pay-mode').value = 'Cash';
         document.getElementById('pay-ref').value = '';
@@ -561,7 +660,6 @@
         document.getElementById('pay-remaining-balance').style.display = 'none';
         document.getElementById('pay-modal').style.display = 'flex';
 
-        // Calculate current balance
         const db = firebase.firestore();
         const activeUserPhone = localStorage.getItem("activeUserPhone");
         const snap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').get();
@@ -604,20 +702,21 @@
         try {
             const db = firebase.firestore();
             const activeUserPhone = localStorage.getItem("activeUserPhone");
+            const operatorName = getOperatorName();
             
-            // Save Payment
+            // Save Payment with Operator Identity
             await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(currentPaySupplier.id).collection('transactions').add({
                 type: 'Payment',
                 amount: amt,
                 date: new Date(date).toISOString(),
                 mode: mode,
                 refId: ref,
+                enteredBy: operatorName,
                 timestamp: new Date().toISOString()
             });
 
             const rem = Math.max(0, currentPendingBalance - amt);
             
-            // Generate WhatsApp Msg
             let msg = `*Payment Confirmation*\n\nHello ${currentPaySupplier.name},\nWe have processed a payment of *₹${amt.toFixed(2)}* on ${new Date(date).toLocaleDateString('en-IN')}.\n\n*Mode:* ${mode}`;
             if(mode !== 'Cash') msg += `\n*Ref/Cheque No:* ${ref}`;
             msg += `\n*Updated Pending Balance:* ₹${rem.toFixed(2)}\n\nThank you!`;
@@ -625,14 +724,12 @@
             alert("Payment Recorded Successfully!");
             closeModal('pay-modal');
             
-            // Trigger WhatsApp if phone exists
             if (currentPaySupplier.phone) {
                 window.open(`https://wa.me/91${currentPaySupplier.phone}?text=${encodeURIComponent(msg)}`, '_blank');
             }
             
-            // Refresh ledger if open
             if(document.getElementById('ledger-' + currentPaySupplier.id).style.display === 'block') {
-                toggleLedger(currentPaySupplier.id); toggleLedger(currentPaySupplier.id); // Close and reopen to refresh
+                toggleLedger(currentPaySupplier.id); toggleLedger(currentPaySupplier.id); 
             }
 
         } catch (e) {
