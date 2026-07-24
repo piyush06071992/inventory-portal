@@ -369,14 +369,23 @@
 </div>
 
 <div class="modal-overlay" id="success-modal">
-    <div class="modal-card">
-        <i class="bi bi-check-circle-fill" style="font-size:60px; color:var(--emerald); display:block; margin-bottom:15px;"></i>
-        <h2 style="margin:0 0 5px 0; font-size:26px; font-weight:900;">Sale Successful!</h2>
-        <p style="margin:0 0 25px 0; font-size:16px; font-weight:800; color:var(--text-light);">Inventory updated safely.</p>
+    <div class="modal-card" style="max-width: 440px;">
+        <i class="bi bi-check-circle-fill" style="font-size:55px; color:var(--emerald); display:block; margin-bottom:10px;"></i>
+        <h2 style="margin:0 0 4px 0; font-size:24px; font-weight:900;">Sale Successful!</h2>
+        <p style="margin:0 0 20px 0; font-size:14px; font-weight:800; color:var(--text-light);">Select printer output format:</p>
         
-        <button class="btn-modal-action" style="background:var(--primary);" onclick="printLiveReceipt()"><i class="bi bi-printer"></i> Print Receipt</button>
-        <button class="btn-modal-action" style="background:#25D366;" id="btn-whatsapp" onclick="sendWhatsApp()"><i class="bi bi-whatsapp"></i> Send Digital Bill on WhatsApp</button>
-        <button class="btn-modal-action" style="background:var(--border); color:var(--navy);" onclick="document.getElementById('success-modal').style.display='none';">New Sale</button>
+        <button class="btn-modal-action" style="background:var(--navy); margin-bottom:8px;" onclick="printLiveReceipt('thermal')">
+            <i class="bi bi-receipt"></i> Print Thermal Slip (3-Inch Roll)
+        </button>
+        <button class="btn-modal-action" style="background:linear-gradient(135deg, #7e22ce, #581c87); margin-bottom:8px;" onclick="printLiveReceipt('a4')">
+            <i class="bi bi-table"></i> Print A4 Tax Invoice (Full Table)
+        </button>
+        <button class="btn-modal-action" style="background:#25D366; margin-bottom:8px;" id="btn-whatsapp" onclick="sendWhatsApp()">
+            <i class="bi bi-whatsapp"></i> Send Digital Bill on WhatsApp
+        </button>
+        <button class="btn-modal-action" style="background:var(--border); color:var(--navy); margin-bottom:0;" onclick="document.getElementById('success-modal').style.display='none';">
+            Next Sale ➔
+        </button>
     </div>
 </div>
 
