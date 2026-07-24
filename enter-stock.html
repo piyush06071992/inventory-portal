@@ -131,7 +131,6 @@
                <div class="sic-info">
                     <h3 id="sel-name">Product Name</h3>
                     <p id="sel-hierarchy">Dept > Category</p>
-                    <!-- VISUAL BARCODE DISPLAY -->
                     <div id="sel-barcode-disp" style="font-family: monospace; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 6px; background: #e2e8f0; padding: 2px 8px; border-radius: 4px; display: inline-block; border: 1px solid #cbd5e1;"></div>
                     <div id="sel-params" style="display: flex; flex-wrap: wrap; gap: 4px;"></div>
                 </div>
@@ -243,10 +242,19 @@
     let currentItemRequiresExpiry = false; 
     let unsubscribeCatalog = null;
 
+    // --- GET LOGGED IN OPERATOR IDENTITY ---
+    function getOperatorName() {
+        const storedStaffName = localStorage.getItem("activeStaffName");
+        if (storedStaffName) return storedStaffName;
+        if (activeStaffId && activeStaffId !== 'admin') return `Staff (${activeStaffId})`;
+        return "Owner / Admin";
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async (user) => {
             if (!user) return window.location.replace('/login.html');
             if (activeUserPhone) {
+                if(document.getElementById('bill-date')) document.getElementById('bill-date').valueAsDate = new Date();
                 await loadBranches(); 
                 await loadSuppliers(); 
                 setupCalculators(); 
@@ -370,7 +378,6 @@
         
         if (query.length < 2) { suggestionsBox.style.display = 'none'; return; }
         
-        // INSTANT AUTO-SELECT: Check for exact barcode match locally first
         const exactMatch = globalProductCatalog.find(p => String(p.barcode).toLowerCase() === query);
         if (exactMatch) {
             suggestionsBox.style.display = 'none';
@@ -384,7 +391,6 @@
         ).slice(0, 10);
         
         if (matches.length === 0) { 
-            // CROSS-BRANCH MASTER CATALOG CHECK
             try {
                 document.getElementById('search-input').placeholder = "Checking Master Catalog...";
                 const masterDoc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('products_master').doc(query.toUpperCase()).get();
@@ -397,7 +403,6 @@
                 }
             } catch(e) { console.error(e); }
 
-            // Still not found
             document.getElementById('search-input').placeholder = "🔍 Search Name or Scan Barcode...";
             suggestionsBox.innerHTML = `
                 <div class="suggestion-item" onclick="showMissingModal('${query}')">
@@ -433,7 +438,6 @@
    document.getElementById('sel-name').innerText = item.name;
         document.getElementById('sel-hierarchy').innerText = `${item.department || ''} > ${item.category || ''}`;
         
-        // --- SHOW BARCODE VISUALLY ON SCREEN ---
         if (document.getElementById('sel-barcode-disp')) {
             document.getElementById('sel-barcode-disp').innerHTML = `<i class="bi bi-upc-scan" style="color:var(--navy);"></i> ${item.barcode || 'NO BARCODE'}`;
         }
@@ -458,7 +462,6 @@
         document.getElementById('gst-rate').value = item.gstRate || "0";
         document.getElementById('expiry-date').value = ""; 
 
-        // Expiry Guard Logic
         currentItemRequiresExpiry = item.hasExpiry || false;
         if (currentItemRequiresExpiry) {
             document.getElementById('lbl-expiry').innerHTML = 'Expiry Date <span style="color:var(--danger);">*Mandatory</span>';
@@ -479,7 +482,7 @@
         document.getElementById('qty').focus();
     }
 
-// --- CLEAR SELECTION (WITH OPTION TO KEEP SEARCH TEXT) ---
+    // --- CLEAR SELECTION (WITH OPTION TO KEEP SEARCH TEXT) ---
     function clearSelection(clearInput = true) {
         document.getElementById('active-entry-block').style.display = 'none';
         document.getElementById('sel-barcode').value = "";
@@ -568,7 +571,6 @@
         
         removeItem(id);
         
-        // This will find it locally or we already pulled it from master!
         const catalogItem = globalProductCatalog.find(p => p.barcode === cartItem.barcode) || cartItem;
         selectItemForEntry(catalogItem);
         
@@ -653,20 +655,13 @@
                 }
             }
 
-       btn.innerHTML = "SAVING DATABASE...";
+            btn.innerHTML = "SAVING DATABASE...";
             const grandTotal = currentBillItems.reduce((sum, item) => sum + item.totalCost, 0);
 
             // --- CAPTURE BILL DATE & OPERATOR IDENTITY ---
             const printedBillDate = document.getElementById('bill-date').value || new Date().toISOString().split('T')[0];
             const systemEntryDate = new Date().toISOString();
-            
-            let operatorName = "Owner / Admin";
-            const storedStaffName = localStorage.getItem("activeStaffName");
-            if (storedStaffName) {
-                operatorName = storedStaffName;
-            } else if (activeStaffId && activeStaffId !== 'admin') {
-                operatorName = `Staff (${activeStaffId})`;
-            }
+            const operatorName = getOperatorName();
 
             // --- SAVE UNPAID BILL TO SUPPLIER LEDGER ---
             await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({
@@ -674,12 +669,12 @@
                 amount: grandTotal, 
                 type: 'Purchase', 
                 billImageUrl: imageUrl || null, 
-                billDate: printedBillDate,        // The date printed on the physical invoice
-                entryDate: systemEntryDate,       // The actual system timestamp when staff entered it
-                date: printedBillDate,            // Used for timeline sorting in ledger
+                billDate: printedBillDate,        
+                entryDate: systemEntryDate,       
+                date: printedBillDate,            
                 timestamp: systemEntryDate,
-                enteredBy: operatorName,          // Captures who entered the stock
-                status: 'UNPAID'                  // Marked unpaid for accountant/owner settlement
+                enteredBy: operatorName,          
+                status: 'UNPAID'                  
             });
 
             // AUTO-PUSH TO EXPENSES
@@ -696,7 +691,6 @@
             for (const item of currentBillItems) {
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
                 
-                // ALWAYS Sync to Master Catalog
                 const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
                 let masterData = {
                     barcode: item.barcode, name: item.name, hsnCode: item.hsnCode || "",
