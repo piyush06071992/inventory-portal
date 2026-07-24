@@ -855,9 +855,10 @@ let scannedPendingItem = null;
         let params = currentLooseItem.customParams ? {...currentLooseItem.customParams} : {};
         params['Weight'] = `${finalQty} ${currentLooseItem.unit}`;
 
-        cart.push({ 
+       cart.push({ 
             docId: currentLooseItem.docId, 
             name: currentLooseItem.name, 
+            hsnCode: currentLooseItem.hsnCode || "", // --- HSN CODE ATTACHED ---
             msp: finalPrice / finalQty, 
             costPer: currentLooseItem.costPer || 0, 
             gstRate: currentLooseItem.gstRate || 0, 
@@ -885,11 +886,24 @@ let scannedPendingItem = null;
             return;
         }
 
-        const exist = cart.find(c => c.docId === docId && !c.isLoose);
+    const exist = cart.find(c => c.docId === docId && !c.isLoose);
         if (exist) {
             if (exist.cartQty < item.qty) exist.cartQty++;
         } else {
-            cart.push({ docId: item.docId, name: item.name, msp: parseFloat(item.msp||0), costPer: parseFloat(item.costPer||0), gstRate: parseFloat(item.gstRate||0), maxQty: parseFloat(item.qty), offer: item.offer || null, customParams: item.customParams || null, cartQty: 1, isCustom: false, isLoose: false });
+            cart.push({ 
+                docId: item.docId, 
+                name: item.name, 
+                hsnCode: item.hsnCode || "", // --- HSN CODE ATTACHED ---
+                msp: parseFloat(item.msp||0), 
+                costPer: parseFloat(item.costPer||0), 
+                gstRate: parseFloat(item.gstRate||0), 
+                maxQty: parseFloat(item.qty), 
+                offer: item.offer || null, 
+                customParams: item.customParams || null, 
+                cartQty: 1, 
+                isCustom: false, 
+                isLoose: false 
+            });
         }
         renderCart();
     }
