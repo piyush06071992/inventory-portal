@@ -923,7 +923,7 @@ window.confirmLooseItem = function() {
         renderCart();
     }
 
-    function addToCart(docId) {
+   function addToCart(docId) {
         const item = liveInventory.find(i => i.docId === docId);
         if (!item || item.qty <= 0) return;
 
@@ -933,12 +933,14 @@ window.confirmLooseItem = function() {
             return;
         }
 
- const exist = cart.find(c => c.docId === docId && !c.isLoose);
+        // Strict match by ID, Barcode, OR Name to guarantee NO DUPLICATE rows ever appear
+        const exist = cart.find(c => !c.isLoose && ((c.docId && c.docId === docId) || (c.barcode && item.barcode && c.barcode === item.barcode) || c.name === item.name));
         if (exist) {
             if (exist.cartQty < item.qty) exist.cartQty++;
         } else {
             cart.push({ 
                 docId: item.docId, 
+                barcode: item.barcode || "",
                 name: item.name, 
                 hsnCode: item.hsnCode || "", 
                 mrpPrint: parseFloat(item.mrpPrint || item.msp || 0),
