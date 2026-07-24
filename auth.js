@@ -45,15 +45,10 @@ if (typeof firebase !== 'undefined' && !firebase.apps.length) {
 function initializeSecurityMonitor() {
     if (isPublicPage) return;
 
-    const isStaffSession = localStorage.getItem("activeStaffId");
-    if (isStaffSession) {
-        const styleTag = document.getElementById('security-style-tag');
-        if (styleTag) styleTag.remove(); 
-        document.body.style.display = 'block';
-        return;
-    }
-
     const activePhone = localStorage.getItem("activeUserPhone");
+    const activeStaffId = localStorage.getItem("activeStaffId");
+    const myLoginTime = localStorage.getItem("myLoginTime");
+
     if (!activePhone) {
         window.location.replace('/login.html');
         return;
@@ -66,9 +61,45 @@ function initializeSecurityMonitor() {
         }
 
         const db = firebase.firestore();
-        const myLoginTime = localStorage.getItem("myLoginTime");
+        const now = new Date();
 
-        // REAL-TIME COMPANY & SINGLE-DEVICE MONITOR
+        // --- BRANCH 1: GLOBAL REAL-TIME MONITOR FOR STAFF MEMBERS ---
+        if (activeStaffId) {
+            db.collection('companies').doc(activePhone).collection('staff').doc(activeStaffId)
+            .onSnapshot((doc) => {
+                if (!doc.exists) {
+                    forceLogout("Staff record no longer exists. Contact Administrator.");
+                    return;
+                }
+
+                const data = doc.data();
+
+                // 1. Single Device Enforcement for Staff (with 5-second buffer)
+                const dbTime = new Date(data.lastLoginTime).getTime();
+                const localTime = new Date(myLoginTime).getTime();
+                if (!doc.metadata.fromCache && data.lastLoginTime && (dbTime - localTime) > 5000) {
+                    forceLogout("SECURITY ALERT: Your staff account was accessed from another device. Session closed.");
+                    return;
+                }
+
+                // 2. Immediate Revocation Check
+                if (data.status === 'Terminated') {
+                    forceLogout("Your access has been revoked by the administrator.");
+                    return;
+                }
+
+                // Everything is valid! Reveal the page.
+                const styleTag = document.getElementById('security-style-tag');
+                if (styleTag) styleTag.remove(); 
+                document.body.style.display = 'block';
+            }, (error) => {
+                console.error("Staff Security Monitor Error: ", error);
+                forceLogout("Connection lost. Please login again.");
+            });
+            return; // Return here so staff don't get evaluated against owner rules below!
+        }
+
+        // --- BRANCH 2: GLOBAL REAL-TIME MONITOR FOR OWNERS / ADMINS ---
         db.collection('companies').doc(activePhone).onSnapshot((doc) => {
             if (!doc.exists) {
                 forceLogout("Account not found. Please log in again.");
@@ -76,7 +107,6 @@ function initializeSecurityMonitor() {
             }
 
             const data = doc.data();
-            const now = new Date();
 
             // 1. SINGLE DEVICE ENFORCEMENT (Shielded against stale offline cache reads!)
             if (!doc.metadata.fromCache && myLoginTime && data.lastLoginTime && data.lastLoginTime !== myLoginTime) {
