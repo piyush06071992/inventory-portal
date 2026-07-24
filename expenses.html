@@ -14,6 +14,7 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/style.css">
 
     <style>
         :root {
@@ -91,7 +92,7 @@
         .btn-modal-save { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 10px; }
         
         .receipt-btn { background: #f1f5f9; color: var(--primary); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 4px; text-decoration: none;}
-        .admin-only { display: none; }
+        .view-all-only { display: none; }
     </style>
 </head>
 <body>
@@ -148,8 +149,8 @@
         </div>
     </div>
 
-    <!-- DASHBOARD -->
-    <div class="dashboard-grid admin-only">
+    <!-- DASHBOARD (VISIBLE TO OWNERS & AUTHORIZED STAFF ONLY) -->
+    <div class="dashboard-grid view-all-only">
         <div class="dash-card gradient-navy">
             <div class="dash-title"><i class="bi bi-fire"></i> Total Burn (Cleared)</div>
             <div class="dash-value" id="dash-total">₹0</div>
@@ -163,8 +164,8 @@
     <!-- TAB FILTERS -->
     <div class="tab-container">
         <button class="tab-btn active" onclick="filterTab('ALL')" id="tab-ALL">All Records</button>
-        <button class="tab-btn admin-only" onclick="filterTab('PENDING')" id="tab-PENDING">Needs Approval</button>
-        <button class="tab-btn admin-only" onclick="filterTab('UNPAID')" id="tab-UNPAID">Unpaid Expenses</button>
+        <button class="tab-btn view-all-only" onclick="filterTab('PENDING')" id="tab-PENDING">Needs Approval</button>
+        <button class="tab-btn view-all-only" onclick="filterTab('UNPAID')" id="tab-UNPAID">Unpaid Expenses</button>
     </div>
 
     <!-- EXPENSE LEDGER -->
@@ -218,7 +219,7 @@
             <i class="bi bi-cloud-arrow-up-fill"></i> Submit Expense
         </button>
         <p id="staff-warning" style="text-align: center; font-size: 11px; color: var(--warning); margin: 10px 0 0 0; font-weight: 700; display: none;">
-            <i class="bi bi-info-circle-fill"></i> Submission requires Owner approval.
+            <i class="bi bi-info-circle-fill"></i> Submission requires Owner/Admin approval.
         </p>
     </div>
 </div>
@@ -230,42 +231,50 @@
     let activeStaffId = localStorage.getItem("activeStaffId");
     let assignedBranch = localStorage.getItem("assignedBranch");
     let isAdmin = (!activeStaffId || assignedBranch === "admin");
+    let canViewAll = false;
     
     let allExpenses = [];
     let customCategories = [];
     let currentTab = 'ALL';
     let dateRange = { start: new Date(), end: new Date() };
 
-    // MULTI-DEVICE LOGOUT SCRIPT
-    function enforceSingleDevice() {
-        const uid = firebase.auth().currentUser?.uid;
-        if(!uid) return;
-        const localSession = localStorage.getItem('deviceSessionId');
-        if(!localSession) {
-            const newSession = Date.now().toString(36) + Math.random().toString(36).substr(2);
-            localStorage.setItem('deviceSessionId', newSession);
-            firebase.firestore().collection('active_sessions').doc(uid).set({ sessionId: newSession });
-        }
-        
-        firebase.firestore().collection('active_sessions').doc(uid).onSnapshot(doc => {
-            if(doc.exists && doc.data().sessionId !== localStorage.getItem('deviceSessionId')) {
-                alert("Security Alert: You have been logged out because your account was accessed from another device.");
-                firebase.auth().signOut().then(() => window.location.replace('/login.html'));
-            }
-        });
-    }
-
     document.addEventListener('DOMContentLoaded', () => {
-        firebase.auth().onAuthStateChanged((user) => {
+        firebase.auth().onAuthStateChanged(async (user) => {
             if (!activeUserPhone || !user) return window.location.replace('/login.html');
             
-            enforceSingleDevice(); // Triggers device security
+            await checkPermissions();
             setupRoleUI();
             loadUserProfile();
             loadCategories();
             handleDateFilterChange(); 
         });
     });
+
+    async function checkPermissions() {
+        if (isAdmin) {
+            canViewAll = true;
+            return;
+        }
+        if (activeStaffId) {
+            try {
+                const db = firebase.firestore();
+                const snap = await db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId).get();
+                if (snap.exists) {
+                    const data = snap.data();
+                    if (data.permissions) {
+                        for (const branchId in data.permissions) {
+                            if (data.permissions[branchId] && data.permissions[branchId].expenses === true) {
+                                canViewAll = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error("Error verifying staff permissions:", e);
+            }
+        }
+    }
 
     function toggleMenu() {
         const panel = document.getElementById('control-panel');
@@ -300,11 +309,14 @@
     }
 
     function setupRoleUI() {
-        if (isAdmin) {
-            document.querySelectorAll('.admin-only').forEach(el => el.style.display = '');
+        if (canViewAll) {
+            document.querySelectorAll('.view-all-only').forEach(el => el.style.display = '');
+            document.getElementById('staff-warning').style.display = 'none';
+            document.getElementById('btn-save-exp').innerHTML = "<i class='bi bi-cloud-arrow-up-fill'></i> Submit Expense";
         } else {
+            document.querySelectorAll('.view-all-only').forEach(el => el.style.display = 'none');
             document.getElementById('staff-warning').style.display = 'block';
-            document.getElementById('btn-save-exp').innerText = "Submit for Approval";
+            document.getElementById('btn-save-exp').innerHTML = "<i class='bi bi-cloud-arrow-up-fill'></i> Submit for Approval";
         }
     }
 
@@ -437,7 +449,7 @@
                 receiptUrl = await snapshot.ref.getDownloadURL();
             }
 
-            const status = isAdmin ? 'APPROVED' : 'PENDING';
+            const status = canViewAll ? 'APPROVED' : 'PENDING';
 
             const expenseData = {
                 category: category,
@@ -453,7 +465,7 @@
 
             await db.collection('companies').doc(activeUserPhone).collection('expenses').add(expenseData);
 
-            alert(isAdmin ? "Expense Logged successfully!" : "Expense Submitted for Owner Approval!");
+            alert(canViewAll ? "Expense Logged successfully!" : "Expense Submitted for Owner Approval!");
             
             document.getElementById('exp-amount').value = "";
             document.getElementById('exp-vendor').value = "";
@@ -465,7 +477,7 @@
             console.error(error);
             alert("Failed to save: " + error.message);
         } finally {
-            btn.innerHTML = isAdmin ? "<i class='bi bi-cloud-arrow-up-fill'></i> Submit Expense" : "Submit for Approval";
+            btn.innerHTML = canViewAll ? "<i class='bi bi-cloud-arrow-up-fill'></i> Submit Expense" : "Submit for Approval";
             btn.disabled = false;
         }
     }
@@ -499,7 +511,7 @@
 
     // --- ANALYTICS ---
     function updateAnalytics() {
-        if (!isAdmin) return;
+        if (!canViewAll) return;
 
         let totalBurn = 0;
         let unpaidAmt = 0;
@@ -539,7 +551,7 @@
             filtered = filtered.filter(e => e.category === selectedCat);
         }
 
-        if (!isAdmin) {
+        if (!canViewAll) {
             filtered = filtered.filter(e => e.submittedBy === activeStaffId);
         }
 
@@ -564,7 +576,7 @@
                 : `<span style="font-size:10px; color:#94a3b8;"><i class="bi bi-file-earmark-x"></i> No Bill</span>`;
 
             let adminActionsHtml = "";
-            if (isAdmin) {
+            if (canViewAll) {
                 if (exp.status === 'PENDING') {
                     adminActionsHtml = `
                         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);">
