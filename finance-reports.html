@@ -66,9 +66,14 @@
         /* Colors */
         .text-green { color: var(--emerald) !important; }
         .text-red { color: var(--danger) !important; }
+        .text-purple { color: var(--purple) !important; }
         .bg-gradient-primary { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; border: none;}
         .bg-gradient-primary .metric-title, .bg-gradient-primary .metric-sub { color: #bfdbfe; border-color: rgba(255,255,255,0.2);}
         .bg-gradient-primary .metric-value { color: white; }
+
+        .bg-gradient-purple { background: linear-gradient(135deg, #581c87, #8b5cf6); color: white; border: none;}
+        .bg-gradient-purple .metric-title, .bg-gradient-purple .metric-sub { color: #e9d5ff; border-color: rgba(255,255,255,0.2);}
+        .bg-gradient-purple .metric-value { color: white; }
 
         /* Udhaar Engine List */
         .udhaar-list { width: 100%; max-width: 800px; background: white; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 15px;}
@@ -167,7 +172,27 @@
             </div>
         </div>
 
-        <div class="section-title">2. Khata Ledger (Outstanding)</div>
+        <!-- NEW SECTION: LIVE INVENTORY VALUATION -->
+        <div class="section-title">2. Live Inventory Valuation (Stock Assets)</div>
+        <div class="grid-2">
+            <div class="metric-card" style="border-color: #cbd5e1; background: #f8fafc;">
+                <div class="metric-title" style="color: #334155;">Stock Purchase Value (Cost)</div>
+                <div class="metric-value" style="color: #0f172a;" id="val-stock-cost">₹0</div>
+                <div class="metric-sub" style="color: #64748b;">Total capital invested in inventory</div>
+            </div>
+            <div class="metric-card" style="border-color: #cbd5e1; background: #f8fafc;">
+                <div class="metric-title" style="color: #334155;">Stock Retail Value (MSP)</div>
+                <div class="metric-value" style="color: #0f172a;" id="val-stock-retail">₹0</div>
+                <div class="metric-sub" style="color: #64748b;">Expected realization at retail price</div>
+            </div>
+            <div class="metric-card bg-gradient-purple" style="grid-column: span 2 / auto;">
+                <div class="metric-title"><i class="bi bi-graph-up-arrow"></i> Potential Unrealized Profit</div>
+                <div class="metric-value" id="val-stock-profit">₹0</div>
+                <div class="metric-sub" id="val-stock-margin">Expected return on current stock</div>
+            </div>
+        </div>
+
+        <div class="section-title">3. Khata Ledger (Outstanding)</div>
         <div class="grid-2">
             <div class="metric-card" style="border-color: var(--emerald); background: #f0fdf4;">
                 <div class="metric-title text-green">Lendaari (Receivables)</div>
@@ -190,7 +215,7 @@
             </div>
         </div>
 
-        <div class="section-title">3. Official GST & Tax Report</div>
+        <div class="section-title">4. Official GST & Tax Report</div>
         <div class="gst-box">
             <div class="gst-row">
                 <span>GST Collected from Customers (Output Tax)</span>
@@ -206,7 +231,7 @@
             </div>
         </div>
 
-        <div class="section-title">4. Expense Breakdown</div>
+        <div class="section-title">5. Expense Breakdown</div>
         <div class="chart-box">
             <div style="position: relative; height: 220px; width: 100%;">
                 <canvas id="expenseChart"></canvas>
@@ -225,29 +250,9 @@
     // Global data containers for exports
     let globalExportData = {}; 
 
-    // MULTI-DEVICE LOGOUT SCRIPT
-    function enforceSingleDevice() {
-        const uid = firebase.auth().currentUser?.uid;
-        if(!uid) return;
-        const localSession = localStorage.getItem('deviceSessionId');
-        if(!localSession) {
-            const newSession = Date.now().toString(36) + Math.random().toString(36).substr(2);
-            localStorage.setItem('deviceSessionId', newSession);
-            firebase.firestore().collection('active_sessions').doc(uid).set({ sessionId: newSession });
-        }
-        
-        firebase.firestore().collection('active_sessions').doc(uid).onSnapshot(doc => {
-            if(doc.exists && doc.data().sessionId !== localStorage.getItem('deviceSessionId')) {
-                alert("Security Alert: You have been logged out because your account was accessed from another device.");
-                firebase.auth().signOut().then(() => window.location.replace('/login.html'));
-            }
-        });
-    }
-
     document.addEventListener('DOMContentLoaded', () => {
-        firebase.auth().onAuthStateChanged((user) => {
+        firebase.auth().onAuthStateChanged(async (user) => {
             if (!activeUserPhone || !user) return window.location.replace('/login.html');
-            enforceSingleDevice();
             handleDateFilterChange();
         });
     });
@@ -307,6 +312,7 @@
             let totalRevenue = 0, liquidCashIn = 0, gstCollected = 0;
             let totalExpenses = 0, liquidCashOut = 0, gstPaid = 0;
             let lendaari = 0, dendari = 0;
+            let totalStockCost = 0, totalStockRetail = 0;
             let expenseBreakdown = { 'MISC': 0 };
             const debtorsMap = {}; 
 
@@ -315,56 +321,116 @@
             const strStart = dateRange.start.toISOString();
             const strEnd = dateRange.end.toISOString();
 
-            // 1. KHATA OUTSTANDINGS
-            const custSnap = await db.collection('companies').doc(activeUserPhone).collection('customers').get();
-            custSnap.forEach(doc => { 
-                const data = doc.data();
-                if(data.totalUdhaar > 0) {
-                    lendaari += data.totalUdhaar; 
-                    debtorsMap[data.name] = { amt: data.totalUdhaar, phone: data.phone };
-                }
-            });
+            // 1. FETCH ALL BRANCHES FOR MULTI-BRANCH AGGREGATION
+            const branchesSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').get();
+            let branchIds = [];
+            branchesSnap.forEach(doc => branchIds.push(doc.id));
+            if (branchIds.length === 0) branchIds = ['main']; // Fallback safety
 
-            const suppSnap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').get();
-            suppSnap.forEach(doc => { dendari += (doc.data().totalPending || 0); });
+            // 2. AGGREGATE SALES & INVENTORY ACROSS ALL BRANCHES
+            for (const bId of branchIds) {
+                // Fetch Sales
+                try {
+                    const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(bId).collection('sales').get();
+                    salesSnap.forEach(doc => {
+                        const sale = doc.data();
+                        const rawDate = sale.timestamp?.toDate ? sale.timestamp.toDate() : (sale.date ? new Date(sale.date) : null);
+                        if (rawDate && rawDate >= dateRange.start && rawDate <= dateRange.end) {
+                            totalRevenue += parseFloat(sale.totalAmount || sale.grandTotal || 0);
+                            gstCollected += parseFloat(sale.totalGst || sale.totalTax || 0);
+                            if (sale.paymentMode !== 'UNPAID' && sale.paymentMode !== 'UDHAAR') {
+                                liquidCashIn += parseFloat(sale.totalAmount || sale.grandTotal || 0);
+                            }
+                        }
+                    });
+                } catch(e) { console.warn(`Sales fetch error for branch ${bId}`, e); }
 
-            // 2. EXPENSES 
-            const expSnap = await db.collection('companies').doc(activeUserPhone).collection('expenses')
-                .where('date', '>=', strStart).where('date', '<=', strEnd).get();
-            expSnap.forEach(doc => {
-                const exp = doc.data();
-                if (exp.status === 'APPROVED') {
-                    totalExpenses += exp.amount || 0;
-                    if (exp.method !== 'UNPAID') liquidCashOut += exp.amount || 0;
-                    const cat = exp.category || 'MISC';
-                    if (expenseBreakdown[cat] === undefined) expenseBreakdown[cat] = 0;
-                    expenseBreakdown[cat] += exp.amount || 0;
-                }
-            });
-
-            // 3. SALES 
-            const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('sales')
-                .where('date', '>=', strStart).where('date', '<=', strEnd).get();
-            salesSnap.forEach(doc => {
-                const sale = doc.data();
-                totalRevenue += sale.grandTotal || 0;
-                gstCollected += sale.totalTax || 0;
-                if (sale.paymentMethod !== 'UNPAID' && sale.paymentMethod !== 'UDHAAR') { liquidCashIn += sale.grandTotal || 0; }
-            });
-
-            // 4. KHATA PAYMENTS
-            for(let c of custSnap.docs) {
-                const pSnap = await c.ref.collection('ledger').where('timestamp', '>=', fsStart).where('timestamp', '<=', fsEnd).where('type', '==', 'PAYMENT').get();
-                pSnap.forEach(p => { liquidCashIn += (p.data().amountPaid || p.data().amount || 0); });
+                // Fetch Inventory Stock Valuation
+                try {
+                    const invSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(bId).collection('inventory').get();
+                    invSnap.forEach(doc => {
+                        const item = doc.data();
+                        const qty = parseFloat(item.qty) || 0;
+                        if (qty > 0) {
+                            const cost = parseFloat(item.costPer) || 0;
+                            const retail = parseFloat(item.msp || item.retailPrice || item.mrpPrint) || 0;
+                            totalStockCost += (qty * cost);
+                            totalStockRetail += (qty * retail);
+                        }
+                    });
+                } catch(e) { console.warn(`Inventory fetch error for branch ${bId}`, e); }
             }
-            for(let s of suppSnap.docs) {
-                const spSnap = await s.ref.collection('transactions').where('timestamp', '>=', fsStart).where('timestamp', '<=', fsEnd).where('type', '==', 'Payment').get();
-                spSnap.forEach(p => { liquidCashOut += (p.data().amountPaid || p.data().amount || 0); });
-            }
+
+            // 3. KHATA OUTSTANDINGS (LENDAARI)
+            try {
+                const custSnap = await db.collection('companies').doc(activeUserPhone).collection('customers').get();
+                for (let doc of custSnap.docs) { 
+                    const data = doc.data();
+                    const uAmt = parseFloat(data.totalUdhaar) || 0;
+                    if(uAmt > 0) {
+                        lendaari += uAmt; 
+                        debtorsMap[data.name || "Unknown"] = { amt: uAmt, phone: data.phone || "" };
+                    }
+                    // Aggregate Customer Payments for Liquid Cash
+                    try {
+                        const pSnap = await doc.ref.collection('ledger').where('timestamp', '>=', fsStart).where('timestamp', '<=', fsEnd).where('type', '==', 'PAYMENT').get();
+                        pSnap.forEach(p => { liquidCashIn += parseFloat(p.data().amountPaid || p.data().amount || 0); });
+                    } catch(e){}
+                }
+            } catch(e) { console.warn("Customer ledger error", e); }
+
+            // 4. SUPPLIERS (SELF-HEALING DENDAARI AGGREGATION)
+            try {
+                const suppSnap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').get();
+                for (let doc of suppSnap.docs) {
+                    let pur = 0; let pay = 0;
+                    try {
+                        const txSnap = await doc.ref.collection('transactions').get();
+                        txSnap.forEach(txDoc => {
+                            const tx = txDoc.data();
+                            const amt = parseFloat(tx.amount) || 0;
+                            if (tx.type === 'Payment' || tx.type === 'PAYMENT') {
+                                pay += amt;
+                                const txDate = tx.timestamp?.toDate ? tx.timestamp.toDate() : (tx.date ? new Date(tx.date) : null);
+                                if (txDate && txDate >= dateRange.start && txDate <= dateRange.end) {
+                                    liquidCashOut += amt;
+                                }
+                            } else {
+                                pur += amt;
+                            }
+                        });
+                        const calculatedPending = Math.max(0, pur - pay);
+                        dendari += calculatedPending;
+                    } catch(e) {
+                        dendari += parseFloat(doc.data().totalPending) || 0;
+                    }
+                }
+            } catch(e) { console.warn("Supplier ledger error", e); }
+
+            // 5. EXPENSES 
+            try {
+                const expSnap = await db.collection('companies').doc(activeUserPhone).collection('expenses').get();
+                expSnap.forEach(doc => {
+                    const exp = doc.data();
+                    const rawDate = exp.date ? new Date(exp.date) : (exp.timestamp?.toDate ? exp.timestamp.toDate() : null);
+                    if (rawDate && rawDate >= dateRange.start && rawDate <= dateRange.end) {
+                        if (exp.status === 'APPROVED') {
+                            const eAmt = parseFloat(exp.amount) || 0;
+                            totalExpenses += eAmt;
+                            if (exp.method !== 'UNPAID') liquidCashOut += eAmt;
+                            const cat = exp.category || 'MISC';
+                            if (expenseBreakdown[cat] === undefined) expenseBreakdown[cat] = 0;
+                            expenseBreakdown[cat] += eAmt;
+                        }
+                    }
+                });
+            } catch(e) { console.warn("Expenses fetch error", e); }
 
             // --- CALCULATE & UPDATE UI ---
             const netLiquidCash = liquidCashIn - liquidCashOut;
             const profit = totalRevenue - totalExpenses;
+            const stockProfit = totalStockRetail - totalStockCost;
+            const stockMarginPct = totalStockRetail > 0 ? ((stockProfit / totalStockRetail) * 100).toFixed(1) : 0;
             
             // Simulating Input GST strictly for formatting based on retail standard
             gstPaid = totalExpenses * 0.05; 
@@ -373,19 +439,26 @@
             // Save to Global Object for Excel Export
             globalExportData = {
                 Revenue: totalRevenue, Expenses: totalExpenses, Profit: profit, LiquidCash: netLiquidCash,
+                StockCost: totalStockCost, StockRetail: totalStockRetail, StockProfit: stockProfit, StockMargin: stockMarginPct,
                 Lendaari: lendaari, Dendari: dendari, 
                 GstCollected: gstCollected, GstPaid: gstPaid, GstNet: netGst
             };
 
-            document.getElementById('val-revenue').innerText = `₹${totalRevenue.toLocaleString('en-IN')}`;
-            document.getElementById('val-expenses').innerText = `₹${totalExpenses.toLocaleString('en-IN')}`;
-            document.getElementById('val-profit').innerText = `₹${profit.toLocaleString('en-IN')}`;
+            document.getElementById('val-revenue').innerText = `₹${totalRevenue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+            document.getElementById('val-expenses').innerText = `₹${totalExpenses.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+            document.getElementById('val-profit').innerText = `₹${profit.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
             
             const liqEl = document.getElementById('val-liquid');
-            liqEl.innerText = netLiquidCash >= 0 ? `+₹${netLiquidCash.toLocaleString('en-IN')}` : `-₹${Math.abs(netLiquidCash).toLocaleString('en-IN')}`;
+            liqEl.innerText = netLiquidCash >= 0 ? `+₹${netLiquidCash.toLocaleString('en-IN', {maximumFractionDigits:0})}` : `-₹${Math.abs(netLiquidCash).toLocaleString('en-IN', {maximumFractionDigits:0})}`;
             
-            document.getElementById('val-lendaari').innerText = `₹${lendaari.toLocaleString('en-IN')}`;
-            document.getElementById('val-dendari').innerText = `₹${dendari.toLocaleString('en-IN')}`;
+            // Update Stock Valuation Cards
+            document.getElementById('val-stock-cost').innerText = `₹${totalStockCost.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+            document.getElementById('val-stock-retail').innerText = `₹${totalStockRetail.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+            document.getElementById('val-stock-profit').innerText = `₹${stockProfit.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+            document.getElementById('val-stock-margin').innerText = `Expected margin: ${stockMarginPct}% on realization`;
+
+            document.getElementById('val-lendaari').innerText = `₹${lendaari.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+            document.getElementById('val-dendari').innerText = `₹${dendari.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
 
             document.getElementById('gst-output').innerText = `₹${gstCollected.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
             document.getElementById('gst-input').innerText = `- ₹${gstPaid.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
@@ -409,7 +482,7 @@
             } else {
                 const sortedDebtors = Object.keys(debtorsMap).map(name => ({ name, amt: debtorsMap[name].amt })).sort((a, b) => b.amt - a.amt).slice(0, 3);
                 sortedDebtors.forEach(d => {
-                    debtorsHtml += `<div class="udhaar-row"><div><p class="u-name">${d.name}</p></div><div class="u-amt text-red">₹${d.amt.toLocaleString('en-IN')}</div></div>`;
+                    debtorsHtml += `<div class="udhaar-row"><div><p class="u-name">${d.name}</p></div><div class="u-amt text-red">₹${d.amt.toLocaleString('en-IN', {maximumFractionDigits:0})}</div></div>`;
                 });
             }
             document.getElementById('debtors-list').innerHTML = debtorsHtml;
@@ -441,13 +514,13 @@
 
     async function exportPDF(isShare) {
         document.getElementById('processing-overlay').style.display = 'flex';
-        document.getElementById('pdf-header').style.display = 'block'; // Show title for PDF
+        document.getElementById('pdf-header').style.display = 'block';
         
         const element = document.getElementById('printable-report');
         const fileName = `Financial_Report_${Date.now()}.pdf`;
 
         const opt = {
-            margin: 0.5,
+            margin: 0.4,
             filename: fileName,
             image: { type: 'jpeg', quality: 0.98 },
             html2canvas: { scale: 2, useCORS: true },
@@ -456,13 +529,12 @@
 
         try {
             if (isShare) {
-                // Generate Blob for Web Share API
                 const pdfBlob = await html2pdf().set(opt).from(element).output('blob');
                 if (navigator.share) {
                     const file = new File([pdfBlob], fileName, { type: "application/pdf" });
                     await navigator.share({
                         title: 'Financial Report',
-                        text: 'Here is the requested Financial Summary Report.',
+                        text: 'Here is the requested Financial Summary Report with Live Inventory Valuation.',
                         files: [file]
                     });
                 } else {
@@ -470,7 +542,6 @@
                     html2pdf().set(opt).from(element).save();
                 }
             } else {
-                // Standard Download
                 html2pdf().set(opt).from(element).save();
             }
         } catch (error) {
@@ -487,7 +558,6 @@
         const fileName = `Financial_Report_${Date.now()}.xls`;
         const dateLabel = document.getElementById('report-date-label').innerText;
 
-        // Build a colorful, beautifully formatted HTML table to be parsed by Excel/Google Sheets
         const htmlTable = `
             <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
             <head><meta charset="UTF-8"></head>
@@ -502,11 +572,16 @@
                     <tr><td style="font-weight: bold;">Net Profit (Paper)</td><td style="text-align: right; color: #10b981; font-weight: bold;">₹ ${globalExportData.Profit.toFixed(2)}</td></tr>
                     <tr><td style="font-weight: bold;">Liquid Cash Flow</td><td style="text-align: right; font-weight: bold;">₹ ${globalExportData.LiquidCash.toFixed(2)}</td></tr>
                     
-                    <tr><th colspan="2" style="background-color: #f59e0b; color: white; font-weight: bold; text-align: left;">2. KHATA OUTSTANDINGS (ALL-TIME)</th></tr>
+                    <tr><th colspan="2" style="background-color: #8b5cf6; color: white; font-weight: bold; text-align: left;">2. INVENTORY VALUATION (LIVE STOCK ASSETS)</th></tr>
+                    <tr><td style="font-weight: bold;">Stock Purchase Value (Cost)</td><td style="text-align: right;">₹ ${globalExportData.StockCost.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Stock Retail Value (MSP)</td><td style="text-align: right;">₹ ${globalExportData.StockRetail.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Potential Unrealized Profit</td><td style="text-align: right; color: #8b5cf6; font-weight: bold;">₹ ${globalExportData.StockProfit.toFixed(2)} (${globalExportData.StockMargin}%)</td></tr>
+
+                    <tr><th colspan="2" style="background-color: #f59e0b; color: white; font-weight: bold; text-align: left;">3. KHATA OUTSTANDINGS (ALL-TIME)</th></tr>
                     <tr><td style="font-weight: bold;">Lendaari (Receivables)</td><td style="text-align: right; color: #10b981;">₹ ${globalExportData.Lendaari.toFixed(2)}</td></tr>
                     <tr><td style="font-weight: bold;">Dendari (Payables)</td><td style="text-align: right; color: #ef4444;">₹ ${globalExportData.Dendari.toFixed(2)}</td></tr>
                     
-                    <tr><th colspan="2" style="background-color: #8b5cf6; color: white; font-weight: bold; text-align: left;">3. OFFICIAL GST REPORT</th></tr>
+                    <tr><th colspan="2" style="background-color: #0369a1; color: white; font-weight: bold; text-align: left;">4. OFFICIAL GST REPORT</th></tr>
                     <tr><td style="font-weight: bold;">GST Collected (Output Tax)</td><td style="text-align: right;">₹ ${globalExportData.GstCollected.toFixed(2)}</td></tr>
                     <tr><td style="font-weight: bold;">GST Paid (Input Tax Credit)</td><td style="text-align: right;">- ₹ ${globalExportData.GstPaid.toFixed(2)}</td></tr>
                     <tr><td style="font-weight: bold; font-size: 14px;">NET GST PAYABLE</td><td style="text-align: right; font-weight: bold; font-size: 14px; color: #1e3a8a;">₹ ${globalExportData.GstNet.toFixed(2)}</td></tr>
@@ -523,7 +598,7 @@
                     const file = new File([blob], fileName, { type: 'application/vnd.ms-excel' });
                     await navigator.share({
                         title: 'Financial Excel Report',
-                        text: 'Please find the attached Financial Excel Report.',
+                        text: 'Please find the attached Financial Excel Report with Live Inventory Valuation.',
                         files: [file]
                     });
                 } else {
