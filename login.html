@@ -185,10 +185,22 @@
                 return;
             }
 
-            const loginTime = Date.now().toString();
+         const loginTime = Date.now().toString();
+            
+            // --- THE TAKEOVER RULE ---
+            // Generate a fresh session ID for this specific device and claim the database
+            const newSessionId = Date.now().toString(36) + Math.random().toString(36).substr(2);
+            localStorage.setItem('deviceSessionId', newSessionId);
+            
             await db.collection('companies').doc(userKey).update({
                 lastLoginTime: loginTime
             });
+            
+            // Overwrite active_sessions in Firebase so auth.js recognizes this device as the rightful owner
+            await db.collection('active_sessions').doc(firebase.auth().currentUser.uid).set({ 
+                sessionId: newSessionId 
+            });
+            // -------------------------
 
             localStorage.setItem("myLoginTime", loginTime);
             localStorage.setItem("activeUserPhone", userKey);
