@@ -109,6 +109,7 @@
         const companyPhone = urlParams.get('phone');
         const branchId = urlParams.get('branch');
         const requestedFormat = urlParams.get('format') || 'thermal';
+        const forceReload = urlParams.get('nocache') === 'true';
 
         const container = document.getElementById('receipt-container');
 
@@ -118,40 +119,66 @@
         }
 
         try {
-            const db = firebase.firestore();
+            // --- STEP 1: ZERO-READ LOCAL MEMORY CACHE CHECK ---
+            const cacheKey = `pos_receipt_cache_${receiptId}`;
+            const cachedSaleString = localStorage.getItem(cacheKey);
+            let sale = null;
 
-            // 1. Fetch Shop Info
-            const compDoc = await db.collection('companies').doc(companyPhone).get();
-            let shopName = "Store";
-            let shopGst = "";
-            let shopAddress = "";
-            let shopState = "";
-            if (compDoc.exists) {
-                const cData = compDoc.data();
-                if (cData.businessName) shopName = cData.businessName;
-                if (cData.gstNumber) shopGst = cData.gstNumber;
-                if (cData.address) shopAddress = cData.address;
-                if (cData.state) shopState = cData.state;
+            if (cachedSaleString && !forceReload) {
+                try {
+                    sale = JSON.parse(cachedSaleString);
+                    console.log("⚡ Loaded from Phone Local Cache (0 Firebase Reads!)");
+                } catch(e) { 
+                    localStorage.removeItem(cacheKey); 
+                }
             }
 
-            // 2. Fetch Branch Info
-            const branchDoc = await db.collection('companies').doc(companyPhone).collection('branches').doc(branchId).get();
-            let branchName = "Main Branch";
-            if (branchDoc.exists && branchDoc.data().branchName) {
-                branchName = branchDoc.data().branchName;
+            // --- STEP 2: 1-READ FIRESTORE FETCH (ONLY IF NOT IN CACHE) ---
+            if (!sale) {
+                const db = firebase.firestore();
+                const saleDoc = await db.collection('companies').doc(companyPhone).collection('branches').doc(branchId).collection('sales').doc(receiptId).get();
+                
+                if (!saleDoc.exists) {
+                    container.innerHTML = `<div class="error-msg"><i class="bi bi-search" style="font-size:40px; display:block; margin-bottom:10px;"></i>Receipt not found.</div>`;
+                    return;
+                }
+
+                sale = saleDoc.data();
+                
+                // Convert Firestore timestamp to standard text so it caches safely without breaking objects
+                if (sale.timestamp && typeof sale.timestamp.toDate === 'function') {
+                    sale.cachedDateString = sale.timestamp.toDate().toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+                }
+
+                // BACKWARDS COMPATIBILITY FALLBACK (For older bills without denormalization)
+                if (!sale.shopName) {
+                    const compDoc = await db.collection('companies').doc(companyPhone).get();
+                    if (compDoc.exists) {
+                        const cData = compDoc.data();
+                        sale.shopName = cData.businessName || "Store";
+                        sale.shopGst = cData.gstNumber || "";
+                        sale.shopAddress = cData.address || "";
+                        sale.shopState = cData.state || "";
+                    }
+                    const branchDoc = await db.collection('companies').doc(companyPhone).collection('branches').doc(branchId).get();
+                    if (branchDoc.exists && branchDoc.data().branchName) {
+                        sale.branchName = branchDoc.data().branchName;
+                    }
+                }
+
+                // Save into phone memory for future zero-cost views
+                try {
+                    localStorage.setItem(cacheKey, JSON.stringify(sale));
+                } catch(e) { console.warn("Local storage quota full, skipping cache save."); }
             }
 
-            // 3. Fetch Sale Info
-            const saleDoc = await db.collection('companies').doc(companyPhone).collection('branches').doc(branchId).collection('sales').doc(receiptId).get();
-            
-            if (!saleDoc.exists) {
-                container.innerHTML = `<div class="error-msg"><i class="bi bi-search" style="font-size:40px; display:block; margin-bottom:10px;"></i>Receipt not found.</div>`;
-                return;
-            }
-
-            const sale = saleDoc.data();
-            const dateObj = sale.timestamp ? sale.timestamp.toDate() : new Date();
-            const dateString = dateObj.toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+            // --- STEP 3: RENDER INVOICE ---
+            const shopName = sale.shopName || "Store";
+            const shopGst = sale.shopGst || "";
+            const shopAddress = sale.shopAddress || "";
+            const shopState = sale.shopState || "";
+            const branchName = sale.branchName || "Main Branch";
+            const dateString = sale.cachedDateString || new Date().toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
             let billedBy = sale.staffName || "Admin";
 
             const isB2B = sale.invoiceType === 'B2B' || (sale.b2bBuyerDetails && sale.b2bBuyerDetails.businessName);
@@ -160,14 +187,13 @@
             const displayId = sale.billNumber || receiptId.substring(0,8).toUpperCase();
             const displayLabel = sale.billNumber ? "Invoice No:" : "Receipt ID:";
 
-            // APPLY A4 CLASS IF REQUESTED
             if (requestedFormat === 'a4') {
                 container.classList.add('format-a4');
             }
 
             let html = "";
 
-            // --- HEADER RENDERING ---
+            // Header Block
             if (requestedFormat === 'a4') {
                 html += `
                     <div class="r-header">
@@ -199,7 +225,7 @@
                 `;
             }
 
-            // --- BUYER DETAILS RENDERING ---
+            // Buyer Block
             let buyerHtml = "";
             if (isB2B && sale.b2bBuyerDetails) {
                 const b = sale.b2bBuyerDetails;
@@ -224,12 +250,12 @@
             }
 
             if (requestedFormat === 'a4') {
-                html += `<div class="r-customer-grid">${buyerHtml}<div></div></div>`; // Grid pushes buyer to left
+                html += `<div class="r-customer-grid">${buyerHtml}<div></div></div>`;
             } else if (buyerHtml) {
                 html += `<div style="margin-bottom:15px;">${buyerHtml}</div>`;
             }
 
-            // --- ITEMS RENDERING (A4 TABLE vs THERMAL LIST) ---
+            // Items Table or Thermal List
             if (requestedFormat === 'a4') {
                 html += `
                     <div class="a4-table-wrapper">
@@ -293,7 +319,7 @@
                 html += `</div>`;
             }
 
-            // --- TOTALS & TAX BREAKDOWN ---
+            // Summary Block
             let finalTot = sale.totalAmount || 0;
             let gstAmt = sale.totalGst || 0;
             let subtotal = finalTot - gstAmt;
@@ -321,12 +347,12 @@
             `;
 
             if (requestedFormat === 'a4') {
-                html += `<div class="r-summary"><div></div>${summaryContent}</div>`; // Pushes summary to right side in A4
+                html += `<div class="r-summary"><div></div>${summaryContent}</div>`;
             } else {
                 html += `<div class="r-summary">${summaryContent}</div>`;
             }
 
-            // --- KHATA DETAILS ---
+            // Khata Details
             if (sale.paymentMode === 'UDHAAR') {
                 html += `
                     <div class="r-khata">
@@ -343,7 +369,7 @@
                 `;
             }
 
-            // --- FOOTER & PRINT BUTTON ---
+            // Footer QR
             const cleanUrl = window.location.href.replace('&autoprint=true', '');
             const encodedUrl = encodeURIComponent(cleanUrl);
 
