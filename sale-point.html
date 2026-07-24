@@ -943,16 +943,22 @@ let scannedPendingItem = null;
             totalItemDisc += disc;
             let finalPrice = base - disc;
             
-            let gstRate = item.gstRate || 0;
+          let gstRate = item.gstRate || 0;
             let itemGst = finalPrice - (finalPrice / (1 + (gstRate / 100)));
+            let preTaxBase = finalPrice - itemGst;
             totalGst += itemGst;
 
             const cleanName = item.name ? item.name.replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
             
             let paramSubtitle = '';
             if (item.customParams) {
-                paramSubtitle = `<div style="font-size:11px; color:var(--text-light); font-weight:700; margin-top:3px;">${Object.values(item.customParams).join(' • ')}</div>`;
+                paramSubtitle = `<div style="font-size:10px; color:var(--text-light); font-weight:700; margin-top:2px;">${Object.values(item.customParams).join(' • ')}</div>`;
             }
+
+            // --- PER-ITEM TAX BREAKDOWN BADGE ---
+            let taxBreakdownBadge = `<div style="font-size:11px; color:#334155; font-weight:800; margin-top:4px; background:#f1f5f9; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; display:inline-block;">
+                <span>₹${preTaxBase.toFixed(2)}</span> <span style="color:#94a3b8;">+</span> <span style="color:#059669;">₹${itemGst.toFixed(2)} (${gstRate}% GST)</span> <span style="color:#94a3b8;">=</span> <strong style="color:var(--navy);">₹${finalPrice.toFixed(2)}</strong>
+            </div>`;
 
             container.innerHTML += `
                 <div class="cart-item">
@@ -960,8 +966,9 @@ let scannedPendingItem = null;
                         <div style="flex: 1; padding-right: 10px;">
                             <p class="cart-item-name">${cleanName}</p>
                             ${paramSubtitle}
+                            ${taxBreakdownBadge}
                         </div>
-                        <span class="cart-item-price">₹${finalPrice.toFixed(0)}</span>
+                        <span class="cart-item-price">₹${finalPrice.toFixed(2)}</span>
                     </div>
                     ${disc > 0 ? `<span class="cart-item-discount">Saved ₹${disc.toFixed(0)}</span>` : ''}
                     <div class="cart-qty-row">
