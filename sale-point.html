@@ -512,9 +512,14 @@
             <div style="flex:1; min-width:120px;"><label style="font-weight: 800; color: var(--text-light); font-size: 12px; margin-bottom: 4px; display: block;">Start Date</label><input type="date" id="filter-start-date" class="modal-input" style="font-size: 14px; margin-bottom:0;" onchange="fetchFilteredSales()"></div>
             <div style="flex:1; min-width:120px;"><label style="font-weight: 800; color: var(--text-light); font-size: 12px; margin-bottom: 4px; display: block;">End Date</label><input type="date" id="filter-end-date" class="modal-input" style="font-size: 14px; margin-bottom:0;" onchange="fetchFilteredSales()"></div>
         </div>
-        <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
-            <input type="text" id="filter-customer" class="modal-input" placeholder="🔍 Search Customer..." style="font-size: 14px; margin-bottom:0; flex:2; min-width:180px;" oninput="applyLocalSalesFilter()">
-            <select id="filter-payment-mode" class="modal-input" style="font-size: 14px; margin-bottom:0; flex:1; min-width:130px; padding:10px; cursor:pointer;" onchange="applyLocalSalesFilter()">
+       <div style="display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap;">
+            <input type="text" id="filter-customer" class="modal-input" placeholder="🔍 Search Customer..." style="font-size: 13px; margin-bottom:0; flex:2; min-width:150px;" oninput="applyLocalSalesFilter()">
+            <select id="filter-invoice-type" class="modal-input" style="font-size: 13px; margin-bottom:0; flex:1; min-width:110px; padding:10px; cursor:pointer; font-weight:800;" onchange="applyLocalSalesFilter()">
+                <option value="">All Types</option>
+                <option value="B2C">🛍️ Retail (B2C)</option>
+                <option value="B2B">🏢 Wholesale (B2B)</option>
+            </select>
+            <select id="filter-payment-mode" class="modal-input" style="font-size: 13px; margin-bottom:0; flex:1; min-width:110px; padding:10px; cursor:pointer; font-weight:800;" onchange="applyLocalSalesFilter()">
                 <option value="">All Modes</option>
                 <option value="CASH">💵 Cash</option>
                 <option value="UPI">📱 UPI</option>
@@ -1166,14 +1171,13 @@ window.confirmLooseItem = function() {
     // --- SALES HISTORY ENGINE ---
     let loadedSales = [];
 
- async function showRecentSales() {
+async function showRecentSales() {
         document.getElementById('sales-history-modal').style.display = 'flex';
         document.getElementById('filter-start-date').value = "";
         document.getElementById('filter-end-date').value = "";
         document.getElementById('filter-customer').value = "";
-        if (document.getElementById('filter-payment-mode')) {
-            document.getElementById('filter-payment-mode').value = "";
-        }
+        if (document.getElementById('filter-payment-mode')) document.getElementById('filter-payment-mode').value = "";
+        if (document.getElementById('filter-invoice-type')) document.getElementById('filter-invoice-type').value = "";
         await fetchFilteredSales();
     }
 
@@ -1213,12 +1217,19 @@ window.confirmLooseItem = function() {
         const list = document.getElementById('sales-history-list');
         const searchTxt = document.getElementById('filter-customer').value.trim().toLowerCase(); 
         const modeVal = document.getElementById('filter-payment-mode') ? document.getElementById('filter-payment-mode').value : "";
+        const typeVal = document.getElementById('filter-invoice-type') ? document.getElementById('filter-invoice-type').value : "";
         
         const filtered = loadedSales.filter(s => {
-            // Check payment mode first
+            // Check payment mode (Cash / UPI / Udhaar)
             if (modeVal && s.paymentMode !== modeVal) return false;
             
-            // Then check customer name/phone
+            // Check invoice type (B2C Retail vs B2B Wholesale)
+            if (typeVal) {
+                const billType = s.invoiceType || (s.b2bBuyerDetails ? 'B2B' : 'B2C');
+                if (billType !== typeVal) return false;
+            }
+
+            // Check customer name or phone
             const cName = (s.customerName || "").toLowerCase();
             const cPhone = (s.customerPhone || "").toLowerCase();
             return cName.includes(searchTxt) || cPhone.includes(searchTxt);
