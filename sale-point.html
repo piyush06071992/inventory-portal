@@ -512,8 +512,14 @@
             <div style="flex:1; min-width:120px;"><label style="font-weight: 800; color: var(--text-light); font-size: 12px; margin-bottom: 4px; display: block;">Start Date</label><input type="date" id="filter-start-date" class="modal-input" style="font-size: 14px; margin-bottom:0;" onchange="fetchFilteredSales()"></div>
             <div style="flex:1; min-width:120px;"><label style="font-weight: 800; color: var(--text-light); font-size: 12px; margin-bottom: 4px; display: block;">End Date</label><input type="date" id="filter-end-date" class="modal-input" style="font-size: 14px; margin-bottom:0;" onchange="fetchFilteredSales()"></div>
         </div>
-        <div style="margin-bottom:20px;">
-            <input type="text" id="filter-customer" class="modal-input" placeholder="🔍 Search Customer Name or Phone..." style="font-size: 14px; margin-bottom:0;" oninput="applyLocalSalesFilter()">
+        <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+            <input type="text" id="filter-customer" class="modal-input" placeholder="🔍 Search Customer..." style="font-size: 14px; margin-bottom:0; flex:2; min-width:180px;" oninput="applyLocalSalesFilter()">
+            <select id="filter-payment-mode" class="modal-input" style="font-size: 14px; margin-bottom:0; flex:1; min-width:130px; padding:10px; cursor:pointer;" onchange="applyLocalSalesFilter()">
+                <option value="">All Modes</option>
+                <option value="CASH">💵 Cash</option>
+                <option value="UPI">📱 UPI</option>
+                <option value="UDHAAR">📓 Udhaar</option>
+            </select>
         </div>
 
         <div id="sales-history-list" style="text-align:left; max-height:400px; overflow-y:auto; margin-bottom:15px; padding-right:5px;"></div>
@@ -1157,11 +1163,14 @@ cart.forEach((item, index) => {
     // --- SALES HISTORY ENGINE ---
     let loadedSales = [];
 
-    async function showRecentSales() {
+ async function showRecentSales() {
         document.getElementById('sales-history-modal').style.display = 'flex';
         document.getElementById('filter-start-date').value = "";
         document.getElementById('filter-end-date').value = "";
         document.getElementById('filter-customer').value = "";
+        if (document.getElementById('filter-payment-mode')) {
+            document.getElementById('filter-payment-mode').value = "";
+        }
         await fetchFilteredSales();
     }
 
@@ -1200,13 +1209,17 @@ cart.forEach((item, index) => {
     function applyLocalSalesFilter() {
         const list = document.getElementById('sales-history-list');
         const searchTxt = document.getElementById('filter-customer').value.trim().toLowerCase(); 
+        const modeVal = document.getElementById('filter-payment-mode') ? document.getElementById('filter-payment-mode').value : "";
         
         const filtered = loadedSales.filter(s => {
+            // Check payment mode first
+            if (modeVal && s.paymentMode !== modeVal) return false;
+            
+            // Then check customer name/phone
             const cName = (s.customerName || "").toLowerCase();
             const cPhone = (s.customerPhone || "").toLowerCase();
             return cName.includes(searchTxt) || cPhone.includes(searchTxt);
         });
-        
         if (filtered.length === 0) {
             list.innerHTML = "<p style='text-align:center; color:var(--text-light); font-weight:600;'>No matching sales found.</p>";
             return;
