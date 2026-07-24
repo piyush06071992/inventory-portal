@@ -128,9 +128,11 @@
         <div id="active-entry-block">
             <div class="selected-item-card">
                 <div class="sic-avatar" id="sel-avatar"></div>
-                <div class="sic-info">
+               <div class="sic-info">
                     <h3 id="sel-name">Product Name</h3>
                     <p id="sel-hierarchy">Dept > Category</p>
+                    <!-- VISUAL BARCODE DISPLAY -->
+                    <div id="sel-barcode-disp" style="font-family: monospace; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 6px; background: #e2e8f0; padding: 2px 8px; border-radius: 4px; display: inline-block; border: 1px solid #cbd5e1;"></div>
                     <div id="sel-params" style="display: flex; flex-wrap: wrap; gap: 4px;"></div>
                 </div>
                 <button onclick="clearSelection()" style="background:transparent; border:none; color:#dc2626; font-size:24px; cursor:pointer; padding:0; margin-top:-5px;"><i class="bi bi-x-circle-fill"></i></button>
@@ -427,8 +429,13 @@
             document.getElementById('sel-avatar').innerHTML = item.name ? item.name.charAt(0).toUpperCase() : 'B';
         }
 
-        document.getElementById('sel-name').innerText = item.name;
+   document.getElementById('sel-name').innerText = item.name;
         document.getElementById('sel-hierarchy').innerText = `${item.department || ''} > ${item.category || ''}`;
+        
+        // --- SHOW BARCODE VISUALLY ON SCREEN ---
+        if (document.getElementById('sel-barcode-disp')) {
+            document.getElementById('sel-barcode-disp').innerHTML = `<i class="bi bi-upc-scan" style="color:var(--navy);"></i> ${item.barcode || 'NO BARCODE'}`;
+        }
         
         let paramsHtml = '';
         if(item.customParams) {
