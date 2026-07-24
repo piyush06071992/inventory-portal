@@ -97,16 +97,10 @@
                         }
                         
                         const exactLoginTime = new Date().toISOString();
-                        
-                        // --- STAFF NAMESPACE ISOLATION ---
-                        // Generate a unique device session ID and save it ONLY under STAFF_{id}
                         const newSessionId = Date.now().toString(36) + Math.random().toString(36).substr(2);
-                        localStorage.setItem('deviceSessionId', newSessionId);
-                        await db.collection('active_sessions').doc("STAFF_" + staff.id).set({ 
-                            sessionId: newSessionId 
-                        });
-                        // ---------------------------------
                         
+                        // Set local device credentials
+                        localStorage.setItem('deviceSessionId', newSessionId);
                         localStorage.setItem("activeUserPhone", shopPhone);
                         localStorage.setItem("activeStaffId", staff.id);
                         localStorage.setItem("activeStaffName", staff.name);
@@ -115,9 +109,13 @@
                         localStorage.setItem("assignedBranch", branchData);
                         localStorage.setItem("myLoginTime", exactLoginTime); 
                         
+                        // --- 100% STAFF ISOLATION ---
+                        // Write session details ONLY to this specific staff document!
                         await db.collection('companies').doc(shopPhone).collection('staff').doc(staff.id).update({
-                            lastLoginTime: exactLoginTime
+                            lastLoginTime: exactLoginTime,
+                            currentSessionId: newSessionId
                         });
+                        // ----------------------------
                         
                         alert("Welcome back, " + staff.name + "!");
                         window.location.href = '/staff-dashboard.html';
