@@ -359,13 +359,14 @@
         const query = document.getElementById('search-input').value.trim().toLowerCase();
         const suggestionsBox = document.getElementById('search-suggestions');
         
-        if (!branchId && query.length > 0) {
+      if (!branchId && query.length > 0) {
             alert("Please select a Branch first so the system knows which inventory to search.");
             document.getElementById('search-input').value = "";
             return;
         }
 
-        clearSelection(); 
+        // Pass 'false' so it hides the product card BUT keeps the text you are typing!
+        clearSelection(false); 
         
         if (query.length < 2) { suggestionsBox.style.display = 'none'; return; }
         
@@ -478,10 +479,13 @@
         document.getElementById('qty').focus();
     }
 
-    function clearSelection() {
+// --- CLEAR SELECTION (WITH OPTION TO KEEP SEARCH TEXT) ---
+    function clearSelection(clearInput = true) {
         document.getElementById('active-entry-block').style.display = 'none';
         document.getElementById('sel-barcode').value = "";
-        document.getElementById('search-input').value = ""; 
+        if (clearInput) {
+            document.getElementById('search-input').value = ""; 
+        }
     }
 
     // --- CALCULATORS ---
