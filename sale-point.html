@@ -1190,10 +1190,12 @@ window.confirmLooseItem = function() {
                     <div style="font-size:13px; color:var(--text-light); margin-bottom:8px; line-height:1.4;">${itemsText}</div>
                     <div style="font-size:12px; font-weight:800; color:#94a3b8; border-top:1px dashed #e2e8f0; padding-top:8px;">${timeString}</div>
                     
-                    ${!data.isReturn ? `
-                    <div style="display:flex; gap: 8px; margin-top: 10px;">
-                        <button onclick="window.open('/receipt.html?id=${data.id}&branch=${activeBranchId}&phone=${activeUserPhone}', '_blank')" class="btn-nav" style="background:#e0f2fe; color:#0284c7; border:none; padding:8px 12px; font-size:12px;"><i class="bi bi-receipt"></i> View Bill</button>
-                        <button onclick="openReturnModal('${data.id}')" class="btn-nav" style="background:#fee2e2; color:#ef4444; border:none; padding:8px 12px; font-size:12px;"><i class="bi bi-arrow-return-left"></i> Return / Refund</button>
+                  ${!data.isReturn ? `
+                    <div style="display:flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center;">
+                        <button onclick="window.open('/receipt.html?id=${data.id}&branch=${activeBranchId}&phone=${activeUserPhone}&format=thermal', '_blank')" class="btn-nav" style="background:#f1f5f9; color:var(--navy); border:1px solid #cbd5e1; padding:6px 10px; font-size:11px; font-weight:800;"><i class="bi bi-receipt"></i> Thermal</button>
+                        <button onclick="window.open('/receipt.html?id=${data.id}&branch=${activeBranchId}&phone=${activeUserPhone}&format=a4', '_blank')" class="btn-nav" style="background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe; padding:6px 10px; font-size:11px; font-weight:800;"><i class="bi bi-table"></i> A4 Invoice</button>
+                        ${data.customerPhone ? `<button onclick="sendHistoryWhatsApp('${data.id}')" class="btn-nav" style="background:#dcfce7; color:#166534; border:1px solid #bbf7d0; padding:6px 10px; font-size:11px; font-weight:800;"><i class="bi bi-whatsapp"></i> WhatsApp</button>` : ''}
+                        <button onclick="openReturnModal('${data.id}')" class="btn-nav" style="background:#fee2e2; color:#ef4444; border:1px solid #fecaca; padding:6px 10px; font-size:11px; font-weight:800; margin-left:auto;"><i class="bi bi-arrow-return-left"></i> Return</button>
                     </div>` : ''}
                 </div>`;
         });
@@ -1869,7 +1871,7 @@ window.confirmLooseItem = function() {
         document.getElementById('success-modal').style.display = 'none'; 
     }
 
-    // --- WHATSAPP ENGINE ---
+// --- WHATSAPP ENGINE (LIVE SALE) ---
     function sendWhatsApp() {
         let text = `*${shopName.toUpperCase()}*\n`;
         text += `Dear ${finalSaleData.name || 'Customer'},\n`;
@@ -1884,7 +1886,6 @@ window.confirmLooseItem = function() {
         }
         
         const domain = window.location.origin; 
-        // Default WhatsApp links to A4 format if B2B, otherwise thermal
         const formatParam = finalSaleData.invoiceType === 'B2B' ? 'a4' : 'thermal';
         const receiptLink = `${domain}/receipt.html?id=${finalSaleData.receiptId}&phone=${activeUserPhone}&branch=${activeBranchId}&format=${formatParam}`;
         
@@ -1895,6 +1896,27 @@ window.confirmLooseItem = function() {
         window.open(url, '_blank');
         document.getElementById('success-modal').style.display = 'none';
     }
+
+    // --- WHATSAPP ENGINE (HISTORICAL SALES & RETURNS) ---
+    window.sendHistoryWhatsApp = function(saleId) {
+        const s = loadedSales.find(item => item.id === saleId);
+        if (!s) return alert("Sale data not found in current memory.");
+        if (!s.customerPhone) return alert("No customer phone number was recorded for this sale.");
+
+        let text = `*${shopName.toUpperCase()}*\n`;
+        text += `Dear ${s.customerName || 'Customer'},\n`;
+        text += `Here is your past bill (*${s.billNumber || s.id.substring(0,8).toUpperCase()}*) of Rs.${(s.totalAmount || 0).toFixed(0)}.\n\n`;
+        
+        const domain = window.location.origin; 
+        const formatParam = s.invoiceType === 'B2B' ? 'a4' : 'thermal';
+        const receiptLink = `${domain}/receipt.html?id=${s.id}&phone=${activeUserPhone}&branch=${activeBranchId}&format=${formatParam}`;
+        
+        text += `📄 *View / Download your Digital Bill here:*\n${receiptLink}\n\n`;
+        text += `Thank you for your business!`;
+        
+        const url = `https://wa.me/91${s.customerPhone}?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+    };
     document.addEventListener('keypress', function(e) {
         if (e.target.tagName !== 'INPUT' && e.key === 'Enter') document.getElementById('main-search').focus();
     });
