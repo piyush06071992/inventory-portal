@@ -857,7 +857,7 @@ let scannedPendingItem = null;
     window.setLooseQty = function(val) { document.getElementById('loose-qty').value = val; calcLooseMath('qty'); }
     window.setLoosePrice = function(val) { document.getElementById('loose-price').value = val; calcLooseMath('price'); }
 
-    window.confirmLooseItem = function() {
+window.confirmLooseItem = function() {
         if (!currentLooseItem) return;
         const finalQty = parseFloat(document.getElementById('loose-qty').value);
         const finalPrice = parseFloat(document.getElementById('loose-price').value);
@@ -872,7 +872,7 @@ let scannedPendingItem = null;
         let params = currentLooseItem.customParams ? {...currentLooseItem.customParams} : {};
         params['Weight'] = `${finalQty} ${currentLooseItem.unit}`;
 
-       cart.push({ 
+        cart.push({ 
             docId: currentLooseItem.docId, 
             name: currentLooseItem.name, 
             hsnCode: currentLooseItem.hsnCode || "", // --- HSN CODE ATTACHED ---
@@ -903,7 +903,7 @@ let scannedPendingItem = null;
             return;
         }
 
-    const exist = cart.find(c => c.docId === docId && !c.isLoose);
+        const exist = cart.find(c => c.docId === docId && !c.isLoose);
         if (exist) {
             if (exist.cartQty < item.qty) exist.cartQty++;
         } else {
@@ -934,7 +934,7 @@ let scannedPendingItem = null;
 
     function removeCartItem(index) { cart.splice(index, 1); renderCart(); }
 
-   function renderCart() {
+    function renderCart() {
         const container = document.getElementById('cart-container');
         let subtotal = 0; 
         let totalItemDisc = 0; 
@@ -948,7 +948,11 @@ let scannedPendingItem = null;
             document.getElementById('cart-charge').innerText = '+ ₹0.00'; 
             document.getElementById('row-extra-charge').style.display = 'none';
             document.getElementById('cart-gst').innerText = '₹0.00'; 
-            document.getElementById('cart-total').innerHTML = `₹0.00 <span style="font-size:12px; color:var(--text-light); font-weight:700; display:block; text-align:right;">0 Items</span>`;
+            document.getElementById('cart-total').innerHTML = `₹0.00 <span style="font-size:11px; color:var(--text-light); font-weight:700; display:block; text-align:right;">0 Items</span>`;
+            
+            const accTitle = document.getElementById('accordion-title-text');
+            if (accTitle) accTitle.innerText = `Total: ₹0.00`;
+
             cartDiscount = { type: 'none', val: 0 };
             cartCharge = { name: '', val: 0 };
             return;
@@ -974,7 +978,7 @@ let scannedPendingItem = null;
             totalItemDisc += disc;
             let finalPrice = base - disc;
             
-          let gstRate = item.gstRate || 0;
+            let gstRate = item.gstRate || 0;
             let itemGst = finalPrice - (finalPrice / (1 + (gstRate / 100)));
             let preTaxBase = finalPrice - itemGst;
             totalGst += itemGst;
@@ -1041,8 +1045,12 @@ let scannedPendingItem = null;
             rowCharge.style.display = 'none';
         }
         
-        document.getElementById('cart-total').innerHTML = `₹${finalTot.toFixed(2)} <span style="font-size:12px; color:var(--text-light); font-weight:700; display:block; text-align:right;">${totalItemsCount} Items</span>`;
+        document.getElementById('cart-total').innerHTML = `₹${finalTot.toFixed(2)} <span style="font-size:11px; color:var(--text-light); font-weight:700; display:block; text-align:right;">${totalItemsCount} Items</span>`;
         
+        // --- UPDATE MOBILE ACCORDION TOTAL BAR ---
+        const accTitle = document.getElementById('accordion-title-text');
+        if (accTitle) accTitle.innerText = `Total: ₹${finalTot.toFixed(2)}`;
+
         finalSaleData.sub = subtotal; 
         finalSaleData.disc = totalAllDiscounts; 
         finalSaleData.gst = totalGst; 
@@ -1050,6 +1058,21 @@ let scannedPendingItem = null;
         
         saveCartState(); 
     }
+
+    // --- ACCORDION TOGGLE FUNCTION FOR MOBILE ---
+    window.toggleSummaryAccordion = function() {
+        const box = document.getElementById('summary-details-box');
+        const icon = document.getElementById('accordion-icon');
+        if (!box) return;
+        
+        if (box.style.display === 'block') {
+            box.style.display = 'none';
+            if (icon) icon.className = 'bi bi-chevron-down';
+        } else {
+            box.style.display = 'block';
+            if (icon) icon.className = 'bi bi-chevron-up';
+        }
+    };
 
  // --- HOLD BILL (DRAFTS) ---
     function holdCart() {
