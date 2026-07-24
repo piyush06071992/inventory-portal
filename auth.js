@@ -66,36 +66,9 @@ function initializeSecurityMonitor() {
         }
 
         const db = firebase.firestore();
-        const uid = user.uid;
+        const myLoginTime = localStorage.getItem("myLoginTime");
 
-        try {
-            let localSession = localStorage.getItem('deviceSessionId');
-
-            // Fallback: Only create a session ID if one doesn't exist in local memory at all
-            if (!localSession) {
-                localSession = Date.now().toString(36) + Math.random().toString(36).substr(2);
-                localStorage.setItem('deviceSessionId', localSession);
-                await db.collection('active_sessions').doc(uid).set({ 
-                    sessionId: localSession 
-                });
-            }
-
-            // Listen for changes. If another device logs in, the DB changes, and this device gets kicked out.
-            db.collection('active_sessions').doc(uid).onSnapshot(sessionDoc => {
-                if (sessionDoc.exists) {
-                    const dbSession = sessionDoc.data().sessionId;
-                    const currentLocalSession = localStorage.getItem('deviceSessionId');
-                    if (dbSession && currentLocalSession && dbSession !== currentLocalSession) {
-                        forceLogout("SECURITY ALERT: Your account was accessed from another device. You have been logged out.");
-                        return;
-                    }
-                }
-            });
-        } catch(e) {
-            console.error("Session sync error:", e);
-        }
-
-        // B. REAL-TIME COMPANY SUBSCRIPTION MONITOR
+        // REAL-TIME COMPANY & SINGLE-DEVICE MONITOR
         db.collection('companies').doc(activePhone).onSnapshot((doc) => {
             if (!doc.exists) {
                 forceLogout("Account not found. Please log in again.");
@@ -105,6 +78,13 @@ function initializeSecurityMonitor() {
             const data = doc.data();
             const now = new Date();
 
+            // 1. SINGLE DEVICE ENFORCEMENT (Rock-solid lastLoginTime check)
+            if (myLoginTime && data.lastLoginTime && data.lastLoginTime !== myLoginTime) {
+                forceLogout("SECURITY ALERT: Your account was accessed from another device. You have been logged out.");
+                return;
+            }
+
+            // 2. MIDNIGHT SESSION SYNC
             const lastAccess = localStorage.getItem("lastAccessDate");
             const today = now.toDateString();
             if (lastAccess && lastAccess !== today) {
@@ -113,12 +93,14 @@ function initializeSecurityMonitor() {
             }
             localStorage.setItem("lastAccessDate", today);
 
+            // 3. LICENSE EXPIRATION CHECK
             const licenseDate = new Date(data.licenseEndsAt || data.lockoutEndsAt || data.trialEndsAt);
             if (data.paymentStatus !== "PAID_ANNUAL" && data.paymentStatus !== "PAID" && now > licenseDate) {
                 forceLogout("Your Business License has expired. Please contact Business Saarthi administration to renew.");
                 return;
             }
 
+            // Everything is valid! Reveal the page.
             const styleTag = document.getElementById('security-style-tag');
             if (styleTag) styleTag.remove(); 
             document.body.style.display = 'block';
