@@ -214,35 +214,6 @@
             </button>
         </div>
     </div>
-
-    <!-- Bill Status & Verification Modal -->
-    <div class="modal-overlay" id="bill-status-modal">
-        <div class="modal-card">
-            <button class="modal-close" onclick="closeModal('bill-status-modal')"><i class="bi bi-x-lg"></i></button>
-            <h2 style="margin-top:0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-shield-check"></i> Bill Accounting Status</h2>
-            <p id="bsm-subtitle" style="font-size:13px; color:#64748b; font-weight:700; margin-top:4px; margin-bottom:15px;"></p>
-            
-            <input type="hidden" id="bsm-supplier-id">
-            <input type="hidden" id="bsm-doc-id">
-            
-            <div class="form-group">
-                <label>Select Accounting Status</label>
-                <select id="bsm-status-select" class="form-control-custom" style="padding:14px; font-weight:800;">
-                    <option value="UNPAID">🔴 Take on Credit (Unpaid Bill)</option>
-                    <option value="SETTLED">🟢 Verified & Paid in Full</option>
-                    <option value="ADVANCE">🟣 Already Settled (Advance / COD)</option>
-                </select>
-            </div>
-
-            <div style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #cbd5e1; margin-bottom:15px; font-size:12px; color:#334155; line-height:1.4;">
-                <i class="bi bi-info-circle-fill text-primary"></i> Changing this status will permanently record your logged-in name (<strong><span id="bsm-active-operator"></span></strong>) as the person who verified this bill.
-            </div>
-
-            <button class="btn-main btn-navy" style="width:100%; padding:16px; border:none; border-radius:12px; color:white; font-size:15px; font-weight:900; cursor:pointer; background:#1e3a8a;" onclick="saveBillStatus()" id="btn-save-bsm">
-                <i class="bi bi-check2-circle"></i> Update & Save Status
-            </button>
-        </div>
-    </div>
 </div>
 
 <script>
@@ -502,35 +473,20 @@
                 
                 const dateStr = new Date(data.date || data.billDate || Date.now()).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
                 
-                // --- DUAL IDENTITY AUDIT BADGES ---
-                let enteredByBadge = '';
+                // --- AUDIT BADGE (SHOWS WHO ENTERED OR PAID) ---
+                let operatorBadge = '';
                 if (data.enteredBy) {
-                    enteredByBadge = `<span class="audit-badge" style="background:#f1f5f9; color:#334155; border-color:#cbd5e1;" title="Entered into system by">📦 Entered: ${data.enteredBy}</span>`;
+                    const icon = isPayment ? '👤 Paid by:' : '📦 Entered:';
+                    const style = isPayment ? 'background:#dcfce7; color:#166534; border-color:#86efac;' : 'background:#f1f5f9; color:#334155; border-color:#cbd5e1;';
+                    operatorBadge = `<span class="audit-badge" style="${style}">${icon} ${data.enteredBy}</span>`;
                 }
 
-                let settledByBadge = '';
-                if (data.settledBy) {
-                    settledByBadge = `<span class="audit-badge" style="background:#dcfce7; color:#166534; border-color:#86efac; margin-left:4px;" title="Verified and settled by">✅ Settled: ${data.settledBy}</span>`;
-                }
-
-                // --- INTERACTIVE BILL STATUS TOGGLE FOR ACCOUNTANT ---
+                // --- CLEAN NON-CLICKABLE TYPE TAG ---
                 let statusTag = '';
                 if (!isPayment) {
-                    const statusVal = data.status || 'UNPAID';
-                    let badgeStyle = "background:#fee2e2; color:#ef4444; border-color:#fca5a5;";
-                    let badgeText = "🔴 UNPAID BILL 🔄";
-
-                    if (statusVal === 'SETTLED' || statusVal === 'PAID') {
-                        badgeStyle = "background:#dcfce7; color:#059669; border-color:#86efac;";
-                        badgeText = "🟢 PAID IN FULL 🔄";
-                    } else if (statusVal === 'ADVANCE') {
-                        badgeStyle = "background:#f3e8ff; color:#6b21a8; border-color:#d8b4fe;";
-                        badgeText = "🟣 ADVANCE / COD 🔄";
-                    }
-
-                    statusTag = `<span onclick="openBillStatusModal('${supplierId}', '${doc.id}', '${statusVal}', '${data.billNum || 'N/A'}')" style="${badgeStyle} font-size:10px; font-weight:900; padding:4px 8px; border-radius:6px; display:inline-block; margin-bottom:4px; border:1px solid; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,0.05);" title="Click to verify or change bill accounting status">${badgeText}</span>`;
+                    statusTag = `<span style="background:#fee2e2; color:#ef4444; border-color:#fca5a5; font-size:10px; font-weight:900; padding:3px 8px; border-radius:6px; display:inline-block; margin-bottom:4px; border:1px solid;">🔴 PURCHASE BILL</span>`;
                 } else {
-                    statusTag = `<span style="color:#0369a1; font-size:10px; font-weight:900; background:#e0f2fe; padding:3px 8px; border-radius:6px; display:inline-block; margin-bottom:4px; border:1px solid #bae6fd;">💸 PAYMENT SENT</span>`;
+                    statusTag = `<span style="background:#dcfce7; color:#059669; border-color:#86efac; font-size:10px; font-weight:900; padding:3px 8px; border-radius:6px; display:inline-block; margin-bottom:4px; border:1px solid;">🟢 PAYMENT SENT</span>`;
                 }
                 
                 listHtml += `
@@ -540,8 +496,7 @@
                             <h4>${isPayment ? 'Payment Sent' : 'Bill #' + (data.billNum || 'N/A')}</h4>
                             ${data.refId ? `<p style="font-size:11px; margin-top:2px; color:#475569;">Ref: ${data.refId}</p>` : ''}
                             <div style="margin-top:4px;">
-                                ${enteredByBadge}
-                                ${settledByBadge}
+                                ${operatorBadge}
                             </div>
                         </div>
                         <div style="text-align: right; display:flex; flex-direction:column; align-items:flex-end; justify-content:center;">
@@ -560,53 +515,6 @@
             ledgerDiv.innerHTML = html + listHtml;
             
         } catch (error) { ledgerDiv.innerHTML = '<p style="text-align:center; color:#ef4444; font-size:13px; font-weight:800;">Error loading ledger.</p>'; }
-    }
-
-    // --- BILL STATUS & OPERATOR AUDIT MODAL ---
-    function openBillStatusModal(supplierId, docId, currentStatus, billNum) {
-        document.getElementById('bsm-supplier-id').value = supplierId;
-        document.getElementById('bsm-doc-id').value = docId;
-        document.getElementById('bsm-status-select').value = currentStatus || 'UNPAID';
-        document.getElementById('bsm-subtitle').innerText = `Update accounting status for Bill #${billNum}`;
-        document.getElementById('bsm-active-operator').innerText = getOperatorName();
-        document.getElementById('bill-status-modal').style.display = 'flex';
-    }
-
-    async function saveBillStatus() {
-        const supplierId = document.getElementById('bsm-supplier-id').value;
-        const docId = document.getElementById('bsm-doc-id').value;
-        const newStatus = document.getElementById('bsm-status-select').value;
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        
-        if (!activeUserPhone || !supplierId || !docId) return;
-
-        const btn = document.getElementById('btn-save-bsm');
-        btn.innerText = "Saving..."; btn.disabled = true;
-
-        try {
-            const db = firebase.firestore();
-            const operatorName = getOperatorName();
-            
-            const updatePayload = {
-                status: newStatus,
-                settledBy: operatorName,
-                settledAt: new Date().toISOString()
-            };
-
-            await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').doc(docId).update(updatePayload);
-            
-            closeModal('bill-status-modal');
-            // Instantly refresh ledger view without page reload
-            const ledgerDiv = document.getElementById('ledger-' + supplierId);
-            if (ledgerDiv && ledgerDiv.style.display === 'block') {
-                toggleLedger(supplierId); toggleLedger(supplierId);
-            }
-        } catch (e) {
-            alert("Error updating bill status: " + e.message);
-        } finally {
-            btn.innerHTML = `<i class="bi bi-check2-circle"></i> Update & Save Status`;
-            btn.disabled = false;
-        }
     }
 
     // --- MODALS & PAYMENTS ---
