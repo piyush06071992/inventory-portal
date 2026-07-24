@@ -889,13 +889,17 @@ window.confirmLooseItem = function() {
             alert(`Only ${currentLooseItem.qty} ${currentLooseItem.unit} available in stock.`); return;
         }
 
-        let params = currentLooseItem.customParams ? {...currentLooseItem.customParams} : {};
+     let params = currentLooseItem.customParams ? {...currentLooseItem.customParams} : {};
         params['Weight'] = `${finalQty} ${currentLooseItem.unit}`;
 
         cart.push({ 
             docId: currentLooseItem.docId, 
             name: currentLooseItem.name, 
-            hsnCode: currentLooseItem.hsnCode || "", // --- HSN CODE ATTACHED ---
+            hsnCode: currentLooseItem.hsnCode || "", 
+            mrpPrint: parseFloat(currentLooseItem.mrpPrint || currentLooseItem.msp || finalPrice / finalQty),
+            retailPrice: parseFloat(currentLooseItem.msp || finalPrice / finalQty),
+            wholesalePrice: parseFloat(currentLooseItem.wholesalePrice || 0),
+            isWholesale: currentLooseItem.isWholesale || false,
             msp: finalPrice / finalQty, 
             costPer: currentLooseItem.costPer || 0, 
             gstRate: currentLooseItem.gstRate || 0, 
@@ -923,14 +927,18 @@ window.confirmLooseItem = function() {
             return;
         }
 
-        const exist = cart.find(c => c.docId === docId && !c.isLoose);
+      const exist = cart.find(c => c.docId === docId && !c.isLoose);
         if (exist) {
             if (exist.cartQty < item.qty) exist.cartQty++;
         } else {
             cart.push({ 
                 docId: item.docId, 
                 name: item.name, 
-                hsnCode: item.hsnCode || "", // --- HSN CODE ATTACHED ---
+                hsnCode: item.hsnCode || "", 
+                mrpPrint: parseFloat(item.mrpPrint || item.msp || 0),
+                retailPrice: parseFloat(item.msp || 0),
+                wholesalePrice: parseFloat(item.wholesalePrice || 0),
+                isWholesale: item.isWholesale || false,
                 msp: parseFloat(item.msp||0), 
                 costPer: parseFloat(item.costPer||0), 
                 gstRate: parseFloat(item.gstRate||0), 
@@ -978,9 +986,14 @@ window.confirmLooseItem = function() {
             return;
         }
 
-        container.innerHTML = "";
-        
-        cart.forEach((item, index) => {
+     cart.forEach((item, index) => {
+            // --- AUTO WHOLESALE PRICING SWITCH ---
+            if (billingMode === 'B2B' && item.isWholesale && item.wholesalePrice > 0) {
+                item.msp = item.wholesalePrice;
+            } else {
+                item.msp = item.retailPrice || item.msp;
+            }
+
             let base = item.msp * item.cartQty; 
             let disc = 0;
             totalItemsCount += item.isLoose ? 1 : item.cartQty; 
@@ -1201,7 +1214,7 @@ window.confirmLooseItem = function() {
                     <div style="font-size:13px; color:var(--text-light); margin-bottom:8px; line-height:1.4;">${itemsText}</div>
                     <div style="font-size:12px; font-weight:800; color:#94a3b8; border-top:1px dashed #e2e8f0; padding-top:8px;">${timeString}</div>
                     
-                  ${!data.isReturn ? `
+               ${!data.isReturn ? `
                     <div style="display:flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center;">
                         <button onclick="window.open('/receipt.html?id=${data.id}&branch=${activeBranchId}&phone=${activeUserPhone}&format=thermal', '_blank')" class="btn-nav" style="background:#f1f5f9; color:var(--navy); border:1px solid #cbd5e1; padding:6px 10px; font-size:11px; font-weight:800;"><i class="bi bi-receipt"></i> Thermal</button>
                         <button onclick="window.open('/receipt.html?id=${data.id}&branch=${activeBranchId}&phone=${activeUserPhone}&format=a4', '_blank')" class="btn-nav" style="background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe; padding:6px 10px; font-size:11px; font-weight:800;"><i class="bi bi-table"></i> A4 Invoice</button>
@@ -1772,7 +1785,7 @@ window.confirmLooseItem = function() {
             return;
         }
 
- let saleObj = {
+let saleObj = {
             timestamp: firebase.firestore.FieldValue.serverTimestamp(),
             items: cart, totalAmount: finalSaleData.tot, totalCost: saleCost, totalGst: finalSaleData.gst, profit: finalSaleData.tot - saleCost,
             paymentMode: mode, 
@@ -1781,11 +1794,9 @@ window.confirmLooseItem = function() {
             staffName: activeStaffName,
             cartDiscount: cartDiscount,
             cartCharge: cartCharge,
-            // --- DUAL-MODE TAGS ---
             invoiceType: billingMode,
             b2bBuyerDetails: billingMode === 'B2B' ? selectedB2BBuyer : null,
             isIgst: billingMode === 'B2B' && selectedB2BBuyer.state !== shopState,
-            // --- DENORMALIZED ZERO-READ CACHE FIELDS ---
             shopName: shopName,
             shopGst: shopGst,
             shopAddress: shopAddress,
