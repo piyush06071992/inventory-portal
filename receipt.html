@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Digital Receipt</title>
+    <title>Digital Receipt / Tax Invoice</title>
     
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -12,41 +12,54 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
     <style>
-        :root { --navy: #0f172a; --primary: #3b82f6; --text-light: #64748b; --border: #e2e8f0; --bg: #f8fafc; }
-        body { font-family: 'Inter', sans-serif; background-color: #cbd5e1; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; color: var(--navy); }
+        :root { --navy: #0f172a; --primary: #3b82f6; --text-light: #64748b; --border: #cbd5e1; --bg: #f8fafc; }
+        body { font-family: 'Inter', sans-serif; background-color: #e2e8f0; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; color: var(--navy); }
         
-        .receipt-card { background: white; width: 100%; max-width: 400px; border-radius: 16px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); position: relative; overflow: hidden; }
+        .receipt-card { background: white; width: 100%; max-width: 420px; border-radius: 16px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); position: relative; overflow: hidden; box-sizing: border-box; }
         .receipt-card::after { content: ""; position: absolute; bottom: -8px; left: 0; right: 0; height: 16px; background-size: 16px 16px; background-image: radial-gradient(circle at 8px 16px, transparent 10px, white 11px); }
 
         .loader { text-align: center; padding: 40px 0; font-weight: 800; color: var(--primary); }
-        .r-header { text-align: center; margin-bottom: 20px; border-bottom: 2px dashed var(--border); padding-bottom: 15px; }
-        .r-shop-name { font-size: 24px; font-weight: 900; margin: 0 0 5px 0; letter-spacing: -0.5px; }
-        .r-date { font-size: 12px; font-weight: 700; color: var(--text-light); margin: 0; }
-        .r-bill-no { margin: 8px 0 0 0; font-size: 14px; font-weight: 900; color: var(--navy); padding: 4px 8px; background: #f1f5f9; border-radius: 6px; display: inline-block; border: 1px solid var(--border); }
         
-        .r-customer { background: #f8fafc; padding: 12px; border-radius: 8px; margin-bottom: 20px; border: 1px solid var(--border); }
-        .r-customer p { margin: 2px 0; font-size: 13px; font-weight: 700; }
+        /* HEADER & INVOICE TYPE BADGE */
+        .r-header { text-align: center; margin-bottom: 15px; border-bottom: 2px dashed var(--border); padding-bottom: 15px; }
+        .invoice-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+        .badge-b2b { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+        .badge-b2c { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
         
-        .r-items { margin-bottom: 20px; }
-        .item-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; font-weight: 700; }
-        .item-name { flex: 1; padding-right: 10px; }
-        .item-qty { width: 40px; text-align: center; color: var(--text-light); }
-        .item-total { width: 70px; text-align: right; }
+        .r-shop-name { font-size: 22px; font-weight: 900; margin: 0 0 4px 0; letter-spacing: -0.5px; }
+        .r-meta { font-size: 12px; font-weight: 700; color: var(--text-light); margin: 2px 0; }
+        .r-gstin { font-family: monospace; font-size: 13px; font-weight: 800; color: var(--navy); background: #f1f5f9; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-top: 4px; }
+        .r-bill-no { margin: 10px 0 0 0; font-size: 14px; font-weight: 900; color: var(--navy); padding: 4px 8px; background: #f8fafc; border-radius: 6px; display: inline-block; border: 1px solid var(--border); }
         
-        .r-summary { border-top: 2px dashed var(--border); padding-top: 15px; margin-bottom: 20px; }
-        .summary-row { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 13px; font-weight: 700; color: var(--text-light); }
-        .summary-total { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 20px; font-weight: 900; color: var(--navy); }
+        /* BUYER DETAILS BLOCK */
+        .r-customer { background: #f8fafc; padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--border); font-size: 12px; line-height: 1.4; }
+        .r-customer strong { font-weight: 900; font-size: 13px; color: var(--navy); display: block; margin-bottom: 2px; }
         
-        .r-khata { background: #fffbeb; border: 1px solid #fde68a; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
-        .r-khata-title { font-size: 12px; font-weight: 900; color: #d97706; text-transform: uppercase; margin: 0 0 10px 0; letter-spacing: 0.5px; }
+        /* ITEM-WISE TAX LIST */
+        .r-items { margin-bottom: 15px; }
+        .item-card { border-bottom: 1px solid #f1f5f9; padding: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+        .item-top { display: flex; justify-content: space-between; font-weight: 900; font-size: 13px; color: var(--navy); }
+        .item-hsn { font-size: 11px; font-family: monospace; background: #f1f5f9; color: #475569; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+        .item-tax-detail { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--text-light); }
         
-        .btn-print { display: block; width: 100%; padding: 15px; background: var(--navy); color: white; text-align: center; border: none; border-radius: 10px; font-size: 16px; font-weight: 900; cursor: pointer; text-decoration: none; margin-top: 20px; }
+        /* SUMMARY & TAX BREAKDOWN */
+        .r-summary { border-top: 2px dashed var(--border); padding-top: 12px; margin-bottom: 15px; }
+        .summary-row { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--text-light); }
+        .summary-total { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 18px; font-weight: 900; color: var(--navy); }
+        
+        .tax-split-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 11px; }
+        .tax-split-row { display: flex; justify-content: space-between; font-weight: 800; color: #475569; margin-bottom: 2px; }
+        
+        .r-khata { background: #fffbeb; border: 1px solid #fde68a; padding: 12px; border-radius: 8px; margin-bottom: 15px; }
+        .r-khata-title { font-size: 11px; font-weight: 900; color: #d97706; text-transform: uppercase; margin: 0 0 8px 0; letter-spacing: 0.5px; }
+        
+        .btn-print { display: block; width: 100%; padding: 15px; background: var(--navy); color: white; text-align: center; border: none; border-radius: 10px; font-size: 15px; font-weight: 900; cursor: pointer; text-decoration: none; margin-top: 15px; }
         
         .error-msg { text-align: center; color: #ef4444; font-weight: 800; padding: 40px 20px; }
 
         @media print {
             body { background: white; padding: 0; align-items: flex-start; }
-            .receipt-card { box-shadow: none; max-width: 100%; padding: 0; }
+            .receipt-card { box-shadow: none; max-width: 100%; width: 100%; padding: 0; }
             .receipt-card::after { display: none; }
             .btn-print { display: none; }
         }
@@ -57,12 +70,11 @@
 <div class="receipt-card" id="receipt-container">
     <div class="loader" id="loader">
         <i class="bi bi-arrow-repeat bi-spin" style="font-size: 40px;"></i>
-        <p style="margin-top: 10px;">Finding your bill...</p>
+        <p style="margin-top: 10px;">Generating compliant invoice...</p>
     </div>
 </div>
 
 <script>
-    // Your exact Firebase keys injected for independent public access
     const firebaseConfig = {
         apiKey: "AIzaSyBuYDgbmycHMjHGupeoZV2lvv_Z0n7WyoY",
         authDomain: "business-saarthi.firebaseapp.com",
@@ -93,93 +105,148 @@
         try {
             const db = firebase.firestore();
 
-            // Fetch Shop Info
+            // 1. Fetch Shop Info
             const compDoc = await db.collection('companies').doc(companyPhone).get();
             let shopName = "Store";
-            if (compDoc.exists && compDoc.data().businessName) {
-                shopName = compDoc.data().businessName;
+            let shopGst = "";
+            let shopAddress = "";
+            let shopState = "";
+            if (compDoc.exists) {
+                const cData = compDoc.data();
+                if (cData.businessName) shopName = cData.businessName;
+                if (cData.gstNumber) shopGst = cData.gstNumber;
+                if (cData.address) shopAddress = cData.address;
+                if (cData.state) shopState = cData.state;
             }
 
-            // Fetch Branch Info
+            // 2. Fetch Branch Info
             const branchDoc = await db.collection('companies').doc(companyPhone).collection('branches').doc(branchId).get();
             let branchName = "Main Branch";
             if (branchDoc.exists && branchDoc.data().branchName) {
                 branchName = branchDoc.data().branchName;
             }
 
-            // Fetch Sale Info
+            // 3. Fetch Sale Info
             const saleDoc = await db.collection('companies').doc(companyPhone).collection('branches').doc(branchId).collection('sales').doc(receiptId).get();
             
             if (!saleDoc.exists) {
-                container.innerHTML = `<div class="error-msg"><i class="bi bi-search" style="font-size:40px; display:block; margin-bottom:10px;"></i>Receipt not found. It may have been deleted.</div>`;
+                container.innerHTML = `<div class="error-msg"><i class="bi bi-search" style="font-size:40px; display:block; margin-bottom:10px;"></i>Receipt not found.</div>`;
                 return;
             }
 
             const sale = saleDoc.data();
             const dateObj = sale.timestamp ? sale.timestamp.toDate() : new Date();
             const dateString = dateObj.toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
-
-            // Fetch Staff Name (Fallback to 'Admin' for older bills)
             let billedBy = sale.staffName || "Admin";
 
-            // SMART BILL NUMBER COMPLIANCE
+            // Determine if B2B Tax Invoice or B2C Retail Receipt
+            const isB2B = sale.invoiceType === 'B2B' || (sale.b2bBuyerDetails && sale.b2bBuyerDetails.businessName);
+            const badgeClass = isB2B ? "badge-b2b" : "badge-b2c";
+            const badgeText = isB2B ? "🏢 TAX INVOICE (B2B)" : "🛍️ RETAIL RECEIPT (B2C)";
+
             const displayId = sale.billNumber || receiptId.substring(0,8).toUpperCase();
             const displayLabel = sale.billNumber ? "Invoice No:" : "Receipt ID:";
 
-            // Build the HTML dynamically
+            // Build Header
             let html = `
                 <div class="r-header">
+                    <div class="invoice-badge ${badgeClass}">${badgeText}</div>
                     <h1 class="r-shop-name">${shopName.toUpperCase()}</h1>
-                    <p style="font-size:13px; font-weight:800; color:var(--text-light); margin:0 0 5px 0;">${branchName}</p>
-                    <p class="r-date">${dateString}</p>
-                    <p class="r-bill-no">${displayLabel} ${displayId}</p>
-                    <p style="font-size:11px; font-weight:700; color:var(--text-light); margin:10px 0 0 0; text-transform:uppercase;">Billed By: <span style="color:var(--navy); font-weight:900;">${billedBy}</span></p>
+                    <p class="r-meta">${branchName} ${shopState ? '• ' + shopState : ''}</p>
+                    ${shopAddress ? `<p class="r-meta" style="font-size:11px;">${shopAddress}</p>` : ''}
+                    ${shopGst ? `<div class="r-gstin">GSTIN: ${shopGst}</div>` : ''}
+                    
+                    <div style="margin-top:10px;">
+                        <p class="r-bill-no">${displayLabel} ${displayId}</p>
+                    </div>
+                    <p style="font-size:11px; font-weight:700; color:var(--text-light); margin:8px 0 0 0;">Date: ${dateString} | By: <span style="color:var(--navy);">${billedBy}</span></p>
                 </div>
             `;
 
-            if (sale.customerName || sale.customerPhone) {
-                html += `<div class="r-customer">`;
-                if (sale.customerName) html += `<p>👤 ${sale.customerName.toUpperCase()}</p>`;
-                if (sale.customerPhone) html += `<p>📱 ${sale.customerPhone}</p>`;
-                if (sale.khataNumber) html += `<p style="color:var(--primary);">🏷️ Khata #${sale.khataNumber}</p>`;
-                html += `</div>`;
+            // Build Buyer / Customer Block
+            if (isB2B && sale.b2bBuyerDetails) {
+                const b = sale.b2bBuyerDetails;
+                html += `
+                    <div class="r-customer" style="background:#faf5ff; border-color:#e9d5ff;">
+                        <span style="font-size:10px; font-weight:900; color:#6b21a8; text-transform:uppercase; letter-spacing:0.5px;">Billed To (Buyer Details):</span>
+                        <strong style="color:#581c87; margin-top:2px;">${b.businessName}</strong>
+                        <div style="font-family:monospace; font-weight:800; color:#6b21a8; margin:2px 0;">${b.isUrd ? 'GSTIN: UNREGISTERED (URD)' : 'GSTIN: ' + b.gstin}</div>
+                        <div>${b.address || ''} ${b.state ? '• ' + b.state : ''}</div>
+                        ${b.phone ? `<div>Ph: ${b.phone} ${b.contactPerson ? '(' + b.contactPerson + ')' : ''}</div>` : ''}
+                    </div>
+                `;
+            } else if (sale.customerName || sale.customerPhone || sale.khataNumber) {
+                html += `
+                    <div class="r-customer">
+                        <span style="font-size:10px; font-weight:900; color:var(--text-light); text-transform:uppercase;">Customer Details:</span>
+                        ${sale.customerName ? `<strong>${sale.customerName.toUpperCase()}</strong>` : ''}
+                        ${sale.customerPhone ? `<div>📱 Ph: ${sale.customerPhone}</div>` : ''}
+                        ${sale.khataNumber ? `<div style="color:var(--primary); font-weight:800; margin-top:2px;">🏷️ Khata Account #${sale.khataNumber}</div>` : ''}
+                    </div>
+                `;
             }
 
+            // Build Items with HSN & Tax Breakdowns
             html += `<div class="r-items">`;
             sale.items.forEach(item => {
                 let itemTot = item.msp * item.cartQty;
+                let gstRate = item.gstRate || 0;
+                let itemGst = itemTot - (itemTot / (1 + (gstRate / 100)));
+                let itemBase = itemTot - itemGst;
+                let hsnBadge = item.hsnCode ? `<span class="item-hsn">HSN: ${item.hsnCode}</span>` : '';
+
                 html += `
-                    <div class="item-row">
-                        <div class="item-name">${item.name}</div>
-                        <div class="item-qty">x${item.cartQty}</div>
-                        <div class="item-total">₹${itemTot.toFixed(2)}</div>
+                    <div class="item-card">
+                        <div class="item-top">
+                            <span style="padding-right:10px;">${item.name} ${hsnBadge}</span>
+                            <span>₹${itemTot.toFixed(2)}</span>
+                        </div>
+                        <div class="item-tax-detail">
+                            <span>${item.cartQty} ${item.unit || 'PCS'} x ₹${item.msp.toFixed(2)}</span>
+                            <span>Base: ₹${itemBase.toFixed(2)} + GST (${gstRate}%): ₹${itemGst.toFixed(2)}</span>
+                        </div>
                     </div>
                 `;
             });
             html += `</div>`;
 
+            // Calculate Totals
             let finalTot = sale.totalAmount || 0;
             let gstAmt = sale.totalGst || 0;
             let subtotal = finalTot - gstAmt;
 
             html += `
                 <div class="r-summary">
-                    <div class="summary-row"><span>Subtotal</span> <span>₹${subtotal.toFixed(2)}</span></div>
-                    ${gstAmt > 0 ? `<div class="summary-row"><span>Tax/GST</span> <span>₹${gstAmt.toFixed(2)}</span></div>` : ''}
+                    <div class="summary-row"><span>Taxable Value (Subtotal)</span> <span>₹${subtotal.toFixed(2)}</span></div>
+                    ${gstAmt > 0 ? `<div class="summary-row"><span>Total GST Amount</span> <span>₹${gstAmt.toFixed(2)}</span></div>` : ''}
                     <div class="summary-row"><span>Payment Mode</span> <span style="color:var(--navy); background:#f1f5f9; padding:2px 6px; border-radius:4px;">${sale.paymentMode || 'N/A'}</span></div>
-                    <div class="summary-total"><span>Total Paid</span> <span>₹${finalTot.toFixed(2)}</span></div>
+                    
+                    ${(isB2B || gstAmt > 0) ? `
+                        <div class="tax-split-box">
+                            <div style="font-weight:900; color:var(--navy); margin-bottom:4px; text-transform:uppercase;">Tax Split Breakdown:</div>
+                            ${sale.isIgst ? `
+                                <div class="tax-split-row"><span>IGST (Inter-State Tax):</span> <span>₹${gstAmt.toFixed(2)}</span></div>
+                            ` : `
+                                <div class="tax-split-row"><span>CGST (Central Tax):</span> <span>₹${(gstAmt/2).toFixed(2)}</span></div>
+                                <div class="tax-split-row"><span>SGST / UTGST (State Tax):</span> <span>₹${(gstAmt/2).toFixed(2)}</span></div>
+                            `}
+                        </div>
+                    ` : ''}
+
+                    <div class="summary-total"><span>Total Invoice Value</span> <span>₹${finalTot.toFixed(2)}</span></div>
                 </div>
             `;
 
+            // Khata Details if Udhaar
             if (sale.paymentMode === 'UDHAAR') {
                 html += `
                     <div class="r-khata">
-                        <h4 class="r-khata-title">Khata / Udhaar Details</h4>
+                        <h4 class="r-khata-title">Khata / Udhaar Summary</h4>
                         <div class="summary-row"><span>Bill Amount:</span> <span>₹${finalTot.toFixed(2)}</span></div>
                         <div class="summary-row" style="color:var(--emerald);"><span>Cash Paid Now:</span> <span>₹${(sale.cashPaid || 0).toFixed(2)}</span></div>
-                        <div class="summary-row" style="color:#d97706;"><span>Added to Khata:</span> <span>₹${(sale.udhaarAdded || 0).toFixed(2)}</span></div>
+                        <div class="summary-row" style="color:#d97706;"><span>Added to Khata Due:</span> <span>₹${(sale.udhaarAdded || 0).toFixed(2)}</span></div>
                         <div style="border-top:1px dashed #fcd34d; margin:8px 0;"></div>
-                        <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:900; color:#b45309;">
+                        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:900; color:#b45309;">
                             <span>Total Khata Pending:</span>
                             <span>Check with Store</span>
                         </div>
@@ -187,37 +254,35 @@
                 `;
             }
 
-            // CLEAN QR URL: Remove the autoprint parameter so scanning the QR later doesn't trigger print loops
+            // Verification QR Code
             const cleanUrl = window.location.href.replace('&autoprint=true', '');
             const encodedUrl = encodeURIComponent(cleanUrl);
 
             html += `
-                <div style="text-align:center; margin-top:20px; padding-top: 15px; border-top: 1px dashed var(--border);">
-                    <div style="display:inline-flex; align-items:center; gap:5px; background:#dcfce7; color:#166534; padding:6px 12px; border-radius:20px; font-size:11px; font-weight:900; margin-bottom:15px; border:1px solid #bbf7d0;">
-                        <i class="bi bi-shield-fill-check"></i> VERIFIED SECURE RECEIPT
+                <div style="text-align:center; margin-top:15px; padding-top: 15px; border-top: 1px dashed var(--border);">
+                    <div style="display:inline-flex; align-items:center; gap:5px; background:#dcfce7; color:#166534; padding:6px 12px; border-radius:20px; font-size:10px; font-weight:900; margin-bottom:12px; border:1px solid #bbf7d0;">
+                        <i class="bi bi-shield-fill-check"></i> GST COMPLIANT DIGITAL INVOICE
                     </div>
                     
-                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodedUrl}" style="width:100px; height:100px; border-radius:8px; margin:0 auto 10px auto; display:block; border: 2px solid var(--border); padding: 4px;">
-                    <p style="font-size:11px; font-weight:700; color:var(--text-light); margin:0 0 20px 0;">Scan to verify or process return</p>
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodedUrl}" style="width:90px; height:90px; border-radius:8px; margin:0 auto 8px auto; display:block; border: 1px solid var(--border); padding: 4px;">
+                    <p style="font-size:10px; font-weight:700; color:var(--text-light); margin:0 0 15px 0;">Scan to verify or process return</p>
                     
-                    <p style="font-size:14px; font-weight:900; color:var(--navy); margin-bottom:20px;">Thank you for shopping with us!</p>
+                    <p style="font-size:13px; font-weight:900; color:var(--navy); margin-bottom:10px;">Thank you for your business!</p>
                 </div>
-                <button class="btn-print" onclick="window.print()"><i class="bi bi-file-earmark-pdf"></i> Download PDF / Print</button>
+                <button class="btn-print" onclick="window.print()"><i class="bi bi-file-earmark-pdf"></i> Download PDF / Print Invoice</button>
             `;
 
             container.innerHTML = html;
 
-            // --- AUTO PRINT LOGIC ---
-            // If the POS sent the autoprint command, pop open the print dialog instantly
             if (urlParams.get('autoprint') === 'true') {
                 setTimeout(() => {
                     window.print();
-                }, 800); // We wait 800ms to ensure the fonts, CSS layout, and QR Code have fully rendered
+                }, 800);
             }
 
         } catch (error) {
             console.error("Error loading receipt:", error);
-            container.innerHTML = `<div class="error-msg"><i class="bi bi-exclamation-triangle" style="font-size:40px; display:block; margin-bottom:10px;"></i>Could not load receipt. Permissions issue.</div>`;
+            container.innerHTML = `<div class="error-msg"><i class="bi bi-exclamation-triangle" style="font-size:40px; display:block; margin-bottom:10px;"></i>Could not load invoice data.</div>`;
         }
     });
 </script>
