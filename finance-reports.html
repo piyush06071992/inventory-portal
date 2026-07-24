@@ -25,74 +25,94 @@
         }
         
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--navy); padding-bottom: 80px;}
-        .wrapper { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 15px 12px; box-sizing: border-box; }
+        
+        /* EXPANDED DESKTOP CONTAINER (1400px for Widescreen PC) */
+        .wrapper { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 15px 20px; box-sizing: border-box; }
+        .main-container { width: 100%; max-width: 1400px; }
         
         /* Sticky Top Navigation */
-        .top-nav { width: 100%; max-width: 800px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; position: sticky; top: 0; background: #f1f5f9; z-index: 100; padding: 10px 0; border-bottom: 1px solid var(--border);}
-        .top-nav h1 { font-size: 20px; font-weight: 900; margin: 0; display: flex; align-items: center; gap: 8px;}
-        .btn-back { background: white; color: var(--navy); border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px; font-size: 13px;}
+        .top-nav { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; position: sticky; top: 0; background: #f1f5f9; z-index: 100; padding: 12px 0; border-bottom: 1px solid var(--border);}
+        .top-nav h1 { font-size: 22px; font-weight: 900; margin: 0; display: flex; align-items: center; gap: 10px; color: var(--navy);}
+        .btn-back { background: white; color: var(--navy); border: 1px solid var(--border); padding: 8px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px; font-size: 13px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);}
 
         /* Smart Alert */
-        .smart-alert { width: 100%; max-width: 800px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 12px; margin-bottom: 15px; display: flex; gap: 10px; align-items: center; box-sizing: border-box; display: none;}
-        .smart-alert i { color: #d97706; font-size: 18px; }
-        .smart-alert p { margin: 0; font-size: 12px; color: #b45309; font-weight: 700; line-height: 1.4;}
+        .smart-alert { width: 100%; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 12px; padding: 14px; margin-bottom: 20px; display: flex; gap: 12px; align-items: center; box-sizing: border-box; display: none;}
+        .smart-alert i { color: #d97706; font-size: 20px; flex-shrink: 0; }
+        .smart-alert p { margin: 0; font-size: 13px; color: #b45309; font-weight: 700; line-height: 1.4;}
 
         /* Filter & Export Section */
-        .controls-section { width: 100%; max-width: 800px; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;}
-        .filter-row { display: flex; gap: 10px; align-items: center;}
-        .date-select { flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); background: white; outline: none;}
+        .controls-section { width: 100%; background: white; padding: 16px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.02); margin-bottom: 25px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;}
+        .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center;}
+        .filter-select { width: 100%; padding: 12px 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); background: #f8fafc; outline: none; cursor: pointer; transition: 0.2s;}
+        .filter-select:focus { border-color: var(--primary); background: white; }
         
-        .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px; }
-        .btn-export { padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; border: none; transition: 0.2s;}
+        .export-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 4px; }
+        .btn-export { padding: 12px 10px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; border: none; transition: 0.2s;}
         .btn-excel { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0;}
         .btn-pdf { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;}
         .btn-export:active { transform: scale(0.98); }
 
-        .custom-date-row { display: none; gap: 10px; width: 100%;}
-        .custom-date-row input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-family: 'Inter'; font-size: 12px; font-weight: 600;}
+        .custom-date-row { display: none; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin-top: 4px;}
+        .custom-date-row input { width: 100%; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; font-family: 'Inter'; font-size: 13px; font-weight: 700; box-sizing: border-box;}
 
         /* Section Titles */
-        .section-title { width: 100%; max-width: 800px; font-size: 14px; font-weight: 900; color: var(--text-light); text-transform: uppercase; margin: 15px 0 10px 0; letter-spacing: 0.5px;}
+        .section-title { width: 100%; font-size: 15px; font-weight: 900; color: var(--navy); text-transform: uppercase; margin: 25px 0 12px 0; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px;}
+        .section-title i { color: var(--primary); font-size: 18px; }
 
-        /* Grid Layouts */
-        .grid-2 { width: 100%; max-width: 800px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 15px; }
+        /* RESPONSIVE GRID LAYOUTS (Expands to 4 columns on PC, stacks on mobile) */
+        .grid-4 { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 15px; }
+        .grid-3 { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 15px; }
+        .grid-2 { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 16px; margin-bottom: 15px; }
         
-        /* Metric Cards */
-        .metric-card { background: white; padding: 16px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.02); display: flex; flex-direction: column; position: relative; overflow: hidden;}
-        .metric-title { font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 8px;}
-        .metric-value { font-size: 24px; font-weight: 900; margin: 0; color: var(--navy); letter-spacing: -0.5px;}
-        .metric-sub { font-size: 10px; font-weight: 700; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border);}
+        /* Metric Cards with Explicit Explanations */
+        .metric-card { background: white; padding: 20px; border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; box-sizing: border-box;}
+        .metric-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+        .metric-title { font-size: 13px; font-weight: 800; color: var(--navy); text-transform: uppercase; letter-spacing: 0.5px;}
+        .metric-badge { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; background: #f1f5f9; color: var(--text-light); }
+        .metric-value { font-size: 28px; font-weight: 900; margin: 4px 0 8px 0; color: var(--navy); letter-spacing: -0.5px;}
+        .metric-desc { font-size: 12px; font-weight: 600; color: var(--text-light); line-height: 1.4; padding-top: 10px; border-top: 1px dashed var(--border); margin-top: auto;}
         
-        /* Colors */
+        /* Colors & Gradients */
         .text-green { color: var(--emerald) !important; }
         .text-red { color: var(--danger) !important; }
         .text-purple { color: var(--purple) !important; }
-        .bg-gradient-primary { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; border: none;}
-        .bg-gradient-primary .metric-title, .bg-gradient-primary .metric-sub { color: #bfdbfe; border-color: rgba(255,255,255,0.2);}
+        
+        .bg-gradient-primary { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: white; border: none;}
+        .bg-gradient-primary .metric-title, .bg-gradient-primary .metric-desc { color: #cbd5e1; border-color: rgba(255,255,255,0.15);}
         .bg-gradient-primary .metric-value { color: white; }
+        .bg-gradient-primary .metric-badge { background: rgba(255,255,255,0.1); color: white; }
 
-        .bg-gradient-purple { background: linear-gradient(135deg, #581c87, #8b5cf6); color: white; border: none;}
-        .bg-gradient-purple .metric-title, .bg-gradient-purple .metric-sub { color: #e9d5ff; border-color: rgba(255,255,255,0.2);}
+        .bg-gradient-purple { background: linear-gradient(135deg, #4c1d95, #7e22ce); color: white; border: none;}
+        .bg-gradient-purple .metric-title, .bg-gradient-purple .metric-desc { color: #e9d5ff; border-color: rgba(255,255,255,0.15);}
         .bg-gradient-purple .metric-value { color: white; }
+        .bg-gradient-purple .metric-badge { background: rgba(255,255,255,0.1); color: white; }
 
         /* Udhaar Engine List */
-        .udhaar-list { width: 100%; max-width: 800px; background: white; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 15px;}
-        .udhaar-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid var(--border); }
+        .udhaar-list { width: 100%; background: white; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 25px;}
+        .udhaar-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); }
         .udhaar-row:last-child { border-bottom: none; }
-        .u-name { font-size: 13px; font-weight: 800; color: var(--navy); margin: 0 0 2px 0;}
-        .u-date { font-size: 10px; font-weight: 600; color: var(--text-light); margin: 0;}
-        .u-amt { font-size: 15px; font-weight: 900; }
+        .u-name { font-size: 14px; font-weight: 800; color: var(--navy); margin: 0 0 2px 0;}
+        .u-date { font-size: 11px; font-weight: 600; color: var(--text-light); margin: 0;}
+        .u-amt { font-size: 16px; font-weight: 900; }
         
         /* GST Box */
-        .gst-box { width: 100%; max-width: 800px; background: #e0f2fe; border: 1px dashed #7dd3fc; border-radius: 16px; padding: 15px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;}
-        .gst-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #0369a1;}
-        .gst-total { display: flex; justify-content: space-between; font-size: 16px; font-weight: 900; color: #0c4a6e; padding-top: 10px; border-top: 2px solid #bae6fd; margin-top: 5px;}
+        .gst-box { width: 100%; background: #f0f9ff; border: 2px solid #bae6fd; border-radius: 18px; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; margin-bottom: 25px;}
+        .gst-row { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; color: #0369a1; align-items: center;}
+        .gst-total { display: flex; justify-content: space-between; font-size: 18px; font-weight: 900; color: #0c4a6e; padding-top: 14px; border-top: 2px dashed #7dd3fc; margin-top: 4px; align-items: center;}
         
         /* Chart Container */
-        .chart-box { width: 100%; max-width: 800px; background: white; padding: 15px; border-radius: 16px; border: 1px solid var(--border); margin-bottom: 15px; box-sizing: border-box;}
+        .chart-box { width: 100%; background: white; padding: 20px; border-radius: 18px; border: 1px solid var(--border); margin-bottom: 25px; box-sizing: border-box;}
 
         /* Processing Overlay */
         #processing-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 5000; align-items: center; justify-content: center; flex-direction: column; }
+        
+        /* Responsive Mobile Breakpoints */
+        @media (max-width: 768px) {
+            .filter-row { grid-template-columns: 1fr; }
+            .export-grid { grid-template-columns: 1fr 1fr; }
+            .metric-value { font-size: 24px; }
+            .top-nav h1 { font-size: 18px; }
+        }
     </style>
 </head>
 <body>
@@ -103,138 +123,208 @@
 </div>
 
 <div class="wrapper">
-    <!-- TOP NAVIGATION (Hidden during PDF generation) -->
-    <div class="top-nav" data-html2canvas-ignore="true">
-        <h1><i class="bi bi-pie-chart-fill text-primary"></i> FINANCE</h1>
-        <a href="/dashboard.html" class="btn-back"><i class="bi bi-arrow-left"></i> Home</a>
-    </div>
-
-    <!-- SMART ALERT -->
-    <div class="smart-alert" id="smart-alert">
-        <i class="bi bi-exclamation-triangle-fill"></i>
-        <p id="smart-alert-text">Loading insights...</p>
-    </div>
-
-    <!-- CONTROLS & EXPORT (Hidden during PDF generation) -->
-    <div class="controls-section" data-html2canvas-ignore="true">
-        <div class="filter-row">
-            <select class="date-select" id="date-filter" onchange="handleDateFilterChange()">
-                <option value="this_month" selected>This Month</option>
-                <option value="last_month">Last Month</option>
-                <option value="today">Today</option>
-                <option value="yesterday">Yesterday</option>
-                <option value="custom">Custom Date Range...</option>
-            </select>
-        </div>
-        <div class="custom-date-row" id="custom-date-inputs">
-            <input type="date" id="date-start" onchange="applyCustomDate()">
-            <input type="date" id="date-end" onchange="applyCustomDate()">
-        </div>
+    <div class="main-container">
         
-        <div class="export-grid">
-            <button class="btn-export btn-pdf" onclick="exportPDF(false)"><i class="bi bi-file-earmark-pdf-fill"></i> Download PDF</button>
-            <button class="btn-export btn-pdf" onclick="exportPDF(true)"><i class="bi bi-share-fill"></i> Share PDF</button>
-            <button class="btn-export btn-excel" onclick="exportExcel(false)"><i class="bi bi-file-earmark-excel-fill"></i> Download Excel</button>
-            <button class="btn-export btn-excel" onclick="exportExcel(true)"><i class="bi bi-share-fill"></i> Share Excel</button>
-        </div>
-    </div>
-
-    <!-- THE PRINTABLE REPORT AREA STARTS HERE -->
-    <div id="printable-report" style="width: 100%; max-width: 800px;">
-        
-        <!-- Document Header (Only visible in PDF) -->
-        <div id="pdf-header" style="display: none; text-align: center; margin-bottom: 20px;">
-            <h1 style="margin: 0; font-size: 24px; color: var(--navy);">Financial Summary Report</h1>
-            <p style="margin: 5px 0 0 0; font-size: 12px; font-weight: 700; color: var(--text-light);" id="report-date-label">Loading Date...</p>
+        <!-- TOP NAVIGATION (Hidden during PDF generation) -->
+        <div class="top-nav" data-html2canvas-ignore="true">
+            <h1><i class="bi bi-bar-chart-line-fill text-primary"></i> FINANCIAL STATEMENTS</h1>
+            <a href="/dashboard.html" class="btn-back"><i class="bi bi-arrow-left"></i> Home</a>
         </div>
 
-        <div class="section-title">1. Business Health</div>
-        <div class="grid-2">
-            <div class="metric-card">
-                <div class="metric-title">Total Revenue</div>
-                <div class="metric-value" id="val-revenue">₹0</div>
-                <div class="metric-sub">For selected period</div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-title">Total Expenses</div>
-                <div class="metric-value text-red" id="val-expenses">₹0</div>
-                <div class="metric-sub">Stock + Overheads</div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-title">Net Profit (Paper)</div>
-                <div class="metric-value text-green" id="val-profit">₹0</div>
-                <div class="metric-sub">Revenue - Expenses</div>
-            </div>
-            <div class="metric-card bg-gradient-primary">
-                <div class="metric-title"><i class="bi bi-cash-stack"></i> Liquid Cash Flow</div>
-                <div class="metric-value" id="val-liquid">₹0</div>
-                <div class="metric-sub">Actual Cash/Bank movement</div>
-            </div>
+        <!-- SMART ALERT -->
+        <div class="smart-alert" id="smart-alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <p id="smart-alert-text">Loading financial health insights...</p>
         </div>
 
-        <!-- NEW SECTION: LIVE INVENTORY VALUATION -->
-        <div class="section-title">2. Live Inventory Valuation (Stock Assets)</div>
-        <div class="grid-2">
-            <div class="metric-card" style="border-color: #cbd5e1; background: #f8fafc;">
-                <div class="metric-title" style="color: #334155;">Stock Purchase Value (Cost)</div>
-                <div class="metric-value" style="color: #0f172a;" id="val-stock-cost">₹0</div>
-                <div class="metric-sub" style="color: #64748b;">Total capital invested in inventory</div>
+        <!-- CONTROLS & EXPORT (Hidden during PDF generation) -->
+        <div class="controls-section" data-html2canvas-ignore="true">
+            <div class="filter-row">
+                <!-- BRANCH SELECTOR -->
+                <div>
+                    <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Select Branch Scope:</label>
+                    <select class="filter-select" id="branch-filter" onchange="fetchFinancialData()">
+                        <option value="ALL" selected>🌐 All Branches (Combined)</option>
+                    </select>
+                </div>
+                
+                <!-- DATE SELECTOR -->
+                <div>
+                    <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Select Time Period:</label>
+                    <select class="filter-select" id="date-filter" onchange="handleDateFilterChange()">
+                        <option value="this_month" selected>📅 This Month</option>
+                        <option value="last_month">📅 Last Month</option>
+                        <option value="today">⚡ Today</option>
+                        <option value="yesterday">⏳ Yesterday</option>
+                        <option value="custom">🔍 Custom Date Range...</option>
+                    </select>
+                </div>
             </div>
-            <div class="metric-card" style="border-color: #cbd5e1; background: #f8fafc;">
-                <div class="metric-title" style="color: #334155;">Stock Retail Value (MSP)</div>
-                <div class="metric-value" style="color: #0f172a;" id="val-stock-retail">₹0</div>
-                <div class="metric-sub" style="color: #64748b;">Expected realization at retail price</div>
+            
+            <div class="custom-date-row" id="custom-date-inputs">
+                <div>
+                    <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Start Date:</label>
+                    <input type="date" id="date-start" onchange="applyCustomDate()">
+                </div>
+                <div>
+                    <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">End Date:</label>
+                    <input type="date" id="date-end" onchange="applyCustomDate()">
+                </div>
             </div>
-            <div class="metric-card bg-gradient-purple" style="grid-column: span 2 / auto;">
-                <div class="metric-title"><i class="bi bi-graph-up-arrow"></i> Potential Unrealized Profit</div>
-                <div class="metric-value" id="val-stock-profit">₹0</div>
-                <div class="metric-sub" id="val-stock-margin">Expected return on current stock</div>
-            </div>
-        </div>
-
-        <div class="section-title">3. Khata Ledger (Outstanding)</div>
-        <div class="grid-2">
-            <div class="metric-card" style="border-color: var(--emerald); background: #f0fdf4;">
-                <div class="metric-title text-green">Lendaari (Receivables)</div>
-                <div class="metric-value text-green" id="val-lendaari">₹0</div>
-                <div class="metric-sub text-green">Customers owe you</div>
-            </div>
-            <div class="metric-card" style="border-color: var(--danger); background: #fef2f2;">
-                <div class="metric-title text-red">Dendari (Payables)</div>
-                <div class="metric-value text-red" id="val-dendari">₹0</div>
-                <div class="metric-sub text-red">You owe suppliers</div>
-            </div>
-        </div>
-
-        <div class="udhaar-list" id="top-debtors-container">
-            <div style="background: var(--bg); padding: 10px 15px; font-size: 11px; font-weight: 800; color: var(--text-light); border-bottom: 1px solid var(--border);">TOP 3 PENDING LENDAARI</div>
-            <div id="debtors-list">
-                <div class="udhaar-row">
-                    <p class="u-name" style="color:var(--text-light);">Loading data...</p>
+            
+            <div style="border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 4px;">
+                <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:6px;">Export / Download Reports:</label>
+                <div class="export-grid">
+                    <button class="btn-export btn-pdf" onclick="exportPDF(false)"><i class="bi bi-file-earmark-pdf-fill"></i> Save PDF Report</button>
+                    <button class="btn-export btn-pdf" onclick="exportPDF(true)"><i class="bi bi-share-fill"></i> Share PDF</button>
+                    <button class="btn-export btn-excel" onclick="exportExcel(false)"><i class="bi bi-file-earmark-excel-fill"></i> Save Excel Sheet</button>
+                    <button class="btn-export btn-excel" onclick="exportExcel(true)"><i class="bi bi-share-fill"></i> Share Excel</button>
                 </div>
             </div>
         </div>
 
-        <div class="section-title">4. Official GST & Tax Report</div>
-        <div class="gst-box">
-            <div class="gst-row">
-                <span>GST Collected from Customers (Output Tax)</span>
-                <span id="gst-output">₹0.00</span>
+        <!-- THE PRINTABLE REPORT AREA STARTS HERE -->
+        <div id="printable-report" style="width: 100%;">
+            
+            <!-- Document Header (Only visible in PDF) -->
+            <div id="pdf-header" style="display: none; text-align: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 2px solid var(--navy);">
+                <h1 style="margin: 0; font-size: 26px; color: var(--navy);">Official Financial Summary Report</h1>
+                <p style="margin: 6px 0 0 0; font-size: 14px; font-weight: 700; color: var(--text-light);" id="report-date-label">Loading Date...</p>
+                <p style="margin: 2px 0 0 0; font-size: 13px; font-weight: 800; color: var(--primary);" id="report-branch-label">Scope: All Branches</p>
             </div>
-            <div class="gst-row">
-                <span>GST Paid to Suppliers (Input Tax Credit)</span>
-                <span id="gst-input">- ₹0.00</span>
-            </div>
-            <div class="gst-total">
-                <span>Net GST Payable to Government</span>
-                <span id="gst-net">₹0.00</span>
-            </div>
-        </div>
 
-        <div class="section-title">5. Expense Breakdown</div>
-        <div class="chart-box">
-            <div style="position: relative; height: 220px; width: 100%;">
-                <canvas id="expenseChart"></canvas>
+            <!-- SECTION 1: BUSINESS HEALTH -->
+            <div class="section-title"><i class="bi bi-speedometer2"></i> 1. Operational Performance (Business Health)</div>
+            <div class="grid-4">
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Total Revenue</span>
+                        <span class="metric-badge"><i class="bi bi-cart-check"></i> Sales</span>
+                    </div>
+                    <div class="metric-value" id="val-revenue">₹0</div>
+                    <div class="metric-desc"><strong>What this means:</strong> Total gross billing generated across all sales channels (Cash, UPI, and Udhaar bills).</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Total Expenses</span>
+                        <span class="metric-badge" style="color:var(--danger);"><i class="bi bi-wallet2"></i> Burn</span>
+                    </div>
+                    <div class="metric-value text-red" id="val-expenses">₹0</div>
+                    <div class="metric-desc"><strong>What this means:</strong> Total operational expenditure logged (shop rent, employee salaries, electricity, and stock overheads).</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Net Profit (Accrual)</span>
+                        <span class="metric-badge" style="color:var(--emerald);"><i class="bi bi-graph-up"></i> Margin</span>
+                    </div>
+                    <div class="metric-value text-green" id="val-profit">₹0</div>
+                    <div class="metric-desc"><strong>What this means:</strong> Paper earnings calculated as Total Revenue minus Total Expenses. Includes unpaid Udhaar bills.</div>
+                </div>
+                
+                <div class="metric-card bg-gradient-primary">
+                    <div class="metric-header">
+                        <span class="metric-title">Liquid Cash Flow</span>
+                        <span class="metric-badge"><i class="bi bi-bank"></i> Bank/Till</span>
+                    </div>
+                    <div class="metric-value" id="val-liquid">₹0</div>
+                    <div class="metric-desc"><strong>What this means:</strong> Real cash availability. Calculated as actual cash/UPI collected minus actual money paid out.</div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: LIVE INVENTORY VALUATION -->
+            <div class="section-title"><i class="bi bi-box-seam-fill"></i> 2. Live Inventory Valuation (Stock Assets)</div>
+            <div class="grid-3">
+                <div class="metric-card" style="border-color: #cbd5e1; background: #f8fafc;">
+                    <div class="metric-header">
+                        <span class="metric-title" style="color: #334155;">Stock Purchase Cost</span>
+                        <span class="metric-badge"><i class="bi bi-box-arrow-in-down"></i> Sunk Capital</span>
+                    </div>
+                    <div class="metric-value" style="color: #0f172a;" id="val-stock-cost">₹0</div>
+                    <div class="metric-desc" style="color: #475569;"><strong>What this means:</strong> Total actual money you have invested in purchasing the stock currently sitting on your warehouse shelves.</div>
+                </div>
+                
+                <div class="metric-card" style="border-color: #cbd5e1; background: #f8fafc;">
+                    <div class="metric-header">
+                        <span class="metric-title" style="color: #334155;">Stock Retail Value (MSP)</span>
+                        <span class="metric-badge"><i class="bi bi-tags"></i> Market Value</span>
+                    </div>
+                    <div class="metric-value" style="color: #0f172a;" id="val-stock-retail">₹0</div>
+                    <div class="metric-desc" style="color: #475569;"><strong>What this means:</strong> Total expected gross revenue you will collect once 100% of your current inventory is sold to customers.</div>
+                </div>
+                
+                <div class="metric-card bg-gradient-purple">
+                    <div class="metric-header">
+                        <span class="metric-title">Unrealized Profit Margin</span>
+                        <span class="metric-badge"><i class="bi bi-gem"></i> Potential Gain</span>
+                    </div>
+                    <div class="metric-value" id="val-stock-profit">₹0</div>
+                    <div class="metric-desc" id="val-stock-margin"><strong>What this means:</strong> Expected net profit locked inside your current stock (Retail Value minus Purchase Cost).</div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: KHATA LEDGER OUTSTANDING -->
+            <div class="section-title"><i class="bi bi-journal-bookmark-fill"></i> 3. Credit & Debt Summary (Khata Outstandings)</div>
+            <div class="grid-2">
+                <div class="metric-card" style="border-color: var(--emerald); background: #f0fdf4;">
+                    <div class="metric-header">
+                        <span class="metric-title text-green">Lendaari (Receivables)</span>
+                        <span class="metric-badge" style="background:#dcfce7; color:#166534;">To Collect</span>
+                    </div>
+                    <div class="metric-value text-green" id="val-lendaari">₹0</div>
+                    <div class="metric-desc text-green" style="border-color:#bbf7d0;"><strong>What this means:</strong> Total unpaid Udhaar owed to your shop by customers across all time. Needs active collection.</div>
+                </div>
+                
+                <div class="metric-card" style="border-color: var(--danger); background: #fef2f2;">
+                    <div class="metric-header">
+                        <span class="metric-title text-red">Dendari (Payables)</span>
+                        <span class="metric-badge" style="background:#fee2e2; color:#991b1b;">To Pay</span>
+                    </div>
+                    <div class="metric-value text-red" id="val-dendari">₹0</div>
+                    <div class="metric-desc text-red" style="border-color:#fecaca;"><strong>What this means:</strong> Total pending payments your shop owes to suppliers and distributors for credit stock purchases.</div>
+                </div>
+            </div>
+
+            <!-- TOP DEBTORS LIST -->
+            <div class="udhaar-list" id="top-debtors-container">
+                <div style="background: var(--bg); padding: 12px 20px; font-size: 12px; font-weight: 800; color: var(--text-light); border-bottom: 1px solid var(--border); display:flex; justify-content:space-between;">
+                    <span><i class="bi bi-people-fill"></i> TOP 3 PENDING CUSTOMER DEBTORS (LENDAARI)</span>
+                    <span>OUTSTANDING DUE</span>
+                </div>
+                <div id="debtors-list">
+                    <div class="udhaar-row">
+                        <p class="u-name" style="color:var(--text-light);">Loading debtor data...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: GST & TAX SUMMARY -->
+            <div class="section-title"><i class="bi bi-receipt-cutoff"></i> 4. Official GST & Tax Summary</div>
+            <div class="gst-box">
+                <div class="gst-row">
+                    <span><i class="bi bi-arrow-up-right-circle"></i> GST Collected from Customers (Output Tax Liability)</span>
+                    <span id="gst-output" style="font-size:16px;">₹0.00</span>
+                </div>
+                <div class="gst-row" style="color:#0284c7;">
+                    <span><i class="bi bi-arrow-down-left-circle"></i> Estimated GST Paid on Operational Expenses (Input Tax Credit)</span>
+                    <span id="gst-input" style="font-size:16px;">- ₹0.00</span>
+                </div>
+                <div class="gst-total">
+                    <span><i class="bi bi-bank2"></i> Net GST Payable to Government (Output minus Input)</span>
+                    <span id="gst-net">₹0.00</span>
+                </div>
+                <div style="font-size:11px; color:#0369a1; font-weight:600; margin-top:4px;">
+                    * Note: This is an automated operational estimate. Please verify official ITC ledger with your chartered accountant before filing GSTR-3B.
+                </div>
+            </div>
+
+            <!-- SECTION 5: EXPENSE BREAKDOWN CHART -->
+            <div class="section-title"><i class="bi bi-pie-chart"></i> 5. Categorical Expense Breakdown</div>
+            <div class="chart-box">
+                <div style="position: relative; height: 260px; width: 100%;">
+                    <canvas id="expenseChart"></canvas>
+                </div>
             </div>
         </div>
     </div>
@@ -246,6 +336,8 @@
     let activeUserPhone = localStorage.getItem("activeUserPhone");
     let chartInstance = null;
     let dateRange = { start: new Date(), end: new Date() };
+    let allBranchIds = [];
+    let branchNamesMap = {};
     
     // Global data containers for exports
     let globalExportData = {}; 
@@ -253,9 +345,36 @@
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async (user) => {
             if (!activeUserPhone || !user) return window.location.replace('/login.html');
+            await loadBranchDropdown();
             handleDateFilterChange();
         });
     });
+
+    async function loadBranchDropdown() {
+        const db = firebase.firestore();
+        const select = document.getElementById('branch-filter');
+        select.innerHTML = '<option value="ALL" selected>🌐 All Branches (Combined)</option>';
+        
+        try {
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('branches').get();
+            allBranchIds = [];
+            branchNamesMap = {};
+            
+            snap.forEach(doc => {
+                const b = doc.data();
+                const bId = doc.id;
+                const bName = b.branchName || doc.id;
+                allBranchIds.push(bId);
+                branchNamesMap[bId] = bName;
+                select.innerHTML += `<option value="${bId}">📍 ${bName}</option>`;
+            });
+            
+            if (allBranchIds.length === 0) allBranchIds = ['main'];
+        } catch(e) {
+            console.error("Error loading branch dropdown:", e);
+            allBranchIds = ['main'];
+        }
+    }
 
     function handleDateFilterChange() {
         const filter = document.getElementById('date-filter').value;
@@ -265,7 +384,7 @@
         let start = new Date(); let end = new Date(); let label = "";
 
         if (filter === 'custom') {
-            customRow.style.display = 'flex'; return;
+            customRow.style.display = 'grid'; return;
         } else {
             customRow.style.display = 'none';
         }
@@ -308,6 +427,13 @@
         if (!activeUserPhone) return;
         const db = firebase.firestore();
 
+        const selectedBranchId = document.getElementById('branch-filter').value;
+        const targetBranches = selectedBranchId === 'ALL' ? allBranchIds : [selectedBranchId];
+        
+        const branchLabel = selectedBranchId === 'ALL' ? "All Branches (Combined)" : (branchNamesMap[selectedBranchId] || selectedBranchId);
+        const pdfBranchLabelEl = document.getElementById('report-branch-label');
+        if (pdfBranchLabelEl) pdfBranchLabelEl.innerText = "Scope: " + branchLabel;
+
         try {
             let totalRevenue = 0, liquidCashIn = 0, gstCollected = 0;
             let totalExpenses = 0, liquidCashOut = 0, gstPaid = 0;
@@ -321,15 +447,8 @@
             const strStart = dateRange.start.toISOString();
             const strEnd = dateRange.end.toISOString();
 
-            // 1. FETCH ALL BRANCHES FOR MULTI-BRANCH AGGREGATION
-            const branchesSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').get();
-            let branchIds = [];
-            branchesSnap.forEach(doc => branchIds.push(doc.id));
-            if (branchIds.length === 0) branchIds = ['main']; // Fallback safety
-
-            // 2. AGGREGATE SALES & INVENTORY ACROSS ALL BRANCHES
-            for (const bId of branchIds) {
-                // Fetch Sales
+            // 1. AGGREGATE SALES & INVENTORY across Target Branches
+            for (const bId of targetBranches) {
                 try {
                     const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(bId).collection('sales').get();
                     salesSnap.forEach(doc => {
@@ -345,7 +464,6 @@
                     });
                 } catch(e) { console.warn(`Sales fetch error for branch ${bId}`, e); }
 
-                // Fetch Inventory Stock Valuation
                 try {
                     const invSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(bId).collection('inventory').get();
                     invSnap.forEach(doc => {
@@ -361,7 +479,7 @@
                 } catch(e) { console.warn(`Inventory fetch error for branch ${bId}`, e); }
             }
 
-            // 3. KHATA OUTSTANDINGS (LENDAARI)
+            // 2. KHATA OUTSTANDINGS (Lendaari is company-wide or branch-tag filtered)
             try {
                 const custSnap = await db.collection('companies').doc(activeUserPhone).collection('customers').get();
                 for (let doc of custSnap.docs) { 
@@ -371,7 +489,6 @@
                         lendaari += uAmt; 
                         debtorsMap[data.name || "Unknown"] = { amt: uAmt, phone: data.phone || "" };
                     }
-                    // Aggregate Customer Payments for Liquid Cash
                     try {
                         const pSnap = await doc.ref.collection('ledger').where('timestamp', '>=', fsStart).where('timestamp', '<=', fsEnd).where('type', '==', 'PAYMENT').get();
                         pSnap.forEach(p => { liquidCashIn += parseFloat(p.data().amountPaid || p.data().amount || 0); });
@@ -379,7 +496,7 @@
                 }
             } catch(e) { console.warn("Customer ledger error", e); }
 
-            // 4. SUPPLIERS (SELF-HEALING DENDAARI AGGREGATION)
+            // 3. SUPPLIERS (Self-healing Dendaari aggregation)
             try {
                 const suppSnap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').get();
                 for (let doc of suppSnap.docs) {
@@ -407,11 +524,16 @@
                 }
             } catch(e) { console.warn("Supplier ledger error", e); }
 
-            // 5. EXPENSES 
+            // 4. EXPENSES (Filtered by target branch if tagged, else root)
             try {
                 const expSnap = await db.collection('companies').doc(activeUserPhone).collection('expenses').get();
                 expSnap.forEach(doc => {
                     const exp = doc.data();
+                    // If a specific branch is selected, only count expenses tagged to that branch
+                    if (selectedBranchId !== 'ALL' && exp.branchId && exp.branchId !== selectedBranchId) {
+                        return;
+                    }
+                    
                     const rawDate = exp.date ? new Date(exp.date) : (exp.timestamp?.toDate ? exp.timestamp.toDate() : null);
                     if (rawDate && rawDate >= dateRange.start && rawDate <= dateRange.end) {
                         if (exp.status === 'APPROVED') {
@@ -432,11 +554,9 @@
             const stockProfit = totalStockRetail - totalStockCost;
             const stockMarginPct = totalStockRetail > 0 ? ((stockProfit / totalStockRetail) * 100).toFixed(1) : 0;
             
-            // Simulating Input GST strictly for formatting based on retail standard
             gstPaid = totalExpenses * 0.05; 
             const netGst = gstCollected - gstPaid;
 
-            // Save to Global Object for Excel Export
             globalExportData = {
                 Revenue: totalRevenue, Expenses: totalExpenses, Profit: profit, LiquidCash: netLiquidCash,
                 StockCost: totalStockCost, StockRetail: totalStockRetail, StockProfit: stockProfit, StockMargin: stockMarginPct,
@@ -451,11 +571,10 @@
             const liqEl = document.getElementById('val-liquid');
             liqEl.innerText = netLiquidCash >= 0 ? `+₹${netLiquidCash.toLocaleString('en-IN', {maximumFractionDigits:0})}` : `-₹${Math.abs(netLiquidCash).toLocaleString('en-IN', {maximumFractionDigits:0})}`;
             
-            // Update Stock Valuation Cards
             document.getElementById('val-stock-cost').innerText = `₹${totalStockCost.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
             document.getElementById('val-stock-retail').innerText = `₹${totalStockRetail.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
             document.getElementById('val-stock-profit').innerText = `₹${stockProfit.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-            document.getElementById('val-stock-margin').innerText = `Expected margin: ${stockMarginPct}% on realization`;
+            document.getElementById('val-stock-margin').innerHTML = `<strong>What this means:</strong> Expected profit margin of ${stockMarginPct}% once stock is sold.`;
 
             document.getElementById('val-lendaari').innerText = `₹${lendaari.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
             document.getElementById('val-dendari').innerText = `₹${dendari.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
@@ -468,9 +587,9 @@
             const alertBox = document.getElementById('smart-alert');
             const alertText = document.getElementById('smart-alert-text');
             if (dendari > netLiquidCash && netLiquidCash > 0) {
-                alertBox.style.display = 'flex'; alertText.innerText = "CRITICAL: Payables (Dendari) exceed Liquid Cash. Collect Lendaari immediately.";
+                alertBox.style.display = 'flex'; alertText.innerText = "CRITICAL WARNING: Payables (Dendari) exceed Liquid Cash available. Please collect Lendaari immediately to avoid liquidity crunch.";
             } else if (lendaari > (totalRevenue * 0.2) && totalRevenue > 0) {
-                alertBox.style.display = 'flex'; alertText.innerText = "WARNING: >20% of revenue stuck in Udhaar. Tighten credit.";
+                alertBox.style.display = 'flex'; alertText.innerText = "CREDIT WARNING: More than 20% of your total revenue is stuck in unpaid Udhaar. We recommend tightening credit terms.";
             } else {
                 alertBox.style.display = 'none';
             }
@@ -478,11 +597,18 @@
             // Top Debtors
             let debtorsHtml = "";
             if (lendaari === 0) {
-                debtorsHtml = `<div class="udhaar-row"><p class="u-name" style="color:var(--emerald);"><i class="bi bi-check-circle-fill"></i> No pending udhaar!</p></div>`;
+                debtorsHtml = `<div class="udhaar-row"><p class="u-name" style="color:var(--emerald);"><i class="bi bi-check-circle-fill"></i> Great news! No pending customer Udhaar.</p></div>`;
             } else {
-                const sortedDebtors = Object.keys(debtorsMap).map(name => ({ name, amt: debtorsMap[name].amt })).sort((a, b) => b.amt - a.amt).slice(0, 3);
+                const sortedDebtors = Object.keys(debtorsMap).map(name => ({ name, amt: debtorsMap[name].amt, phone: debtorsMap[name].phone })).sort((a, b) => b.amt - a.amt).slice(0, 3);
                 sortedDebtors.forEach(d => {
-                    debtorsHtml += `<div class="udhaar-row"><div><p class="u-name">${d.name}</p></div><div class="u-amt text-red">₹${d.amt.toLocaleString('en-IN', {maximumFractionDigits:0})}</div></div>`;
+                    debtorsHtml += `
+                        <div class="udhaar-row">
+                            <div>
+                                <p class="u-name">${d.name}</p>
+                                <p class="u-date">${d.phone ? '📱 ' + d.phone : 'Walk-in Customer'}</p>
+                            </div>
+                            <div class="u-amt text-red">₹${d.amt.toLocaleString('en-IN', {maximumFractionDigits:0})}</div>
+                        </div>`;
                 });
             }
             document.getElementById('debtors-list').innerHTML = debtorsHtml;
@@ -504,7 +630,7 @@
         if (chartInstance) chartInstance.destroy();
         chartInstance = new Chart(ctx, {
             type: 'doughnut', data: { labels: labels, datasets: [{ data: dataValues, backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }] },
-            options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { family: 'Inter', size: 11, weight: 'bold'} } } } }
+            options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { family: 'Inter', size: 12, weight: 'bold'} } } } }
         });
     }
 
@@ -557,34 +683,35 @@
         document.getElementById('processing-overlay').style.display = 'flex';
         const fileName = `Financial_Report_${Date.now()}.xls`;
         const dateLabel = document.getElementById('report-date-label').innerText;
+        const branchLabel = document.getElementById('report-branch-label') ? document.getElementById('report-branch-label').innerText : "Scope: All Branches";
 
         const htmlTable = `
             <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
             <head><meta charset="UTF-8"></head>
             <body>
-                <table border="1" cellpadding="5" cellspacing="0" style="font-family: Arial, sans-serif; border-collapse: collapse; width: 100%;">
-                    <tr><th colspan="2" style="background-color: #0f172a; color: white; font-size: 20px; font-weight: bold; text-align: center; padding: 15px;">FINANCIAL SUMMARY REPORT</th></tr>
-                    <tr><td colspan="2" style="background-color: #f1f5f9; color: #64748b; text-align: center; font-weight: bold;">${dateLabel}</td></tr>
+                <table border="1" cellpadding="6" cellspacing="0" style="font-family: Arial, sans-serif; border-collapse: collapse; width: 100%;">
+                    <tr><th colspan="2" style="background-color: #0f172a; color: white; font-size: 20px; font-weight: bold; text-align: center; padding: 15px;">OFFICIAL FINANCIAL SUMMARY REPORT</th></tr>
+                    <tr><td colspan="2" style="background-color: #f1f5f9; color: #334155; text-align: center; font-weight: bold;">${dateLabel} | ${branchLabel}</td></tr>
                     
-                    <tr><th colspan="2" style="background-color: #3b82f6; color: white; font-weight: bold; text-align: left;">1. BUSINESS HEALTH</th></tr>
-                    <tr><td style="font-weight: bold; width: 50%;">Total Revenue</td><td style="text-align: right;">₹ ${globalExportData.Revenue.toFixed(2)}</td></tr>
-                    <tr><td style="font-weight: bold;">Total Expenses</td><td style="text-align: right; color: #ef4444;">₹ ${globalExportData.Expenses.toFixed(2)}</td></tr>
-                    <tr><td style="font-weight: bold;">Net Profit (Paper)</td><td style="text-align: right; color: #10b981; font-weight: bold;">₹ ${globalExportData.Profit.toFixed(2)}</td></tr>
-                    <tr><td style="font-weight: bold;">Liquid Cash Flow</td><td style="text-align: right; font-weight: bold;">₹ ${globalExportData.LiquidCash.toFixed(2)}</td></tr>
+                    <tr><th colspan="2" style="background-color: #3b82f6; color: white; font-weight: bold; text-align: left; padding: 10px;">1. OPERATIONAL PERFORMANCE (BUSINESS HEALTH)</th></tr>
+                    <tr><td style="font-weight: bold; width: 50%;">Total Revenue (All Billing Modes)</td><td style="text-align: right;">₹ ${globalExportData.Revenue.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Total Operational Expenses</td><td style="text-align: right; color: #ef4444;">₹ ${globalExportData.Expenses.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Net Profit (Accrual Margin)</td><td style="text-align: right; color: #10b981; font-weight: bold;">₹ ${globalExportData.Profit.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Liquid Cash Flow (Till / Bank Movement)</td><td style="text-align: right; font-weight: bold;">₹ ${globalExportData.LiquidCash.toFixed(2)}</td></tr>
                     
-                    <tr><th colspan="2" style="background-color: #8b5cf6; color: white; font-weight: bold; text-align: left;">2. INVENTORY VALUATION (LIVE STOCK ASSETS)</th></tr>
-                    <tr><td style="font-weight: bold;">Stock Purchase Value (Cost)</td><td style="text-align: right;">₹ ${globalExportData.StockCost.toFixed(2)}</td></tr>
-                    <tr><td style="font-weight: bold;">Stock Retail Value (MSP)</td><td style="text-align: right;">₹ ${globalExportData.StockRetail.toFixed(2)}</td></tr>
-                    <tr><td style="font-weight: bold;">Potential Unrealized Profit</td><td style="text-align: right; color: #8b5cf6; font-weight: bold;">₹ ${globalExportData.StockProfit.toFixed(2)} (${globalExportData.StockMargin}%)</td></tr>
+                    <tr><th colspan="2" style="background-color: #7e22ce; color: white; font-weight: bold; text-align: left; padding: 10px;">2. LIVE INVENTORY VALUATION (STOCK ASSETS)</th></tr>
+                    <tr><td style="font-weight: bold;">Stock Purchase Value (Sunk Capital Cost)</td><td style="text-align: right;">₹ ${globalExportData.StockCost.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Stock Retail Value (Expected Market MSP)</td><td style="text-align: right;">₹ ${globalExportData.StockRetail.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Potential Unrealized Profit Margin</td><td style="text-align: right; color: #7e22ce; font-weight: bold;">₹ ${globalExportData.StockProfit.toFixed(2)} (${globalExportData.StockMargin}%)</td></tr>
 
-                    <tr><th colspan="2" style="background-color: #f59e0b; color: white; font-weight: bold; text-align: left;">3. KHATA OUTSTANDINGS (ALL-TIME)</th></tr>
-                    <tr><td style="font-weight: bold;">Lendaari (Receivables)</td><td style="text-align: right; color: #10b981;">₹ ${globalExportData.Lendaari.toFixed(2)}</td></tr>
-                    <tr><td style="font-weight: bold;">Dendari (Payables)</td><td style="text-align: right; color: #ef4444;">₹ ${globalExportData.Dendari.toFixed(2)}</td></tr>
+                    <tr><th colspan="2" style="background-color: #f59e0b; color: white; font-weight: bold; text-align: left; padding: 10px;">3. KHATA OUTSTANDINGS (CREDIT & DEBT LEDGER)</th></tr>
+                    <tr><td style="font-weight: bold;">Lendaari (Customer Receivables Due)</td><td style="text-align: right; color: #10b981;">₹ ${globalExportData.Lendaari.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Dendari (Supplier Payables Owed)</td><td style="text-align: right; color: #ef4444;">₹ ${globalExportData.Dendari.toFixed(2)}</td></tr>
                     
-                    <tr><th colspan="2" style="background-color: #0369a1; color: white; font-weight: bold; text-align: left;">4. OFFICIAL GST REPORT</th></tr>
-                    <tr><td style="font-weight: bold;">GST Collected (Output Tax)</td><td style="text-align: right;">₹ ${globalExportData.GstCollected.toFixed(2)}</td></tr>
-                    <tr><td style="font-weight: bold;">GST Paid (Input Tax Credit)</td><td style="text-align: right;">- ₹ ${globalExportData.GstPaid.toFixed(2)}</td></tr>
-                    <tr><td style="font-weight: bold; font-size: 14px;">NET GST PAYABLE</td><td style="text-align: right; font-weight: bold; font-size: 14px; color: #1e3a8a;">₹ ${globalExportData.GstNet.toFixed(2)}</td></tr>
+                    <tr><th colspan="2" style="background-color: #0369a1; color: white; font-weight: bold; text-align: left; padding: 10px;">4. OFFICIAL GST & TAX SUMMARY</th></tr>
+                    <tr><td style="font-weight: bold;">GST Collected from Customers (Output Tax)</td><td style="text-align: right;">₹ ${globalExportData.GstCollected.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold;">Estimated GST Paid on Expenses (Input Tax Credit)</td><td style="text-align: right;">- ₹ ${globalExportData.GstPaid.toFixed(2)}</td></tr>
+                    <tr><td style="font-weight: bold; font-size: 14px;">NET GST PAYABLE TO GOVERNMENT</td><td style="text-align: right; font-weight: bold; font-size: 14px; color: #0369a1;">₹ ${globalExportData.GstNet.toFixed(2)}</td></tr>
                 </table>
             </body>
             </html>
