@@ -457,8 +457,9 @@
         const activeUserPhone = localStorage.getItem("activeUserPhone");
         const db = firebase.firestore();
         
-        try {
-            const snap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').orderBy('date', 'desc').get();
+    try {
+            // Sort by timestamp so newly entered stock bills and payments ALWAYS appear at the very top
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').orderBy('timestamp', 'desc').get();
                                                   
             if (snap.empty) { ledgerDiv.innerHTML = '<p style="text-align:center; font-size:13px; color:#64748b; font-weight:700;">No transactions found.</p>'; return; }
             
