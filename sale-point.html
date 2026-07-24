@@ -115,6 +115,15 @@
         .qr-container img { width: 200px; height: 200px; border-radius: 10px;}
 
         .return-item-row { background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; }
+        
+        /* --- B2B / WHOLESALE BILLING STYLES --- */
+        .mode-toggle-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 15px; background: #f1f5f9; border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 20; }
+        .btn-mode-tab { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; background: white; color: var(--text-light); transition: 0.2s; }
+        .btn-mode-tab.active-b2c { background: var(--navy); color: white; border-color: var(--navy); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2); }
+        .btn-mode-tab.active-b2b { background: linear-gradient(135deg, #7e22ce, #581c87); color: white; border-color: #6b21a8; box-shadow: 0 2px 6px rgba(126, 34, 206, 0.2); }
+        
+        .b2b-badge-box { display: none; background: #f3e8ff; border: 1px solid #d8b4fe; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 12px; color: #581c87; }
+        .b2b-badge-box strong { font-weight: 900; font-size: 13px; display: block; margin-bottom: 2px; }
     </style>
 </head>
 <body>
@@ -132,8 +141,18 @@
 </div>
 
 <div class="pos-layout">
-    <div class="cart-panel" style="position: relative; background: #f8fafc;">
+<div class="cart-panel" style="position: relative; background: #f8fafc;">
         
+        <!-- BILLING MODE SWITCHER -->
+        <div class="mode-toggle-bar">
+            <button class="btn-mode-tab active-b2c" id="tab-b2c" onclick="switchBillingMode('B2C')">
+                <i class="bi bi-person-fill"></i> 🛍️ Retail (B2C)
+            </button>
+            <button class="btn-mode-tab" id="tab-b2b" onclick="switchBillingMode('B2B')">
+                <i class="bi bi-building-fill"></i> 🏢 Wholesale (B2B Tax Invoice)
+            </button>
+        </div>
+
         <div id="pos-watermark" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.05; pointer-events: none; z-index: 1; text-align: center; width: 90%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
             <i class="bi bi-shop" style="font-size: 100px; margin-bottom: 0px;"></i>
             <h2 id="watermark-branch" style="font-size: 45px; font-weight: 900; margin: 0; line-height: 1.1; letter-spacing: -1px;">STORE</h2>
@@ -150,10 +169,24 @@
 
         <div class="cart-items-container" id="cart-container" style="background: transparent; position: relative; z-index: 2;"></div>
         
-        <div class="cart-footer" style="position: relative; z-index: 10;">
-            <div style="position: relative; margin-bottom: 15px;">
-                <div style="display:flex; align-items:center; background:#f8fafc; border:2px solid var(--primary); border-radius:12px; padding-right:10px;">
+ <div class="cart-footer" style="position: relative; z-index: 10;">
+            
+            <!-- B2B Active Buyer Display Box -->
+            <div class="b2b-badge-box" id="b2b-active-buyer-box">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <strong id="b2b-disp-name">🏢 SHOPKEEPER NAME</strong>
+                        <span id="b2b-disp-gstin" style="font-family: monospace; font-weight: 700; color: #6b21a8;">GSTIN: 24AAAAA0000A1Z5</span>
+                        <div id="b2b-disp-meta" style="font-size: 11px; margin-top: 2px; color: #475569;">Himachal Pradesh | Ph: 9876543210</div>
+                    </div>
+                    <button onclick="clearB2BBuyer()" style="background:none; border:none; color:var(--danger); font-size:18px; cursor:pointer;"><i class="bi bi-x-circle-fill"></i></button>
+                </div>
+            </div>
+
+            <div style="position: relative; margin-bottom: 15px;" id="customer-search-wrapper">
+                <div style="display:flex; align-items:center; background:#f8fafc; border:2px solid var(--primary); border-radius:12px; padding-right:10px;" id="search-box-border">
                     <input type="text" id="customer-search" class="customer-input" placeholder="🔍 Search Name, Mobile, or Khata" style="border:none; background:transparent; margin-bottom:0; flex:1;" autocomplete="off" oninput="handleCustomerSearch()">
+                    <button id="btn-add-b2b" onclick="openB2BBuyerModal()" style="display:none; background:#7e22ce; color:white; border:none; border-radius:8px; padding:6px 10px; font-weight:800; font-size:11px; cursor:pointer; margin-right:6px; flex-shrink:0;">+ Add Shopkeeper</button>
                     <i class="bi bi-x-circle-fill" id="clear-cust-btn" style="color:var(--text-light); cursor:pointer; display:none; font-size:22px;" onclick="clearCustomerSelection()"></i>
                 </div>
                 <div id="customer-dropdown" style="display:none; position:absolute; bottom:100%; left:0; width:100%; background:white; border:2px solid var(--primary); border-radius:12px; box-shadow:0 -10px 25px rgba(0,0,0,0.15); max-height:250px; overflow-y:auto; z-index:100; margin-bottom: 5px;"></div>
@@ -358,6 +391,67 @@
     </div>
 </div>
 
+<!-- B2B BUYER REGISTRATION MODAL -->
+<div class="modal-overlay" id="b2b-buyer-modal">
+    <div class="modal-card" style="max-width: 480px; text-align: left;">
+        <button onclick="document.getElementById('b2b-buyer-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 5px 0; font-size:22px; font-weight:900; color:#6b21a8;"><i class="bi bi-building-fill-add"></i> Add B2B Shopkeeper</h2>
+        <p style="margin:0 0 15px 0; font-size:12px; color:var(--text-light); font-weight:600;">Save buyer profile for instant tax invoicing and ITC compliance.</p>
+        
+        <label style="color:var(--navy); font-size:11px; font-weight:800; display:block; margin-bottom:4px;">Business / Shop Legal Name *</label>
+        <input type="text" id="b2b-name" class="modal-input" placeholder="e.g., GUPTA GENERAL STORE" style="text-transform: uppercase;">
+        
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label style="margin:0; color:#6b21a8; font-size:11px; font-weight:800;">15-Digit GSTIN Number</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-light); cursor:pointer; text-transform:none; margin:0; font-weight:700;">
+                <input type="checkbox" id="b2b-is-urd" onchange="toggleUrdState(this.checked)" style="width:14px; height:14px; margin:0; accent-color:#6b21a8;">
+                Unregistered Dealer (URD)
+            </label>
+        </div>
+        <input type="text" id="b2b-gstin" class="modal-input" placeholder="24AAAAA0000A1Z5" maxlength="15" style="text-transform: uppercase; font-family: monospace; font-size:15px;">
+        
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+                <label style="font-size:11px; font-weight:800; display:block; margin-bottom:4px; color:var(--text-light);">Contact Person</label>
+                <input type="text" id="b2b-contact" class="modal-input" placeholder="Owner Name">
+            </div>
+            <div>
+                <label style="font-size:11px; font-weight:800; display:block; margin-bottom:4px; color:var(--text-light);">Mobile Number *</label>
+                <input type="number" id="b2b-phone" class="modal-input" placeholder="10-Digit Mobile" maxlength="10">
+            </div>
+        </div>
+        
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+                <label style="font-size:11px; font-weight:800; display:block; margin-bottom:4px; color:var(--text-light);">State / UT *</label>
+                <select id="b2b-state" class="modal-input" style="padding:12px; font-size:14px;">
+                    <option value="Himachal Pradesh">Himachal Pradesh</option>
+                    <option value="Delhi">Delhi</option>
+                    <option value="Punjab">Punjab</option>
+                    <option value="Haryana">Haryana</option>
+                    <option value="Chandigarh">Chandigarh</option>
+                    <option value="Uttarakhand">Uttarakhand</option>
+                    <option value="Uttar Pradesh">Uttar Pradesh</option>
+                    <option value="Rajasthan">Rajasthan</option>
+                    <option value="Jammu and Kashmir">Jammu and Kashmir</option>
+                    <option value="Maharashtra">Maharashtra</option>
+                    <option value="Gujarat">Gujarat</option>
+                    <option value="Other">Other State</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size:11px; font-weight:800; display:block; margin-bottom:4px; color:var(--text-light);">PIN Code</label>
+                <input type="number" id="b2b-pincode" class="modal-input" placeholder="6-Digit PIN" maxlength="6">
+            </div>
+        </div>
+        
+        <label style="font-size:11px; font-weight:800; display:block; margin-bottom:4px; color:var(--text-light);">Billing Address</label>
+        <input type="text" id="b2b-address" class="modal-input" placeholder="Shop No, Market, City">
+        
+        <button class="btn-modal-action" style="background:#6b21a8; margin-top:10px; margin-bottom:0;" onclick="saveB2BBuyer()"><i class="bi bi-check2-circle"></i> Save & Select Shopkeeper</button>
+    </div>
+</div>
+
 <div class="modal-overlay" id="return-modal">
     <div class="modal-card" style="max-width: 500px;">
         <button class="modal-close" onclick="closeReturnModal()"><i class="bi bi-x-lg"></i></button>
@@ -429,8 +523,12 @@
     const activeStaffId = localStorage.getItem("activeStaffId");
     let activeBranchId = null;
 
-    let shopUpiId = ""; 
+  let shopUpiId = ""; 
     let shopName = "Store"; 
+    let shopState = "Himachal Pradesh"; // Default shop state for CGST/SGST vs IGST routing
+
+    let billingMode = 'B2C'; // 'B2C' or 'B2B'
+    let selectedB2BBuyer = null;
 
     let liveInventory = [];
     let currentCustomerPending = 0;
@@ -569,12 +667,14 @@
                     shopName = data.businessName;
                     document.getElementById('top-shop-name').innerText = shopName;
                 }
-                if (data.upiIds && data.upiIds.length > 0) {
+          if (data.upiIds && data.upiIds.length > 0) {
                     shopUpiId = data.upiIds[0];
+                }
+                if (data.state) {
+                    shopState = data.state;
                 }
             }
         } catch(e) { console.error("Error fetching business details:", e); }
-        
         let uName = "OWNER";
         let uRole = "ADMIN";
         if (activeStaffId && activeStaffId !== 'admin') {
@@ -1168,13 +1268,127 @@ let scannedPendingItem = null;
     }
 
 
+  // --- B2B / WHOLESALE MODE ENGINE ---
+    window.switchBillingMode = function(mode) {
+        billingMode = mode;
+        const tabB2C = document.getElementById('tab-b2c');
+        const tabB2B = document.getElementById('tab-b2b');
+        const searchInput = document.getElementById('customer-search');
+        const searchBorder = document.getElementById('search-box-border');
+        const btnAddB2B = document.getElementById('btn-add-b2b');
+        
+        if (mode === 'B2B') {
+            tabB2B.className = "btn-mode-tab active-b2b";
+            tabB2C.className = "btn-mode-tab";
+            searchBorder.style.borderColor = "#7e22ce";
+            searchInput.placeholder = "🔍 Search Shop Name, GSTIN, or Mobile...";
+            btnAddB2B.style.display = "block";
+            
+            clearCustomerSelection();
+            if (selectedB2BBuyer) renderB2BBadge();
+        } else {
+            tabB2C.className = "btn-mode-tab active-b2c";
+            tabB2B.className = "btn-mode-tab";
+            searchBorder.style.borderColor = "var(--primary)";
+            searchInput.placeholder = "🔍 Search Name, Mobile, or Khata";
+            btnAddB2B.style.display = "none";
+            document.getElementById('b2b-active-buyer-box').style.display = 'none';
+            selectedB2BBuyer = null;
+        }
+        renderCart();
+    };
+
+    window.openB2BBuyerModal = function() {
+        document.getElementById('b2b-name').value = "";
+        document.getElementById('b2b-gstin').value = "";
+        document.getElementById('b2b-is-urd').checked = false;
+        document.getElementById('b2b-gstin').disabled = false;
+        document.getElementById('b2b-gstin').style.background = "white";
+        document.getElementById('b2b-contact').value = "";
+        document.getElementById('b2b-phone').value = "";
+        document.getElementById('b2b-address').value = "";
+        document.getElementById('b2b-pincode').value = "";
+        document.getElementById('b2b-buyer-modal').style.display = 'flex';
+    };
+
+    window.toggleUrdState = function(isUrd) {
+        const gstinInput = document.getElementById('b2b-gstin');
+        if (isUrd) {
+            gstinInput.value = "URD (UNREGISTERED)";
+            gstinInput.disabled = true;
+            gstinInput.style.background = "#f1f5f9";
+        } else {
+            gstinInput.value = "";
+            gstinInput.disabled = false;
+            gstinInput.style.background = "white";
+        }
+    };
+
+    window.saveB2BBuyer = async function() {
+        const name = document.getElementById('b2b-name').value.trim().toUpperCase();
+        const isUrd = document.getElementById('b2b-is-urd').checked;
+        const gstin = isUrd ? "URD" : document.getElementById('b2b-gstin').value.trim().toUpperCase();
+        const phone = document.getElementById('b2b-phone').value.trim();
+        const contact = document.getElementById('b2b-contact').value.trim();
+        const state = document.getElementById('b2b-state').value;
+        const address = document.getElementById('b2b-address').value.trim();
+        const pincode = document.getElementById('b2b-pincode').value.trim();
+        
+        if (!name || !phone || (!isUrd && gstin.length !== 15)) {
+            return alert("Please enter Shop Name, valid 10-digit Mobile, and a 15-digit GSTIN (unless marked as URD).");
+        }
+
+        const buyerObj = {
+            id: 'b2b_' + Date.now(),
+            businessName: name,
+            gstin: gstin,
+            isUrd: isUrd,
+            phone: phone,
+            contactPerson: contact,
+            state: state,
+            address: address,
+            pincode: pincode,
+            addedAt: new Date().toISOString()
+        };
+
+        try {
+            const db = firebase.firestore();
+            await db.collection('companies').doc(activeUserPhone).collection('b2b_clients').doc(buyerObj.id).set(buyerObj);
+            
+            selectB2BBuyer(buyerObj);
+            document.getElementById('b2b-buyer-modal').style.display = 'none';
+        } catch (e) {
+            alert("Error saving shopkeeper: " + e.message);
+        }
+    };
+
+    window.selectB2BBuyer = function(buyer) {
+        selectedB2BBuyer = buyer;
+        renderB2BBadge();
+        document.getElementById('customer-dropdown').style.display = 'none';
+        document.getElementById('customer-search').value = "";
+    };
+
+    function renderB2BBadge() {
+        if (!selectedB2BBuyer) return;
+        document.getElementById('b2b-disp-name').innerText = "🏢 " + selectedB2BBuyer.businessName;
+        document.getElementById('b2b-disp-gstin').innerText = selectedB2BBuyer.isUrd ? "GSTIN: UNREGISTERED DEALER (URD)" : "GSTIN: " + selectedB2BBuyer.gstin;
+        document.getElementById('b2b-disp-meta').innerText = `${selectedB2BBuyer.state} | Ph: ${selectedB2BBuyer.phone} ${selectedB2BBuyer.address ? ' | ' + selectedB2BBuyer.address : ''}`;
+        document.getElementById('b2b-active-buyer-box').style.display = 'block';
+    }
+
+    window.clearB2BBuyer = function() {
+        selectedB2BBuyer = null;
+        document.getElementById('b2b-active-buyer-box').style.display = 'none';
+    };
+
     // --- CUSTOMER SEARCH & KHATA LOGIC ---
     function handleCustomerSearch() {
         let val = document.getElementById('customer-search').value.trim();
         const clearBtn = document.getElementById('clear-cust-btn');
         clearBtn.style.display = val.length > 0 ? 'block' : 'none';
         
-        if (selectedCustomer && val !== `${selectedCustomer.name} (${selectedCustomer.phone})`) {
+        if (billingMode === 'B2C' && selectedCustomer && val !== `${selectedCustomer.name} (${selectedCustomer.phone})`) {
             clearCustomerSelection(false); 
         }
 
@@ -1182,12 +1396,44 @@ let scannedPendingItem = null;
         searchTimeout = setTimeout(async () => {
             const dropdown = document.getElementById('customer-dropdown');
             if (val.length < 1) { dropdown.style.display = 'none'; return; }
-            if (selectedCustomer) return; 
+            if (billingMode === 'B2C' && selectedCustomer) return; 
 
             try {
                 const db = firebase.firestore();
-                let query = db.collection('companies').doc(activeUserPhone).collection('customers');
                 let snap;
+
+                // --- B2B WHOLESALE SEARCH ---
+                if (billingMode === 'B2B') {
+                    const upperVal = val.toUpperCase();
+                    let query = db.collection('companies').doc(activeUserPhone).collection('b2b_clients');
+                    
+                    if (/^\d+$/.test(val) && val.length >= 4) {
+                        snap = await query.where('phone', '>=', val).where('phone', '<=', val + '\uf8ff').limit(5).get();
+                    } else {
+                        snap = await query.where('businessName', '>=', upperVal).where('businessName', '<=', upperVal + '\uf8ff').limit(5).get();
+                    }
+
+                    if (!snap || snap.empty) {
+                        dropdown.innerHTML = `<div style="padding:12px; text-align:center; color:#6b21a8; font-weight:800; cursor:pointer;" onclick="openB2BBuyerModal()"><i class="bi bi-plus-circle-fill"></i> Shopkeeper not found. Click to Register New.</div>`;
+                        dropdown.style.display = 'block';
+                        return;
+                    }
+
+                    dropdown.innerHTML = "";
+                    snap.forEach(doc => {
+                        const b = doc.data();
+                        dropdown.innerHTML += `
+                            <div style="padding:12px 15px; border-bottom:1px solid var(--border); cursor:pointer; text-align:left; background:#faf5ff;" onclick='selectB2BBuyer(${JSON.stringify(b)})'>
+                                <div style="font-weight:900; font-size:14px; color:#581c87;">🏢 ${b.businessName}</div>
+                                <div style="font-size:12px; color:var(--text-light); font-weight:700;">${b.isUrd ? 'URD' : 'GSTIN: ' + b.gstin} | Ph: ${b.phone} | ${b.state}</div>
+                            </div>`;
+                    });
+                    dropdown.style.display = 'block';
+                    return;
+                }
+
+                // --- B2C RETAIL SEARCH ---
+                let query = db.collection('companies').doc(activeUserPhone).collection('customers');
                 let isNumeric = /^\d+$/.test(val);
 
                 if (isNumeric && val.length === 10) {
@@ -1437,13 +1683,25 @@ let scannedPendingItem = null;
             activeStaffName = billedByEl.innerText; 
         }
         
+  // Check B2B requirements before checkout
+        if (billingMode === 'B2B' && !selectedB2BBuyer) {
+            alert("⚠️ WHOLESALE BILLING ERROR: Please search and select a B2B Shopkeeper / Buyer profile before completing this Tax Invoice.");
+            return;
+        }
+
         let saleObj = {
             timestamp: firebase.firestore.FieldValue.serverTimestamp(),
             items: cart, totalAmount: finalSaleData.tot, totalCost: saleCost, totalGst: finalSaleData.gst, profit: finalSaleData.tot - saleCost,
-            paymentMode: mode, customerName: finalSaleData.name, customerPhone: finalSaleData.phone,
+            paymentMode: mode, 
+            customerName: billingMode === 'B2B' ? selectedB2BBuyer.businessName : finalSaleData.name, 
+            customerPhone: billingMode === 'B2B' ? selectedB2BBuyer.phone : finalSaleData.phone,
             staffName: activeStaffName,
             cartDiscount: cartDiscount,
-            cartCharge: cartCharge
+            cartCharge: cartCharge,
+            // --- DUAL-MODE TAGS ---
+            invoiceType: billingMode,
+            b2bBuyerDetails: billingMode === 'B2B' ? selectedB2BBuyer : null,
+            isIgst: billingMode === 'B2B' && selectedB2BBuyer.state !== shopState
         };
 
         try {
