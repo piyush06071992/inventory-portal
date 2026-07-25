@@ -82,10 +82,12 @@
         .btn-summary-accordion { display: none; }
         .summary-details-box { display: block; }
 
-        /* --- MOBILE RESPONSIVENESS (PORTRAIT STACKED + ACCORDION) --- */
+    /* --- MOBILE RESPONSIVENESS (PORTRAIT STACKED + BIG TOUCH TARGETS) --- */
         @media (max-width: 800px) { 
-            .pos-header { flex-direction: column; gap: 8px; padding: 10px; text-align: center; height: auto; }
-            .header-actions { justify-content: center; width: 100%; }
+            .pos-header { flex-direction: column; gap: 10px; padding: 12px; text-align: center; height: auto; }
+            .header-actions { justify-content: center; width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+            .btn-nav { padding: 10px 14px; font-size: 13px; flex: 1 1 auto; text-align: center; justify-content: center; display: flex; align-items: center; gap: 6px; }
+            
             body { min-height: 100dvh; }
             .pos-layout { padding: 0; height: auto; min-height: calc(100dvh - 65px); }
             
@@ -94,14 +96,22 @@
             .pos-left-col { flex: 1; min-height: 0; border-right: none; }
             
             /* Ultra-thin bottom footer on mobile */
-            .pos-right-col { flex-shrink: 0; height: auto; max-height: 55dvh; border-top: 1px solid var(--border); padding: 8px 12px; justify-content: flex-end; box-shadow: 0 -4px 12px rgba(0,0,0,0.04); }
+            .pos-right-col { flex-shrink: 0; height: auto; max-height: 60dvh; border-top: 2px solid var(--border); padding: 10px 14px; justify-content: flex-end; box-shadow: 0 -4px 12px rgba(0,0,0,0.06); }
             
             /* Enable accordion toggle on mobile */
-            .btn-summary-accordion { display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; margin-bottom: 6px; user-select: none; }
-            .summary-details-box { display: none; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 6px; }
+            .btn-summary-accordion { display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; margin-bottom: 8px; user-select: none; }
+            .summary-details-box { display: none; background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 8px; }
             
-            .checkout-btns { gap: 6px; }
-            .btn-checkout { padding: 10px 4px; font-size: 12px; }
+            /* THUMB-FRIENDLY CHECKOUT BUTTONS (Taller with bigger icons) */
+            .checkout-btns { gap: 8px; margin-top: 4px; }
+            .btn-checkout { padding: 14px 6px; font-size: 13px; border-radius: 12px; font-weight: 900; }
+            .btn-checkout i { font-size: 20px; margin-bottom: 2px; }
+            
+            /* THUMB-FRIENDLY CART QUANTITY BUTTONS (+ / -) */
+            .btn-qty { width: 34px !important; height: 34px !important; font-size: 18px !important; border-radius: 6px !important; }
+            .qty-val { width: 48px !important; height: 30px !important; font-size: 14px !important; }
+            .btn-del { font-size: 22px !important; padding: 4px !important; }
+            
             #billed-by-box { display: none !important; }
         }
 
@@ -135,12 +145,13 @@
 
 <div class="pos-header">
     <h1><span id="top-shop-name">Store</span> <span style="font-size:12px; color:var(--text-light); font-weight:600;" id="active-branch-name"></span></h1>
-    <div class="header-actions">
-        <button class="btn-nav btn-hold" onclick="holdCart()"><i class="bi bi-pause-circle-fill"></i> Hold</button>
-        <button class="btn-nav" onclick="showDrafts()"><i class="bi bi-list-ul"></i> Drafts</button>
-        <button class="btn-nav" onclick="showRecentSales()" style="background:#e0f2fe; color:#0284c7; border-color:#bae6fd;"><i class="bi bi-clock-history"></i> Sales & Returns</button>
-        <a href="javascript:history.back()" class="btn-nav"><i class="bi bi-x-lg"></i> Exit</a>
-    </div>
+   <div class="header-actions">
+    <button class="btn-nav" onclick="clearEntireCart()" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5;"><i class="bi bi-trash3-fill"></i> Cancel Bill</button>
+    <button class="btn-nav btn-hold" onclick="holdCart()"><i class="bi bi-pause-circle-fill"></i> Hold</button>
+    <button class="btn-nav" onclick="showDrafts()"><i class="bi bi-list-ul"></i> Drafts</button>
+    <button class="btn-nav" onclick="showRecentSales()" style="background:#e0f2fe; color:#0284c7; border-color:#bae6fd;"><i class="bi bi-clock-history"></i> Sales & Returns</button>
+    <a href="javascript:history.back()" class="btn-nav"><i class="bi bi-x-lg"></i> Exit</a>
+</div>
 </div>
 
 <div class="pos-layout">
@@ -154,12 +165,16 @@
                 <p id="watermark-user" style="font-size: 20px; font-weight: 800; margin: 5px 0 0 0; text-transform: uppercase;">ADMIN</p>
             </div>
 
+            <!-- UPGRADED SEARCH BAR WITH BIG DEDICATED SCAN BUTTON -->
             <div class="main-search-wrapper">
-                <div class="search-box">
-                    <i class="bi bi-upc-scan search-icon" style="cursor: pointer; z-index: 10; pointer-events: auto;" onclick="openCameraScanner()" title="Open Camera Scanner"></i>
-                    <input type="text" id="main-search" class="search-input" placeholder="Scan Barcode or Type Item Name..." oninput="handleMainSearch()" autocomplete="off">
+                <div class="search-box" style="display: flex; gap: 8px; align-items: stretch; width: 100%;">
+                    <input type="text" id="main-search" class="search-input" placeholder="🔍 Scan Barcode or Type Item Name..." oninput="handleMainSearch()" autocomplete="off" style="flex: 1; padding: 12px 14px; font-size: 15px; border: 2px solid var(--primary); border-radius: 12px; font-weight: 800; outline: none; background: white; box-shadow: 0 2px 4px rgba(59,130,246,0.1); min-width: 0;">
+                    
+                    <button onclick="openCameraScanner()" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; padding: 0 18px; border-radius: 12px; font-weight: 900; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; flex-shrink: 0; box-shadow: 0 4px 10px rgba(37,99,235,0.3); transition: 0.2s;" title="Open Camera Scanner">
+                        <i class="bi bi-qr-code-scan" style="font-size: 20px;"></i> <span style="letter-spacing: 0.5px;">SCAN</span>
+                    </button>
                 </div>
-                <div id="main-search-dropdown" style="display:none; position:absolute; top:100%; left:20px; right:20px; background:white; border:2px solid var(--primary); border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.15); max-height:350px; overflow-y:auto; z-index:100;"></div>
+                <div id="main-search-dropdown" style="display:none; position:absolute; top:100%; left:12px; right:12px; background:white; border:2px solid var(--primary); border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.15); max-height:350px; overflow-y:auto; z-index:100;"></div>
             </div>
 
             <div class="cart-items-container" id="cart-container"></div>
@@ -1228,7 +1243,18 @@ window.confirmLooseItem = function() {
             if (icon) icon.className = 'bi bi-chevron-up';
         }
     };
-
+// Wipes the current cart and customer selection clean with one tap
+    window.clearEntireCart = function() {
+        if (cart.length === 0 && !selectedCustomer) return;
+        if (!confirm("⚠️ Are you sure you want to cancel and wipe this entire bill?")) return;
+        
+        cart = [];
+        clearCustomerSelection(true);
+        cartDiscount = { type: 'none', val: 0 };
+        cartCharge = { name: '', val: 0 };
+        renderCart();
+        localStorage.removeItem('pos_active_cart');
+    };
  // --- HOLD BILL (DRAFTS) ---
     function holdCart() {
         if(cart.length === 0) return;
