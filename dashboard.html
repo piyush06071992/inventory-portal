@@ -47,19 +47,23 @@
         .menu-grid-container { width: 100%; max-width: 1150px; background: #ffffff; border-radius: 20px; padding: 30px; box-shadow: 0 4px 25px rgba(0, 0, 0, 0.03); box-sizing: border-box; border: 1px solid var(--border); }
         
         .pos-hero-wrapper { width: 100%; display: flex; justify-content: center; margin-bottom: 30px; border-bottom: 2px dashed #f1f5f9; padding-bottom: 25px; }
-        .btn-pos-huge { width: 100%; max-width: 650px; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border: none; border-radius: 18px; padding: 24px 30px; font-size: 22px; font-weight: 900; letter-spacing: 0.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 15px; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35); transition: all 0.2s ease; }
+        .btn-pos-huge { width: 100%; max-width: 650px; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border: none; border-radius: 18px; padding: 24px 30px; font-size: 22px; font-weight: 900; letter-spacing: 0.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 15px; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35); transition: all 0.2s ease; position: relative; overflow: hidden; }
         .btn-pos-huge i { font-size: 28px; }
-        .btn-pos-huge:hover { transform: translateY(-3px); box-shadow: 0 15px 30px rgba(16, 185, 129, 0.45); filter: brightness(1.05); }
+        .btn-pos-huge:hover:not(.locked-btn) { transform: translateY(-3px); box-shadow: 0 15px 30px rgba(16, 185, 129, 0.45); filter: brightness(1.05); }
         
         .grid-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 30px; }
         @media (max-width: 1024px) { .grid-row { grid-template-columns: repeat(3, 1fr); } }
         @media (max-width: 768px) { .grid-row { grid-template-columns: repeat(2, 1fr); } .btn-pos-huge { font-size: 18px; padding: 20px; } }
         @media (max-width: 480px) { .grid-row { grid-template-columns: 1fr; gap: 14px; } .license-banner { flex-direction: column; gap: 8px; text-align: center; } }
         
-        .btn-dashboard-item { border: none; border-radius: 16px; padding: 20px 15px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #ffffff; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); }
+        .btn-dashboard-item { border: none; border-radius: 16px; padding: 20px 15px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #ffffff; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); position: relative; overflow: hidden; }
         .btn-dashboard-item i { font-size: 28px; }
-        .btn-dashboard-item:hover { transform: translateY(-3px); filter: brightness(1.08); box-shadow: 0 8px 18px rgba(0,0,0,0.12); }
+        .btn-dashboard-item:hover:not(.locked-btn) { transform: translateY(-3px); filter: brightness(1.08); box-shadow: 0 8px 18px rgba(0,0,0,0.12); }
         
+        /* LOCKED BUTTON STYLES */
+        .locked-btn { filter: grayscale(0.85); opacity: 0.7; cursor: not-allowed !important; border: 2px dashed #ef4444 !important; }
+        .lock-badge { position: absolute; top: 10px; right: 10px; background: #ef4444; color: white; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; letter-spacing: 0.5px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 4px; z-index: 10; }
+
         .color-blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
         .color-indigo { background: linear-gradient(135deg, #6366f1, #4338ca); }
         .color-purple { background: linear-gradient(135deg, #a855f7, #7e22ce); }
@@ -82,8 +86,8 @@
         .btn-logout-panel { width: 100%; background-color: #f1f5f9; color: #64748b; border: 2px solid #e2e8f0; border-radius: 12px; padding: 14px; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; }
         .btn-logout-panel:hover { background-color: #fee2e2; color: #ef4444; border-color: #fca5a5; }
         
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); z-index: 1000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(6px);}
-        .modal-card { background: white; width: 100%; max-width: 400px; border-radius: 24px; padding: 30px 24px; position: relative; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);}
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.75); z-index: 5000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(6px);}
+        .modal-card { background: white; width: 100%; max-width: 420px; border-radius: 24px; padding: 30px 24px; position: relative; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);}
         @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         .modal-close { position: absolute; top: 16px; right: 16px; background: #f1f5f9; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; color: #64748b; transition: background 0.2s; display: flex; align-items: center; justify-content: center;}
         .modal-close:hover { background: #e2e8f0; color: #0f172a; }
@@ -100,7 +104,7 @@
         <p><i class="bi bi-patch-check-fill"></i> Business Saarthi Verified Enterprise ERP</p>
     </div>
 
-    <!-- TIERED LICENSE EXPIRY BANNER WITH PAY NOW BUTTON -->
+    <!-- TIERED LICENSE EXPIRY BANNER WITH DEDICATED PAY NOW BUTTON -->
     <div class="license-banner lic-active" id="license-banner">
         <div style="display:flex; align-items:center; gap:10px;">
             <i class="bi bi-shield-check" style="font-size:20px;" id="lic-icon"></i>
@@ -116,7 +120,7 @@
     </div>
 
     <!-- LIVE LOW STOCK & ZERO STOCK TICKER -->
-    <div class="stock-ticker-bar" id="stock-ticker-bar" onclick="window.location.href='/viewstock.html'" title="Click to open Stock Manager and re-order items">
+    <div class="stock-ticker-bar" id="stock-ticker-bar" onclick="handleTickerClick()" title="Click to open Stock Manager and re-order items">
         <div class="ticker-badge"><i class="bi bi-exclamation-triangle-fill"></i> Stock Alert</div>
         <div class="ticker-track">
             <div class="ticker-content" id="ticker-text-content">
@@ -150,26 +154,78 @@
     </div>
 </div>
 
+<!-- WORKSPACE LOCKED MODAL -->
+<div class="modal-overlay" id="lock-warning-modal">
+    <div class="modal-card" style="text-align: center; border: 4px solid var(--danger); max-width: 420px;">
+        <div style="width: 70px; height: 70px; background: #fee2e2; color: var(--danger); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; margin: 0 auto 15px auto;">
+            <i class="bi bi-lock-fill"></i>
+        </div>
+        <h3 style="margin: 0 0 10px 0; font-size: 20px; color: var(--navy); font-weight: 900; text-transform: uppercase;">Workspace Locked!</h3>
+        <p style="font-size: 14px; color: #64748b; font-weight: 700; line-height: 1.5; margin-bottom: 20px;">
+            Your trial or annual license period is not active. All ERP features (POS, Stock, Ledgers, Reports) are strictly locked until payment is made.
+        </p>
+        <a href="https://rzp.io/rzp/Ehul117N" target="_blank" 
+           style="display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #10B981, #059669); color: white; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 900; text-decoration: none; margin-bottom: 12px; box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3); transition: 0.2s; text-transform: uppercase;">
+            <i class="bi bi-lightning-charge-fill" style="color: #fef08a; font-size: 20px;"></i> Pay Now to Unlock (₹1,499)
+        </a>
+        <button onclick="closeModal('lock-warning-modal')" style="background: #f1f5f9; color: var(--navy); border: 2px solid var(--border); width: 100%; padding: 12px; border-radius: 12px; font-weight: 800; cursor: pointer;">
+            Close & Return to Dashboard
+        </button>
+    </div>
+</div>
+
 <script src="/auth.js"></script>
 
 <script>
+    let globalIsLocked = true; // Safe default: lock buttons until Firestore verifies!
+
     function openModal(id) { document.getElementById(id).style.display = 'flex'; }
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
-    function renderDashboard() {
+    function showLockAlert() {
+        openModal('lock-warning-modal');
+    }
+
+    function handleTickerClick() {
+        if (globalIsLocked) {
+            showLockAlert();
+        } else {
+            window.location.href = '/viewstock.html';
+        }
+    }
+
+    // RENDER REGISTRY WITH STRICT LOCK MONITORING
+    function renderDashboard(isLocked = true) {
+        globalIsLocked = isLocked;
         const grid = document.getElementById('dynamic-grid');
         const posContainer = document.getElementById('pos-container');
         grid.innerHTML = ""; posContainer.innerHTML = "";
 
+        if (typeof DASHBOARD_REGISTRY === 'undefined') {
+            console.error("DASHBOARD_REGISTRY missing from auth.js");
+            return;
+        }
+
         for (const [key, config] of Object.entries(DASHBOARD_REGISTRY)) {
-            let action = config.isModal ? `openModal('${config.modalId}')` : `window.location.href='${config.url}'`;
+            // If locked, intercept clicks and show warning modal!
+            let action = isLocked 
+                ? `showLockAlert()` 
+                : (config.isModal ? `openModal('${config.modalId}')` : `window.location.href='${config.url}'`);
             
+            let lockBadge = isLocked 
+                ? `<span class="lock-badge"><i class="bi bi-lock-fill"></i> LOCKED</span>` 
+                : '';
+            
+            let lockedClass = isLocked ? 'locked-btn' : '';
+
             if (key === 'pos') {
-                posContainer.innerHTML = `<button class="btn-pos-huge" onclick="${action}">
+                posContainer.innerHTML = `<button class="btn-pos-huge ${lockedClass}" onclick="${action}">
+                    ${lockBadge}
                     <i class="bi ${config.icon}"></i> ${config.label}
                 </button>`;
             } else {
-                grid.innerHTML += `<button class="btn-dashboard-item ${config.color}" onclick="${action}">
+                grid.innerHTML += `<button class="btn-dashboard-item ${config.color} ${lockedClass}" onclick="${action}">
+                    ${lockBadge}
                     <i class="bi ${config.icon}"></i><span>${config.label}</span>
                 </button>`;
             }
@@ -204,7 +260,21 @@
         const now = new Date();
         const isPaid = (paymentStatus === "PAID_ANNUAL" || paymentStatus === "PAID");
 
-        if (isPaid && licenseEndsAtStr) {
+        let isLocked = true; // Calculate whether buttons should be locked
+        let diffDays = 0;
+
+        if (licenseEndsAtStr) {
+            const expiryDate = new Date(licenseEndsAtStr);
+            const diffTime = expiryDate - now;
+            diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays > 0) {
+                isLocked = false; // Valid active future date exists!
+            }
+        }
+
+        // If paid annual and diffDays > 0 -> fully active!
+        if (isPaid && diffDays > 0) {
             const expiryDate = new Date(licenseEndsAtStr);
             const formattedDate = expiryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
             
@@ -212,14 +282,14 @@
             icon.className = "bi bi-shield-check";
             statusText.innerText = "⚡ Active Plan • Enterprise POS & ERP License";
             dateText.innerText = `Valid until: ${formattedDate}`;
-            payBtn.style.display = "none"; // Hide pay button if already paid & active!
+            payBtn.style.display = "none"; // Hide pay button if active!
+            renderDashboard(false); // UNLOCK WORKSPACE!
             return;
         }
 
+        // If not paid annual, evaluate trial or expiration
         if (licenseEndsAtStr) {
             const expiryDate = new Date(licenseEndsAtStr);
-            const diffTime = expiryDate - now;
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
             const formattedDate = expiryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
             banner.className = "license-banner";
@@ -228,31 +298,45 @@
             if (diffDays <= 0) {
                 banner.classList.add("lic-expired");
                 icon.className = "bi bi-exclamation-octagon-fill";
-                statusText.innerText = "⛔ EXPIRED: License period ended. Click Pay Now to activate!";
+                statusText.innerText = "⛔ EXPIRED & LOCKED: License period ended. Click Pay Now to activate!";
                 dateText.innerText = `Expired on: ${formattedDate}`;
+                isLocked = true;
             } else if (diffDays <= 7) {
                 banner.classList.add("lic-urgent");
                 icon.className = "bi bi-exclamation-triangle-fill";
                 statusText.innerText = `🚨 URGENT: Trial/License expires in ${diffDays} day${diffDays === 1 ? '' : 's'}!`;
                 dateText.innerText = `Valid until: ${formattedDate}`;
+                isLocked = false;
             } else {
                 banner.classList.add("lic-notice");
                 icon.className = "bi bi-clock-history";
                 statusText.innerText = `⚠️ Active Trial: Expires in ${diffDays} days. Upgrade to Annual Plan.`;
                 dateText.innerText = `Valid until: ${formattedDate}`;
+                isLocked = false;
             }
         } else {
             // BRAND NEW UNPAID USER (No trial dates set yet)
-            banner.className = "license-banner lic-notice";
-            icon.className = "bi bi-lightning-charge-fill";
-            statusText.innerText = "⚡ Unlicensed Workspace: Click Pay Now for 1-Year Activation!";
+            banner.className = "license-banner lic-expired";
+            icon.className = "bi bi-lock-fill";
+            statusText.innerText = "🔒 WORKSPACE LOCKED: Click Pay Now for 1-Year Activation!";
             dateText.innerText = "Status: Unpaid";
             payBtn.style.display = "flex";
+            isLocked = true;
+        }
+
+        // Apply strict lock state to all dashboard buttons!
+        renderDashboard(isLocked);
+        
+        // Only run stock ticker reads if the workspace is unlocked
+        if (!isLocked) {
+            initStockTicker(localStorage.getItem("activeUserPhone"));
+        } else {
+            document.getElementById('stock-ticker-bar').style.display = 'none';
         }
     }
 
     async function initStockTicker(phone) {
-        if (!phone) return;
+        if (!phone || globalIsLocked) return;
         const db = firebase.firestore();
         const tickerBar = document.getElementById('stock-ticker-bar');
         const tickerContent = document.getElementById('ticker-text-content');
@@ -325,7 +409,8 @@
             handleLogout(); return;
         }
 
-        renderDashboard();
+        // Paint locked buttons initially while verifying in background!
+        renderDashboard(true);
 
         const db = firebase.firestore();
         db.collection('companies').doc(activeUserPhone).get()
@@ -343,7 +428,6 @@
                 
                 document.getElementById("display-shop-name").innerText = sName;
                 renderLicenseBanner(licEnds, payStat, sName);
-                initStockTicker(activeUserPhone);
             })
             .catch(() => {
                 document.getElementById("display-shop-name").innerText = "MY SHOP DASHBOARD";
