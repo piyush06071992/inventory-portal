@@ -337,18 +337,20 @@
             </div>
         </div>
 
-    <div id="standard-toolkit" style="background: #fffbeb; padding: 10px; border-radius: 8px; border: 1px dashed #fcd34d; margin-bottom: 10px;">
-            <label style="color: #d97706; display: flex; align-items: center; gap: 5px; margin-bottom: 8px; cursor: pointer; text-transform: none;">
-                <input type="checkbox" id="bp-is-bulk" onchange="document.getElementById('bulk-fields').style.display = this.checked ? 'grid' : 'none';" style="width:16px; height:16px; margin:0;"> Arrives in Bulk Packages? (e.g. Sacks, Cartons)
+   <!-- MULTI-PACK & SUB-UNIT TOOLKIT (Strips, Boxes, Sacks) -->
+        <div id="standard-toolkit" style="background: #fffbeb; padding: 12px; border-radius: 8px; border: 1px dashed #fcd34d; margin-bottom: 10px;">
+            <label style="color: #d97706; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; cursor: pointer; text-transform: none; font-size: 12px; font-weight: 800;">
+                <input type="checkbox" id="bp-is-bulk" onchange="document.getElementById('bulk-fields').style.display = this.checked ? 'grid' : 'none';" style="width:16px; height:16px; margin:0; accent-color: #d97706;"> 
+                Has Sub-Units / Multi-Packs? (e.g. Strips of Tablets, Boxes of Pens)
             </label>
-            <div class="grid-2" id="bulk-fields" style="display: none;">
+            <div class="grid-2" id="bulk-fields" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #fcd34d;">
                 <div>
-                    <label style="color: #d97706;">Bulk Unit Name</label>
-                    <input type="text" id="bp-bulk-unit" class="modal-input" placeholder="e.g. Bag, Box" style="margin-bottom:0;">
+                    <label style="color: #d97706;">Outer Pack Unit Name</label>
+                    <input type="text" id="bp-bulk-unit" class="modal-input" placeholder="e.g. STRIP, BOX, BAG" style="margin-bottom:0; text-transform: uppercase;">
                 </div>
                 <div>
-                    <label style="color: #d97706;">Base Units per <span id="bulk-lbl-unit"></span></label>
-                    <input type="number" id="bp-bulk-qty" class="modal-input" placeholder="e.g. 100" style="margin-bottom:0;">
+                    <label style="color: #d97706;">Base <span id="bulk-lbl-unit">Units</span> per Pack</label>
+                    <input type="number" id="bp-bulk-qty" class="modal-input" placeholder="e.g. 10 (Tablets in a Strip)" style="margin-bottom:0;">
                 </div>
             </div>
         </div>
@@ -721,6 +723,29 @@
         }
     };
 
+    // Helper: Converts decimal pack stock (e.g. 4.7 strips) into human words: "4 STRIPS + 7 TABLETS"
+    function formatStockDisplay(qtyNum, item) {
+        const packSize = parseFloat(item.bulkMultiplier || item.packSize || 0);
+        const outerUnit = (item.bulkUnitName || item.packUnit || "").toUpperCase();
+        const baseUnit = (item.unit || "PCS").toUpperCase();
+
+        // If it's a standard item without sub-units or is a whole integer, display normally
+        if (!item.isBulk || packSize <= 1 || Number.isInteger(qtyNum)) {
+            return `${qtyNum} ${outerUnit || baseUnit}`;
+        }
+
+        // Calculate whole packs and remaining loose units
+        const wholePacks = Math.floor(qtyNum);
+        const looseUnits = Math.round((qtyNum - wholePacks) * packSize);
+
+        if (wholePacks === 0) {
+            return `${looseUnits} ${baseUnit}`;
+        } else if (looseUnits === 0) {
+            return `${wholePacks} ${outerUnit}`;
+        } else {
+            return `${wholePacks} ${outerUnit} + ${looseUnits} ${baseUnit}`;
+        }
+    }
     window.renderInventory = function() {
         const container = document.getElementById('inventory-racks-container');
         const query = (document.getElementById('search-input') ? document.getElementById('search-input').value : "").toLowerCase().trim();
@@ -784,15 +809,16 @@
                 const isOutOfStock = parseFloat(item.qty || 0) <= 0;
                 const isLow = !isOutOfStock && parseFloat(item.qty || 0) < parseFloat(item.minStock || 5);
                 
-                let badgeClass = 'qty-ok';
-                let qtyText = `Qty: ${item.qty}`;
+               let badgeClass = 'qty-ok';
+                let formattedQty = formatStockDisplay(parseFloat(item.qty || 0), item);
+                let qtyText = `Qty: ${formattedQty}`;
                 
                 if (isOutOfStock) {
                     badgeClass = 'qty-out';
                     qtyText = `OUT OF STOCK`;
                 } else if (isLow) {
                     badgeClass = 'qty-low';
-                    qtyText = `Low: ${item.qty}`;
+                    qtyText = `Low: ${formattedQty}`;
                 }
 
                 const cardStyle = isOutOfStock ? `opacity: 0.6; filter: grayscale(1);` : ``;
@@ -853,7 +879,7 @@
                             <!-- 3. STOCK QUANTITY STATUS -->
                             <div class="grid-card-bottom" style="margin-top:4px; padding-top:8px; border-top:1px solid #f1f5f9;">
                                 <span style="font-size:11px; font-weight:800; color:var(--text-light);">Available Stock:</span>
-                                <span class="grid-card-qty ${badgeClass}" style="font-size:12px; padding:4px 8px;">${qtyText} ${item.unit || 'PCS'}</span>
+                                <span class="grid-card-qty ${badgeClass}" style="font-size:12px; padding:4px 8px;">${qtyText}</span>
                             </div>
                         </div>
                     </div>
@@ -904,7 +930,8 @@
         document.getElementById('detail-hsn').innerText = item.hsnCode || 'N/A';
         
         const qty = parseFloat(item.qty || 0); const minStock = parseFloat(item.minStock !== undefined ? item.minStock : 5);
-        document.getElementById('detail-stock').innerText = `${qty} ${item.unit || 'PCS'}`; document.getElementById('detail-stock').style.color = qty <= 0 ? "var(--danger)" : (qty < minStock ? "var(--warning)" : "var(--emerald)");
+        document.getElementById('detail-stock').innerText = formatStockDisplay(qty, item); 
+        document.getElementById('detail-stock').style.color = qty <= 0 ? "var(--danger)" : (qty < minStock ? "var(--warning)" : "var(--emerald)");
 
         const cp = parseFloat(item.costPer || 0); const msp = parseFloat(item.msp || 0); const gst = parseFloat(item.gstRate || 0);
         const preTaxMsp = msp / (1 + (gst/100)); const profit = preTaxMsp - cp;
