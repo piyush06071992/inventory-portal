@@ -812,7 +812,7 @@
                                 </div>
                             </div>
 
-                          <!-- 2. TOTAL SHELF VALUATION FOR THIS ITEM -->
+                            <!-- 2. TOTAL SHELF VALUATION FOR THIS ITEM -->
                             <div class="valuation-banner">
                                 <div style="display:flex; flex-direction:column;">
                                     <span style="font-size:8px; color:#166534; text-transform:uppercase;">Total Stock Purchase Value</span>
@@ -1485,7 +1485,7 @@ const name = document.getElementById('bp-name').value.trim();
     function toggleGlobalFields() { const type = document.getElementById('global-type').value; const container = document.getElementById('global-dynamic-fields'); container.innerHTML = ""; if (type === "cart_min") { container.innerHTML = `<label>If Spends Over (₹)</label><input type="number" id="global-min-spend" class="modal-input" placeholder="e.g. 1000"><div class="grid-2"><div><label>Give Discount (%)</label><input type="number" id="global-pct" class="modal-input" placeholder="10"></div><div><label>OR Flat Off (₹)</label><input type="number" id="global-flat" class="modal-input" placeholder="₹100"></div></div>`; } }
     async function saveGlobalDeals() { alert("Global Deals Engine saved!"); closeGlobalDealsModal(); }
 
-window.printBarcode = function(docId) {
+    window.printBarcode = function(docId) {
         const item = rawInventory.find(i => i.docId === docId); 
         if(!item) return;
         
@@ -1493,15 +1493,29 @@ window.printBarcode = function(docId) {
         if (countInput === null) return; // User canceled
         const count = Math.max(1, Math.min(500, parseInt(countInput, 10) || 1));
 
+        // Ask shopkeeper if they want prices printed on the tag
+        const showPrice = confirm(`Do you want to print the Selling Price (₹${parseFloat(item.msp || 0).toFixed(0)}) on these stickers?\n\n• Click OK to print WITH PRICE.\n• Click CANCEL to print ITEM NAME & BARCODE ONLY.`);
+
         const printWindow = window.open('', '_blank', 'width=600,height=600');
         
         let stickersHtml = '';
         for (let i = 0; i < count; i++) {
+            let priceHtml = '';
+            if (showPrice) {
+                const mrp = parseFloat(item.mrpPrint || item.msp || 0);
+                const msp = parseFloat(item.msp || 0);
+                if (mrp > msp) {
+                    priceHtml = `<div class="price"><span style="text-decoration:line-through; color:#555; font-size:8px;">MRP: ₹${mrp.toFixed(0)}</span> | <strong>Our Price: ₹${msp.toFixed(0)}</strong></div>`;
+                } else {
+                    priceHtml = `<div class="price">Price: ₹${msp.toFixed(0)}</div>`;
+                }
+            }
+
             stickersHtml += `
                 <div class="sticker">
                     <div class="name">${item.name}</div>
                     <svg id="bc-${i}"></svg>
-                    <div class="price">MRP: ₹${parseFloat(item.msp || 0).toFixed(0)}</div>
+                    ${priceHtml}
                 </div>
             `;
         }
@@ -1526,8 +1540,8 @@ window.printBarcode = function(docId) {
                     }
                     
                     .name { font-weight: 900; font-size: 10px; line-height: 1.1; text-transform: uppercase; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-                    .price { font-weight: 900; font-size: 11px; color: #000; margin-top: 1px; }
-                    svg { width: 100%; max-height: 28px; }
+                    .price { font-weight: 900; font-size: 10px; color: #000; margin-top: 1px; }
+                    svg { width: 100%; max-height: 26px; }
 
                     /* Preview styling when viewed on normal computer screen before printing */
                     @media screen {
