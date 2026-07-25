@@ -36,14 +36,14 @@
                         <span id="toggle-txt-1" class="view-btn-toggle" onclick="handleToggleView('login-pin', 'toggle-txt-1')">SHOW</span>
                     </div>
                     <div class="forgot-link" onclick="switchToForgotMode()">FORGOT PIN?</div>
-<button onclick="handlePortalLogin()" id="login-submit-btn">LOGIN TO PORTAL</button>
+                    <button onclick="handlePortalLogin()" id="login-submit-btn">LOGIN TO PORTAL</button>
 
-<button onclick="window.location.href='/staff-login.html'" 
-        style="width: 100%; margin-top: 10px; background: none; border: 1px solid var(--accent); color: var(--accent); padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer;">
-    STAFF MEMBER? LOGIN HERE
-</button>
+                    <button onclick="window.location.href='/staff-login.html'" 
+                            style="width: 100%; margin-top: 10px; background: none; border: 1px solid var(--accent); color: var(--accent); padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer;">
+                        STAFF MEMBER? LOGIN HERE
+                    </button>
 
-<div class="toggle-link" onclick="window.location.href='/index.html'">NEW SHOP? CREATE ACCOUNT</div>
+                    <div class="toggle-link" onclick="window.location.href='/index.html'">NEW SHOP? CREATE ACCOUNT</div>
                 </div>
 
                 <div id="forgot-phone-block" style="display: none;">
@@ -157,47 +157,34 @@
             const now = new Date();
             const db = firebase.firestore();
             
-            if (!shopData.trialEndsAt || !shopData.lockoutEndsAt || !shopData.paymentStatus) {
-                const regDate = shopData.registeredAt ? new Date(shopData.registeredAt) : new Date();
-                const tEnd = new Date(regDate); tEnd.setDate(tEnd.getDate() + 30);
-                const lEnd = new Date(regDate); lEnd.setDate(lEnd.getDate() + 60);
-                
-                await db.collection('companies').doc(userKey).update({
-                    trialEndsAt: tEnd.toISOString(), lockoutEndsAt: lEnd.toISOString(), paymentStatus: shopData.paymentStatus || "TRIAL"
-                });
-                shopData.trialEndsAt = tEnd.toISOString(); shopData.lockoutEndsAt = lEnd.toISOString(); shopData.paymentStatus = "TRIAL";
-            }
+            // AUTO-CREATE DEFAULT BRANCH IF MISSING
+            try {
+                const branchRef = db.collection('companies').doc(userKey).collection('branches').doc('branch_01');
+                const branchSnap = await branchRef.get();
+                if (!branchSnap.exists) {
+                    await branchRef.set({
+                        branchName: "Main Branch",
+                        branchId: "branch_01",
+                        createdAt: now.toISOString(),
+                        status: "active"
+                    });
+                }
+            } catch (branchErr) { console.warn("Branch sync:", branchErr); }
 
-            if (shopData.paymentStatus !== "PAID" && now > new Date(shopData.lockoutEndsAt)) {
-                await db.collection('companies').doc(userKey).delete();
-                msg.innerText = "ACCOUNT EXPIRED AND DATA PURGED!";
-                loginButtonReference.innerText = "LOGIN TO PORTAL"; loginButtonReference.disabled = false;
-                return;
-            }
-
-            if (shopData.paymentStatus !== "PAID" && now > new Date(shopData.trialEndsAt)) {
-                msg.innerText = "ACCOUNT LOCKED! PLEASE PAY RENT TO RESTORE ACCESS.";
-                localStorage.setItem("lockedUserPhone", userKey);
-                setTimeout(() => { window.location.href = '/billing.html'; }, 2500);
-                return;
-            }
-
+            // ACCESS GRANTED & SESSION SAVED
             const loginTime = Date.now().toString();
             const newSessionId = Date.now().toString(36) + Math.random().toString(36).substr(2);
             
             localStorage.setItem('deviceSessionId', newSessionId);
             localStorage.setItem("myLoginTime", loginTime);
             localStorage.setItem("activeUserPhone", userKey);
-            localStorage.removeItem("activeStaffId"); // Wipe staff IDs to guarantee clean owner state
+            localStorage.removeItem("activeStaffId");
             localStorage.removeItem("activeStaffName");
             
-            // --- 100% OWNER ISOLATION ---
-            // Save active session ONLY under the root company document!
             await db.collection('companies').doc(userKey).update({
                 lastLoginTime: loginTime,
                 currentSessionId: newSessionId
             });
-            // ----------------------------
             
             msg.style.color = "green";
             msg.innerText = "ACCESS GRANTED! REDIRECTING...";
