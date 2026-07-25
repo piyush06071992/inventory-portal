@@ -9,26 +9,49 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link rel="stylesheet" href="/style.css">
 
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; }
-        .dashboard-layout { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 100vh; width: 100%; padding: 20px 10px; box-sizing: border-box; }
-        .shop-header-card { width: 100%; max-width: 650px; background: linear-gradient(135deg, #1e3a8a, #0f172a); color: #ffffff; padding: 25px 20px; border-radius: 16px; text-align: center; box-shadow: 0 10px 25px rgba(30, 58, 138, 0.15); margin-bottom: 20px; box-sizing: border-box; }
-        .shop-header-card h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
-        .shop-header-card p { margin: 5px 0 0 0; font-size: 14px; color: #93c5fd; font-weight: 500; }
-        .menu-grid-container { width: 100%; max-width: 650px; background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03); box-sizing: border-box; }
+        :root {
+            --navy: #0f172a; --primary: #3b82f6; --emerald: #10b981;
+            --danger: #ef4444; --warning: #f59e0b; --border: #cbd5e1;
+        }
         
-        .btn-pos-huge { width: 100%; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border: none; border-radius: 14px; padding: 22px; font-size: 20px; font-weight: 700; letter-spacing: 0.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); transition: all 0.2s ease; margin-bottom: 20px; }
-        .btn-pos-huge:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(16, 185, 129, 0.4); }
-        .grid-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; }
-        @media (max-width: 480px) { .grid-row { grid-template-columns: 1fr; gap: 12px; } }
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--navy); }
+        .dashboard-layout { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 100vh; width: 100%; padding: 25px 15px; box-sizing: border-box; }
         
-        .btn-dashboard-item { border: none; border-radius: 12px; padding: 16px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #ffffff; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); }
-        .btn-dashboard-item i { font-size: 24px; }
-        .btn-dashboard-item:hover { transform: translateY(-2px); filter: brightness(1.05); }
+        /* WIDESCREEN COMMAND COCKPIT CONTAINERS */
+        .shop-header-card { width: 100%; max-width: 1150px; background: linear-gradient(135deg, #1e3a8a, #0f172a); color: #ffffff; padding: 25px 30px; border-radius: 18px; text-align: center; box-shadow: 0 10px 25px rgba(30, 58, 138, 0.15); margin-bottom: 15px; box-sizing: border-box; }
+        .shop-header-card h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; }
+        .shop-header-card p { margin: 6px 0 0 0; font-size: 14px; color: #93c5fd; font-weight: 600; }
+        
+        /* TIERED LICENSE EXPIRY BANNER */
+        .license-banner { width: 100%; max-width: 1150px; padding: 14px 20px; border-radius: 14px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; box-sizing: border-box; transition: 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+        .lic-active { background: #ecfdf5; color: #065f46; border: 2px solid #a7f3d0; }
+        .lic-notice { background: #fffbeb; color: #b45309; border: 2px solid #fde68a; }
+        .lic-urgent { background: #fff5f5; color: #991b1b; border: 2px solid #fecaca; }
+        .lic-expired { background: #ef4444; color: #ffffff; border: 2px solid #b91c1c; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.85; } 100% { opacity: 1; } }
+
+        .menu-grid-container { width: 100%; max-width: 1150px; background: #ffffff; border-radius: 20px; padding: 30px; box-shadow: 0 4px 25px rgba(0, 0, 0, 0.03); box-sizing: border-box; border: 1px solid var(--border); }
+        
+        /* MASSIVE CENTERED POS HERO BUTTON */
+        .pos-hero-wrapper { width: 100%; display: flex; justify-content: center; margin-bottom: 30px; border-bottom: 2px dashed #f1f5f9; padding-bottom: 25px; }
+        .btn-pos-huge { width: 100%; max-width: 650px; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border: none; border-radius: 18px; padding: 24px 30px; font-size: 22px; font-weight: 900; letter-spacing: 0.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 15px; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35); transition: all 0.2s ease; }
+        .btn-pos-huge i { font-size: 28px; }
+        .btn-pos-huge:hover { transform: translateY(-3px); box-shadow: 0 15px 30px rgba(16, 185, 129, 0.45); filter: brightness(1.05); }
+        
+        /* RESPONSIVE DESKTOP GRID (4 Columns on PC, 2 on Mobile) */
+        .grid-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 30px; }
+        @media (max-width: 1024px) { .grid-row { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 768px) { .grid-row { grid-template-columns: repeat(2, 1fr); } .btn-pos-huge { font-size: 18px; padding: 20px; } }
+        @media (max-width: 480px) { .grid-row { grid-template-columns: 1fr; gap: 14px; } .license-banner { flex-direction: column; gap: 8px; text-align: center; } }
+        
+        .btn-dashboard-item { border: none; border-radius: 16px; padding: 20px 15px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #ffffff; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); }
+        .btn-dashboard-item i { font-size: 28px; }
+        .btn-dashboard-item:hover { transform: translateY(-3px); filter: brightness(1.08); box-shadow: 0 8px 18px rgba(0,0,0,0.12); }
         
         .color-blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
         .color-indigo { background: linear-gradient(135deg, #6366f1, #4338ca); }
@@ -39,16 +62,27 @@
         .color-emerald { background: linear-gradient(135deg, #10b981, #047857); }
         .color-slate { background: linear-gradient(135deg, #64748b, #334155); }
         
-        .btn-logout-panel { width: 100%; background-color: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; }
+        /* INSTANT SUPPORT DESK BAR */
+        .support-desk-bar { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px; margin-bottom: 20px; }
+        .support-info h4 { margin: 0; font-size: 15px; font-weight: 900; color: var(--navy); display: flex; align-items: center; gap: 8px; }
+        .support-info p { margin: 4px 0 0 0; font-size: 12px; font-weight: 600; color: var(--text-light); }
+        .support-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-support { padding: 10px 18px; border-radius: 10px; font-weight: 800; font-size: 13px; text-decoration: none; display: flex; align-items: center; gap: 8px; transition: 0.2s; border: none; cursor: pointer; }
+        .btn-wa { background: #25D366; color: white; box-shadow: 0 4px 10px rgba(37, 211, 102, 0.25); }
+        .btn-wa:hover { background: #16a34a; }
+        .btn-call { background: #0284c7; color: white; box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25); }
+        .btn-call:hover { background: #0369a1; }
+
+        .btn-logout-panel { width: 100%; background-color: #f1f5f9; color: #64748b; border: 2px solid #e2e8f0; border-radius: 12px; padding: 14px; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; }
         .btn-logout-panel:hover { background-color: #fee2e2; color: #ef4444; border-color: #fca5a5; }
         
         /* Sub-menu Modal Styles */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); z-index: 1000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(6px);}
-        .modal-card { background: white; width: 100%; max-width: 380px; border-radius: 24px; padding: 30px 24px; position: relative; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);}
+        .modal-card { background: white; width: 100%; max-width: 400px; border-radius: 24px; padding: 30px 24px; position: relative; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);}
         @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         .modal-close { position: absolute; top: 16px; right: 16px; background: #f1f5f9; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; color: #64748b; transition: background 0.2s; display: flex; align-items: center; justify-content: center;}
         .modal-close:hover { background: #e2e8f0; color: #0f172a; }
-        .submenu-btn { width: 100%; background: #ffffff; border: 2px solid #e2e8f0; color: #1e293b; padding: 18px; border-radius: 16px; font-size: 16px; font-weight: 700; text-align: left; margin-bottom: 12px; cursor: pointer; display: flex; align-items: center; gap: 15px; transition: all 0.2s; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);}
+        .submenu-btn { width: 100%; background: #ffffff; border: 2px solid #e2e8f0; color: #1e293b; padding: 18px; border-radius: 16px; font-size: 16px; font-weight: 800; text-align: left; margin-bottom: 12px; cursor: pointer; display: flex; align-items: center; gap: 15px; transition: all 0.2s; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);}
         .submenu-btn:hover { border-color: #3b82f6; background: #f8fafc; transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
         .submenu-btn i { font-size: 24px; color: #3b82f6; }
     </style>
@@ -58,12 +92,36 @@
 <div class="dashboard-layout">
     <div class="shop-header-card">
         <h1 id="display-shop-name">Loading Workspace...</h1>
-        <p><i class="bi bi-patch-check-fill"></i> Business Saarthi Verified Profile</p>
+        <p><i class="bi bi-patch-check-fill"></i> Business Saarthi Verified Enterprise ERP</p>
+    </div>
+
+    <!-- TIERED LICENSE EXPIRY BANNER -->
+    <div class="license-banner lic-active" id="license-banner">
+        <div style="display:flex; align-items:center; gap:10px;">
+            <i class="bi bi-shield-check" style="font-size:20px;" id="lic-icon"></i>
+            <span id="lic-status-text">⚡ Verifying license validity...</span>
+        </div>
+        <span id="lic-date-text" style="font-family:monospace; font-size:12px; opacity:0.9;"></span>
     </div>
 
     <div class="menu-grid-container">
-        <div id="pos-container"></div>
+        <!-- POS HERO CENTERED -->
+        <div class="pos-hero-wrapper" id="pos-container"></div>
+        
+        <!-- 4-COLUMN DESKTOP GRID -->
         <div class="grid-row" id="dynamic-grid"></div>
+
+        <!-- INSTANT SUPPORT DESK -->
+        <div class="support-desk-bar">
+            <div class="support-info">
+                <h4><i class="bi bi-headset text-primary"></i> Need Help or License Renewal?</h4>
+                <p>Direct priority developer support for Business Saarthi merchants.</p>
+            </div>
+            <div class="support-actions">
+                <a href="tel:+918278752771" class="btn-support btn-call"><i class="bi bi-telephone-fill"></i> Call: 8278752771</a>
+                <a href="#" id="btn-wa-support" target="_blank" class="btn-support btn-wa"><i class="bi bi-whatsapp"></i> WhatsApp Support</a>
+            </div>
+        </div>
 
         <button class="btn-logout-panel" onclick="handleLogout()">
             <i class="bi bi-box-arrow-left"></i> Logout From Portal
@@ -87,7 +145,6 @@
 <script src="/auth.js"></script>
 
 <script>
-    // Generic Modal Functions
     function openModal(id) { document.getElementById(id).style.display = 'flex'; }
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
@@ -97,7 +154,6 @@
         const posContainer = document.getElementById('pos-container');
         grid.innerHTML = ""; posContainer.innerHTML = "";
 
-        // DASHBOARD_REGISTRY is automatically available because we linked auth.js
         for (const [key, config] of Object.entries(DASHBOARD_REGISTRY)) {
             let action = config.isModal ? `openModal('${config.modalId}')` : `window.location.href='${config.url}'`;
             
@@ -127,6 +183,61 @@
             .catch(() => window.location.replace('/login.html'));
     }
 
+    // TIERED LICENSE EXPIRY CALCULATION ENGINE
+    function renderLicenseBanner(validUntilStr, shopName) {
+        const banner = document.getElementById('license-banner');
+        const icon = document.getElementById('lic-icon');
+        const statusText = document.getElementById('lic-status-text');
+        const dateText = document.getElementById('lic-date-text');
+        
+        // Setup Auto-Filled WhatsApp Support Link
+        const waBtn = document.getElementById('btn-wa-support');
+        const waMessage = encodeURIComponent(`Hello Support, I need assistance / license renewal for my shop: "${shopName}".`);
+        waBtn.href = `https://wa.me/918278752771?text=${waMessage}`;
+
+        const now = new Date();
+        let expiryDate;
+        
+        if (validUntilStr) {
+            expiryDate = new Date(validUntilStr);
+        } else {
+            // Default operational fallback: 365 days from today if not explicitly set in DB yet
+            expiryDate = new Date(now.getTime() + (365 * 24 * 60 * 60 * 1000));
+        }
+
+        const diffTime = expiryDate - now;
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        const formattedDate = expiryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+        banner.className = "license-banner"; // reset classes
+
+        if (diffDays <= 0) {
+            // EXPIRED
+            banner.classList.add("lic-expired");
+            icon.className = "bi bi-exclamation-octagon-fill";
+            statusText.innerText = "⛔ EXPIRED: Your software license has expired. Billing may be restricted.";
+            dateText.innerText = `Expired on: ${formattedDate}`;
+        } else if (diffDays <= 7) {
+            // 1 WEEK LEFT (URGENT)
+            banner.classList.add("lic-urgent");
+            icon.className = "bi bi-exclamation-triangle-fill";
+            statusText.innerText = `🚨 URGENT: License expiring in ${diffDays} day${diffDays === 1 ? '' : 's'}! Renew immediately to avoid interruption.`;
+            dateText.innerText = `Valid until: ${formattedDate}`;
+        } else if (diffDays <= 30) {
+            // 1 MONTH LEFT (NOTICE)
+            banner.classList.add("lic-notice");
+            icon.className = "bi bi-clock-history";
+            statusText.innerText = `⚠️ Notice: Your license expires in ${diffDays} days. Please plan your renewal soon.`;
+            dateText.innerText = `Valid until: ${formattedDate}`;
+        } else {
+            // NORMAL (> 30 DAYS)
+            banner.classList.add("lic-active");
+            icon.className = "bi bi-shield-check";
+            statusText.innerText = "⚡ Active Plan • Enterprise POS & ERP License";
+            dateText.innerText = `Valid until: ${formattedDate}`;
+        }
+    }
+
     firebase.auth().onAuthStateChanged((user) => {
         if (!user) return window.location.replace('/login.html');
 
@@ -142,13 +253,22 @@
         const db = firebase.firestore();
         db.collection('companies').doc(activeUserPhone).get()
             .then((doc) => {
+                let sName = "MY SHOP DASHBOARD";
                 if (doc.exists && doc.data().businessName) {
-                    document.getElementById("display-shop-name").innerText = doc.data().businessName;
+                    sName = doc.data().businessName;
+                    document.getElementById("display-shop-name").innerText = sName;
                 } else {
-                    document.getElementById("display-shop-name").innerText = "MY SHOP DASHBOARD";
+                    document.getElementById("display-shop-name").innerText = sName;
                 }
+                
+                // Trigger License Banner Math
+                const licDate = doc.exists ? doc.data().validUntil : null;
+                renderLicenseBanner(licDate, sName);
             })
-            .catch(() => document.getElementById("display-shop-name").innerText = "MY SHOP DASHBOARD");
+            .catch(() => {
+                document.getElementById("display-shop-name").innerText = "MY SHOP DASHBOARD";
+                renderLicenseBanner(null, "My Shop");
+            });
 
         db.collection('companies').doc(activeUserPhone).onSnapshot((doc) => {
             if (doc.exists) {
