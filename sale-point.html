@@ -2161,14 +2161,15 @@ let saleObj = {
         }
     }
 
- async function onScanSuccess(decodedText, decodedResult) {
-    closeCameraScanner();
-
+async function onScanSuccess(decodedText, decodedResult) {
+    // 1. Play immediate audio feedback
     try {
         new Audio('https://www.soundjay.com/buttons/beep-07.wav').play();
     } catch(e){}
 
+    // 2. Intercept Return Receipts
     if (decodedText.includes('receipt.html?id=')) {
+        closeCameraScanner();
         try {
             document.getElementById('loading-overlay').style.display = 'flex';
             const urlObj = new URL(decodedText);
@@ -2193,53 +2194,40 @@ let saleObj = {
         }
     }
 
+    // 3. Find Item in Live Inventory Memory
     const itemMatch = liveInventory.find(
         i => i.barcode &&
         i.barcode.toLowerCase() === decodedText.toLowerCase()
     );
 
     if (!itemMatch) {
-        alert(`Barcode '${decodedText}' not found in inventory.`);
+        closeCameraScanner();
+        alert(`⚠️ Barcode '${decodedText}' not found in inventory.`);
         return;
     }
 
-    scannedPendingItem = itemMatch;
-
-    let paramsHtml = '';
-
-    if (itemMatch.customParams) {
-        Object.entries(itemMatch.customParams).forEach(([k,v]) => {
-            paramsHtml += `
-                <div style="margin-bottom:6px;">
-                    <strong>${k}:</strong> ${v}
-                </div>
-            `;
-        });
+    // 4. Out-of-Stock Guard
+    if (itemMatch.qty <= 0) {
+        closeCameraScanner();
+        alert(`⚠️ OUT OF STOCK: '${itemMatch.name}' currently has 0 quantity available!`);
+        return;
     }
 
-    document.getElementById('scan-confirm-details').innerHTML = `
-        <div style="font-size:20px;font-weight:900;margin-bottom:10px;">
-            ${itemMatch.name}
-        </div>
+    // 5. Smart Intercept for Loose / Weight-Based Items (KG, LITRES, METERS)
+    const bulkUnits = ['KG', 'LITRES', 'METERS'];
+    if (itemMatch.unit && bulkUnits.includes(itemMatch.unit.toUpperCase())) {
+        closeCameraScanner();
+        openLooseModal(itemMatch);
+        return;
+    }
 
-        <div style="margin-bottom:8px;">
-            <strong>Price:</strong> ₹${itemMatch.msp}
-        </div>
+    // 6. DIRECT-TO-CART INSTANT ADD! (No confirmation popup)
+    addToCart(itemMatch.docId);
 
-        <div style="margin-bottom:8px;">
-            <strong>Stock:</strong> ${itemMatch.qty}
-        </div>
-
-        <div style="margin-bottom:8px;">
-            <strong>Unit:</strong> ${itemMatch.unit || '-'}
-        </div>
-
-        ${paramsHtml}
-    `;
-
-    document.getElementById('scan-confirm-modal').style.display = 'flex';
+    // Optional: Close camera after scan so cashier can see the cart update.
+    // If you prefer continuous scanning without closing the camera, simply comment out the line below!
+    closeCameraScanner();
 }
-
   function confirmScannedItem() {
     if (!scannedPendingItem) return;
 
