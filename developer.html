@@ -26,7 +26,6 @@
         .card h2 { color: var(--navy); margin-top: 10px; margin-bottom: 5px; font-weight: 900; font-size: 24px; text-transform: uppercase; letter-spacing: 0.5px;}
         .subtitle { font-size: 11px; font-weight: 800; color: var(--text-light); margin-bottom: 25px; text-transform: uppercase; letter-spacing: 1px; }
 
-        /* Login Screen */
         .login-wrapper { max-width: 400px; margin: 0 auto; text-align: center;}
         .input-group { text-align: left; margin-bottom: 15px; }
         .input-group label { display: block; font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 6px; }
@@ -42,7 +41,6 @@
         
         .back-link { margin-top: 20px; font-size: 12px; font-weight: 700; color: var(--text-light); cursor: pointer; text-decoration: none; display: inline-block; text-align: center; width: 100%;}
 
-        /* CRM Dashboard Styles */
         .crm-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 15px;}
         .crm-table-container { width: 100%; overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -62,6 +60,10 @@
         .contact-pill { padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; color: var(--navy); background: var(--bg); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); transition: 0.2s;}
         .contact-pill:hover { background: #e2e8f0; }
         .pill-wa { color: #16a34a; }
+
+        /* Custom Trial Modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
+        .modal-card { background: white; width: 100%; max-width: 420px; border-radius: 20px; padding: 25px; position: relative; text-align: left; box-sizing: border-box;}
     </style>
 </head>
 <body>
@@ -99,7 +101,7 @@
         <div class="crm-header">
             <div>
                 <h2><i class="bi bi-briefcase-fill text-primary"></i> Client CRM</h2>
-                <p class="subtitle" style="margin:0;">Manage Licenses & Approvals</p>
+                <p class="subtitle" style="margin:0;">Manage Custom Trials & Subscriptions</p>
             </div>
             <button class="btn-action" style="background: transparent; border: 2px solid var(--danger); color: var(--danger);" onclick="logoutDeveloper()">
                 <i class="bi bi-box-arrow-right"></i> Secure Logout
@@ -111,8 +113,8 @@
                 <thead>
                     <tr>
                         <th>Business Details & Contact</th>
-                        <th>Status</th>
-                        <th>License Period</th>
+                        <th>Payment Status</th>
+                        <th>License / Trial Period</th>
                         <th>Workspace Actions</th>
                     </tr>
                 </thead>
@@ -123,10 +125,34 @@
         </div>
     </div>
 
+    <!-- CUSTOM TRIAL DATES MODAL -->
+    <div class="modal-overlay" id="trial-modal">
+        <div class="modal-card">
+            <h3 style="margin: 0 0 10px 0; font-size: 18px; color: var(--navy);"><i class="bi bi-calendar-range-fill text-primary"></i> Set Custom Trial Period</h3>
+            <p style="font-size: 12px; color: var(--text-light); font-weight: 700; margin-bottom: 20px;" id="modal-shop-title">Shop Name</p>
+            
+            <input type="hidden" id="modal-target-phone">
+
+            <div class="input-group">
+                <label>Trial Start Date</label>
+                <input type="date" id="trial-start-date">
+            </div>
+
+            <div class="input-group">
+                <label>Trial End Date</label>
+                <input type="date" id="trial-end-date">
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn-action btn-approve" style="flex: 1; padding: 14px;" onclick="saveCustomTrial()"><i class="bi bi-check-circle-fill"></i> Save Trial Access</button>
+                <button class="btn-action" style="background: var(--bg); color: var(--navy); border: 1px solid var(--border);" onclick="closeTrialModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/auth.js"></script>
 
     <script>
-        // Check session on load
         window.onload = function() {
             if (sessionStorage.getItem("devAccessGranted") === "true") {
                 showDashboard();
@@ -152,10 +178,8 @@
 
             btn.innerText = "AUTHENTICATING..."; btn.disabled = true;
 
-            // Strict Hardcoded Layer Check
             if (email === "rana.rpiyush.piyush826@gmail.com" && mobile === "9882644123" && pass === "9817138521Ps$") {
                 try {
-                    // SECURE LAYER: Actually login to Firebase so Firestore grants write permissions
                     await firebase.auth().signInWithEmailAndPassword(email, pass);
                     sessionStorage.setItem("devAccessGranted", "true");
                     showDashboard();
@@ -183,7 +207,6 @@
             document.getElementById('dev-login-section').style.display = 'block';
         }
 
-        // --- CRM LOGIC ---
         function fetchCRMData() {
             const db = firebase.firestore();
             db.collection('companies').orderBy('registeredAt', 'desc').onSnapshot((snap) => {
@@ -199,13 +222,14 @@
                     const data = doc.data();
                     const phone = doc.id;
                     
-                    let statusBadge = `<span class="badge badge-active">Active</span>`;
-                    let actionsHtml = `<button class="btn-action btn-wa" onclick="sendLoginDetails('${phone}', '${data.businessName}', '${data.securePin}')"><i class="bi bi-send-fill"></i> Send ERP Keys</button>`;
-                    
-                    // Format License Period (Start and End)
-                    let startStr = data.licenseStartsAt ? new Date(data.licenseStartsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "—";
-                    let endStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "—";
-                    
+                    let statusBadge = `<span class="badge badge-pending">Unpaid / Trial</span>`;
+                    if (data.paymentStatus === "PAID_ANNUAL" || data.paymentStatus === "PAID") {
+                        statusBadge = `<span class="badge badge-active" style="background:#dcfce7; color:#166534; border-color:#22c55e;">⚡ Paid Online (1-Yr Active)</span>`;
+                    }
+
+                    let startStr = data.licenseStartsAt ? new Date(data.licenseStartsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : (data.registeredAt ? new Date(data.registeredAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "—");
+                    let endStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : (data.trialEndsAt ? new Date(data.trialEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Unset");
+
                     let periodStr = `
                         <div style="font-size: 11px; color: var(--text-light); font-weight: 700; line-height: 1.6;">
                             <span style="color:var(--emerald);"><i class="bi bi-calendar-plus"></i> Start: ${startStr}</span><br>
@@ -213,16 +237,17 @@
                         </div>
                     `;
 
-                    if (data.status === "PENDING_APPROVAL") {
-                        statusBadge = `<span class="badge badge-pending">Payment Pending</span>`;
-                        actionsHtml = `<button class="btn-action btn-approve" onclick="approveLicense('${phone}', '${data.businessName}')"><i class="bi bi-check-circle-fill"></i> Log ₹20,000 & Activate</button>`;
-                        periodStr = `<span style="font-size:12px; color:var(--text-light); font-weight:800;">Pending Activation</span>`;
-                    }
+                    let actionsHtml = `
+                        <div style="display:flex; gap:6px;">
+                            <button class="btn-action btn-approve" onclick="openTrialModal('${phone}', '${data.businessName || 'Shop'}')"><i class="bi bi-clock-history"></i> Set Custom Trial</button>
+                            <button class="btn-action btn-wa" onclick="sendLoginDetails('${phone}', '${data.businessName || 'Shop'}', '${data.securePin || '******'}')"><i class="bi bi-whatsapp"></i> Keys</button>
+                        </div>
+                    `;
 
                     tbody.innerHTML += `
                         <tr>
                             <td>
-                                <strong style="color: var(--navy); display:block; margin-bottom:8px;">${data.businessName}</strong>
+                                <strong style="color: var(--navy); display:block; margin-bottom:8px;">${data.businessName || 'UNNAMED SHOP'}</strong>
                                 <div style="display: flex; gap: 6px;">
                                     <a href="tel:${phone}" class="contact-pill"><i class="bi bi-telephone-fill"></i> ${phone}</a>
                                     <a href="https://wa.me/91${phone}" target="_blank" class="contact-pill pill-wa"><i class="bi bi-whatsapp"></i> Chat</a>
@@ -240,45 +265,51 @@
             });
         }
 
-        async function approveLicense(phone, businessName) {
-            if(!confirm(`CONFIRMATION: Are you sure you want to approve ${businessName}?\n\nThis will trigger a 1-Year License and build their ERP database.`)) return;
+        function openTrialModal(phone, name) {
+            document.getElementById('modal-target-phone').value = phone;
+            document.getElementById('modal-shop-title').innerText = "Shop: " + name + " (" + phone + ")";
+            
+            const today = new Date();
+            const next30 = new Date(); next30.setDate(today.getDate() + 30);
+
+            document.getElementById('trial-start-date').valueAsDate = today;
+            document.getElementById('trial-end-date').valueAsDate = next30;
+            
+            document.getElementById('trial-modal').style.display = 'flex';
+        }
+
+        function closeTrialModal() {
+            document.getElementById('trial-modal').style.display = 'none';
+        }
+
+        async function saveCustomTrial() {
+            const phone = document.getElementById('modal-target-phone').value;
+            const startDate = document.getElementById('trial-start-date').value;
+            const endDate = document.getElementById('trial-end-date').value;
+
+            if (!startDate || !endDate) return alert("Please select both start and end dates.");
 
             try {
                 const db = firebase.firestore();
-                const now = new Date();
-                const licenseEnd = new Date();
-                licenseEnd.setFullYear(now.getFullYear() + 1); // Exact 1 Year License
+                const startIso = new Date(startDate).toISOString();
+                const endIso = new Date(endDate + "T23:59:59").toISOString();
 
-                const batch = db.batch();
-                
-                // 1. Update Company Status
-                const compRef = db.collection('companies').doc(phone);
-                batch.update(compRef, {
+                await db.collection('companies').doc(phone).update({
                     status: "ACTIVE",
-                    paymentStatus: "PAID_ANNUAL",
-                    licenseStartsAt: now.toISOString(),
-                    licenseEndsAt: licenseEnd.toISOString()
+                    licenseStartsAt: startIso,
+                    licenseEndsAt: endIso,
+                    trialEndsAt: endIso
                 });
 
-                // 2. Build Default Branch Structure
-                const branchRef = compRef.collection('branches').doc('branch_01');
-                batch.set(branchRef, {
-                    branchName: "Main Branch",
-                    branchId: "branch_01",
-                    createdAt: now.toISOString(),
-                    status: "active"
-                });
-
-                await batch.commit();
-                alert(`SUCCESS! ${businessName} is now active. You can now send them their WhatsApp login details.`);
-            } catch (error) {
-                console.error("Approval Error:", error);
-                alert("Database Error: " + error.message);
+                alert("Success! Custom trial period updated.");
+                closeTrialModal();
+            } catch(e) {
+                alert("Error updating trial: " + e.message);
             }
         }
 
         function sendLoginDetails(phone, businessName, pin) {
-            const text = `Welcome to Business Saarthi, ${businessName}! 🎉\n\nYour Annual ERP License has been successfully activated.\n\n*Your Login Details:*\n📱 Login ID: ${phone}\n🔒 Secure PIN: ${pin}\n\nLogin here: https://business-saarthi.web.app/login.html\n\nPlease do not share this PIN with anyone.`;
+            const text = `Welcome to Business Saarthi, ${businessName}! 🎉\n\nYour ERP Workspace is ready.\n\n*Your Login Details:*\n📱 Login ID: ${phone}\n🔒 Secure PIN: ${pin}\n\nLogin here: https://business-saarthi.web.app/login.html\n\nPlease do not share this PIN with anyone.`;
             const url = `https://wa.me/91${phone}?text=${encodeURIComponent(text)}`;
             window.open(url, '_blank');
         }
