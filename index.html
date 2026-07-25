@@ -20,9 +20,15 @@
         .install-card-overlay { background: #FFFFFF; border: 5px solid var(--navy-blue); box-shadow: 6px 6px 0px var(--accent); border-radius: 20px; padding: 20px; margin: 15px auto; width: 95%; max-width: 420px; box-sizing: border-box; text-align: center; display: none; animation: slideDown 0.4s ease-out; }
         .install-card-overlay p { color: var(--navy-blue); margin: 0 0 15px 0; font-size: 16px; letter-spacing: 0.5px; }
         .install-card-overlay button { margin-top: 0; padding: 14px; font-size: 16px; width: 100%; }
-        .pin-wrapper { position: relative; width: 100%; margin-bottom: 15px; }
-        .view-btn-toggle { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--accent); cursor: pointer; font-size: 16px; user-select: none; -webkit-user-select: none; }
-        .pin-wrapper input { margin-bottom: 0; padding-right: 85px; }
+        
+        /* CLEAN LABEL HIERARCHY STYLES */
+        .form-group { text-align: left; margin-bottom: 15px; width: 100%; }
+        .form-group label { display: block; font-size: 11px; font-weight: 800; color: var(--navy-blue); margin-bottom: 5px; letter-spacing: 0.5px; text-transform: uppercase; }
+        .form-group input { margin-bottom: 0; width: 100%; }
+        
+        .pin-wrapper { position: relative; width: 100%; margin-bottom: 0; }
+        .view-btn-toggle { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--accent); cursor: pointer; font-size: 16px; user-select: none; -webkit-user-select: none; font-weight: 800; }
+        .pin-wrapper input { padding-right: 85px; }
         @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
         .welcome-motto { font-size: 13px; font-weight: 700; color: #64748b; line-height: 1.5; text-align: center; margin-bottom: 25px; letter-spacing: 0.5px; text-transform: uppercase; }
@@ -85,17 +91,32 @@
                     </div>
                 </div>
 
+                <!-- UPGRADED LABELED REGISTRATION FORM -->
                 <div id="registration-fields" style="display: none;">
-                    <input type="text" id="biz-name" placeholder="ENTER BUSINESS NAME" oninput="this.value = this.value.toUpperCase()">
-                    <input type="email" id="email-id" placeholder="ENTER EMAIL ID">
-                    <input type="text" id="phone-num" placeholder="ENTER PHONE NUMBER" inputmode="numeric" maxlength="10">
+                    <div class="form-group">
+                        <label>Business Name *</label>
+                        <input type="text" id="biz-name" placeholder="e.g. SHARMA TRADERS" oninput="this.value = this.value.toUpperCase()">
+                    </div>
                     
-                    <div class="pin-wrapper">
-                        <input type="password" id="pin" placeholder="CREATE 6-DIGIT SECURE PIN" inputmode="numeric" maxlength="6">
-                        <span id="toggle-txt" class="view-btn-toggle" onclick="handleToggleView()">SHOW</span>
+                    <div class="form-group">
+                        <label>Email ID *</label>
+                        <input type="email" id="email-id" placeholder="e.g. contact@sharmatraders.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Mobile Number (10 Digits) *</label>
+                        <input type="text" id="phone-num" placeholder="e.g. 9876543210" inputmode="numeric" maxlength="10">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Create Secure 6-Digit PIN *</label>
+                        <div class="pin-wrapper">
+                            <input type="password" id="pin" placeholder="••••••" inputmode="numeric" maxlength="6">
+                            <span id="toggle-txt" class="view-btn-toggle" onclick="handleToggleView()">SHOW</span>
+                        </div>
                     </div>
 
-                    <button onclick="handleRegistration()" id="register-btn">SUBMIT REQUEST</button>
+                    <button onclick="handleRegistration()" id="register-btn" style="margin-top: 10px;">SUBMIT REQUEST</button>
                     
                     <div class="toggle-link" onclick="showWelcomePortal()">← BACK TO HUB OPTIONS</div>
                 </div>
@@ -111,7 +132,7 @@
                     <div class="toggle-link" onclick="cancelOtpView()">← BACK TO DETAILS</div>
                 </div>
 
-               <!-- SUCCESS MESSAGE (New Lead Capture View) -->
+                <!-- SUCCESS MESSAGE (New Lead Capture View) -->
                 <div id="success-fields" style="display: none; text-align: center;">
                     <i class="bi bi-check-circle-fill" style="font-size: 60px; color: #10B981; margin-bottom: 15px; display: block;"></i>
                     <h3 style="color: var(--navy-blue); margin: 0 0 10px 0;">APPLICATION RECEIVED!</h3>
@@ -188,7 +209,8 @@
             });
         };
 
-        function handleRegistration() {
+        // UPGRADED: ASYNC PRE-CHECK TO BLOCK DUPLICATE PHONES & PROTECT SMS LIMITS
+        async function handleRegistration() {
             const bizName = document.getElementById('biz-name').value.trim();
             const email = document.getElementById('email-id').value.trim();
             const phone = document.getElementById('phone-num').value.trim();
@@ -202,8 +224,30 @@
             if (phone.length !== 10) { msg.style.color = "var(--accent)"; msg.innerText = "PHONE NUMBER MUST BE 10 DIGITS!"; return; }
             if (pin.length !== 6) { msg.style.color = "var(--accent)"; msg.innerText = "PIN MUST BE EXACTLY 6 DIGITS!"; return; }
 
-            regBtn.innerText = "SENDING OTP SMS...";
+            regBtn.innerText = "CHECKING NUMBER...";
             regBtn.disabled = true;
+
+            try {
+                // 1-Read Check: Verify if phone already exists in Firestore before sending SMS
+                const db = firebase.firestore();
+                const docRef = await db.collection('companies').doc(phone).get();
+                if (docRef.exists) {
+                    msg.style.color = "var(--accent)";
+                    msg.innerText = "COMPANY MOBILE NUMBER EXISTS ALREADY! PLEASE LOGIN.";
+                    regBtn.innerText = "SUBMIT REQUEST";
+                    regBtn.disabled = false;
+                    return;
+                }
+            } catch (err) {
+                console.error("Duplicate check error:", err);
+                msg.style.color = "var(--accent)";
+                msg.innerText = "NETWORK ERROR: Could not verify phone number.";
+                regBtn.innerText = "SUBMIT REQUEST";
+                regBtn.disabled = false;
+                return;
+            }
+
+            regBtn.innerText = "SENDING OTP SMS...";
 
             const formattedPhoneNumber = "+91" + phone;
             const appVerifier = window.recaptchaVerifier;
