@@ -114,7 +114,17 @@
                         </div>
                     </div>
 
-                    <button onclick="handleRegistration()" id="register-btn" style="margin-top: 10px;">SUBMIT REQUEST</button>
+                    <!-- MANDATORY TERMS & OWNERSHIP CHECKBOX -->
+                    <div style="margin: 15px 0; text-align: left; background: #f8fafc; padding: 12px; border-radius: 10px; border: 2px solid var(--navy-blue);">
+                        <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 11px; font-weight: 800; color: var(--navy-blue); line-height: 1.4; text-transform: uppercase;">
+                            <input type="checkbox" id="terms-chk" style="margin-top: 2px; width: 16px; height: 16px; accent-color: #10B981; flex-shrink: 0;">
+                            <span style="text-transform: none; font-size: 12px; font-weight: 700; color: #334155;">
+                                I confirm that I am the <strong>real owner or authorized representative</strong> of this business. I accept the <a href="/terms.html" target="_blank" style="color: #1E3A8A; text-decoration: underline; font-weight: 900;">Terms & Conditions</a> and understand Business Saarthi provides software with zero liability for business data.
+                            </span>
+                        </label>
+                    </div>
+
+                    <button onclick="handleRegistration()" id="register-btn" style="margin-top: 5px;">SUBMIT REQUEST</button>
                     
                     <div class="toggle-link" onclick="showWelcomePortal()">← BACK TO HUB OPTIONS</div>
                 </div>
@@ -148,6 +158,17 @@
                 <div id="msg" class="message" style="color: var(--accent); margin-top: 15px;"></div>
             </div>
         </div>
+
+        <!-- MANDATORY PAYMENT GATEWAY COMPLIANCE FOOTER -->
+        <div style="text-align: center; padding: 20px; font-size: 12px; font-weight: 800; color: #64748b; border-top: 2px solid #cbd5e1; width: 100%; max-width: 500px; margin: 30px auto 10px auto;">
+            <a href="/about.html" style="color: #64748b; text-decoration: none; margin: 0 8px;">ABOUT US</a> • 
+            <a href="/contact.html" style="color: #64748b; text-decoration: none; margin: 0 8px;">CONTACT US</a> • 
+            <a href="/privacy.html" style="color: #64748b; text-decoration: none; margin: 0 8px;">PRIVACY POLICY</a> • 
+            <a href="/terms.html" style="color: #64748b; text-decoration: none; margin: 0 8px;">TERMS</a> • 
+            <a href="/refund.html" style="color: #64748b; text-decoration: none; margin: 0 8px;">REFUND POLICY</a>
+            <div style="margin-top: 8px; font-size: 11px; opacity: 0.8;">© BUSINESS SAARTHI. ALL RIGHTS RESERVED.</div>
+        </div>
+
     </div>
 
     <script src="/auth.js"></script>
@@ -210,11 +231,13 @@
             const email = document.getElementById('email-id').value.trim();
             const phone = document.getElementById('phone-num').value.trim();
             const pin = document.getElementById('pin').value;
+            const termsChecked = document.getElementById('terms-chk').checked;
             const msg = document.getElementById('msg');
             const regBtn = document.getElementById('register-btn');
             
             msg.innerText = "";
 
+            if (!termsChecked) { msg.style.color = "var(--accent)"; msg.innerText = "PLEASE ACCEPT THE TERMS & CONDITIONS TO PROCEED!"; return; }
             if (!bizName || !email || !phone || !pin) { msg.style.color = "var(--accent)"; msg.innerText = "ALL FIELDS ARE MANDATORY!"; return; }
             if (phone.length !== 10) { msg.style.color = "var(--accent)"; msg.innerText = "PHONE NUMBER MUST BE 10 DIGITS!"; return; }
             if (pin.length !== 6) { msg.style.color = "var(--accent)"; msg.innerText = "PIN MUST BE EXACTLY 6 DIGITS!"; return; }
