@@ -85,6 +85,12 @@
             </div>
         </div>
 
+        <!-- DYNAMIC DRUG LICENSE FIELD (MANDATORY FOR PHARMACY) -->
+        <div class="form-group" id="drug-license-group" style="display: none; background: #fffbeb; border: 2px solid #f59e0b; padding: 14px; border-radius: 10px; margin-top: 15px; transition: all 0.3s ease;">
+            <label style="color: #b45309; font-weight: 800;"><i class="bi bi-shield-plus"></i> Drug License Number (Mandatory for Pharmacy) *</label>
+            <input type="text" id="drug-license-num" class="form-control-custom" placeholder="e.g., DL-HP-2026-123456" style="border-color: #fbd38d; text-transform: uppercase; font-weight: 700;">
+        </div>
+
         <div class="form-group">
             <label>Registered Owner Names</label>
             <div id="owners-container"></div>
@@ -214,6 +220,19 @@
     function limitDigitLength(element, maxDigits) {
         if (element.value.length > maxDigits) {
             element.value = element.value.slice(0, maxDigits);
+        }
+    }
+
+    // Toggle Drug License Input when Pharmacy is checked/unchecked
+    function toggleDrugLicenseField() {
+        const checkedDepts = Array.from(document.querySelectorAll('.dept-checkbox:checked')).map(cb => cb.value.trim().toLowerCase());
+        const drugGroup = document.getElementById('drug-license-group');
+        
+        if (checkedDepts.includes('pharmacy')) {
+            drugGroup.style.display = 'block';
+        } else {
+            drugGroup.style.display = 'none';
+            document.getElementById('drug-license-num').value = ''; // Auto-clear if unchecked
         }
     }
 
@@ -389,10 +408,14 @@
                                 const isChecked = activeDepts.includes(dept) ? 'checked' : '';
                                 deptContainer.innerHTML += `
                                     <label style="display:flex; align-items:center; gap:8px; background:white; padding:10px 14px; border-radius:8px; border:1px solid #cbd5e1; cursor:pointer; font-weight:700; color:#0f172a; font-size:13px; flex: 1 1 calc(50% - 10px); box-sizing: border-box; transition: 0.2s;">
-                                        <input type="checkbox" class="dept-checkbox" value="${dept}" ${isChecked} style="width:18px; height:18px; cursor:pointer; accent-color:#3b82f6;"> ${dept}
+                                        <input type="checkbox" class="dept-checkbox" value="${dept}" ${isChecked} onchange="toggleDrugLicenseField()" style="width:18px; height:18px; cursor:pointer; accent-color:#3b82f6;"> ${dept}
                                     </label>
                                 `;
                             });
+                            
+                            // Populate existing Drug License & check initial visibility
+                            document.getElementById('drug-license-num').value = (profileDoc.exists && profileDoc.data().drugLicenseNumber) ? profileDoc.data().drugLicenseNumber : '';
+                            toggleDrugLicenseField();
                         }
                     } catch (err) {
                         console.error("Failed to load data:", err);
@@ -435,6 +458,8 @@
             selectedDepts.push(checkbox.value);
         });
 
+        const drugLicenseVal = document.getElementById('drug-license-num').value.trim().toUpperCase();
+
         const updatedProfileData = {
             businessName: document.getElementById('biz-name').value.trim().toUpperCase(),
             tagline: document.getElementById('biz-tagline').value.trim(),
@@ -445,6 +470,7 @@
             pinCode: document.getElementById('biz-pin').value,
             gstNumber: document.getElementById('tax-gst').value.trim().toUpperCase(),
             tanNumber: document.getElementById('tax-tan').value.trim().toUpperCase(),
+            drugLicenseNumber: drugLicenseVal,
             upiIds: upiArray,
             invoiceTerms: termsArray,
             activeDepartments: selectedDepts,
@@ -454,6 +480,14 @@
         // Complete input validation schema check
         if (!updatedProfileData.businessName || updatedProfileData.phoneNumbers.length === 0 || !updatedProfileData.address || !updatedProfileData.state || !updatedProfileData.pinCode) {
             alert("ERROR: Please completely fill out all basic contact details fields and include at least one phone number before saving.");
+            return;
+        }
+
+        // Mandatory Drug License check if Pharmacy is ticked
+        const isPharmacySelected = selectedDepts.some(dept => dept.trim().toLowerCase() === 'pharmacy');
+        if (isPharmacySelected && !updatedProfileData.drugLicenseNumber) {
+            alert("ERROR: You have selected 'Pharmacy' as a business category. A valid Drug License Number is mandatory!");
+            document.getElementById('drug-license-num').focus();
             return;
         }
 
