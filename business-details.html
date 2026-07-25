@@ -88,7 +88,8 @@
         <!-- DYNAMIC DRUG LICENSE FIELD (MANDATORY FOR PHARMACY) -->
         <div class="form-group" id="drug-license-group" style="display: none; background: #fffbeb; border: 2px solid #f59e0b; padding: 14px; border-radius: 10px; margin-top: 15px; transition: all 0.3s ease;">
             <label style="color: #b45309; font-weight: 800;"><i class="bi bi-shield-plus"></i> Drug License Number (Mandatory for Pharmacy) *</label>
-            <input type="text" id="drug-license-num" class="form-control-custom" placeholder="e.g., DL-HP-2026-123456" style="border-color: #fbd38d; text-transform: uppercase; font-weight: 700;">
+            <input type="text" id="drug-license-num" class="form-control-custom" maxlength="25" placeholder="e.g., DL-HP-2026-123456" oninput="cleanDrugLicense(this)" style="border-color: #fbd38d; text-transform: uppercase; font-weight: 700;">
+            <span style="font-size: 11px; color: #d97706; font-weight: 600; margin-top: 4px; display: block;">Standard alphanumeric format with hyphens or slashes (Max 25 chars).</span>
         </div>
 
         <div class="form-group">
@@ -105,7 +106,7 @@
         <div class="card-title"><i class="bi bi-geo-alt-fill text-danger"></i> Contact & Local Address</div>
         
         <div class="form-group">
-            <label>Registered Phone Numbers</label>
+            <label>Registered Phone Numbers (10 Digits Only)</label>
             <div id="phones-container"></div>
             <button type="button" class="btn-add-more" onclick="addPhoneField('')">
                 <i class="bi bi-telephone-plus-fill"></i> Add New Phone Number
@@ -156,8 +157,8 @@
                 </select>
             </div>
             <div class="form-group">
-                <label>PIN Code</label>
-                <input type="number" id="biz-pin" class="form-control-custom" placeholder="6-Digit PIN Code" inputmode="numeric" oninput="limitDigitLength(this, 6)">
+                <label>PIN Code (Exactly 6 Digits)</label>
+                <input type="text" id="biz-pin" class="form-control-custom" maxlength="6" placeholder="6-Digit PIN Code" inputmode="numeric" oninput="cleanNumeric(this, 6)">
             </div>
         </div>
     </div>
@@ -168,12 +169,12 @@
         
         <div class="grid-2">
             <div class="form-group">
-                <label>GST Number (GSTIN)</label>
-                <input type="text" id="tax-gst" class="form-control-custom" placeholder="15-Digit GSTIN" style="text-transform: uppercase;">
+                <label>GST Number (Exactly 15 Alphanumeric)</label>
+                <input type="text" id="tax-gst" class="form-control-custom" maxlength="15" placeholder="15-Char GSTIN" oninput="cleanAlphanumeric(this, 15)" style="text-transform: uppercase; font-family: monospace; font-weight: 700;">
             </div>
             <div class="form-group">
-                <label>TAN Number</label>
-                <input type="text" id="tax-tan" class="form-control-custom" placeholder="10-Digit TAN" style="text-transform: uppercase;">
+                <label>TAN Number (Exactly 10 Alphanumeric)</label>
+                <input type="text" id="tax-tan" class="form-control-custom" maxlength="10" placeholder="10-Char TAN" oninput="cleanAlphanumeric(this, 10)" style="text-transform: uppercase; font-family: monospace; font-weight: 700;">
             </div>
         </div>
 
@@ -216,11 +217,21 @@
 <script src="/auth.js"></script>
 
 <script>
-    // Strict numerical input limits watcher logic
-    function limitDigitLength(element, maxDigits) {
-        if (element.value.length > maxDigits) {
-            element.value = element.value.slice(0, maxDigits);
-        }
+    // --- REAL-TIME INPUT SANITIZATION HELPERS ---
+    
+    // Restricts input strictly to numeric digits (0-9) up to maxLen
+    function cleanNumeric(element, maxLen) {
+        element.value = element.value.replace(/[^0-9]/g, '').slice(0, maxLen);
+    }
+
+    // Restricts input strictly to uppercase alphanumeric (A-Z, 0-9) up to maxLen
+    function cleanAlphanumeric(element, maxLen) {
+        element.value = element.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, maxLen);
+    }
+
+    // Sanitizes Drug License: allows uppercase alphanumeric, hyphens, and slashes up to 25 chars
+    function cleanDrugLicense(element) {
+        element.value = element.value.toUpperCase().replace(/[^A-Z0-9\-\/]/g, '').slice(0, 25);
     }
 
     // Toggle Drug License Input when Pharmacy is checked/unchecked
@@ -268,7 +279,7 @@
         const div = document.createElement('div');
         div.className = 'dynamic-row';
         div.innerHTML = `
-            <input type="number" class="form-control-custom phone-input-item" placeholder="ENTER 10-DIGIT MOBILE" value="${value}" inputmode="numeric" oninput="limitDigitLength(this, 10)">
+            <input type="text" class="form-control-custom phone-input-item" maxlength="10" placeholder="ENTER 10-DIGIT MOBILE" value="${value}" inputmode="numeric" oninput="cleanNumeric(this, 10)">
             <button type="button" class="btn-remove" onclick="this.parentElement.remove()"><i class="bi bi-trash3-fill"></i></button>
         `;
         container.appendChild(div);
@@ -293,7 +304,6 @@
         targetUpiInputId = inputId;
         document.getElementById('qr-scanner-modal').style.display = 'flex';
         
-        // Initialize HTML5 QR Code Scanner
         html5QrcodeScanner = new Html5QrcodeScanner(
             "qr-reader", 
             { fps: 10, qrbox: {width: 250, height: 250}, aspectRatio: 1.0 }, 
@@ -304,7 +314,6 @@
     }
 
     function onScanSuccess(decodedText, decodedResult) {
-        // Indian QR Codes are URIs that look like: upi://pay?pa=merchant@okaxis&pn=MerchantName
         try {
             if (decodedText.toLowerCase().startsWith('upi://')) {
                 const urlParams = new URLSearchParams(decodedText.split('?')[1]);
@@ -325,9 +334,7 @@
         }
     }
 
-    function onScanFailure(error) {
-        // handle scan failure quietly (fires every frame a QR isn't found)
-    }
+    function onScanFailure(error) {}
 
     function stopScanner() {
         if (html5QrcodeScanner) {
@@ -347,14 +354,12 @@
                 if (activeUserPhone) {
                     const db = firebase.firestore();
                     try {
-                        // 1. Load Master Taxonomy (Departments)
                         const taxonomyDoc = await db.collection('admin_settings').doc('master_taxonomy').get();
                         let availableDepts = [];
                         if (taxonomyDoc.exists && taxonomyDoc.data().dictionary) {
                             availableDepts = [...new Set(taxonomyDoc.data().dictionary.map(item => item.dept).filter(Boolean))];
                         }
 
-                        // 2. Load User Profile
                         const profileDoc = await db.collection('companies').doc(activeUserPhone).get();
                         let activeDepts = [];
                         if (profileDoc.exists) {
@@ -383,7 +388,6 @@
                                 profile.upiIds.forEach(upi => addUpiField(upi));
                             } else { addUpiField(''); }
 
-                            // Smart Terms & Conditions Loader (Supports Array or Legacy String)
                             if (Array.isArray(profile.invoiceTerms) && profile.invoiceTerms.length > 0) {
                                 profile.invoiceTerms.forEach(term => addTermField(term));
                             } else if (typeof profile.invoiceTerms === 'string' && profile.invoiceTerms.trim() !== '') {
@@ -398,7 +402,6 @@
                             addTermField('Warranty as per manufacturer terms only.');
                         }
 
-                        // 3. Render Department Checkboxes
                         const deptContainer = document.getElementById('departments-container');
                         deptContainer.innerHTML = '';
                         if(availableDepts.length === 0) {
@@ -413,7 +416,6 @@
                                 `;
                             });
                             
-                            // Populate existing Drug License & check initial visibility
                             document.getElementById('drug-license-num').value = (profileDoc.exists && profileDoc.data().drugLicenseNumber) ? profileDoc.data().drugLicenseNumber : '';
                             toggleDrugLicenseField();
                         }
@@ -432,7 +434,6 @@
             return;
         }
 
-        // Aggregate Dynamic Values into Array Frameworks
         const ownersArray = [];
         document.querySelectorAll('.owner-input-item').forEach(input => {
             if(input.value.trim()) ownersArray.push(input.value.trim().toUpperCase());
@@ -444,8 +445,13 @@
         });
 
         const phonesArray = [];
+        let hasInvalidPhone = false;
         document.querySelectorAll('.phone-input-item').forEach(input => {
-            if(input.value.trim()) phonesArray.push(input.value.trim());
+            const num = input.value.trim();
+            if(num) {
+                if (num.length !== 10) hasInvalidPhone = true;
+                phonesArray.push(num);
+            }
         });
 
         const termsArray = [];
@@ -459,6 +465,9 @@
         });
 
         const drugLicenseVal = document.getElementById('drug-license-num').value.trim().toUpperCase();
+        const gstVal = document.getElementById('tax-gst').value.trim().toUpperCase();
+        const tanVal = document.getElementById('tax-tan').value.trim().toUpperCase();
+        const pinVal = document.getElementById('biz-pin').value.trim();
 
         const updatedProfileData = {
             businessName: document.getElementById('biz-name').value.trim().toUpperCase(),
@@ -467,9 +476,9 @@
             phoneNumbers: phonesArray,
             address: document.getElementById('biz-address').value.trim(),
             state: document.getElementById('biz-state').value,
-            pinCode: document.getElementById('biz-pin').value,
-            gstNumber: document.getElementById('tax-gst').value.trim().toUpperCase(),
-            tanNumber: document.getElementById('tax-tan').value.trim().toUpperCase(),
+            pinCode: pinVal,
+            gstNumber: gstVal,
+            tanNumber: tanVal,
             drugLicenseNumber: drugLicenseVal,
             upiIds: upiArray,
             invoiceTerms: termsArray,
@@ -477,21 +486,45 @@
             lastSavedAt: new Date().toISOString()
         };
 
-        // Complete input validation schema check
+        // --- STRICT GOVERNMENT CHARACTER LIMIT VALIDATIONS ---
+        
         if (!updatedProfileData.businessName || updatedProfileData.phoneNumbers.length === 0 || !updatedProfileData.address || !updatedProfileData.state || !updatedProfileData.pinCode) {
             alert("ERROR: Please completely fill out all basic contact details fields and include at least one phone number before saving.");
             return;
         }
 
+        if (hasInvalidPhone) {
+            alert("ERROR: Invalid Phone Number! All registered mobile numbers must be exactly 10 numeric digits.");
+            return;
+        }
+
+        if (pinVal.length !== 6) {
+            alert("ERROR: Invalid PIN Code! As per Indian Postal standards, a PIN Code must be exactly 6 numeric digits.");
+            document.getElementById('biz-pin').focus();
+            return;
+        }
+
+        if (gstVal && gstVal.length !== 15) {
+            alert("ERROR: Invalid GST Number! As per government notifications, a GSTIN must be exactly 15 alphanumeric characters.");
+            document.getElementById('tax-gst').focus();
+            return;
+        }
+
+        if (tanVal && tanVal.length !== 10) {
+            alert("ERROR: Invalid TAN Number! As per Income Tax Department rules, a TAN must be exactly 10 alphanumeric characters.");
+            document.getElementById('tax-tan').focus();
+            return;
+        }
+
         // Mandatory Drug License check if Pharmacy is ticked
         const isPharmacySelected = selectedDepts.some(dept => dept.trim().toLowerCase() === 'pharmacy');
-        if (isPharmacySelected && !updatedProfileData.drugLicenseNumber) {
-            alert("ERROR: You have selected 'Pharmacy' as a business category. A valid Drug License Number is mandatory!");
+        if (isPharmacySelected && (!drugLicenseVal || drugLicenseVal.length < 5)) {
+            alert("ERROR: You have selected 'Pharmacy' as a business category. A valid Drug License Number (minimum 5 characters) is mandatory!");
             document.getElementById('drug-license-num').focus();
             return;
         }
 
-        // Save data to Firestore (merging ensures we don't overwrite securePin or lockout dates)
+        // Save data to Firestore
         try {
             const db = firebase.firestore();
             await db.collection('companies').doc(activeUserPhone).set(updatedProfileData, { merge: true });
