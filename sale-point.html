@@ -559,14 +559,6 @@
     </div>
 </div>
 
-<div class="modal-overlay" id="scan-confirm-modal">
-    <div class="modal-card">
-        <h2 style="margin-bottom:15px;font-size:22px;font-weight:900;">Scanned Item</h2>
-        <div id="scan-confirm-details" style="text-align:left;background:#f8fafc;padding:15px;border-radius:12px;margin-bottom:20px;"></div>
-        <button class="btn-modal-action" style="background:var(--emerald);" onclick="confirmScannedItem()">✓ Confirm & Add To Cart</button>
-        <button class="btn-modal-action" style="background:#e2e8f0;color:var(--navy);" onclick="closeScanConfirmModal()">Cancel</button>
-    </div>
-</div>
 
 <script>
     // --- ENABLE ZERO-READ OFFLINE PERSISTENCE ---
@@ -2228,20 +2220,7 @@ async function onScanSuccess(decodedText, decodedResult) {
     // If you prefer continuous scanning without closing the camera, simply comment out the line below!
     closeCameraScanner();
 }
-  function confirmScannedItem() {
-    if (!scannedPendingItem) return;
 
-    addToCart(scannedPendingItem.docId);
-
-    document.getElementById('scan-confirm-modal').style.display = 'none';
-
-    scannedPendingItem = null;
-}
-
-function closeScanConfirmModal() {
-    document.getElementById('scan-confirm-modal').style.display = 'none';
-    scannedPendingItem = null;
-}
 
 function onScanFailure(error) {
     // Ignore background scan errors
