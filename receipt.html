@@ -67,6 +67,13 @@
         .r-khata { background: #fffbeb; border: 1px solid #fde68a; padding: 12px; border-radius: 8px; margin-bottom: 15px; }
         .r-khata-title { font-size: 11px; font-weight: 900; color: #d97706; text-transform: uppercase; margin: 0 0 8px 0; letter-spacing: 0.5px; }
         
+        /* TERMS & CONDITIONS BACKSIDE STYLES */
+        .r-terms-section { margin-top: 20px; padding-top: 15px; border-top: 2px dashed var(--border); font-size: 11px; color: var(--navy); }
+        .r-terms-section.thermal-backside { page-break-before: always; border-top: none; padding-top: 10px; }
+        .r-terms-title { font-size: 12px; font-weight: 900; text-transform: uppercase; margin: 0 0 8px 0; color: var(--navy); letter-spacing: 0.5px; }
+        .r-terms-list { margin: 0; padding-left: 16px; font-weight: 600; line-height: 1.5; color: #475569; }
+        .r-terms-list li { margin-bottom: 4px; }
+
         .btn-print { display: block; width: 100%; padding: 15px; background: var(--navy); color: white; text-align: center; border: none; border-radius: 10px; font-size: 15px; font-weight: 900; cursor: pointer; text-decoration: none; margin-top: 15px; }
         
         .error-msg { text-align: center; color: #ef4444; font-weight: 800; padding: 40px 20px; }
@@ -151,18 +158,19 @@
                 }
 
                 // BACKWARDS COMPATIBILITY FALLBACK (For older bills without denormalization)
-                if (!sale.shopName) {
+                if (!sale.shopName || !sale.invoiceTerms) {
                     const compDoc = await db.collection('companies').doc(companyPhone).get();
                     if (compDoc.exists) {
                         const cData = compDoc.data();
-                        sale.shopName = cData.businessName || "Store";
-                        sale.shopGst = cData.gstNumber || "";
-                        sale.shopAddress = cData.address || "";
-                        sale.shopState = cData.state || "";
+                        sale.shopName = sale.shopName || cData.businessName || "Store";
+                        sale.shopGst = sale.shopGst || cData.gstNumber || "";
+                        sale.shopAddress = sale.shopAddress || cData.address || "";
+                        sale.shopState = sale.shopState || cData.state || "";
+                        sale.invoiceTerms = sale.invoiceTerms || cData.invoiceTerms || "";
                     }
                     const branchDoc = await db.collection('companies').doc(companyPhone).collection('branches').doc(branchId).get();
                     if (branchDoc.exists && branchDoc.data().branchName) {
-                        sale.branchName = branchDoc.data().branchName;
+                        sale.branchName = sale.branchName || branchDoc.data().branchName;
                     }
                 }
 
@@ -368,6 +376,32 @@
                     </div>
                 `;
             }
+
+            // --- STEP 4: DYNAMIC TERMS & CONDITIONS BACKSIDE AUTO-PRINT ENGINE ---
+            let termsListHtml = "";
+            if (Array.isArray(sale.invoiceTerms) && sale.invoiceTerms.length > 0) {
+                termsListHtml = sale.invoiceTerms.map(t => `<li>${t}</li>`).join('');
+            } else if (typeof sale.invoiceTerms === 'string' && sale.invoiceTerms.trim() !== "") {
+                termsListHtml = `<li>${sale.invoiceTerms.trim()}</li>`;
+            } else {
+                termsListHtml = `
+                    <li>Goods once sold will not be taken back or exchanged.</li>
+                    <li>Warranty as per manufacturer terms only.</li>
+                `;
+            }
+
+            const isThermal = requestedFormat !== 'a4';
+            const termsSectionClass = isThermal ? "r-terms-section thermal-backside" : "r-terms-section";
+            const termsHeaderIcon = isThermal ? "bi-receipt-cutoff" : "bi-shield-check";
+            
+            html += `
+                <div class="${termsSectionClass}">
+                    <div class="r-terms-title"><i class="bi ${termsHeaderIcon}"></i> Terms & Conditions of Sale</div>
+                    <ul class="r-terms-list">
+                        ${termsListHtml}
+                    </ul>
+                </div>
+            `;
 
             // Footer QR
             const cleanUrl = window.location.href.replace('&autoprint=true', '');
