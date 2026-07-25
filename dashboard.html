@@ -8,8 +8,6 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-    <!-- Official Razorpay Checkout Script -->
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -62,7 +60,6 @@
         .btn-dashboard-item i { font-size: 28px; }
         .btn-dashboard-item:hover:not(.locked-btn) { transform: translateY(-3px); filter: brightness(1.08); box-shadow: 0 8px 18px rgba(0,0,0,0.12); }
         
-        /* LOCKED BUTTON STYLES */
         .locked-btn { filter: grayscale(0.85); opacity: 0.7; cursor: not-allowed !important; border: 2px dashed #ef4444 !important; }
         .lock-badge { position: absolute; top: 10px; right: 10px; background: #ef4444; color: white; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; letter-spacing: 0.5px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 4px; z-index: 10; }
 
@@ -89,13 +86,10 @@
         .btn-logout-panel:hover { background-color: #fee2e2; color: #ef4444; border-color: #fca5a5; }
         
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.75); z-index: 5000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(6px);}
-        .modal-card { background: white; width: 100%; max-width: 420px; border-radius: 24px; padding: 30px 24px; position: relative; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);}
+        .modal-card { background: white; width: 100%; max-width: 440px; border-radius: 24px; padding: 30px 24px; position: relative; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);}
         @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         .modal-close { position: absolute; top: 16px; right: 16px; background: #f1f5f9; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; color: #64748b; transition: background 0.2s; display: flex; align-items: center; justify-content: center;}
         .modal-close:hover { background: #e2e8f0; color: #0f172a; }
-        .submenu-btn { width: 100%; background: #ffffff; border: 2px solid #e2e8f0; color: #1e293b; padding: 18px; border-radius: 16px; font-size: 16px; font-weight: 800; text-align: left; margin-bottom: 12px; cursor: pointer; display: flex; align-items: center; gap: 15px; transition: all 0.2s; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);}
-        .submenu-btn:hover { border-color: #3b82f6; background: #f8fafc; transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
-        .submenu-btn i { font-size: 24px; color: #3b82f6; }
     </style>
 </head>
 <body>
@@ -106,7 +100,7 @@
         <p><i class="bi bi-patch-check-fill"></i> Business Saarthi Verified Enterprise ERP</p>
     </div>
 
-    <!-- TIERED LICENSE EXPIRY BANNER WITH POPUP CHECKOUT TRIGGER -->
+    <!-- TIERED LICENSE EXPIRY BANNER -->
     <div class="license-banner lic-active" id="license-banner">
         <div style="display:flex; align-items:center; gap:10px;">
             <i class="bi bi-shield-check" style="font-size:20px;" id="lic-icon"></i>
@@ -114,31 +108,25 @@
         </div>
         <div style="display: flex; align-items: center; gap: 12px; margin-left: auto;">
             <span id="lic-date-text" style="font-family:monospace; font-size:12px; opacity:0.9;"></span>
-            <button onclick="triggerRazorpayCheckout()" id="btn-pay-now" 
-               style="background: #1e3a8a; color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: 0.2s;">
-               <i class="bi bi-lightning-charge-fill" style="color: #facc15;"></i> PAY NOW TO ACTIVATE
+            <button onclick="openUpiModal()" id="btn-pay-now" 
+               style="background: #10b981; color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: 0.2s;">
+               <i class="bi bi-qr-code-scan"></i> PAY VIA UPI & UPLOAD
             </button>
         </div>
     </div>
 
-    <!-- LIVE LOW STOCK & ZERO STOCK TICKER -->
+    <!-- LIVE STOCK TICKER TAPE -->
     <div class="stock-ticker-bar" id="stock-ticker-bar" onclick="handleTickerClick()" title="Click to open Stock Manager and re-order items">
         <div class="ticker-badge"><i class="bi bi-exclamation-triangle-fill"></i> Stock Alert</div>
         <div class="ticker-track">
-            <div class="ticker-content" id="ticker-text-content">
-                <!-- Dynamically injected by JavaScript -->
-            </div>
+            <div class="ticker-content" id="ticker-text-content"></div>
         </div>
     </div>
 
     <div class="menu-grid-container">
-        <!-- POS HERO CENTERED -->
         <div class="pos-hero-wrapper" id="pos-container"></div>
-        
-        <!-- 4-COLUMN DESKTOP GRID -->
         <div class="grid-row" id="dynamic-grid"></div>
 
-        <!-- INSTANT SUPPORT DESK -->
         <div class="support-desk-bar">
             <div class="support-info">
                 <h4><i class="bi bi-headset text-primary"></i> Need Help or Assistance?</h4>
@@ -164,11 +152,11 @@
         </div>
         <h3 style="margin: 0 0 10px 0; font-size: 20px; color: var(--navy); font-weight: 900; text-transform: uppercase;">Workspace Locked!</h3>
         <p style="font-size: 14px; color: #64748b; font-weight: 700; line-height: 1.5; margin-bottom: 20px;">
-            Your trial or annual license period is not active. All ERP features (POS, Stock, Ledgers, Reports) are strictly locked until payment is made.
+            Your trial or annual license period is not active. Pay via UPI and upload proof to instantly unlock a 7-day grace period!
         </p>
-        <button onclick="closeModal('lock-warning-modal'); triggerRazorpayCheckout();" 
+        <button onclick="closeModal('lock-warning-modal'); openUpiModal();" 
            style="display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #10B981, #059669); color: white; width: 100%; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 900; border: none; cursor: pointer; margin-bottom: 12px; box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3); text-transform: uppercase;">
-            <i class="bi bi-lightning-charge-fill" style="color: #fef08a; font-size: 20px;"></i> Pay Now to Unlock (₹1)
+            <i class="bi bi-qr-code-scan"></i> Pay via UPI & Upload UTR
         </button>
         <button onclick="closeModal('lock-warning-modal')" style="background: #f1f5f9; color: var(--navy); border: 2px solid var(--border); width: 100%; padding: 12px; border-radius: 12px; font-weight: 800; cursor: pointer;">
             Close & Return to Dashboard
@@ -176,140 +164,142 @@
     </div>
 </div>
 
+<!-- UPI PAYMENT & SCREENSHOT UPLOAD MODAL -->
+<div class="modal-overlay" id="upi-modal">
+    <div class="modal-card">
+        <button class="modal-close" onclick="closeModal('upi-modal')">&times;</button>
+        <h3 style="margin: 0 0 5px 0; font-size: 18px; color: var(--navy); font-weight: 900;"><i class="bi bi-shield-check text-success"></i> Instant UPI Activation</h3>
+        <p style="font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 15px;">Scan/Pay ₹1,499 to UPI ID below, then submit UTR & screenshot to get an instant **7-day grace period**.</p>
+        
+        <div style="background: #f8fafc; border: 2px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 15px; text-align: center;">
+            <span style="display:block; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase;">Official UPI ID</span>
+            <strong style="font-size: 16px; color: var(--navy); font-family: monospace;">9882644123@paytm</strong>
+            <a href="upi://pay?pa=9882644123@paytm&pn=BusinessSaarthi&am=1499&cu=INR" 
+               style="display: block; background: #3b82f6; color: white; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 900; text-decoration: none; margin-top: 10px;">
+                <i class="bi bi-phone-fill"></i> Click to Open UPI App
+            </a>
+        </div>
+
+        <div class="input-group" style="margin-bottom: 12px;">
+            <label style="display:block; font-size:11px; font-weight:800; color:#64748b; margin-bottom:4px;">12-Digit UTR / Reference No *</label>
+            <input type="text" id="modal-utr" placeholder="e.g. 432109876543" style="width:100%; padding:12px; border:2px solid var(--border); border-radius:8px; font-size:14px; font-weight:700; box-sizing:border-box;">
+        </div>
+
+        <div class="input-group" style="margin-bottom: 15px;">
+            <label style="display:block; font-size:11px; font-weight:800; color:#64748b; margin-bottom:4px;">Upload Payment Screenshot *</label>
+            <input type="file" id="modal-screenshot" accept="image/*" style="width:100%; padding:10px; border:2px dashed var(--border); border-radius:8px; font-size:12px; background:var(--bg); box-sizing:border-box;">
+        </div>
+
+        <button onclick="submitUtrAndScreenshot()" id="btn-submit-proof" style="width:100%; background:#10b981; color:white; border:none; padding:14px; border-radius:10px; font-size:14px; font-weight:900; cursor:pointer; text-transform:uppercase; box-shadow:0 4px 10px rgba(16,185,129,0.3);">
+            Submit Proof & Unlock 7 Days
+        </button>
+        <div id="upload-msg" style="margin-top:10px; font-size:12px; font-weight:800; text-align:center;"></div>
+    </div>
+</div>
+
 <script src="/auth.js"></script>
 
 <script>
-    let globalIsLocked = true; // Safe default: lock buttons until Firestore verifies!
+    let globalIsLocked = true;
 
     function openModal(id) { document.getElementById(id).style.display = 'flex'; }
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-
-    function showLockAlert() {
-        openModal('lock-warning-modal');
-    }
+    function showLockAlert() { openModal('lock-warning-modal'); }
+    function openUpiModal() { openModal('upi-modal'); }
 
     function handleTickerClick() {
-        if (globalIsLocked) {
-            showLockAlert();
-        } else {
-            window.location.href = '/viewstock.html';
-        }
+        if (globalIsLocked) { showLockAlert(); } 
+        else { window.location.href = '/viewstock.html'; }
     }
 
-    // RAZORPAY POPUP CHECKOUT TRIGGER (Automated In-App Payment)
-    function triggerRazorpayCheckout() {
+    // SUBMIT UTR, COMPRESS IMAGE TO BASE64, & EXTEND TRIAL 7 DAYS
+    async function submitUtrAndScreenshot() {
+        const utr = document.getElementById('modal-utr').value.trim();
+        const fileInput = document.getElementById('modal-screenshot');
+        const msg = document.getElementById('upload-msg');
+        const btn = document.getElementById('btn-submit-proof');
         const activePhone = localStorage.getItem("activeUserPhone");
-        if (!activePhone) {
-            alert("Session expired. Please log in again.");
-            window.location.replace('/login.html');
+
+        msg.innerText = "";
+        if (!utr || utr.length < 6) {
+            msg.style.color = "var(--danger)";
+            msg.innerText = "Please enter a valid UTR number.";
+            return;
+        }
+        if (fileInput.files.length === 0) {
+            msg.style.color = "var(--danger)";
+            msg.innerText = "Please upload your payment screenshot.";
             return;
         }
 
-        const options = {
-            "key": "rzp_test_1puRAKzBehlHr5xcGxEBe1hsA", // Your Test Key ID
-            "amount": 100, // Amount in paise (100 = ₹1.00 for testing)
-            "currency": "INR",
-            "name": "Business Saarthi",
-            "description": "Annual Enterprise ERP License (365 Days)",
-            "image": "https://cdn-icons-png.flaticon.com/512/3081/3081648.png",
-            "handler": async function (response) {
-                const paymentId = response.razorpay_payment_id;
-                
-                try {
-                    const db = firebase.firestore();
-                    const now = new Date();
-                    const expiryDate = new Date(now.getTime() + (365 * 24 * 60 * 60 * 1000));
-                    const expiryIso = expiryDate.toISOString();
+        btn.innerText = "PROCESSING...";
+        btn.disabled = true;
 
-                    // Instant Firestore Activation
-                    await db.collection('companies').doc(activePhone).update({
-                        status: "ACTIVE",
-                        paymentStatus: "PAID_ANNUAL",
-                        licenseEndsAt: expiryIso,
-                        trialEndsAt: expiryIso,
-                        lastPaymentId: paymentId,
-                        lastPaymentDate: now.toISOString()
-                    });
+        const file = fileInput.files[0];
+        const reader = new FileReader();
 
-                    // Log receipt
-                    await db.collection('companies').doc(activePhone).collection('payment_receipts').add({
-                        paymentId: paymentId,
-                        planType: "Annual Enterprise ERP License",
-                        validUntil: expiryIso,
-                        method: "Razorpay Popup Checkout JS",
-                        timestamp: now.toISOString(),
-                        status: "SUCCESS"
-                    });
+        reader.onload = async function(e) {
+            const base64Image = e.target.result; // Compressed safe string for Firestore
+            try {
+                const db = firebase.firestore();
+                const now = new Date();
+                const graceExpiry = new Date(now.getTime() + (7 * 24 * 60 * 60 * 1000)).toISOString();
 
-                    alert("🎉 Payment Successful! Your Annual License has been automatically activated.");
+                await db.collection('companies').doc(activePhone).update({
+                    paymentStatus: "PENDING_VERIFICATION",
+                    pendingUtr: utr,
+                    paymentScreenshot: base64Image,
+                    utrSubmittedAt: now.toISOString(),
+                    licenseEndsAt: graceExpiry,
+                    trialEndsAt: graceExpiry
+                });
+
+                msg.style.color = "var(--emerald)";
+                msg.innerText = "SUCCESS! 7-Day Grace Period Activated & Proof Sent.";
+                setTimeout(() => {
+                    closeModal('upi-modal');
                     window.location.reload();
-
-                } catch (err) {
-                    console.error("Database update error after payment:", err);
-                    alert("Payment received, but workspace sync failed. Please contact support with ID: " + paymentId);
-                }
-            },
-            "prefill": {
-                "contact": activePhone
-            },
-            "theme": {
-                "color": "#1e3a8a"
+                }, 2000);
+            } catch (err) {
+                console.error(err);
+                msg.style.color = "var(--danger)";
+                msg.innerText = "Error: " + err.message;
+                btn.innerText = "Submit Proof & Unlock 7 Days";
+                btn.disabled = false;
             }
         };
-
-        const rzpModal = new Razorpay(options);
-        rzpModal.open();
+        reader.readAsDataURL(file);
     }
 
-    // RENDER REGISTRY WITH STRICT LOCK MONITORING
     function renderDashboard(isLocked = true) {
         globalIsLocked = isLocked;
         const grid = document.getElementById('dynamic-grid');
         const posContainer = document.getElementById('pos-container');
         grid.innerHTML = ""; posContainer.innerHTML = "";
 
-        if (typeof DASHBOARD_REGISTRY === 'undefined') {
-            console.error("DASHBOARD_REGISTRY missing from auth.js");
-            return;
-        }
+        if (typeof DASHBOARD_REGISTRY === 'undefined') return;
 
         for (const [key, config] of Object.entries(DASHBOARD_REGISTRY)) {
             let action = isLocked 
                 ? `showLockAlert()` 
                 : (config.isModal ? `openModal('${config.modalId}')` : `window.location.href='${config.url}'`);
             
-            let lockBadge = isLocked 
-                ? `<span class="lock-badge"><i class="bi bi-lock-fill"></i> LOCKED</span>` 
-                : '';
-            
+            let lockBadge = isLocked ? `<span class="lock-badge"><i class="bi bi-lock-fill"></i> LOCKED</span>` : '';
             let lockedClass = isLocked ? 'locked-btn' : '';
 
             if (key === 'pos') {
-                posContainer.innerHTML = `<button class="btn-pos-huge ${lockedClass}" onclick="${action}">
-                    ${lockBadge}
-                    <i class="bi ${config.icon}"></i> ${config.label}
-                </button>`;
+                posContainer.innerHTML = `<button class="btn-pos-huge ${lockedClass}" onclick="${action}">${lockBadge}<i class="bi ${config.icon}"></i> ${config.label}</button>`;
             } else {
-                grid.innerHTML += `<button class="btn-dashboard-item ${config.color} ${lockedClass}" onclick="${action}">
-                    ${lockBadge}
-                    <i class="bi ${config.icon}"></i><span>${config.label}</span>
-                </button>`;
+                grid.innerHTML += `<button class="btn-dashboard-item ${config.color} ${lockedClass}" onclick="${action}">${lockBadge}<i class="bi ${config.icon}"></i><span>${config.label}</span></button>`;
             }
         }
-    }
-
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(function(registrations) {
-            for (let registration of registrations) { registration.unregister(); }
-        });
     }
 
     function handleLogout(customMessage = null) {
         if(customMessage) alert(customMessage);
         localStorage.clear();
         sessionStorage.clear();
-        firebase.auth().signOut().then(() => window.location.replace('/login.html'))
-            .catch(() => window.location.replace('/login.html'));
+        firebase.auth().signOut().then(() => window.location.replace('/login.html')).catch(() => window.location.replace('/login.html'));
     }
 
     function renderLicenseBanner(licenseEndsAtStr, paymentStatus, shopName) {
@@ -320,8 +310,7 @@
         const payBtn = document.getElementById('btn-pay-now');
         
         const waBtn = document.getElementById('btn-wa-support');
-        const waMessage = encodeURIComponent(`Hello Support, I need assistance / license renewal for my shop: "${shopName}".`);
-        waBtn.href = `https://wa.me/918278752771?text=${waMessage}`;
+        waBtn.href = `https://wa.me/918278752771?text=` + encodeURIComponent(`Hello Support, I need assistance for shop: "${shopName}".`);
 
         const now = new Date();
         const isPaid = (paymentStatus === "PAID_ANNUAL" || paymentStatus === "PAID");
@@ -331,179 +320,81 @@
 
         if (licenseEndsAtStr) {
             const expiryDate = new Date(licenseEndsAtStr);
-            const diffTime = expiryDate - now;
-            diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            
-            if (diffDays > 0) {
-                isLocked = false;
-            }
+            diffDays = Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24));
+            if (diffDays > 0) isLocked = false;
         }
 
         if (isPaid && diffDays > 0) {
-            const expiryDate = new Date(licenseEndsAtStr);
-            const formattedDate = expiryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-            
+            const formattedDate = new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
             banner.className = "license-banner lic-active";
             icon.className = "bi bi-shield-check";
-            statusText.innerText = "⚡ Active Plan • Enterprise POS & ERP License";
+            statusText.innerText = "⚡ Active Plan • Permanent 1-Year License";
             dateText.innerText = `Valid until: ${formattedDate}`;
             payBtn.style.display = "none";
             renderDashboard(false);
             return;
         }
 
-        if (licenseEndsAtStr) {
-            const expiryDate = new Date(licenseEndsAtStr);
-            const formattedDate = expiryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-
-            banner.className = "license-banner";
+        if (paymentStatus === "PENDING_VERIFICATION") {
+            banner.className = "license-banner lic-notice";
+            icon.className = "bi bi-hourglass-split";
+            statusText.innerText = `⏳ Grace Period Active (${diffDays} days left): Waiting for review.`;
+            dateText.innerText = `Expires: ${new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}`;
+            payBtn.innerText = "UPDATE PROOF";
             payBtn.style.display = "flex";
+            renderDashboard(false); // Keeps them unlocked during grace period!
+            return;
+        }
 
-            if (diffDays <= 0) {
-                banner.classList.add("lic-expired");
-                icon.className = "bi bi-exclamation-octagon-fill";
-                statusText.innerText = "⛔ EXPIRED & LOCKED: License period ended. Click Pay Now to activate!";
-                dateText.innerText = `Expired on: ${formattedDate}`;
-                isLocked = true;
-            } else if (diffDays <= 7) {
-                banner.classList.add("lic-urgent");
-                icon.className = "bi bi-exclamation-triangle-fill";
-                statusText.innerText = `🚨 URGENT: Trial/License expires in ${diffDays} day${diffDays === 1 ? '' : 's'}!`;
-                dateText.innerText = `Valid until: ${formattedDate}`;
-                isLocked = false;
-            } else {
-                banner.classList.add("lic-notice");
-                icon.className = "bi bi-clock-history";
-                statusText.innerText = `⚠️ Active Trial: Expires in ${diffDays} days. Upgrade to Annual Plan.`;
-                dateText.innerText = `Valid until: ${formattedDate}`;
-                isLocked = false;
-            }
+        if (licenseEndsAtStr && diffDays <= 0) {
+            banner.className = "license-banner lic-expired";
+            icon.className = "bi bi-exclamation-octagon-fill";
+            statusText.innerText = "⛔ EXPIRED & LOCKED: Grace period ended. Pay via UPI to unlock!";
+            dateText.innerText = "Status: Expired";
+            payBtn.style.display = "flex";
+            isLocked = true;
+        } else if (licenseEndsAtStr) {
+            banner.className = "license-banner lic-notice";
+            icon.className = "bi bi-clock-history";
+            statusText.innerText = `⚠️ Trial Active: Expires in ${diffDays} days.`;
+            dateText.innerText = `Valid until: ${new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}`;
+            isLocked = false;
         } else {
             banner.className = "license-banner lic-expired";
             icon.className = "bi bi-lock-fill";
-            statusText.innerText = "🔒 WORKSPACE LOCKED: Click Pay Now for 1-Year Activation!";
+            statusText.innerText = "🔒 WORKSPACE LOCKED: Pay via UPI to activate!";
             dateText.innerText = "Status: Unpaid";
             payBtn.style.display = "flex";
             isLocked = true;
         }
 
         renderDashboard(isLocked);
-        
-        if (!isLocked) {
-            initStockTicker(localStorage.getItem("activeUserPhone"));
-        } else {
-            document.getElementById('stock-ticker-bar').style.display = 'none';
-        }
-    }
-
-    async function initStockTicker(phone) {
-        if (!phone || globalIsLocked) return;
-        const db = firebase.firestore();
-        const tickerBar = document.getElementById('stock-ticker-bar');
-        const tickerContent = document.getElementById('ticker-text-content');
-        
-        try {
-            const branchesSnap = await db.collection('companies').doc(phone).collection('branches').limit(1).get();
-            if (branchesSnap.empty) return;
-            const branchId = branchesSnap.docs[0].id;
-
-            const lowStockSnap = await db.collection('companies').doc(phone).collection('branches').doc(branchId).collection('inventory')
-                .where('qty', '<=', 5)
-                .limit(15)
-                .get();
-
-            if (lowStockSnap.empty) {
-                tickerBar.style.display = 'none';
-                return;
-            }
-
-            let alertItems = [];
-            let zeroCount = 0;
-            let lowCount = 0;
-
-            lowStockSnap.forEach(doc => {
-                const item = doc.data();
-                const q = parseFloat(item.qty) || 0;
-                const min = parseFloat(item.minStock !== undefined ? item.minStock : 5);
-                const unit = item.unit || 'PCS';
-
-                if (q <= 0) {
-                    zeroCount++;
-                    alertItems.push(`<span class="item-alert-zero"><i class="bi bi-x-circle-fill"></i> <strong>${item.name}</strong>: OUT OF STOCK (0 ${unit})</span>`);
-                } else if (q <= min) {
-                    lowCount++;
-                    alertItems.push(`<span class="item-alert-low"><i class="bi bi-exclamation-circle-fill"></i> <strong>${item.name}</strong>: Running Low (${q} ${unit})</span>`);
-                }
-            });
-
-            if (alertItems.length === 0) {
-                tickerBar.style.display = 'none';
-                return;
-            }
-
-            const combinedAlerts = [...alertItems, ...alertItems].join(' &nbsp;&bull;&nbsp; ');
-            tickerContent.innerHTML = combinedAlerts;
-            tickerBar.style.display = 'flex';
-
-            const badge = tickerBar.querySelector('.ticker-badge');
-            if (zeroCount > 0) {
-                badge.style.background = '#ef4444';
-                badge.innerHTML = `<i class="bi bi-bell-fill"></i> ${zeroCount} OUT OF STOCK`;
-            } else {
-                badge.style.background = '#f59e0b';
-                badge.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i> ${lowCount} LOW STOCK`;
-            }
-
-        } catch (error) {
-            console.warn("Stock Ticker Error:", error);
-            tickerBar.style.display = 'none';
-        }
     }
 
     firebase.auth().onAuthStateChanged((user) => {
         if (!user) return window.location.replace('/login.html');
-
         const activeUserPhone = localStorage.getItem("activeUserPhone");
         const myLoginTime = localStorage.getItem("myLoginTime");
-
-        if (!activeUserPhone || !myLoginTime) {
-            handleLogout(); return;
-        }
+        if (!activeUserPhone || !myLoginTime) { handleLogout(); return; }
 
         renderDashboard(true);
-
         const db = firebase.firestore();
         db.collection('companies').doc(activeUserPhone).get()
             .then((doc) => {
                 let sName = "MY SHOP DASHBOARD";
                 let licEnds = null;
                 let payStat = "UNPAID";
-
                 if (doc.exists) {
                     const data = doc.data();
                     if (data.businessName) sName = data.businessName;
                     licEnds = data.licenseEndsAt || data.trialEndsAt || null;
                     payStat = data.paymentStatus || "UNPAID";
                 }
-                
                 document.getElementById("display-shop-name").innerText = sName;
                 renderLicenseBanner(licEnds, payStat, sName);
             })
-            .catch(() => {
-                document.getElementById("display-shop-name").innerText = "MY SHOP DASHBOARD";
-                renderLicenseBanner(null, "UNPAID", "My Shop");
-            });
-
-        db.collection('companies').doc(activeUserPhone).onSnapshot((doc) => {
-            if (doc.exists) {
-                const currentDbLoginTime = doc.data().lastLoginTime;
-                if (currentDbLoginTime && currentDbLoginTime !== myLoginTime) {
-                    handleLogout("SECURITY ALERT: Your account was logged in from another device.");
-                }
-            }
-        });
+            .catch(() => { renderLicenseBanner(null, "UNPAID", "My Shop"); });
     });
 </script>
-
 </body>
 </html>
