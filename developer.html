@@ -20,7 +20,7 @@
         }
         body { font-family: 'Inter', sans-serif; background-color: var(--navy); margin: 0; padding: 0; color: var(--navy); display: flex; align-items: center; justify-content: center; min-height: 100vh; }
         
-        .card { background: white; padding: 30px 25px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); width: 95%; max-width: 950px; text-align: left; border: 4px solid #475569; position: relative; overflow: hidden; }
+        .card { background: white; padding: 30px 25px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); width: 95%; max-width: 1050px; text-align: left; border: 4px solid #475569; position: relative; overflow: hidden; }
         .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; background: repeating-linear-gradient( 45deg, #f59e0b, #f59e0b 10px, #1e293b 10px, #1e293b 20px ); }
 
         .card h2 { color: var(--navy); margin-top: 10px; margin-bottom: 5px; font-weight: 900; font-size: 24px; text-transform: uppercase; letter-spacing: 0.5px;}
@@ -30,13 +30,11 @@
         .input-group { text-align: left; margin-bottom: 15px; }
         .input-group label { display: block; font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 6px; }
         .input-group input { width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); outline: none; box-sizing: border-box; background: var(--bg); transition: 0.2s;}
-        .input-group input:focus { border-color: #475569; background: white; }
         .pin-wrapper { position: relative; width: 100%; }
         .view-btn-toggle { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #475569; cursor: pointer; font-size: 13px; font-weight: 900; }
         .pin-wrapper input { padding-right: 70px; }
 
         .btn-main { width: 100%; padding: 16px; background: #475569; color: white; border: none; border-radius: 12px; font-weight: 900; font-size: 15px; cursor: pointer; transition: all 0.2s; text-transform: uppercase; box-shadow: 0 4px 6px rgba(15, 23, 42, 0.3); margin-top: 10px;}
-        .btn-main:active { transform: scale(0.98); }
         .btn-main:hover { background: #334155; }
         
         .back-link { margin-top: 20px; font-size: 12px; font-weight: 700; color: var(--text-light); cursor: pointer; text-decoration: none; display: inline-block; text-align: center; width: 100%;}
@@ -45,24 +43,27 @@
         .crm-table-container { width: 100%; overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; text-align: left; }
         th { background: #f8fafc; padding: 12px 15px; font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; border-bottom: 2px solid var(--border);}
-        td { padding: 15px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; color: var(--navy); white-space: nowrap;}
+        td { padding: 15px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; color: var(--navy); vertical-align: middle;}
         
-        .badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; text-transform: uppercase; }
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; text-transform: uppercase; display: inline-block;}
         .badge-pending { background: #fef3c7; color: #d97706; border: 1px solid #fcd34d;}
         .badge-active { background: #dcfce7; color: #166534; border: 1px solid #86efac;}
         .badge-expired { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;}
 
         .btn-action { padding: 8px 12px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-transform: uppercase; transition: 0.2s;}
-        .btn-approve { background: var(--primary); color: white; box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3); }
+        .btn-approve { background: var(--emerald); color: white; box-shadow: 0 2px 4px rgba(16, 185, 129, 0.3); }
+        .btn-deny { background: var(--danger); color: white; box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3); }
         .btn-wa { background: #25D366; color: white; box-shadow: 0 2px 4px rgba(37, 211, 102, 0.3); }
-        .btn-action:active { transform: scale(0.95); }
         
         .contact-pill { padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; color: var(--navy); background: var(--bg); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); transition: 0.2s;}
         .contact-pill:hover { background: #e2e8f0; }
         .pill-wa { color: #16a34a; }
 
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
-        .modal-card { background: white; width: 100%; max-width: 420px; border-radius: 20px; padding: 25px; position: relative; text-align: left; box-sizing: border-box;}
+        .screenshot-thumb { width: 45px; height: 45px; object-fit: cover; border-radius: 6px; border: 2px solid var(--border); cursor: pointer; transition: 0.2s; }
+        .screenshot-thumb:hover { transform: scale(1.1); border-color: var(--primary); }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
+        .modal-card { background: white; width: 100%; max-width: 480px; border-radius: 20px; padding: 25px; position: relative; text-align: center; box-sizing: border-box;}
     </style>
 </head>
 <body>
@@ -99,8 +100,8 @@
     <div class="card" id="dev-dashboard-section" style="display: none; border-color: var(--primary);">
         <div class="crm-header">
             <div>
-                <h2><i class="bi bi-briefcase-fill text-primary"></i> Client CRM</h2>
-                <p class="subtitle" style="margin:0;">Manage Custom Trials & Subscriptions</p>
+                <h2><i class="bi bi-briefcase-fill text-primary"></i> Client CRM & Payment Review</h2>
+                <p class="subtitle" style="margin:0;">Manage UTR Proofs & 1-Year Subscriptions</p>
             </div>
             <button class="btn-action" style="background: transparent; border: 2px solid var(--danger); color: var(--danger);" onclick="logoutDeveloper()">
                 <i class="bi bi-box-arrow-right"></i> Secure Logout
@@ -112,9 +113,9 @@
                 <thead>
                     <tr>
                         <th>Business Details & Contact</th>
-                        <th>Payment Status</th>
-                        <th>License / Trial Period</th>
-                        <th>Workspace Actions</th>
+                        <th>Payment Status & UTR</th>
+                        <th>License Period</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody id="crm-table-body">
@@ -124,28 +125,11 @@
         </div>
     </div>
 
-    <!-- CUSTOM TRIAL DATES MODAL -->
-    <div class="modal-overlay" id="trial-modal">
-        <div class="modal-card">
-            <h3 style="margin: 0 0 10px 0; font-size: 18px; color: var(--navy);"><i class="bi bi-calendar-range-fill text-primary"></i> Set Custom Trial Period</h3>
-            <p style="font-size: 12px; color: var(--text-light); font-weight: 700; margin-bottom: 20px;" id="modal-shop-title">Shop Name</p>
-            
-            <input type="hidden" id="modal-target-phone">
-
-            <div class="input-group">
-                <label>Trial Start Date</label>
-                <input type="date" id="trial-start-date">
-            </div>
-
-            <div class="input-group">
-                <label>Trial End Date</label>
-                <input type="date" id="trial-end-date">
-            </div>
-
-            <div style="display: flex; gap: 10px; margin-top: 20px;">
-                <button class="btn-action btn-approve" style="flex: 1; padding: 14px;" onclick="saveCustomTrial()"><i class="bi bi-check-circle-fill"></i> Save Trial Access</button>
-                <button class="btn-action" style="background: var(--bg); color: var(--navy); border: 1px solid var(--border);" onclick="closeTrialModal()">Cancel</button>
-            </div>
+    <!-- SCREENSHOT PREVIEW MODAL -->
+    <div class="modal-overlay" id="image-modal" onclick="closeImageModal()">
+        <div style="background:white; padding:15px; border-radius:12px; max-width:90%; max-height:90vh; text-align:center;">
+            <img id="modal-img-preview" src="" style="max-width:100%; max-height:75vh; border-radius:8px;">
+            <p style="margin:10px 0 0 0; font-size:12px; font-weight:800; color:#64748b;">Click anywhere to close preview</p>
         </div>
     </div>
 
@@ -153,9 +137,7 @@
 
     <script>
         window.onload = function() {
-            if (sessionStorage.getItem("devAccessGranted") === "true") {
-                showDashboard();
-            }
+            if (sessionStorage.getItem("devAccessGranted") === "true") { showDashboard(); }
         };
 
         function togglePassword() {
@@ -179,29 +161,23 @@
 
             if (email === "rana.rpiyush.piyush826@gmail.com" && mobile === "9882644123" && pass === "9817138521Ps$") {
                 try {
-                    // Try signing in
                     await firebase.auth().signInWithEmailAndPassword(email, pass);
                     sessionStorage.setItem("devAccessGranted", "true");
                     showDashboard();
                 } catch (error) {
-                    // AUTO-RECOVERY: If user account doesn't exist yet in Firebase Auth, create it automatically!
                     if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
                         try {
                             await firebase.auth().createUserWithEmailAndPassword(email, pass);
                             sessionStorage.setItem("devAccessGranted", "true");
                             showDashboard();
                             return;
-                        } catch (createErr) {
-                            console.error("Auto-create error:", createErr);
-                        }
+                        } catch (createErr) { console.error(createErr); }
                     }
-                    console.error("Auth Error:", error);
                     msg.innerText = "AUTH ERROR: " + error.message;
                 }
             } else {
                 msg.innerText = "ACCESS DENIED. INVALID CREDENTIALS.";
             }
-            
             btn.innerText = "AUTHORIZE ACCESS"; btn.disabled = false;
         }
 
@@ -235,94 +211,100 @@
                     
                     let statusBadge = `<span class="badge badge-pending">Unpaid / Trial</span>`;
                     if (data.paymentStatus === "PAID_ANNUAL" || data.paymentStatus === "PAID") {
-                        statusBadge = `<span class="badge badge-active" style="background:#dcfce7; color:#166534; border-color:#22c55e;">⚡ Paid Online (1-Yr Active)</span>`;
+                        statusBadge = `<span class="badge badge-active" style="background:#dcfce7; color:#166534; border-color:#22c55e;">⚡ 1-Yr Permanent</span>`;
+                    } else if (data.paymentStatus === "PENDING_VERIFICATION") {
+                        statusBadge = `<span class="badge badge-pending" style="background:#fef3c7; color:#b45309;">⏳ Proof Pending Review</span>`;
                     }
 
-                    let startStr = data.licenseStartsAt ? new Date(data.licenseStartsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : (data.registeredAt ? new Date(data.registeredAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "—");
-                    let endStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : (data.trialEndsAt ? new Date(data.trialEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Unset");
+                    let endStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Unset";
 
-                    let periodStr = `
-                        <div style="font-size: 11px; color: var(--text-light); font-weight: 700; line-height: 1.6;">
-                            <span style="color:var(--emerald);"><i class="bi bi-calendar-plus"></i> Start: ${startStr}</span><br>
-                            <span style="color:var(--danger);"><i class="bi bi-calendar-x"></i> End: ${endStr}</span>
+                    let utrInfo = data.pendingUtr ? `<div style="font-size:11px; font-weight:800; color:#0f172a; margin-top:4px;">UTR: <code>${data.pendingUtr}</code></div>` : '';
+                    let screenshotThumb = data.paymentScreenshot ? `<img src="${data.paymentScreenshot}" class="screenshot-thumb" onclick="openImageModal('${data.paymentScreenshot}')" title="Click to view payment proof">` : '<span style="font-size:11px; color:#94a3b8;">No Image</span>';
+
+                    let paymentColumn = `
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            ${statusBadge}
+                            ${utrInfo}
+                            <div style="margin-top:2px;">${screenshotThumb}</div>
                         </div>
                     `;
 
+                    let periodStr = `<span style="font-size:12px; font-weight:700; color:var(--danger);"><i class="bi bi-calendar-x"></i> ${endStr}</span>`;
+
+                    // DEVELOPER CRM ACTIONS
                     let actionsHtml = `
-                        <div style="display:flex; gap:6px;">
-                            <button class="btn-action btn-approve" onclick="openTrialModal('${phone}', '${data.businessName || 'Shop'}')"><i class="bi bi-clock-history"></i> Set Custom Trial</button>
-                            <button class="btn-action btn-wa" onclick="sendLoginDetails('${phone}', '${data.businessName || 'Shop'}', '${data.securePin || '******'}')"><i class="bi bi-whatsapp"></i> Keys</button>
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            <button class="btn-action btn-approve" onclick="approveAnnualLicense('${phone}')"><i class="bi bi-check-circle-fill"></i> Approve 1-Yr</button>
+                            <button class="btn-action btn-deny" onclick="deactivateLicense('${phone}')"><i class="bi bi-lock-fill"></i> Deactivate</button>
+                            <button class="btn-action btn-wa" onclick="sendLoginDetails('${phone}', '${data.businessName || 'Shop'}', '${data.securePin || '******'}')"><i class="bi bi-whatsapp"></i> WhatsApp Keys</button>
                         </div>
                     `;
 
                     tbody.innerHTML += `
                         <tr>
                             <td>
-                                <strong style="color: var(--navy); display:block; margin-bottom:8px;">${data.businessName || 'UNNAMED SHOP'}</strong>
+                                <strong style="color: var(--navy); display:block; margin-bottom:6px;">${data.businessName || 'UNNAMED SHOP'}</strong>
                                 <div style="display: flex; gap: 6px;">
                                     <a href="tel:${phone}" class="contact-pill"><i class="bi bi-telephone-fill"></i> ${phone}</a>
                                     <a href="https://wa.me/91${phone}" target="_blank" class="contact-pill pill-wa"><i class="bi bi-whatsapp"></i> Chat</a>
                                 </div>
                             </td>
-                            <td>${statusBadge}</td>
+                            <td>${paymentColumn}</td>
                             <td>${periodStr}</td>
                             <td>${actionsHtml}</td>
                         </tr>
                     `;
                 });
-            }, (error) => {
-                console.error("Error fetching CRM:", error);
-                alert("Database Error: Ensure you are authenticated properly.");
-            });
+            }, (error) => { console.error("CRM Error:", error); });
         }
 
-        function openTrialModal(phone, name) {
-            document.getElementById('modal-target-phone').value = phone;
-            document.getElementById('modal-shop-title').innerText = "Shop: " + name + " (" + phone + ")";
-            
-            const today = new Date();
-            const next30 = new Date(); next30.setDate(today.getDate() + 30);
-
-            document.getElementById('trial-start-date').valueAsDate = today;
-            document.getElementById('trial-end-date').valueAsDate = next30;
-            
-            document.getElementById('trial-modal').style.display = 'flex';
-        }
-
-        function closeTrialModal() {
-            document.getElementById('trial-modal').style.display = 'none';
-        }
-
-        async function saveCustomTrial() {
-            const phone = document.getElementById('modal-target-phone').value;
-            const startDate = document.getElementById('trial-start-date').value;
-            const endDate = document.getElementById('trial-end-date').value;
-
-            if (!startDate || !endDate) return alert("Please select both start and end dates.");
-
+        // APPROVE PERMANENT 1-YEAR LICENSE
+        async function approveAnnualLicense(phone) {
+            if (!confirm("Approve payment and grant 1-Year Permanent License?")) return;
             try {
                 const db = firebase.firestore();
-                const startIso = new Date(startDate).toISOString();
-                const endIso = new Date(endDate + "T23:59:59").toISOString();
+                const now = new Date();
+                const expiry = new Date(now.getTime() + (365 * 24 * 60 * 60 * 1000)).toISOString();
 
                 await db.collection('companies').doc(phone).update({
+                    paymentStatus: "PAID_ANNUAL",
                     status: "ACTIVE",
-                    licenseStartsAt: startIso,
-                    licenseEndsAt: endIso,
-                    trialEndsAt: endIso
+                    licenseStartsAt: now.toISOString(),
+                    licenseEndsAt: expiry,
+                    trialEndsAt: expiry
                 });
+                alert("Success! Account upgraded to Permanent 1-Year License.");
+            } catch (e) { alert("Error: " + e.message); }
+        }
 
-                alert("Success! Custom trial period updated.");
-                closeTrialModal();
-            } catch(e) {
-                alert("Error updating trial: " + e.message);
-            }
+        // DEACTIVATE ACCOUNT
+        async function deactivateLicense(phone) {
+            if (!confirm("Deactivate this account and lock workspace immediately?")) return;
+            try {
+                const db = firebase.firestore();
+                const pastDate = new Date(Date.now() - 86400000).toISOString(); // Yesterday's date locks it
+
+                await db.collection('companies').doc(phone).update({
+                    paymentStatus: "UNPAID",
+                    status: "LOCKED",
+                    licenseEndsAt: pastDate,
+                    trialEndsAt: pastDate
+                });
+                alert("Account deactivated and locked.");
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        function openImageModal(url) {
+            document.getElementById('modal-img-preview').src = url;
+            document.getElementById('image-modal').style.display = 'flex';
+        }
+        function closeImageModal() {
+            document.getElementById('image-modal').style.display = 'none';
         }
 
         function sendLoginDetails(phone, businessName, pin) {
-            const text = `Welcome to Business Saarthi, ${businessName}! 🎉\n\nYour ERP Workspace is ready.\n\n*Your Login Details:*\n📱 Login ID: ${phone}\n🔒 Secure PIN: ${pin}\n\nLogin here: https://business-saarthi.web.app/login.html\n\nPlease do not share this PIN with anyone.`;
-            const url = `https://wa.me/91${phone}?text=${encodeURIComponent(text)}`;
-            window.open(url, '_blank');
+            const text = `Welcome to Business Saarthi, ${businessName}! 🎉\n\nYour ERP Workspace is ready.\n\n*Your Login Details:*\n📱 Login ID: ${phone}\n🔒 Secure PIN: ${pin}\n\nLogin here: https://business-saarthi.web.app/login.html`;
+            window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(text)}`, '_blank');
         }
     </script>
 </body>
