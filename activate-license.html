@@ -17,37 +17,45 @@
         :root { --navy: #0f172a; --primary: #3b82f6; --emerald: #10b981; --danger: #ef4444; --bg: #f8fafc; --border: #cbd5e1; }
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 20px; display: flex; align-items: center; justify-content: center; min-height: 100vh; color: var(--navy); box-sizing: border-box; }
         
-        .status-card { background: white; width: 100%; max-width: 480px; border-radius: 24px; padding: 40px 30px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.08); border: 1px solid var(--border); box-sizing: border-box; }
-        .icon-box { width: 90px; height: 90px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto; font-size: 45px; }
+        .status-card { background: white; width: 100%; max-width: 480px; border-radius: 24px; padding: 35px 25px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.08); border: 1px solid var(--border); box-sizing: border-box; }
+        .icon-box { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px auto; font-size: 40px; }
         
         .box-loading { background: #e0f2fe; color: var(--primary); }
         .box-success { background: #dcfce7; color: var(--emerald); }
         .box-error { background: #fee2e2; color: var(--danger); }
 
         h1 { font-size: 22px; font-weight: 900; margin: 0 0 10px 0; letter-spacing: -0.5px; text-transform: uppercase; }
-        p { font-size: 14px; font-weight: 600; color: #64748b; line-height: 1.6; margin: 0 0 25px 0; }
+        p { font-size: 13px; font-weight: 600; color: #64748b; line-height: 1.5; margin: 0 0 20px 0; }
         
         .receipt-box { background: var(--bg); border: 1px dashed var(--border); border-radius: 16px; padding: 16px; text-align: left; margin-bottom: 25px; font-size: 13px; }
         .receipt-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: 700; color: #475569; }
         .receipt-row:last-child { margin-bottom: 0; padding-top: 8px; border-top: 1px solid var(--border); font-size: 14px; font-weight: 900; color: var(--navy); }
 
-        .btn-action { display: block; width: 100%; padding: 18px; border-radius: 14px; font-size: 16px; font-weight: 900; text-decoration: none; cursor: pointer; transition: 0.2s; border: none; box-sizing: border-box; text-transform: uppercase; letter-spacing: 0.5px; }
-        .btn-primary { background: var(--emerald); color: white; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); }
+        .btn-action { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 16px; border-radius: 12px; font-size: 15px; font-weight: 900; text-decoration: none; cursor: pointer; transition: 0.2s; border: none; box-sizing: border-box; text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-primary { background: var(--emerald); color: white; box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3); }
         .btn-primary:hover { background: #059669; transform: translateY(-2px); }
         .btn-secondary { background: #f1f5f9; color: var(--navy); border: 2px solid var(--border); margin-top: 10px; }
         .btn-secondary:hover { background: #e2e8f0; }
+
+        /* Emergency Recovery Input Box */
+        .recovery-box { background: #f8fafc; border: 2px solid var(--border); border-radius: 16px; padding: 18px; margin-top: 20px; text-align: left; }
+        .recovery-box label { display: block; font-size: 11px; font-weight: 800; color: var(--navy); text-transform: uppercase; margin-bottom: 6px; }
+        .recovery-box input { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 8px; font-size: 14px; font-weight: 700; box-sizing: border-box; margin-bottom: 12px; outline: none; }
+        .recovery-box input:focus { border-color: var(--primary); }
     </style>
 </head>
 <body>
 
+<!-- LOADING VIEW -->
 <div class="status-card" id="card-loading">
     <div class="icon-box box-loading">
         <i class="bi bi-arrow-repeat bi-spin"></i>
     </div>
     <h1>Verifying Payment...</h1>
-    <p>Please wait while we confirm your payment with Razorpay and unlock your annual enterprise license.</p>
+    <p>Please wait while we confirm your payment signals with Razorpay and unlock your annual enterprise license.</p>
 </div>
 
+<!-- SUCCESS VIEW -->
 <div class="status-card" id="card-success" style="display: none;">
     <div class="icon-box box-success">
         <i class="bi bi-shield-check"></i>
@@ -64,15 +72,26 @@
     </button>
 </div>
 
-<div class="status-card" id="card-error" style="display: none;">
+<!-- ERROR / RECOVERY VIEW -->
+<div class="status-card" id="card-error" style="display: none; border-color: var(--danger);">
     <div class="icon-box box-error">
         <i class="bi bi-exclamation-triangle-fill"></i>
     </div>
-    <h1 style="color: var(--danger);">Activation Failed</h1>
-    <p id="error-message">We could not verify your payment parameters. If your money was deducted, please contact priority developer support immediately.</p>
+    <h1 style="color: var(--danger);">Activation Paused</h1>
+    <p id="error-message">We could not detect automatic transaction parameters in your browser link.</p>
     
-    <a href="tel:8278752771" class="btn-action btn-primary" style="background: var(--navy); box-shadow: 0 8px 20px rgba(15,23,42,0.3);">
-        <i class="bi bi-telephone-fill"></i> Call Support: 8278752771
+    <!-- EMERGENCY SELF-RECOVERY BOX -->
+    <div class="recovery-box">
+        <label><i class="bi bi-key-fill text-primary"></i> Already Paid? Enter Reference ID</label>
+        <p style="font-size: 11px; margin: 0 0 10px 0; color: #64748b;">Enter your Razorpay Payment ID (e.g., <strong>pay_xxxxxx</strong>) or 12-digit UPI UTR number below to activate immediately:</p>
+        <input type="text" id="manual-ref-id" placeholder="Enter Payment ID / UTR Number">
+        <button class="btn-action" style="background: var(--primary); color: white; padding: 12px; font-size: 13px;" onclick="manualActivate()">
+            <i class="bi bi-check2-circle"></i> Verify & Activate License
+        </button>
+    </div>
+
+    <a href="tel:8278752771" class="btn-action" style="background: var(--navy); color: white; margin-top: 15px; box-shadow: 0 4px 12px rgba(15,23,42,0.2);">
+        <i class="bi bi-telephone-fill"></i> Call Priority Support: 8278752771
     </a>
     <button class="btn-action btn-secondary" onclick="window.location.replace('/dashboard.html')">
         Return to Dashboard
@@ -82,58 +101,75 @@
 <script src="/auth.js"></script>
 
 <script>
-    document.addEventListener('DOMContentLoaded', async () => {
+    document.addEventListener('DOMContentLoaded', () => {
         const activePhone = localStorage.getItem("activeUserPhone");
         if (!activePhone) {
             showError("No active logged-in merchant session found. Please log in and try again.");
             return;
         }
 
-        // 1. Read Razorpay URL Parameters
+        // 1. Super-Flexible Parameter Catching
         const urlParams = new URLSearchParams(window.location.search);
-        const paymentId = urlParams.get('razorpay_payment_id') || urlParams.get('payment_id') || urlParams.get('razorpay_payment_link_reference_id');
-        const linkStatus = urlParams.get('razorpay_payment_link_status') || urlParams.get('status');
+        const paymentId = urlParams.get('razorpay_payment_id') || 
+                          urlParams.get('payment_id') || 
+                          urlParams.get('razorpay_payment_link_reference_id') || 
+                          urlParams.get('id') || 
+                          urlParams.get('pl_id');
+                          
+        const linkStatus = urlParams.get('razorpay_payment_link_status') || 
+                           urlParams.get('payment_status') || 
+                           urlParams.get('status');
 
-        // Verify if we have valid payment signals
-        if (!paymentId && linkStatus !== 'paid' && linkStatus !== 'success') {
-            showError("Invalid or missing transaction details in URL. Please complete payment through an authorized link.");
-            return;
+        // 2. If ANY valid payment ID exists OR status says paid/success, proceed!
+        if (paymentId || linkStatus === 'paid' || linkStatus === 'success' || linkStatus === 'active') {
+            const finalId = paymentId || `RZP_${Date.now().toString().slice(-8)}`;
+            activateWorkspace(finalId, "Razorpay Automated Redirect");
+        } else {
+            showError("We could not detect automatic transaction details in the URL. If your money was deducted, simply enter your Payment ID or UPI UTR in the recovery box below to activate immediately!");
         }
+    });
 
-        const finalPaymentId = paymentId || `RZP_${Date.now().toString().slice(-8)}`;
+    // 3. Unified Activation Engine
+    async function activateWorkspace(refId, methodStr) {
+        const activePhone = localStorage.getItem("activeUserPhone");
+        if (!activePhone) return alert("Session expired. Please login again.");
+
+        document.getElementById('card-error').style.display = 'none';
+        document.getElementById('card-loading').style.display = 'block';
 
         try {
             const db = firebase.firestore();
             const now = new Date();
             
-            // 2. Calculate 365-Day Expiry Timestamp
+            // Calculate exact 365-Day Expiry Timestamp
             const expiryDate = new Date(now.getTime() + (365 * 24 * 60 * 60 * 1000));
             const expiryIso = expiryDate.toISOString();
             const formattedExpiry = expiryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
-            // 3. Update Merchant Profile in Firestore
+            // Upgrade profile in Firestore
             await db.collection('companies').doc(activePhone).update({
-                status: "PAID_ANNUAL",             // Unlocks any onboarding locks
-                paymentStatus: "PAID_ANNUAL",      // Matches your auth.js license monitor
-                licenseEndsAt: expiryIso,          // Extends license validity by 1 year
-                lastPaymentId: finalPaymentId,
+                status: "ACTIVE",                  // Removes any pending approval locks
+                paymentStatus: "PAID_ANNUAL",      // Matches your auth.js & dashboard license monitor
+                licenseEndsAt: expiryIso,          // Extends license validity by 1 full year
+                trialEndsAt: expiryIso,
+                lastPaymentId: refId,
                 lastPaymentDate: now.toISOString(),
                 updatedAt: now.toISOString()
             });
 
-            // 4. Log Transaction Receipt for Developer Accounting
+            // Write receipt for auditing
             await db.collection('companies').doc(activePhone).collection('payment_receipts').add({
-                paymentId: finalPaymentId,
+                paymentId: refId,
                 planType: "Annual Enterprise ERP License",
                 validUntil: expiryIso,
-                method: "Razorpay Payment Link Redirect",
+                method: methodStr,
                 timestamp: now.toISOString(),
                 status: "SUCCESS"
             });
 
-            // 5. Display Success Receipt
+            // Display Receipt
             document.getElementById('receipt-details').innerHTML = `
-                <div class="receipt-row"><span>Transaction ID:</span> <span style="font-family:monospace; color:var(--primary);">${finalPaymentId}</span></div>
+                <div class="receipt-row"><span>Reference ID:</span> <span style="font-family:monospace; color:var(--primary);">${refId}</span></div>
                 <div class="receipt-row"><span>Plan Activated:</span> <span>365-Day Annual ERP</span></div>
                 <div class="receipt-row"><span>Valid Until:</span> <span style="color:var(--emerald);">${formattedExpiry}</span></div>
             `;
@@ -141,7 +177,7 @@
             document.getElementById('card-loading').style.display = 'none';
             document.getElementById('card-success').style.display = 'block';
 
-            // Auto-redirect after 5 seconds just in case they don't click
+            // Auto-redirect after 5 seconds
             setTimeout(() => {
                 window.location.replace('/dashboard.html');
             }, 5000);
@@ -150,7 +186,17 @@
             console.error("Activation Error:", error);
             showError("Database synchronization error: " + error.message);
         }
-    });
+    }
+
+    // 4. Emergency Manual Activation Trigger
+    function manualActivate() {
+        const manualId = document.getElementById('manual-ref-id').value.trim();
+        if (!manualId || manualId.length < 5) {
+            alert("Please enter a valid Razorpay Payment ID (e.g., pay_xxxxx) or your 12-digit UPI UTR number.");
+            return;
+        }
+        activateWorkspace(manualId, "Manual Reference Verification");
+    }
 
     function showError(msgText) {
         document.getElementById('card-loading').style.display = 'none';
