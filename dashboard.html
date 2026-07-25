@@ -8,6 +8,8 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <!-- Official Razorpay Checkout Script -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -104,7 +106,7 @@
         <p><i class="bi bi-patch-check-fill"></i> Business Saarthi Verified Enterprise ERP</p>
     </div>
 
-    <!-- TIERED LICENSE EXPIRY BANNER WITH DEDICATED PAY NOW BUTTON -->
+    <!-- TIERED LICENSE EXPIRY BANNER WITH POPUP CHECKOUT TRIGGER -->
     <div class="license-banner lic-active" id="license-banner">
         <div style="display:flex; align-items:center; gap:10px;">
             <i class="bi bi-shield-check" style="font-size:20px;" id="lic-icon"></i>
@@ -112,10 +114,10 @@
         </div>
         <div style="display: flex; align-items: center; gap: 12px; margin-left: auto;">
             <span id="lic-date-text" style="font-family:monospace; font-size:12px; opacity:0.9;"></span>
-            <a href="https://rzp.io/rzp/Ehul117N" target="_blank" id="btn-pay-now" 
-               style="background: #1e3a8a; color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; text-decoration: none; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: 0.2s;">
+            <button onclick="triggerRazorpayCheckout()" id="btn-pay-now" 
+               style="background: #1e3a8a; color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: 0.2s;">
                <i class="bi bi-lightning-charge-fill" style="color: #facc15;"></i> PAY NOW TO ACTIVATE
-            </a>
+            </button>
         </div>
     </div>
 
@@ -164,10 +166,10 @@
         <p style="font-size: 14px; color: #64748b; font-weight: 700; line-height: 1.5; margin-bottom: 20px;">
             Your trial or annual license period is not active. All ERP features (POS, Stock, Ledgers, Reports) are strictly locked until payment is made.
         </p>
-        <a href="https://rzp.io/rzp/Ehul117N" target="_blank" 
-           style="display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #10B981, #059669); color: white; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 900; text-decoration: none; margin-bottom: 12px; box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3); transition: 0.2s; text-transform: uppercase;">
-            <i class="bi bi-lightning-charge-fill" style="color: #fef08a; font-size: 20px;"></i> Pay Now to Unlock (₹1,499)
-        </a>
+        <button onclick="closeModal('lock-warning-modal'); triggerRazorpayCheckout();" 
+           style="display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #10B981, #059669); color: white; width: 100%; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 900; border: none; cursor: pointer; margin-bottom: 12px; box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3); text-transform: uppercase;">
+            <i class="bi bi-lightning-charge-fill" style="color: #fef08a; font-size: 20px;"></i> Pay Now to Unlock (₹1)
+        </button>
         <button onclick="closeModal('lock-warning-modal')" style="background: #f1f5f9; color: var(--navy); border: 2px solid var(--border); width: 100%; padding: 12px; border-radius: 12px; font-weight: 800; cursor: pointer;">
             Close & Return to Dashboard
         </button>
@@ -194,6 +196,71 @@
         }
     }
 
+    // RAZORPAY POPUP CHECKOUT TRIGGER (Automated In-App Payment)
+    function triggerRazorpayCheckout() {
+        const activePhone = localStorage.getItem("activeUserPhone");
+        if (!activePhone) {
+            alert("Session expired. Please log in again.");
+            window.location.replace('/login.html');
+            return;
+        }
+
+        const options = {
+            "key": "rzp_test_1puRAKzBehlHr5xcGxEBe1hsA", // Your Test Key ID
+            "amount": 100, // Amount in paise (100 = ₹1.00 for testing)
+            "currency": "INR",
+            "name": "Business Saarthi",
+            "description": "Annual Enterprise ERP License (365 Days)",
+            "image": "https://cdn-icons-png.flaticon.com/512/3081/3081648.png",
+            "handler": async function (response) {
+                const paymentId = response.razorpay_payment_id;
+                
+                try {
+                    const db = firebase.firestore();
+                    const now = new Date();
+                    const expiryDate = new Date(now.getTime() + (365 * 24 * 60 * 60 * 1000));
+                    const expiryIso = expiryDate.toISOString();
+
+                    // Instant Firestore Activation
+                    await db.collection('companies').doc(activePhone).update({
+                        status: "ACTIVE",
+                        paymentStatus: "PAID_ANNUAL",
+                        licenseEndsAt: expiryIso,
+                        trialEndsAt: expiryIso,
+                        lastPaymentId: paymentId,
+                        lastPaymentDate: now.toISOString()
+                    });
+
+                    // Log receipt
+                    await db.collection('companies').doc(activePhone).collection('payment_receipts').add({
+                        paymentId: paymentId,
+                        planType: "Annual Enterprise ERP License",
+                        validUntil: expiryIso,
+                        method: "Razorpay Popup Checkout JS",
+                        timestamp: now.toISOString(),
+                        status: "SUCCESS"
+                    });
+
+                    alert("🎉 Payment Successful! Your Annual License has been automatically activated.");
+                    window.location.reload();
+
+                } catch (err) {
+                    console.error("Database update error after payment:", err);
+                    alert("Payment received, but workspace sync failed. Please contact support with ID: " + paymentId);
+                }
+            },
+            "prefill": {
+                "contact": activePhone
+            },
+            "theme": {
+                "color": "#1e3a8a"
+            }
+        };
+
+        const rzpModal = new Razorpay(options);
+        rzpModal.open();
+    }
+
     // RENDER REGISTRY WITH STRICT LOCK MONITORING
     function renderDashboard(isLocked = true) {
         globalIsLocked = isLocked;
@@ -207,7 +274,6 @@
         }
 
         for (const [key, config] of Object.entries(DASHBOARD_REGISTRY)) {
-            // If locked, intercept clicks and show warning modal!
             let action = isLocked 
                 ? `showLockAlert()` 
                 : (config.isModal ? `openModal('${config.modalId}')` : `window.location.href='${config.url}'`);
@@ -260,7 +326,7 @@
         const now = new Date();
         const isPaid = (paymentStatus === "PAID_ANNUAL" || paymentStatus === "PAID");
 
-        let isLocked = true; // Calculate whether buttons should be locked
+        let isLocked = true;
         let diffDays = 0;
 
         if (licenseEndsAtStr) {
@@ -269,11 +335,10 @@
             diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
             
             if (diffDays > 0) {
-                isLocked = false; // Valid active future date exists!
+                isLocked = false;
             }
         }
 
-        // If paid annual and diffDays > 0 -> fully active!
         if (isPaid && diffDays > 0) {
             const expiryDate = new Date(licenseEndsAtStr);
             const formattedDate = expiryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -282,12 +347,11 @@
             icon.className = "bi bi-shield-check";
             statusText.innerText = "⚡ Active Plan • Enterprise POS & ERP License";
             dateText.innerText = `Valid until: ${formattedDate}`;
-            payBtn.style.display = "none"; // Hide pay button if active!
-            renderDashboard(false); // UNLOCK WORKSPACE!
+            payBtn.style.display = "none";
+            renderDashboard(false);
             return;
         }
 
-        // If not paid annual, evaluate trial or expiration
         if (licenseEndsAtStr) {
             const expiryDate = new Date(licenseEndsAtStr);
             const formattedDate = expiryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -315,7 +379,6 @@
                 isLocked = false;
             }
         } else {
-            // BRAND NEW UNPAID USER (No trial dates set yet)
             banner.className = "license-banner lic-expired";
             icon.className = "bi bi-lock-fill";
             statusText.innerText = "🔒 WORKSPACE LOCKED: Click Pay Now for 1-Year Activation!";
@@ -324,10 +387,8 @@
             isLocked = true;
         }
 
-        // Apply strict lock state to all dashboard buttons!
         renderDashboard(isLocked);
         
-        // Only run stock ticker reads if the workspace is unlocked
         if (!isLocked) {
             initStockTicker(localStorage.getItem("activeUserPhone"));
         } else {
@@ -409,7 +470,6 @@
             handleLogout(); return;
         }
 
-        // Paint locked buttons initially while verifying in background!
         renderDashboard(true);
 
         const db = firebase.firestore();
