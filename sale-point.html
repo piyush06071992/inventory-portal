@@ -944,29 +944,50 @@ window.confirmLooseItem = function() {
             return;
         }
 
-        // Strict match by ID, Barcode, OR Name to guarantee NO DUPLICATE rows ever appear
-        const exist = cart.find(c => !c.isLoose && ((c.docId && c.docId === docId) || (c.barcode && item.barcode && c.barcode === item.barcode) || c.name === item.name));
+     // Check if item has multi-pack / strip definition from inventory
+        const packSizeNum = parseFloat(item.bulkMultiplier || item.packSize || 0);
+        const hasSubUnits = packSizeNum > 1;
+        const outerUnitName = (item.bulkUnitName || item.packUnit || "STRIP").toUpperCase();
+        const innerUnitName = (item.unit || item.baseUnit || "TABLET").toUpperCase();
+
+        // Strict match by ID, Barcode, OR Name (matching the default Pack Mode)
+        const exist = cart.find(c => !c.isLoose && c.isPackMode === true && ((c.docId && c.docId === docId) || (c.barcode && item.barcode && c.barcode === item.barcode) || c.name === item.name));
         if (exist) {
             if (exist.cartQty < item.qty) exist.cartQty++;
         } else {
+            const baseMsp = parseFloat(item.msp || 0);
+            const baseCost = parseFloat(item.costPer || 0);
+            const baseMrp = parseFloat(item.mrpPrint || item.msp || 0);
+            const baseWs = parseFloat(item.wholesalePrice || 0);
+
             cart.push({ 
                 docId: item.docId, 
                 barcode: item.barcode || "",
                 name: item.name, 
                 hsnCode: item.hsnCode || "", 
-                mrpPrint: parseFloat(item.mrpPrint || item.msp || 0),
-                retailPrice: parseFloat(item.msp || 0),
-                wholesalePrice: parseFloat(item.wholesalePrice || 0),
+                mrpPrint: baseMrp,
+                retailPrice: baseMsp,
+                wholesalePrice: baseWs,
                 isWholesale: item.isWholesale || false,
-                msp: parseFloat(item.msp||0), 
-                costPer: parseFloat(item.costPer||0), 
+                msp: baseMsp, 
+                costPer: baseCost, 
+                originalMsp: baseMsp,      // Preserved for mode toggling
+                originalCost: baseCost,    // Preserved for mode toggling
+                originalMrp: baseMrp,      // Preserved for mode toggling
+                originalWs: baseWs,        // Preserved for mode toggling
                 gstRate: parseFloat(item.gstRate||0), 
                 maxQty: parseFloat(item.qty), 
                 offer: item.offer || null, 
                 customParams: item.customParams || null, 
                 cartQty: 1, 
                 isCustom: false, 
-                isLoose: false 
+                isLoose: false,
+                // --- SUB-UNIT TOGGLE PROPERTIES ---
+                hasSubUnits: hasSubUnits,
+                packSize: packSizeNum,
+                packUnit: outerUnitName,
+                baseUnit: innerUnitName,
+                isPackMode: true           // Defaults to selling the Outer Strip / Box
             });
         }
         renderCart();
@@ -995,6 +1016,32 @@ window.confirmLooseItem = function() {
     }
 
     function removeCartItem(index) { cart.splice(index, 1); renderCart(); }
+    // Flips an item between full Strip/Box mode and loose Tablet/Piece mode
+    window.toggleItemUnitMode = function(index) {
+        let item = cart[index];
+        if (!item || !item.hasSubUnits) return;
+
+        item.isPackMode = !item.isPackMode;
+        
+        if (item.isPackMode) {
+            // Switched back to outer Strip / Box mode (Full Price)
+            item.msp = item.originalMsp;
+            item.retailPrice = item.originalMsp;
+            item.wholesalePrice = item.originalWs;
+            item.mrpPrint = item.originalMrp;
+            item.costPer = item.originalCost;
+            item.cartQty = 1; // Safely reset to 1 Strip
+        } else {
+            // Switched to inner Tablet / Piece mode (Divided by Pack Size)
+            item.msp = item.originalMsp / item.packSize;
+            item.retailPrice = item.originalMsp / item.packSize;
+            item.wholesalePrice = item.originalWs / item.packSize;
+            item.mrpPrint = item.originalMrp / item.packSize;
+            item.costPer = item.originalCost / item.packSize;
+            item.cartQty = 1; // Safely reset to 1 Tablet
+        }
+        renderCart();
+    };
     function renderCart() {
         const container = document.getElementById('cart-container');
         let subtotal = 0; 
@@ -1027,9 +1074,18 @@ window.confirmLooseItem = function() {
             const liveItem = liveInventory.find(i => (i.docId && i.docId === item.docId) || (i.barcode && item.barcode && i.barcode === item.barcode) || i.name === item.name);
             if (liveItem) {
                 item.docId = liveItem.docId || item.docId;
-                item.wholesalePrice = parseFloat(liveItem.wholesalePrice || 0);
-                item.retailPrice = parseFloat(liveItem.msp || item.retailPrice || item.msp || 0);
+                const baseWs = parseFloat(liveItem.wholesalePrice || 0);
+                const baseRet = parseFloat(liveItem.msp || item.retailPrice || item.msp || 0);
                 item.isWholesale = liveItem.isWholesale || false;
+                
+                // Keep fractional prices intact if cashier toggled to loose tablets
+                if (item.hasSubUnits && !item.isPackMode) {
+                    item.wholesalePrice = baseWs / item.packSize;
+                    item.retailPrice = baseRet / item.packSize;
+                } else {
+                    item.wholesalePrice = baseWs;
+                    item.retailPrice = baseRet;
+                }
             }
 
             // --- 2. AUTOMATIC WHOLESALE vs RETAIL PRICING SWITCH ---
@@ -1068,6 +1124,21 @@ window.confirmLooseItem = function() {
                 paramSubtitle = `<div style="font-size:10px; color:var(--text-light); font-weight:700; margin-top:2px;">${Object.values(item.customParams).join(' • ')}</div>`;
             }
 
+        // --- ONE-CLICK SUB-UNIT TOGGLE BUTTON (STRIP vs TABLET) ---
+            let unitToggleBtn = '';
+            let currentUnitLabel = item.unit || '';
+            if (item.hasSubUnits) {
+                const activeLabel = item.isPackMode ? `📦 ${item.packUnit} (${item.packSize}s)` : `💊 ${item.baseUnit} (Loose)`;
+                const switchLabel = item.isPackMode ? `Switch to ${item.baseUnit}` : `Switch to ${item.packUnit}`;
+                const btnColor = item.isPackMode ? `background:#e0f2fe; color:#0284c7; border-color:#38bdf8;` : `background:#fef3c7; color:#d97706; border-color:#f59e0b;`;
+                
+                unitToggleBtn = `<button onclick="toggleItemUnitMode(${index})" title="${switchLabel}" style="${btnColor} font-size:11px; font-weight:900; padding:3px 8px; border-radius:6px; border:1px solid; cursor:pointer; margin-top:4px; display:inline-flex; align-items:center; gap:4px; transition:0.2s;">
+                    <span>${activeLabel}</span> <i class="bi bi-arrow-left-right"></i>
+                </button> `;
+                
+                currentUnitLabel = item.isPackMode ? item.packUnit : item.baseUnit;
+            }
+
             // --- PER-ITEM TAX BREAKDOWN BADGE ---
             let taxBreakdownBadge = `<div style="font-size:11px; color:#334155; font-weight:800; margin-top:4px; background:#f1f5f9; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; display:inline-block;">
                 <span>₹${preTaxBase.toFixed(2)}</span> <span style="color:#94a3b8;">+</span> <span style="color:#059669;">₹${itemGst.toFixed(2)} (${gstRate}% GST)</span> <span style="color:#94a3b8;">=</span> <strong style="color:var(--navy);">₹${finalPrice.toFixed(2)}</strong>
@@ -1079,7 +1150,10 @@ window.confirmLooseItem = function() {
                         <div style="flex: 1; padding-right: 10px;">
                             <p class="cart-item-name">${cleanName}</p>
                             ${paramSubtitle}
-                            ${taxBreakdownBadge}
+                            <div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                                ${unitToggleBtn}
+                                ${taxBreakdownBadge}
+                            </div>
                         </div>
                         <span class="cart-item-price">₹${finalPrice.toFixed(2)}</span>
                     </div>
@@ -1089,7 +1163,7 @@ window.confirmLooseItem = function() {
                             ${item.isLoose ? '' : `<button class="btn-qty" onclick="updateCartQty(${index}, -1)">-</button>`}
                             ${item.isLoose ? 
                                 `<span class="qty-val" style="width:auto; padding:0 8px; font-size:14px;">${item.cartQty} ${item.unit||''}</span>` : 
-                                `<input type="text" inputmode="numeric" pattern="[0-9]*" class="qty-val" style="width:42px; height:26px; border:1px solid #cbd5e1; border-radius:4px; text-align:center; font-weight:900; font-size:13px; color:var(--navy); background:white; outline:none; padding:0; box-shadow:inset 0 1px 2px rgba(0,0,0,0.05);" value="${item.cartQty}" onchange="setCartQty(${index}, this.value)" onclick="this.select()" title="Click to type quantity directly">`
+                                `<input type="text" inputmode="numeric" pattern="[0-9]*" class="qty-val" style="width:42px; height:26px; border:1px solid #cbd5e1; border-radius:4px; text-align:center; font-weight:900; font-size:13px; color:var(--navy); background:white; outline:none; padding:0; box-shadow:inset 0 1px 2px rgba(0,0,0,0.05);" value="${item.cartQty}" onchange="setCartQty(${index}, this.value)" onclick="this.select()" title="Click to type quantity directly"><span style="font-size:11px; font-weight:800; color:var(--text-light); padding-right:6px;">${currentUnitLabel}</span>`
                             }
                             ${item.isLoose ? '' : `<button class="btn-qty" onclick="updateCartQty(${index}, 1)">+</button>`}
                         </div>
@@ -1363,13 +1437,17 @@ async function showRecentSales() {
             let refundTotal = 0;
             let refundCost = 0;
 
-            returningItems.forEach(item => {
+           returningItems.forEach(item => {
                 let itemRefund = item.returnQty * item.msp;
                 refundTotal += itemRefund;
                 refundCost += item.returnQty * item.costPer;
 
                 const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(item.docId);
-                batch.update(invRef, { qty: firebase.firestore.FieldValue.increment(item.returnQty) });
+                
+                // If item was originally sold as loose sub-units (tablets), restock fractional strip amount
+                let restockQty = (item.hasSubUnits && !item.isPackMode) ? (item.returnQty / item.packSize) : item.returnQty;
+                
+                batch.update(invRef, { qty: firebase.firestore.FieldValue.increment(restockQty) });
             });
 
             // Adjust refund if there was a cart discount
@@ -1820,11 +1898,15 @@ async function showRecentSales() {
         
         const db = firebase.firestore(); const batch = db.batch(); let saleCost = 0;
         
-        cart.forEach(item => {
+     cart.forEach(item => {
             saleCost += (item.costPer * item.cartQty);
             if(!item.isCustom) {
                 const ref = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(item.docId);
-                batch.update(ref, { qty: firebase.firestore.FieldValue.increment(-item.cartQty) });
+                
+                // If sold in loose sub-units (e.g. 3 tablets from a 10-pack), deduct fractional strip (0.3 strips)
+                let deductQty = (item.hasSubUnits && !item.isPackMode) ? (item.cartQty / item.packSize) : item.cartQty;
+                
+                batch.update(ref, { qty: firebase.firestore.FieldValue.increment(-deductQty) });
             }
         });
 
