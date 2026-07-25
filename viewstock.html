@@ -9,7 +9,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <!-- Firebase Storage removed (No product images required) -->
-   <script src="/auth.js"></script>
+    <script src="/auth.js"></script>
     
     <script src="https://unpkg.com/html5-qrcode"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
@@ -53,8 +53,8 @@
         
         .grid-acc-body { 
             display: grid; 
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); 
-            gap: 12px; 
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); 
+            gap: 14px; 
             padding: 0 10px; 
         }
         
@@ -70,19 +70,19 @@
             background: #f8fafc; border-bottom: 1px solid #e2e8f0; box-sizing: border-box;
         }
         .dept-badge { font-size: 11px; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 6px; text-transform: uppercase; }
-        .grid-card-content { padding: 10px; flex-grow: 1; display: flex; flex-direction: column; }
-        .grid-card-title { font-weight: 800; font-size: 12px; line-height: 1.2; text-transform: uppercase; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--navy);}
-        .grid-card-meta { font-size: 10px; font-weight: 600; color: #64748b; margin-bottom: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .grid-card-bottom { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 8px; }
-        .grid-card-price { font-weight: 900; font-size: 15px; color: var(--primary); }
-        .grid-card-qty { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; }
+        .grid-card-content { padding: 12px; flex-grow: 1; display: flex; flex-direction: column; }
+        .grid-card-title { font-weight: 800; font-size: 15px; line-height: 1.3; text-transform: uppercase; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--navy);}
+        .grid-card-meta { font-size: 11px; font-weight: 600; color: #64748b; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .grid-card-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid #f1f5f9; }
+        .grid-card-price { font-weight: 900; font-size: 16px; color: var(--primary); }
+        .grid-card-qty { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
         
         .qty-ok { background: #dcfce3; color: #16a34a; }
         .qty-low { background: #fee2e2; color: #dc2626; }
         .qty-out { background: #e2e8f0; color: #475569; border: 1px solid #cbd5e1; }
         
        .grid-card-edit { 
-            background: white; border-radius: 6px; width: 26px; height: 26px; display: flex; align-items: center; 
+            background: white; border-radius: 6px; width: 28px; height: 28px; display: flex; align-items: center; 
             justify-content: center; cursor: pointer; border: 1px solid #cbd5e1; color: var(--primary); transition: 0.2s;
         }
         .grid-card-edit:hover { background: var(--primary); color: white; border-color: var(--primary); }
@@ -91,16 +91,16 @@
         .financial-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 6px;
+            gap: 8px;
             margin: 8px 0;
             background: #f8fafc;
-            padding: 8px;
+            padding: 10px;
             border-radius: 8px;
             border: 1px solid var(--border);
         }
         .fin-box { display: flex; flex-direction: column; }
-        .fin-label { font-size: 9px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 2px; }
-        .fin-val { font-size: 13px; font-weight: 900; color: var(--navy); }
+        .fin-label { font-size: 10px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 2px; }
+        .fin-val { font-size: 14px; font-weight: 900; color: var(--navy); }
         
         .valuation-banner {
             display: flex;
@@ -108,12 +108,13 @@
             align-items: center;
             background: #f0fdf4;
             border: 1px solid #bbf7d0;
-            padding: 8px 10px;
+            padding: 10px 12px;
             border-radius: 8px;
             margin-bottom: 8px;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 800;
         }
+
         /* SIDEBAR MENU STYLES */
         #control-panel-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; backdrop-filter: blur(2px); }
         #control-panel { position: fixed; top: 0; left: -300px; width: 280px; height: 100%; background: white; z-index: 2001; transition: 0.3s; overflow-y: auto; padding: 20px; box-sizing: border-box; }
@@ -133,7 +134,7 @@
         .profit-preview-box { padding: 10px; border-radius: 8px; margin-bottom: 12px; border: 1px dashed var(--border); background: #f8fafc; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;}
         
         .item-detail-hero { display: flex; gap: 15px; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px dashed var(--border);}
-        .hero-icon { width: 120px; height: 120px; border-radius: 12px; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900; overflow: hidden; }
+        .hero-icon { width: 90px; height: 90px; border-radius: 12px; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 900; overflow: hidden; flex-shrink: 0; }
         .hero-info h3 { margin: 0 0 4px 0; font-size: 18px; font-weight: 900; color: var(--navy); line-height: 1.1;}
         .hero-info span { font-size: 11px; font-family: monospace; color: var(--text-light); font-weight: 700;}
         .detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px;}
@@ -166,8 +167,6 @@
     <button class="btn-action" style="width:100%; margin-bottom:10px; background:var(--emerald); color:white;" onclick="toggleMenu(); printWallCatalog()"><i class="bi bi-printer-fill"></i> Print Catalog</button>
     <button class="btn-action" style="width:100%; margin-bottom:20px; background:var(--warning); color:white;" onclick="toggleMenu(); openGlobalDealsModal()"><i class="bi bi-megaphone-fill"></i> Deals</button>
     
-  <!-- Valuation pills moved to top main dashboard -->
-
     <div id="gold-rate-box" style="display: none; background: #fffbeb; padding: 12px; border-radius: 8px; border: 1px solid #fcd34d; margin-bottom: 20px;">
         <label style="color: #b45309;">Today's Base Rate (₹ per 1g)</label>
         <div style="display:flex; gap:5px;">
@@ -188,27 +187,27 @@
 
 <div class="wrapper">
     <!-- TOP FINANCIAL DASHBOARD BANNER -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 15px 10px 15px 10px;">
-        <div style="background: white; padding: 12px 15px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
-            <span style="font-size: 10px; font-weight: 800; color: var(--text-light); text-transform: uppercase;">Total Stock Varieties</span>
-            <h3 id="dash-total" style="margin: 4px 0 0 0; font-size: 22px; font-weight: 900; color: var(--navy);">0</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 15px 10px 20px 10px;">
+        <div style="background: white; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
+            <span style="font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase;">Total Stock Varieties</span>
+            <h3 id="dash-total" style="margin: 6px 0 0 0; font-size: 24px; font-weight: 900; color: var(--navy);">0</h3>
         </div>
         
-        <div style="background: white; padding: 12px 15px; border-radius: 12px; border: 1px solid #fecaca; background: #fff5f5; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
-            <span style="font-size: 10px; font-weight: 800; color: #991b1b; text-transform: uppercase;">Low Stock Alerts</span>
-            <h3 id="dash-low" style="margin: 4px 0 0 0; font-size: 22px; font-weight: 900; color: #dc2626;">0</h3>
+        <div style="background: white; padding: 14px 18px; border-radius: 14px; border: 1px solid #fecaca; background: #fff5f5; box-shadow: 0 2px 6px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
+            <span style="font-size: 11px; font-weight: 800; color: #991b1b; text-transform: uppercase;">Low Stock Alerts</span>
+            <h3 id="dash-low" style="margin: 6px 0 0 0; font-size: 24px; font-weight: 900; color: #dc2626;">0</h3>
         </div>
 
-        <div style="background: linear-gradient(135deg, #0f172a, #1e3a8a); padding: 12px 15px; border-radius: 12px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between;">
-            <span style="font-size: 10px; font-weight: 800; color: #cbd5e1; text-transform: uppercase;">Total Purchase Cost</span>
-            <h3 id="top-cp-val" style="margin: 4px 0 0 0; font-size: 22px; font-weight: 900; color: white;">₹0</h3>
-            <span style="font-size: 9px; font-weight: 600; color: #94a3b8; margin-top: 2px;">Capital invested in shelf stock</span>
+        <div style="background: linear-gradient(135deg, #0f172a, #1e3a8a); padding: 14px 18px; border-radius: 14px; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.08); display: flex; flex-direction: column; justify-content: space-between;">
+            <span style="font-size: 11px; font-weight: 800; color: #cbd5e1; text-transform: uppercase;">Total Purchase Value (Cost)</span>
+            <h3 id="top-cp-val" style="margin: 6px 0 0 0; font-size: 24px; font-weight: 900; color: white;">₹0</h3>
+            <span style="font-size: 10px; font-weight: 600; color: #94a3b8; margin-top: 4px;">Total capital invested in shelf stock</span>
         </div>
 
-        <div style="background: linear-gradient(135deg, #059669, #10b981); padding: 12px 15px; border-radius: 12px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between;">
-            <span style="font-size: 10px; font-weight: 800; color: #dcfce7; text-transform: uppercase;">Total Expected Selling Value</span>
-            <h3 id="top-msp-val" style="margin: 4px 0 0 0; font-size: 22px; font-weight: 900; color: white;">₹0</h3>
-            <span style="font-size: 9px; font-weight: 600; color: #a7f3d0; margin-top: 2px;">Market realization at retail price</span>
+        <div style="background: linear-gradient(135deg, #059669, #10b981); padding: 14px 18px; border-radius: 14px; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.08); display: flex; flex-direction: column; justify-content: space-between;">
+            <span style="font-size: 11px; font-weight: 800; color: #dcfce7; text-transform: uppercase;">Total Expected Selling Value</span>
+            <h3 id="top-msp-val" style="margin: 6px 0 0 0; font-size: 24px; font-weight: 900; color: white;">₹0</h3>
+            <span style="font-size: 10px; font-weight: 600; color: #a7f3d0; margin-top: 4px;">Market realization at retail price</span>
         </div>
     </div>
 
@@ -262,20 +261,6 @@
             <div>
                 <label>Display Name</label>
                 <input type="text" id="bp-name" class="modal-input" style="margin-bottom:0;" placeholder="ITEM NAME" oninput="forceUppercase(this)">
-            </div>
-        </div>
-
-        <div style="background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px;">
-            <label style="display: flex; justify-content: space-between;">
-                Product Photo
-                <span id="remove-photo-btn" style="color: var(--danger); cursor: pointer; display: none; font-size: 11px;" onclick="removeBlueprintPhoto()"><i class="bi bi-trash-fill"></i> Remove</span>
-            </label>
-            <div style="display: flex; gap: 10px; align-items: center;">
-                <input type="file" id="bp-image-upload" accept="image/*" capture="environment" class="modal-input" style="margin-bottom:0; flex: 1; padding: 6px;" onchange="previewNewPhoto(this)">
-                <input type="hidden" id="bp-image-url">
-                <div id="bp-image-preview-container" style="display: none; width: 40px; height: 40px; border-radius: 6px; border: 1px solid var(--border); overflow: hidden; flex-shrink: 0;">
-                    <img id="bp-image-preview" src="" style="width: 100%; height: 100%; object-fit: cover;">
-                </div>
             </div>
         </div>
 
@@ -335,8 +320,7 @@
             <div>
                 <label>Base Selling Unit</label>
                 <select id="bp-unit" class="modal-input" onchange="document.getElementById('bulk-lbl-unit').innerText = this.value;" style="margin-bottom:0;">
-                    <opti
-                        on value="PIECES">Pieces/Pkt</option>
+                    <option value="PIECES">Pieces/Pkt</option>
                     <option value="KG">Kg/Gms</option>
                     <option value="LITRES">Litres/Ml</option>
                     <option value="METERS">Meters</option>
@@ -716,7 +700,7 @@
         const query = (document.getElementById('search-input') ? document.getElementById('search-input').value : "").toLowerCase().trim();
         const cleanStr = (str) => str ? String(str).replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
 
-  let totalItems = 0; let lowStock = 0; let totalCpValue = 0; let totalMspValue = 0;
+        let totalItems = 0; let lowStock = 0; let totalCpValue = 0; let totalMspValue = 0;
 
         let filtered = rawInventory.filter(item => {
             if (activeFilters && activeFilters.lowStock && parseFloat(item.qty || 0) >= parseFloat(item.minStock || 5)) return false;
@@ -748,6 +732,8 @@
         if (Object.keys(grouped).length === 0) {
             container.innerHTML = `<div style="text-align:center; padding:60px; color:#64748b;"><h3>No items found.</h3></div>`;
             document.getElementById('dash-total').innerText = 0; document.getElementById('dash-low').innerText = 0;
+            if(document.getElementById('top-cp-val')) document.getElementById('top-cp-val').innerText = "₹0";
+            if(document.getElementById('top-msp-val')) document.getElementById('top-msp-val').innerText = "₹0";
             return;
         }
 
@@ -769,7 +755,6 @@
             `;
             
             grouped[k].forEach(item => {
-                // 3. OUT OF STOCK GUARD
                 const isOutOfStock = parseFloat(item.qty || 0) <= 0;
                 const isLow = !isOutOfStock && parseFloat(item.qty || 0) < parseFloat(item.minStock || 5);
                 
@@ -784,32 +769,65 @@
                     qtyText = `Low: ${item.qty}`;
                 }
 
-           const cardStyle = isOutOfStock ? `opacity: 0.6; filter: grayscale(1);` : ``;
+                const cardStyle = isOutOfStock ? `opacity: 0.6; filter: grayscale(1);` : ``;
                 const paramString = cleanStr(item.category || "General");
                 
                 const deptIcon = deptIcons[item.department] || "bi-box-seam";
                 const deptName = cleanStr(item.department || "General");
 
+                // Exact financial calculations for remaining stock
                 const itemQtyNum = Math.max(0, parseFloat(item.qty || 0));
-                const itemCpVal = itemQtyNum * (parseFloat(item.costPer) || 0);
-                const itemMspVal = itemQtyNum * (parseFloat(item.msp || item.mrpPrint || item.retailPrice) || 0);
+                const unitCp = parseFloat(item.costPer) || 0;
+                const unitMsp = parseFloat(item.msp || item.retailPrice || 0);
+                const unitMrp = parseFloat(item.mrpPrint || unitMsp) || 0;
+                
+                const totalCpVal = itemQtyNum * unitCp;
+                const totalMspVal = itemQtyNum * unitMsp;
 
                 html += `
                     <div class="grid-card" onclick="openItemDetailsModal('${item.docId}')" style="${cardStyle}">
                         <div class="grid-card-top">
                             <span class="dept-badge"><i class="bi ${deptIcon}" style="color:var(--primary); font-size:14px;"></i> ${deptName}</span>
-                            <div class="grid-card-edit" title="Edit Item"><i class="bi bi-pencil-fill" style="font-size:11px;"></i></div>
+                            <div class="grid-card-edit" title="Edit Item Blueprint"><i class="bi bi-pencil-fill" style="font-size:11px;"></i></div>
                         </div>
                         <div class="grid-card-content">
-                            <div class="grid-card-title" style="font-size:14px; margin-bottom:6px;">${cleanStr(item.name)}</div>
-                            <div class="grid-card-meta">${paramString}</div>
-                            <div style="font-size:11px; font-weight:800; color:#334155; margin: 8px 0 6px 0; background:#f1f5f9; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0; display:flex; justify-content:space-between;">
-                                <span>CP: ₹${itemCpVal.toLocaleString('en-IN', {maximumFractionDigits:0})}</span>
-                                <span style="color:#059669;">SP: ₹${itemMspVal.toLocaleString('en-IN', {maximumFractionDigits:0})}</span>
+                            <div class="grid-card-title" style="font-size:15px; margin-bottom:4px; color:var(--navy);">${cleanStr(item.name)}</div>
+                            <div class="grid-card-meta" style="margin-bottom:8px;">${paramString}</div>
+                            
+                            <!-- 1. FULL-FORM UNIT PRICE BREAKDOWN -->
+                            <div class="financial-grid">
+                                <div class="fin-box">
+                                    <span class="fin-label">Printed MRP (Box)</span>
+                                    <span class="fin-val" style="color:#64748b; text-decoration: line-through;">₹${unitMrp.toFixed(2)}</span>
+                                </div>
+                                <div class="fin-box" style="text-align:right;">
+                                    <span class="fin-label" style="color:var(--primary);">Retail Sell Price</span>
+                                    <span class="fin-val" style="color:var(--primary); font-size:15px;">₹${unitMsp.toFixed(2)}</span>
+                                </div>
+                                <div class="fin-box" style="margin-top:6px; padding-top:6px; border-top:1px dashed #cbd5e1; grid-column: span 2;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                                        <span class="fin-label" style="margin:0;">Purchase Cost per unit:</span>
+                                        <span class="fin-val" style="font-size:13px;">₹${unitCp.toFixed(2)}</span>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="grid-card-bottom">
-                                <span class="grid-card-price">₹${parseFloat(item.msp || 0).toFixed(0)}</span>
-                                <span class="grid-card-qty ${badgeClass}">${qtyText}</span>
+
+                            <!-- 2. TOTAL SHELF VALUATION FOR THIS ITEM -->
+                            <div class="valuation-banner">
+                                <div style="display:flex; flex-direction:column;">
+                                    <span style="font-size:9px; color:#166534; text-transform:uppercase;">Total Purchase Value</span>
+                                    <span style="color:#15803d; font-size:13px;">₹${totalCpVal.toLocaleString('en-IN', {maximumFractionDigits:0})}</span>
+                                </div>
+                                <div style="text-align:right; display:flex; flex-direction:column;">
+                                    <span style="font-size:9px; color:#166534; text-transform:uppercase;">Total Selling Value</span>
+                                    <span style="color:#059669; font-size:14px; font-weight:900;">₹${totalMspVal.toLocaleString('en-IN', {maximumFractionDigits:0})}</span>
+                                </div>
+                            </div>
+
+                            <!-- 3. STOCK QUANTITY STATUS -->
+                            <div class="grid-card-bottom" style="margin-top:4px; padding-top:8px; border-top:1px solid #f1f5f9;">
+                                <span style="font-size:11px; font-weight:800; color:var(--text-light);">Available Stock:</span>
+                                <span class="grid-card-qty ${badgeClass}" style="font-size:12px; padding:4px 8px;">${qtyText} ${item.unit || 'PCS'}</span>
                             </div>
                         </div>
                     </div>
@@ -818,12 +836,13 @@
             html += `</div>`;
         });
 
-       container.innerHTML = html;
+        container.innerHTML = html;
         document.getElementById('dash-total').innerText = totalItems;
         document.getElementById('dash-low').innerText = lowStock;
-        if(document.getElementById('dash-cp-val')) document.getElementById('dash-cp-val').innerText = `₹${totalCpValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-        if(document.getElementById('dash-msp-val')) document.getElementById('dash-msp-val').innerText = `₹${totalMspValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        if(document.getElementById('top-cp-val')) document.getElementById('top-cp-val').innerText = `₹${totalCpValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        if(document.getElementById('top-msp-val')) document.getElementById('top-msp-val').innerText = `₹${totalMspValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
     };
+
     window.toggleGridAccordion = function(key) {
         const body = document.getElementById('grid-acc-body-' + key);
         const icon = document.getElementById('grid-acc-icon-' + key);
@@ -845,7 +864,7 @@
     function openItemDetailsModal(docId) {
         const item = rawInventory.find(i => i.docId === docId); if(!item) return;
 
-      document.getElementById('detail-avatar').innerHTML = item.name ? item.name.charAt(0).toUpperCase() : 'i';
+        document.getElementById('detail-avatar').innerHTML = item.name ? item.name.charAt(0).toUpperCase() : 'i';
         document.getElementById('detail-avatar').style.background = 'var(--primary)';
 
         document.getElementById('detail-name').innerText = item.name; document.getElementById('detail-sku').innerText = `SKU: ${item.barcode}`;
@@ -855,7 +874,7 @@
             for(const [k, v] of Object.entries(item.customParams)) { paramsHtml += `<span style="background:#e2e8f0; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; color:var(--navy);">${k}: ${v}</span>`; }
         }
         document.getElementById('detail-params').innerHTML = paramsHtml;
-document.getElementById('detail-hierarchy').innerText = `${item.department || '-'} / ${item.category || '-'} / ${item.subCategory || '-'}`;
+        document.getElementById('detail-hierarchy').innerText = `${item.department || '-'} / ${item.category || '-'} / ${item.subCategory || '-'}`;
         document.getElementById('detail-hsn').innerText = item.hsnCode || 'N/A';
         
         const qty = parseFloat(item.qty || 0); const minStock = parseFloat(item.minStock !== undefined ? item.minStock : 5);
@@ -1108,10 +1127,6 @@ document.getElementById('detail-hierarchy').innerText = `${item.department || '-
         const modal = document.getElementById('blueprint-modal');
         populateDeptDropdown();
 
-        document.getElementById('bp-image-upload').value = "";
-        document.getElementById('bp-image-url').value = "";
-        document.getElementById('bp-image-preview-container').style.display = 'none';
-
         if (docId) {
             document.getElementById('btn-save-as-new').style.display = 'block';
             document.getElementById('btn-save-blueprint').innerText = "Update Item";
@@ -1158,15 +1173,6 @@ document.getElementById('detail-hierarchy').innerText = `${item.department || '-
             } else {
                 document.getElementById('standard-toolkit').style.display = 'block';
                 document.getElementById('jewellery-toolkit').style.display = 'none';
-            }
-            
-      if (item.imageUrl) {
-                document.getElementById('bp-image-url').value = item.imageUrl;
-                document.getElementById('bp-image-preview-container').style.display = 'block';
-                document.getElementById('bp-image-preview').src = item.imageUrl;
-                document.getElementById('remove-photo-btn').style.display = 'block';
-            } else {
-                document.getElementById('remove-photo-btn').style.display = 'none';
             }
 
             if(item.department) {
@@ -1238,34 +1244,6 @@ document.getElementById('detail-hierarchy').innerText = `${item.department || '-
     }
 
     function closeBlueprintModal() { stopBlueprintScanner(); document.getElementById('blueprint-modal').style.display = 'none'; editingBlueprintId = null; }
-
-    // 4. IMAGE COMPRESSION ENGINE 
-    function compressImage(file, maxWidth, maxHeight, quality) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.readAsDataURL(file);
-            reader.onload = event => {
-                const img = new Image();
-                img.src = event.target.result;
-                img.onload = () => {
-                    let width = img.width;
-                    let height = img.height;
-                    if (width > height) {
-                        if (width > maxWidth) { height = Math.round(height *= maxWidth / width); width = maxWidth; }
-                    } else {
-                        if (height > maxHeight) { width = Math.round(width *= maxHeight / height); height = maxHeight; }
-                    }
-                    const canvas = document.createElement('canvas');
-                    canvas.width = width; canvas.height = height;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, width, height);
-                    canvas.toBlob(blob => { resolve(blob); }, 'image/jpeg', quality);
-                };
-                img.onerror = error => reject(error);
-            };
-            reader.onerror = error => reject(error);
-        });
-    }
 
     // --- MASTER CATALOG ENGINE ---
     async function saveBlueprint(isSaveAsNew = false) {
@@ -1349,28 +1327,15 @@ const name = document.getElementById('bp-name').value.trim();
         const btn = isSaveAsNew ? document.getElementById('btn-save-as-new') : document.getElementById('btn-save-blueprint');
         const originalText = btn.innerText; btn.innerText = "SAVING..."; btn.disabled = true;
 
-        let finalImageUrl = document.getElementById('bp-image-url').value;
-        const imageFile = document.getElementById('bp-image-upload').files[0];
-
         try {
-            if (imageFile) {
-                btn.innerText = "COMPRESSING...";
-                const compressedBlob = await compressImage(imageFile, 1200, 1200, 0.7);
-                btn.innerText = "UPLOADING...";
-                const storageRef = firebase.storage().ref();
-                const imageRef = storageRef.child(`inventory_images/${activeUserPhone}/${Date.now()}_${imageFile.name}`);
-                const snapshot = await imageRef.put(compressedBlob);
-                finalImageUrl = await snapshot.ref.getDownloadURL();
-            }
-
-        const itemData = { 
+            const itemData = { 
                 barcode: inputBarcode, name, hsnCode, department, category, subCategory, 
                 gstRate, unit, minStock, costPer, msp, mrpPrint, 
                 isWholesale, wholesalePrice: isWholesale ? wholesalePrice : null, wholesaleMinQty: isWholesale ? wholesaleMinQty : null,
                 customParams, hasExpiry,
                 isBulk, bulkUnitName, bulkMultiplier,
                 purity, grossWt, stoneWt, netWt, makingCharge, makingType,
-                isSystemBarcode, imageUrl: finalImageUrl || null, lastUpdated: new Date().toISOString() 
+                isSystemBarcode, imageUrl: null, lastUpdated: new Date().toISOString() 
             };
 
             const db = firebase.firestore();
@@ -1538,24 +1503,6 @@ const name = document.getElementById('bp-name').value.trim();
     function startBlueprintScanner() { document.getElementById('bp-scanner-container').style.display = 'block'; if (!html5QrCodeBlueprint) html5QrCodeBlueprint = new Html5Qrcode("bp-reader"); html5QrCodeBlueprint.start( { facingMode: currentFacingModeBlueprint }, { fps: 10, qrbox: { width: 250, height: 150 } }, (decodedText) => { document.getElementById('bp-barcode').value = decodedText; stopBlueprintScanner(); autoPullItemData(); }, (errorMessage) => { } ).catch(err => { if (currentFacingModeBlueprint === "environment") { currentFacingModeBlueprint = "user"; startBlueprintScanner(); } else { alert("Camera Error: Ensure permissions are granted."); stopBlueprintScanner(); } }); }
     function stopBlueprintScanner() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { document.getElementById('bp-scanner-container').style.display = 'none'; }).catch(err => console.error(err)); } else { document.getElementById('bp-scanner-container').style.display = 'none'; } }
     function switchBlueprintCamera() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { currentFacingModeBlueprint = (currentFacingModeBlueprint === "environment") ? "user" : "environment"; startBlueprintScanner(); }); } }
-window.previewNewPhoto = function(input) {
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById('bp-image-preview').src = e.target.result;
-                document.getElementById('bp-image-preview-container').style.display = 'block';
-                document.getElementById('remove-photo-btn').style.display = 'block';
-            }
-            reader.readAsDataURL(input.files[0]);
-        }
-    };
-
-    window.removeBlueprintPhoto = function() {
-        document.getElementById('bp-image-upload').value = "";
-        document.getElementById('bp-image-url').value = ""; 
-        document.getElementById('bp-image-preview-container').style.display = 'none';
-        document.getElementById('remove-photo-btn').style.display = 'none';
-    };
 </script>
 </body>
 </html>
