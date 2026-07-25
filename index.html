@@ -21,7 +21,6 @@
         .install-card-overlay p { color: var(--navy-blue); margin: 0 0 15px 0; font-size: 16px; letter-spacing: 0.5px; }
         .install-card-overlay button { margin-top: 0; padding: 14px; font-size: 16px; width: 100%; }
         
-        /* CLEAN LABEL HIERARCHY STYLES */
         .form-group { text-align: left; margin-bottom: 15px; width: 100%; }
         .form-group label { display: block; font-size: 11px; font-weight: 800; color: var(--navy-blue); margin-bottom: 5px; letter-spacing: 0.5px; text-transform: uppercase; }
         .form-group input { margin-bottom: 0; width: 100%; }
@@ -91,7 +90,6 @@
                     </div>
                 </div>
 
-                <!-- UPGRADED LABELED REGISTRATION FORM -->
                 <div id="registration-fields" style="display: none;">
                     <div class="form-group">
                         <label>Business Name *</label>
@@ -132,26 +130,18 @@
                     <div class="toggle-link" onclick="cancelOtpView()">← BACK TO DETAILS</div>
                 </div>
 
-                <!-- SUCCESS MESSAGE WITH INSTANT RAZORPAY UPGRADE -->
+                <!-- INSTANT LOGIN SUCCESS VIEW -->
                 <div id="success-fields" style="display: none; text-align: center;">
                     <i class="bi bi-check-circle-fill" style="font-size: 60px; color: #10B981; margin-bottom: 15px; display: block;"></i>
-                    <h3 style="color: var(--navy-blue); margin: 0 0 10px 0;">APPLICATION RECEIVED!</h3>
+                    <h3 style="color: var(--navy-blue); margin: 0 0 10px 0;">REGISTRATION SUCCESSFUL!</h3>
                     
                     <p style="color: #64748b; font-size: 14px; font-weight: 700; line-height: 1.5; margin-bottom: 20px;">
-                        Your registration is secured! Choose how you would like to activate your ERP workspace:
+                        Your business account is fully setup. You can now log into your shop dashboard directly!
                     </p>
                     
-                    <!-- OPTION 1: INSTANT AUTOMATED ONLINE PAYMENT -->
-                    <a href="https://rzp.io/rzp/Ehul117N" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #10B981, #059669); color: white; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 900; text-decoration: none; margin-bottom: 12px; box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3); transition: 0.2s; text-transform: uppercase;">
-                        <i class="bi bi-lightning-charge-fill" style="color: #fef08a; font-size: 20px;"></i> Pay Online & Activate Instantly
-                    </a>
-
-                    <!-- OPTION 2: MANUAL TELEPHONE APPROVAL -->
-                    <a href="tel:8278752771" style="display: flex; align-items: center; justify-content: center; gap: 10px; background-color: #f1f5f9; color: var(--navy-blue); border: 2px solid var(--navy-blue); padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 900; text-decoration: none; margin-bottom: 15px; transition: 0.2s;">
-                        <i class="bi bi-telephone-fill"></i> Call +91 8278752771 for Manual Trial
-                    </a>
-
-                    <button onclick="window.location.reload()" style="background-color: var(--navy-blue); width: 100%;">RETURN HOME</button>
+                    <button onclick="window.location.href='/login.html'" style="background: linear-gradient(135deg, #10B981, #059669); color: white; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 900; width: 100%; border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(16,185,129,0.3);">
+                        <i class="bi bi-box-arrow-in-right"></i> LOGIN TO PORTAL NOW
+                    </button>
                 </div>
                 
                 <div id="recaptcha-container"></div>
@@ -215,7 +205,6 @@
             });
         };
 
-        // UPGRADED: ASYNC PRE-CHECK TO BLOCK DUPLICATE PHONES & PROTECT SMS LIMITS
         async function handleRegistration() {
             const bizName = document.getElementById('biz-name').value.trim();
             const email = document.getElementById('email-id').value.trim();
@@ -234,7 +223,6 @@
             regBtn.disabled = true;
 
             try {
-                // 1-Read Check: Verify if phone already exists in Firestore before sending SMS
                 const db = firebase.firestore();
                 const docRef = await db.collection('companies').doc(phone).get();
                 if (docRef.exists) {
@@ -280,7 +268,7 @@
             const bizName = document.getElementById('biz-name').value.trim();
             const email = document.getElementById('email-id').value.trim();
             const phone = document.getElementById('phone-num').value.trim();
-            const pin = document.getElementById('pin').value; // Keep the PIN they entered!
+            const pin = document.getElementById('pin').value;
             
             const code = document.getElementById('otp-code').value.trim();
             const msg = document.getElementById('msg');
@@ -297,27 +285,26 @@
                 msg.style.color = "green";
                 msg.innerText = "PHONE VERIFIED! SAVING APPLICATION...";
 
-                // Create Firebase User Account silently
                 const authEmail = phone + "@businesssaarthi.com";
                 const masterKey = phone + "@SAARTHI";
                 await firebase.auth().createUserWithEmailAndPassword(authEmail, masterKey);
 
                 const db = firebase.firestore();
                 
-                // SAVE AS PENDING APPROVAL - Do not create branches yet!
+                // SAVE AS ACTIVE IMMEDIATELY
                 await db.collection('companies').doc(phone).set({
                     businessName: bizName,
                     emailId: email,
                     ownerPhone: phone,
-                    securePin: pin, // We save their PIN so they can use it later
+                    securePin: pin,
                     registeredAt: new Date().toISOString(),
-                    status: "PENDING_APPROVAL", // The lock that prevents login
+                    status: "ACTIVE",
                     paymentStatus: "UNPAID"
                 });
 
                 document.getElementById('otp-fields').style.display = 'none';
                 document.getElementById('success-fields').style.display = 'block';
-                document.getElementById('form-title').innerText = "APPLICATION SECURED";
+                document.getElementById('form-title').innerText = "REGISTRATION COMPLETE";
                 msg.innerText = "";
 
             } catch (error) {
