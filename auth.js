@@ -12,12 +12,12 @@ const DASHBOARD_REGISTRY = {
     udhaarKhata: { label: "Udhaar Khata", icon: "bi-journal-bookmark-fill", color: "color-slate", url: "/udhaar-khata.html" }
 };
 
-// 0. Security Enforcer: Bypass Owner Security on Public & Staff pages
+// 0. Security Enforcer: Specify exact public pages (avoid wildcards like "staff-")
 const currentPath = window.location.pathname;
 const isPublicPage = currentPath.includes("login.html") || 
+                     currentPath.includes("staff-login.html") || // Changed from generic "staff-"
                      currentPath.includes("index.html") || 
                      currentPath.includes("billing.html") ||
-                     currentPath.includes("staff-") || 
                      currentPath.includes("receipt.html") ||
                      currentPath.includes("developer.html") || 
                      currentPath === "/";
@@ -43,12 +43,33 @@ if (typeof firebase !== 'undefined' && !firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
 }
 
+// Global reference to prevent duplicate snapshot listeners
+let unsubscribeSnapshot = null;
+
+function revealPage() {
+    const styleTag = document.getElementById('security-style-tag');
+    if (styleTag) styleTag.remove(); 
+    if (document.body) {
+        document.body.style.display = 'block';
+    }
+}
+
+function checkMidnightSession() {
+    const lastAccess = localStorage.getItem("lastAccessDate");
+    const today = new Date().toDateString();
+    if (lastAccess && lastAccess !== today) {
+        forceLogout("Session expired at midnight. Please login again to sync data.");
+        return false;
+    }
+    localStorage.setItem("lastAccessDate", today);
+    return true;
+}
+
 function initializeSecurityMonitor() {
     if (isPublicPage) return;
 
     const activePhone = localStorage.getItem("activeUserPhone");
     const activeStaffId = localStorage.getItem("activeStaffId");
-    const myLoginTime = localStorage.getItem("myLoginTime");
     const localSessionId = localStorage.getItem('deviceSessionId');
 
     if (!activePhone) {
@@ -65,9 +86,15 @@ function initializeSecurityMonitor() {
         const db = firebase.firestore();
         const now = new Date();
 
+        // Clean up any existing snapshot listener before attaching a new one
+        if (unsubscribeSnapshot) {
+            unsubscribeSnapshot();
+            unsubscribeSnapshot = null;
+        }
+
         // --- BRANCH 1: STAFF NAMESPACE MONITOR ---
         if (activeStaffId) {
-            db.collection('companies').doc(activePhone).collection('staff').doc(activeStaffId)
+            unsubscribeSnapshot = db.collection('companies').doc(activePhone).collection('staff').doc(activeStaffId)
             .onSnapshot((doc) => {
                 if (!doc.exists) {
                     forceLogout("Staff record no longer exists. Contact Administrator.");
@@ -81,34 +108,27 @@ function initializeSecurityMonitor() {
                     return;
                 }
 
-                // 2. Single Device Enforcement for Staff (with 5-second buffer for timestamp, instant for session ID)
+                // 2. Midnight Check for Staff
+                if (!checkMidnightSession()) return;
+
+                // 3. Single Device Enforcement (Relying on Session ID to prevent clock drift issues)
                 if (!doc.metadata.fromCache) {
-                    const dbTime = new Date(data.lastLoginTime || 0).getTime();
-                    const localTime = new Date(myLoginTime || 0).getTime();
-                    
-                    if (data.lastLoginTime && myLoginTime && (dbTime - localTime) > 5000) {
-                        forceLogout("SECURITY ALERT: Your staff account was accessed from another device. Session closed.");
-                        return;
-                    }
                     if (localSessionId && data.currentSessionId && data.currentSessionId !== localSessionId) {
                         forceLogout("SECURITY ALERT: Your staff account was accessed from another device. Session closed.");
                         return;
                     }
                 }
 
-                // Reveal the page
-                const styleTag = document.getElementById('security-style-tag');
-                if (styleTag) styleTag.remove(); 
-                document.body.style.display = 'block';
+                revealPage();
             }, (error) => {
                 console.error("Staff Security Monitor Error: ", error);
                 forceLogout("Connection lost. Please login again.");
             });
-            return; // Stop here! Do not evaluate against Owner rules!
+            return; 
         }
 
         // --- BRANCH 2: OWNER NAMESPACE MONITOR ---
-        db.collection('companies').doc(activePhone).onSnapshot((doc) => {
+        unsubscribeSnapshot = db.collection('companies').doc(activePhone).onSnapshot((doc) => {
             if (!doc.exists) {
                 forceLogout("Account not found. Please log in again.");
                 return;
@@ -116,12 +136,8 @@ function initializeSecurityMonitor() {
 
             const data = doc.data();
 
-            // 1. Single Device Enforcement for Owner
+            // 1. Single Device Enforcement
             if (!doc.metadata.fromCache) {
-                if (myLoginTime && data.lastLoginTime && data.lastLoginTime !== myLoginTime) {
-                    forceLogout("SECURITY ALERT: Your account was accessed from another device. You have been logged out.");
-                    return;
-                }
                 if (localSessionId && data.currentSessionId && data.currentSessionId !== localSessionId) {
                     forceLogout("SECURITY ALERT: Your account was accessed from another device. You have been logged out.");
                     return;
@@ -129,13 +145,7 @@ function initializeSecurityMonitor() {
             }
 
             // 2. Midnight Session Sync
-            const lastAccess = localStorage.getItem("lastAccessDate");
-            const today = now.toDateString();
-            if (lastAccess && lastAccess !== today) {
-                forceLogout("Session expired at midnight. Please login again to sync offline data.");
-                return;
-            }
-            localStorage.setItem("lastAccessDate", today);
+            if (!checkMidnightSession()) return;
 
             // 3. License Expiration Check
             const licenseDate = new Date(data.licenseEndsAt || data.lockoutEndsAt || data.trialEndsAt);
@@ -144,18 +154,19 @@ function initializeSecurityMonitor() {
                 return;
             }
 
-            // Reveal the page
-            const styleTag = document.getElementById('security-style-tag');
-            if (styleTag) styleTag.remove(); 
-            document.body.style.display = 'block';
+            revealPage();
         }, (error) => {
             console.error("Security Monitor Error: ", error);
-            window.location.replace('/login.html');
+            forceLogout("Connection lost or permission denied. Please login again.");
         });
     });
 }
 
 function forceLogout(message) {
+    if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+    }
     localStorage.clear();
     sessionStorage.clear();
     if (typeof firebase !== 'undefined' && firebase.auth) {
