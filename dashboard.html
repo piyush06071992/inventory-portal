@@ -32,8 +32,19 @@
         .lic-active { background: #ecfdf5; color: #065f46; border: 2px solid #a7f3d0; }
         .lic-notice { background: #fffbeb; color: #b45309; border: 2px solid #fde68a; }
         .lic-urgent { background: #fff5f5; color: #991b1b; border: 2px solid #fecaca; }
-        .lic-expired { background: #ef4444; color: #ffffff; border: 2px solid #b91c1c; animation: pulse 1.5s infinite; }
+      .lic-expired { background: #ef4444; color: #ffffff; border: 2px solid #b91c1c; animation: pulse 1.5s infinite; }
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.85; } 100% { opacity: 1; } }
+
+        /* LIVE STOCK TICKER TAPE */
+        .stock-ticker-bar { width: 100%; max-width: 1150px; background: #fffbeb; border: 2px solid #fcd34d; border-radius: 14px; padding: 12px 16px; margin-bottom: 25px; box-sizing: border-box; display: none; align-items: center; gap: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.03); cursor: pointer; transition: 0.2s; }
+        .stock-ticker-bar:hover { background: #fef3c7; border-color: #f59e0b; transform: translateY(-1px); }
+        .ticker-badge { background: #ef4444; color: white; font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; flex-shrink: 0; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.3); }
+        .ticker-track { display: flex; overflow: hidden; width: 100%; mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); }
+        .ticker-content { display: flex; gap: 30px; font-size: 13px; font-weight: 800; color: #b45309; white-space: nowrap; animation: scrollTicker 25s linear infinite; }
+        .stock-ticker-bar:hover .ticker-content { animation-play-state: paused; }
+        @keyframes scrollTicker { 0% { transform: translateX(0%); } 100% { transform: translateX(-50%); } }
+        .item-alert-zero { color: #dc2626; background: #fee2e2; padding: 2px 8px; border-radius: 6px; border: 1px solid #fca5a5; }
+        .item-alert-low { color: #d97706; background: #fef08a; padding: 2px 8px; border-radius: 6px; border: 1px solid #fde047; }
 
         .menu-grid-container { width: 100%; max-width: 1150px; background: #ffffff; border-radius: 20px; padding: 30px; box-shadow: 0 4px 25px rgba(0, 0, 0, 0.03); box-sizing: border-box; border: 1px solid var(--border); }
         
@@ -95,13 +106,23 @@
         <p><i class="bi bi-patch-check-fill"></i> Business Saarthi Verified Enterprise ERP</p>
     </div>
 
-    <!-- TIERED LICENSE EXPIRY BANNER -->
+<!-- TIERED LICENSE EXPIRY BANNER -->
     <div class="license-banner lic-active" id="license-banner">
         <div style="display:flex; align-items:center; gap:10px;">
             <i class="bi bi-shield-check" style="font-size:20px;" id="lic-icon"></i>
             <span id="lic-status-text">⚡ Verifying license validity...</span>
         </div>
         <span id="lic-date-text" style="font-family:monospace; font-size:12px; opacity:0.9;"></span>
+    </div>
+
+    <!-- LIVE LOW STOCK & ZERO STOCK TICKER -->
+    <div class="stock-ticker-bar" id="stock-ticker-bar" onclick="window.location.href='/viewstock.html'" title="Click to open Stock Manager and re-order items">
+        <div class="ticker-badge"><i class="bi bi-exclamation-triangle-fill"></i> Stock Alert</div>
+        <div class="ticker-track">
+            <div class="ticker-content" id="ticker-text-content">
+                <!-- Dynamically injected by JavaScript -->
+            </div>
+        </div>
     </div>
 
     <div class="menu-grid-container">
@@ -248,15 +269,88 @@
                     document.getElementById("display-shop-name").innerText = sName;
                 }
                 
-                // Trigger License Banner Math
+           // Trigger License Banner Math
                 const licDate = doc.exists ? doc.data().validUntil : null;
                 renderLicenseBanner(licDate, sName);
+                
+                // Trigger Live Stock Alert Ticker (Capped at 15 reads!)
+                initStockTicker(activeUserPhone);
             })
             .catch(() => {
                 document.getElementById("display-shop-name").innerText = "MY SHOP DASHBOARD";
                 renderLicenseBanner(null, "My Shop");
             });
 
+    // --- LOW STOCK & 0 STOCK LIVE TICKER ENGINE ---
+    async function initStockTicker(phone) {
+        if (!phone) return;
+        const db = firebase.firestore();
+        const tickerBar = document.getElementById('stock-ticker-bar');
+        const tickerContent = document.getElementById('ticker-text-content');
+        
+        try {
+            // 1. Get user's primary/first branch to check stock against
+            const branchesSnap = await db.collection('companies').doc(phone).collection('branches').limit(1).get();
+            if (branchesSnap.empty) return;
+            const branchId = branchesSnap.docs[0].id;
+
+            // 2. Query items where qty <= 5 (Capped at 15 items to protect Firebase read costs!)
+            const lowStockSnap = await db.collection('companies').doc(phone).collection('branches').doc(branchId).collection('inventory')
+                .where('qty', '<=', 5)
+                .limit(15)
+                .get();
+
+            if (lowStockSnap.empty) {
+                tickerBar.style.display = 'none';
+                return;
+            }
+
+            let alertItems = [];
+            let zeroCount = 0;
+            let lowCount = 0;
+
+            lowStockSnap.forEach(doc => {
+                const item = doc.data();
+                const q = parseFloat(item.qty) || 0;
+                const min = parseFloat(item.minStock !== undefined ? item.minStock : 5);
+                const unit = item.unit || 'PCS';
+
+                // Verify it actually violates the minStock threshold or is 0
+                if (q <= 0) {
+                    zeroCount++;
+                    alertItems.push(`<span class="item-alert-zero"><i class="bi bi-x-circle-fill"></i> <strong>${item.name}</strong>: OUT OF STOCK (0 ${unit})</span>`);
+                } else if (q <= min) {
+                    lowCount++;
+                    alertItems.push(`<span class="item-alert-low"><i class="bi bi-exclamation-circle-fill"></i> <strong>${item.name}</strong>: Running Low (${q} ${unit})</span>`);
+                }
+            });
+
+            if (alertItems.length === 0) {
+                tickerBar.style.display = 'none';
+                return;
+            }
+
+            // Duplicate array so CSS marquee loops seamlessly without empty gaps
+            const combinedAlerts = [...alertItems, ...alertItems].join(' &nbsp;&bull;&nbsp; ');
+            
+            tickerContent.innerHTML = combinedAlerts;
+            tickerBar.style.display = 'flex';
+
+            // Update badge color if critical zero-stock items exist
+            const badge = tickerBar.querySelector('.ticker-badge');
+            if (zeroCount > 0) {
+                badge.style.background = '#ef4444'; // Red
+                badge.innerHTML = `<i class="bi bi-bell-fill"></i> ${zeroCount} OUT OF STOCK`;
+            } else {
+                badge.style.background = '#f59e0b'; // Amber Warning
+                badge.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i> ${lowCount} LOW STOCK`;
+            }
+
+        } catch (error) {
+            console.warn("Stock Ticker Error (Ignored for UX):", error);
+            tickerBar.style.display = 'none';
+        }
+    }
         db.collection('companies').doc(activeUserPhone).onSnapshot((doc) => {
             if (doc.exists) {
                 const currentDbLoginTime = doc.data().lastLoginTime;
