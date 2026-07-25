@@ -1511,32 +1511,62 @@ const name = document.getElementById('bp-name').value.trim();
     function toggleGlobalFields() { const type = document.getElementById('global-type').value; const container = document.getElementById('global-dynamic-fields'); container.innerHTML = ""; if (type === "cart_min") { container.innerHTML = `<label>If Spends Over (₹)</label><input type="number" id="global-min-spend" class="modal-input" placeholder="e.g. 1000"><div class="grid-2"><div><label>Give Discount (%)</label><input type="number" id="global-pct" class="modal-input" placeholder="10"></div><div><label>OR Flat Off (₹)</label><input type="number" id="global-flat" class="modal-input" placeholder="₹100"></div></div>`; } }
     async function saveGlobalDeals() { alert("Global Deals Engine saved!"); closeGlobalDealsModal(); }
 
+  let currentBarcodePrintItem = null;
+
     window.printBarcode = function(docId) {
         const item = rawInventory.find(i => i.docId === docId); 
         if(!item) return;
         
-        const countInput = prompt(`How many thermal barcode stickers do you want to print for "${item.name}"?`, "1");
-        if (countInput === null) return; // User canceled
-        const count = Math.max(1, Math.min(500, parseInt(countInput, 10) || 1));
+        currentBarcodePrintItem = item;
+        const mrp = parseFloat(item.mrpPrint || item.msp || 0);
+        const sp = parseFloat(item.msp || 0);
 
-        // Ask shopkeeper if they want prices printed on the tag
-        const showPrice = confirm(`Do you want to print the Selling Price (₹${parseFloat(item.msp || 0).toFixed(0)}) on these stickers?\n\n• Click OK to print WITH PRICE.\n• Click CANCEL to print ITEM NAME & BARCODE ONLY.`);
+        document.getElementById('bc-modal-item-name').innerText = item.name;
+        document.getElementById('bc-print-count').value = 1;
+        document.getElementById('bc-lbl-mrp').innerText = `(₹${mrp.toFixed(0)})`;
+        document.getElementById('bc-lbl-sp').innerText = `(₹${sp.toFixed(0)})`;
+        
+        // Auto-check both by default
+        document.getElementById('bc-check-mrp').checked = true;
+        document.getElementById('bc-check-sp').checked = true;
+        
+        document.getElementById('barcode-print-modal').style.display = 'flex';
+    };
+
+    window.closeBarcodePrintModal = function() {
+        document.getElementById('barcode-print-modal').style.display = 'none';
+        currentBarcodePrintItem = null;
+    };
+
+    window.confirmAndPrintBarcode = function() {
+        if (!currentBarcodePrintItem) return;
+        const item = currentBarcodePrintItem;
+        
+        const count = Math.max(1, Math.min(500, parseInt(document.getElementById('bc-print-count').value, 10) || 1));
+        const includeMrp = document.getElementById('bc-check-mrp').checked;
+        const includeSp = document.getElementById('bc-check-sp').checked;
+
+        const mrp = parseFloat(item.mrpPrint || item.msp || 0);
+        const sp = parseFloat(item.msp || 0);
+
+        let priceHtml = '';
+        if (includeMrp && includeSp) {
+            if (mrp > sp) {
+                // Both selected & MRP is higher: Print struck-through MRP alongside SP
+                priceHtml = `<div class="price"><span style="text-decoration:line-through; color:#555; font-size:8px;">MRP: ₹${mrp.toFixed(0)}</span> | <strong>SP: ₹${sp.toFixed(0)}</strong></div>`;
+            } else {
+                priceHtml = `<div class="price"><strong>Price: ₹${sp.toFixed(0)}</strong></div>`;
+            }
+        } else if (includeSp) {
+            priceHtml = `<div class="price"><strong>SP: ₹${sp.toFixed(0)}</strong></div>`;
+        } else if (includeMrp) {
+            priceHtml = `<div class="price"><strong>MRP: ₹${mrp.toFixed(0)}</strong></div>`;
+        } // If both unchecked, priceHtml remains empty (barcode & name only!)
 
         const printWindow = window.open('', '_blank', 'width=600,height=600');
         
         let stickersHtml = '';
         for (let i = 0; i < count; i++) {
-            let priceHtml = '';
-            if (showPrice) {
-                const mrp = parseFloat(item.mrpPrint || item.msp || 0);
-                const msp = parseFloat(item.msp || 0);
-                if (mrp > msp) {
-                    priceHtml = `<div class="price"><span style="text-decoration:line-through; color:#555; font-size:8px;">MRP: ₹${mrp.toFixed(0)}</span> | <strong>Our Price: ₹${msp.toFixed(0)}</strong></div>`;
-                } else {
-                    priceHtml = `<div class="price">Price: ₹${msp.toFixed(0)}</div>`;
-                }
-            }
-
             stickersHtml += `
                 <div class="sticker">
                     <div class="name">${item.name}</div>
@@ -1569,7 +1599,6 @@ const name = document.getElementById('bp-name').value.trim();
                     .price { font-weight: 900; font-size: 10px; color: #000; margin-top: 1px; }
                     svg { width: 100%; max-height: 26px; }
 
-                    /* Preview styling when viewed on normal computer screen before printing */
                     @media screen {
                         body { background: #f1f5f9; padding: 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
                         .sticker { background: white; border: 1px dashed #cbd5e1; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
@@ -1600,6 +1629,7 @@ const name = document.getElementById('bp-name').value.trim();
             </html>
         `);
         printWindow.document.close();
+        closeBarcodePrintModal();
     };
 
     window.printWallCatalog = function() {
