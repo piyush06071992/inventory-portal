@@ -8,7 +8,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+    <!-- Firebase Storage removed (No product images required) -->
    <script src="/auth.js"></script>
     
     <script src="https://unpkg.com/html5-qrcode"></script>
@@ -87,6 +87,33 @@
         }
         .grid-card-edit:hover { background: var(--primary); color: white; border-color: var(--primary); }
 
+        /* FULL-FORM FINANCIAL BOXES FOR ITEM CARDS */
+        .financial-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin: 8px 0;
+            background: #f8fafc;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .fin-box { display: flex; flex-direction: column; }
+        .fin-label { font-size: 9px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 2px; }
+        .fin-val { font-size: 13px; font-weight: 900; color: var(--navy); }
+        
+        .valuation-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            padding: 8px 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 11px;
+            font-weight: 800;
+        }
         /* SIDEBAR MENU STYLES */
         #control-panel-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; backdrop-filter: blur(2px); }
         #control-panel { position: fixed; top: 0; left: -300px; width: 280px; height: 100%; background: white; z-index: 2001; transition: 0.3s; overflow-y: auto; padding: 20px; box-sizing: border-box; }
@@ -139,18 +166,7 @@
     <button class="btn-action" style="width:100%; margin-bottom:10px; background:var(--emerald); color:white;" onclick="toggleMenu(); printWallCatalog()"><i class="bi bi-printer-fill"></i> Print Catalog</button>
     <button class="btn-action" style="width:100%; margin-bottom:20px; background:var(--warning); color:white;" onclick="toggleMenu(); openGlobalDealsModal()"><i class="bi bi-megaphone-fill"></i> Deals</button>
     
-   <div class="dash-pill pill-total" style="margin-bottom:10px; min-width:100%;">
-        <div><p>Varieties</p><h3 id="dash-total">0</h3></div>
-    </div>
-    <div class="dash-pill pill-danger" style="margin-bottom:10px; min-width:100%;">
-        <div><p>Low Stock</p><h3 id="dash-low">0</h3></div>
-    </div>
-    <div class="dash-pill" style="margin-bottom:10px; min-width:100%; background: linear-gradient(135deg, #334155, #0f172a);">
-        <div><p>Total CP Asset (Cost)</p><h3 id="dash-cp-val">₹0</h3></div>
-    </div>
-    <div class="dash-pill" style="margin-bottom:20px; min-width:100%; background: linear-gradient(135deg, #10b981, #059669);">
-        <div><p>Total SP Value (Selling)</p><h3 id="dash-msp-val">₹0</h3></div>
-    </div>
+  <!-- Valuation pills moved to top main dashboard -->
 
     <div id="gold-rate-box" style="display: none; background: #fffbeb; padding: 12px; border-radius: 8px; border: 1px solid #fcd34d; margin-bottom: 20px;">
         <label style="color: #b45309;">Today's Base Rate (₹ per 1g)</label>
@@ -171,6 +187,31 @@
 </div>
 
 <div class="wrapper">
+    <!-- TOP FINANCIAL DASHBOARD BANNER -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 15px 10px 15px 10px;">
+        <div style="background: white; padding: 12px 15px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
+            <span style="font-size: 10px; font-weight: 800; color: var(--text-light); text-transform: uppercase;">Total Stock Varieties</span>
+            <h3 id="dash-total" style="margin: 4px 0 0 0; font-size: 22px; font-weight: 900; color: var(--navy);">0</h3>
+        </div>
+        
+        <div style="background: white; padding: 12px 15px; border-radius: 12px; border: 1px solid #fecaca; background: #fff5f5; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
+            <span style="font-size: 10px; font-weight: 800; color: #991b1b; text-transform: uppercase;">Low Stock Alerts</span>
+            <h3 id="dash-low" style="margin: 4px 0 0 0; font-size: 22px; font-weight: 900; color: #dc2626;">0</h3>
+        </div>
+
+        <div style="background: linear-gradient(135deg, #0f172a, #1e3a8a); padding: 12px 15px; border-radius: 12px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between;">
+            <span style="font-size: 10px; font-weight: 800; color: #cbd5e1; text-transform: uppercase;">Total Purchase Cost</span>
+            <h3 id="top-cp-val" style="margin: 4px 0 0 0; font-size: 22px; font-weight: 900; color: white;">₹0</h3>
+            <span style="font-size: 9px; font-weight: 600; color: #94a3b8; margin-top: 2px;">Capital invested in shelf stock</span>
+        </div>
+
+        <div style="background: linear-gradient(135deg, #059669, #10b981); padding: 12px 15px; border-radius: 12px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between;">
+            <span style="font-size: 10px; font-weight: 800; color: #dcfce7; text-transform: uppercase;">Total Expected Selling Value</span>
+            <h3 id="top-msp-val" style="margin: 4px 0 0 0; font-size: 22px; font-weight: 900; color: white;">₹0</h3>
+            <span style="font-size: 9px; font-weight: 600; color: #a7f3d0; margin-top: 2px;">Market realization at retail price</span>
+        </div>
+    </div>
+
     <div id="inventory-racks-container">
         <div style="text-align: center; padding: 60px; color: var(--text-light); font-weight: 800; font-size: 16px;">
             Loading Store Shelves...
