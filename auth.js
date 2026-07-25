@@ -1,7 +1,8 @@
 // MASTER DASHBOARD REGISTRY
 const DASHBOARD_REGISTRY = {
     pos: { label: "SALE POINT (POS)", icon: "bi-cart-dash-fill", color: "color-emerald", url: "/sale-point.html" },
-    manageStock: { label: "Manage Stock", icon: "bi-box-seam-fill", color: "color-indigo", isModal: true, modalId: "stock-menu-modal" },
+    enterStock: { label: "Enter Stock", icon: "bi-plus-circle-fill", color: "color-blue", url: "/enter-stock.html" },
+    viewStock: { label: "View Stock", icon: "bi-eye-fill", color: "color-indigo", url: "/viewstock.html" },
     suppliers: { label: "Suppliers", icon: "bi-truck", color: "color-purple", url: "/suppliers.html" },
     businessDetails: { label: "Business Details", icon: "bi-gear-wide-connected", color: "color-orange", url: "/business-details.html" },
     manageBranches: { label: "Manage Branches", icon: "bi-diagram-3-fill", color: "color-teal", url: "/manage-branches.html" },
