@@ -43,10 +43,14 @@
 
         /* Filter & Export Section */
         .controls-section { width: 100%; background: white; padding: 20px; border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 25px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box;}
-        .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: center;}
+        .filter-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; align-items: flex-end;}
         .filter-select { width: 100%; padding: 14px 16px; border: 2px solid var(--border); border-radius: 12px; font-size: 15px; font-weight: 800; color: var(--navy); background: #f8fafc; outline: none; cursor: pointer; transition: 0.2s;}
         .filter-select:focus { border-color: var(--primary); background: white; }
         
+        .btn-sync { padding: 14px 18px; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; background: #e0f2fe; color: #0284c7; border: 2px solid #bae6fd; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; white-space: nowrap; height: 52px; box-sizing: border-box;}
+        .btn-sync:hover { background: #bae6fd; }
+        .btn-sync:active { transform: scale(0.97); }
+
         .export-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 6px; }
         .btn-export { padding: 14px 12px; border-radius: 12px; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; border: none; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.05);}
         .btn-excel { background: #dcfce7; color: #166534; border: 2px solid #bbf7d0;}
@@ -124,8 +128,9 @@
         #processing-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.95); z-index: 5000; align-items: center; justify-content: center; flex-direction: column; }
         
         /* Responsive Mobile Breakpoints */
-        @media (max-width: 768px) {
+        @media (max-width: 900px) {
             .filter-row { grid-template-columns: 1fr; }
+            .btn-sync { width: 100%; }
             .export-grid { grid-template-columns: 1fr 1fr; }
             .metric-value { font-size: 26px; }
             .top-nav h1 { font-size: 18px; }
@@ -137,8 +142,8 @@
 
 <div id="processing-overlay">
     <i class="bi bi-arrow-repeat bi-spin" style="font-size: 45px; color: var(--primary); margin-bottom: 12px;"></i>
-    <h2 style="margin:0; font-size: 20px; color: var(--navy); font-weight: 900;">Compiling CA Audit Sheet...</h2>
-    <p style="margin: 6px 0 0 0; font-size: 14px; color: var(--text-light); font-weight: 600;">Please wait while we format item-wise and HSN ledgers.</p>
+    <h2 style="margin:0; font-size: 20px; color: var(--navy); font-weight: 900;" id="overlay-title">Compiling CA Audit Sheet...</h2>
+    <p style="margin: 6px 0 0 0; font-size: 14px; color: var(--text-light); font-weight: 600;" id="overlay-desc">Please wait while we format item-wise and HSN ledgers.</p>
 </div>
 
 <div class="wrapper">
@@ -162,32 +167,39 @@
                 <!-- BRANCH SELECTOR -->
                 <div>
                     <label style="font-size:12px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:6px;"><i class="bi bi-shop"></i> Select Branch Scope:</label>
-                    <select class="filter-select" id="branch-filter" onchange="fetchFinancialData()">
+                    <select class="filter-select" id="branch-filter" onchange="fetchFinancialData(false)">
                         <option value="ALL" selected>🌐 All Branches (Combined)</option>
                     </select>
                 </div>
                 
-                <!-- DATE SELECTOR -->
+                <!-- DATE SELECTOR (DEFAULT: TODAY) -->
                 <div>
                     <label style="font-size:12px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:6px;"><i class="bi bi-calendar-range"></i> Select Time Period:</label>
-                    <select class="filter-select" id="date-filter" onchange="handleDateFilterChange()">
-                        <option value="this_month" selected>📅 This Month</option>
-                        <option value="last_month">📅 Last Month</option>
-                        <option value="today">⚡ Today</option>
+                    <select class="filter-select" id="date-filter" onchange="handleDateFilterChange(false)">
+                        <option value="today" selected>⚡ Today (Lightning Fast)</option>
                         <option value="yesterday">⏳ Yesterday</option>
+                        <option value="this_month">📅 This Month</option>
+                        <option value="last_month">📅 Last Month</option>
                         <option value="custom">🔍 Custom Date Range...</option>
                     </select>
+                </div>
+
+                <!-- FORCE SYNC BUTTON -->
+                <div>
+                    <button class="btn-sync" onclick="fetchFinancialData(true)" title="Bypass phone cache and sync fresh live data from Firebase">
+                        <i class="bi bi-arrow-clockwise"></i> Sync Live Data
+                    </button>
                 </div>
             </div>
             
             <div class="custom-date-row" id="custom-date-inputs">
                 <div>
                     <label style="font-size:12px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:6px;">Start Date:</label>
-                    <input type="date" id="date-start" onchange="applyCustomDate()">
+                    <input type="date" id="date-start" onchange="applyCustomDate(false)">
                 </div>
                 <div>
                     <label style="font-size:12px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:6px;">End Date:</label>
-                    <input type="date" id="date-end" onchange="applyCustomDate()">
+                    <input type="date" id="date-end" onchange="applyCustomDate(false)">
                 </div>
             </div>
             
@@ -450,12 +462,16 @@
     let outwardSalesList = [];
     let hsnSummaryList = [];
     let inwardExpenseList = [];
+    let expenseBreakdownObj = { 'MISC': 0 };
+    let topDebtorsHtmlString = "";
+    let alertBoxDisplay = "none";
+    let alertTextString = "";
 
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async (user) => {
             if (!activeUserPhone || !user) return window.location.replace('/login.html');
             await loadBranchDropdown();
-            handleDateFilterChange();
+            handleDateFilterChange(false);
         });
     });
 
@@ -496,7 +512,7 @@
         }
     }
 
-    function handleDateFilterChange() {
+    function handleDateFilterChange(forceRefresh = false) {
         const filter = document.getElementById('date-filter').value;
         const customRow = document.getElementById('custom-date-inputs');
         const now = new Date();
@@ -509,7 +525,14 @@
             customRow.style.display = 'none';
         }
 
-        if (filter === 'this_month') {
+        if (filter === 'today') {
+            start.setHours(0,0,0,0); end.setHours(23,59,59,999);
+            label = "Today (" + start.toLocaleDateString('en-IN') + ")";
+        } else if (filter === 'yesterday') {
+            start.setDate(now.getDate() - 1); start.setHours(0,0,0,0);
+            end.setDate(now.getDate() - 1); end.setHours(23,59,59,999);
+            label = "Yesterday (" + start.toLocaleDateString('en-IN') + ")";
+        } else if (filter === 'this_month') {
             start = new Date(now.getFullYear(), now.getMonth(), 1);
             end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
             label = start.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
@@ -517,21 +540,14 @@
             start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
             end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
             label = start.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-        } else if (filter === 'today') {
-            start.setHours(0,0,0,0); end.setHours(23,59,59,999);
-            label = "Today (" + start.toLocaleDateString('en-IN') + ")";
-        } else if (filter === 'yesterday') {
-            start.setDate(now.getDate() - 1); start.setHours(0,0,0,0);
-            end.setDate(now.getDate() - 1); end.setHours(23,59,59,999);
-            label = "Yesterday (" + start.toLocaleDateString('en-IN') + ")";
         }
 
         document.getElementById('report-date-label').innerText = "Report Period: " + label;
         dateRange = { start, end };
-        fetchFinancialData();
+        fetchFinancialData(forceRefresh);
     }
 
-    function applyCustomDate() {
+    function applyCustomDate(forceRefresh = false) {
         const sVal = document.getElementById('date-start').value;
         const eVal = document.getElementById('date-end').value;
         if(sVal && eVal) {
@@ -539,30 +555,58 @@
             let end = new Date(eVal); end.setHours(23,59,59,999);
             dateRange = { start, end };
             document.getElementById('report-date-label').innerText = `Report Period: ${start.toLocaleDateString('en-IN')} to ${end.toLocaleDateString('en-IN')}`;
-            fetchFinancialData();
+            fetchFinancialData(forceRefresh);
         }
     }
 
-    async function fetchFinancialData() {
+    // --- ZERO-READ SMART CACHE & FIRESTORE FETCH ENGINE ---
+    async function fetchFinancialData(forceRefresh = false) {
         if (!activeUserPhone) return;
-        const db = firebase.firestore();
-
+        
         const selectedBranchId = document.getElementById('branch-filter').value;
-        const targetBranches = selectedBranchId === 'ALL' ? allBranchIds : [selectedBranchId];
+        const filterName = document.getElementById('date-filter').value;
         
         const branchLabel = selectedBranchId === 'ALL' ? "All Branches (Combined)" : (branchNamesMap[selectedBranchId] || selectedBranchId);
         const pdfBranchLabelEl = document.getElementById('report-branch-label');
         if (pdfBranchLabelEl) pdfBranchLabelEl.innerText = "Scope: " + branchLabel;
 
+        // 1. Check Action-Triggered Dirty Flag & Local Cache
+        const cacheKey = `fin_report_cache_${activeUserPhone}_${selectedBranchId}_${filterName}_${dateRange.start.toISOString().split('T')[0]}_${dateRange.end.toISOString().split('T')[0]}`;
+        const isDirty = localStorage.getItem("financial_data_dirty") === "true";
+        const cachedString = localStorage.getItem(cacheKey);
+
+        if (!forceRefresh && !isDirty && cachedString) {
+            try {
+                const cached = JSON.parse(cachedString);
+                globalExportData = cached.globalExportData;
+                outwardSalesList = cached.outwardSalesList;
+                hsnSummaryList = cached.hsnSummaryList;
+                inwardExpenseList = cached.inwardExpenseList;
+                expenseBreakdownObj = cached.expenseBreakdownObj;
+                topDebtorsHtmlString = cached.topDebtorsHtmlString;
+                alertBoxDisplay = cached.alertBoxDisplay;
+                alertTextString = cached.alertTextString;
+                
+                renderAllFinancialViews();
+                console.log("⚡ Loaded from Phone Memory (0 Firebase Reads!)");
+                return;
+            } catch(e) {
+                localStorage.removeItem(cacheKey);
+            }
+        }
+
+        // 2. Fetch Live Data from Firestore
+        const db = firebase.firestore();
+        const targetBranches = selectedBranchId === 'ALL' ? allBranchIds : [selectedBranchId];
+        
         try {
             let totalRevenue = 0, liquidCashIn = 0, gstCollected = 0;
             let totalExpenses = 0, liquidCashOut = 0, gstPaid = 0;
             let lendaari = 0, dendari = 0;
             let totalStockCost = 0, totalStockRetail = 0;
-            let expenseBreakdown = { 'MISC': 0 };
+            expenseBreakdownObj = { 'MISC': 0 };
             const debtorsMap = {}; 
             
-            // Reset detailed lists
             outwardSalesList = [];
             hsnSummaryList = [];
             inwardExpenseList = [];
@@ -570,10 +614,7 @@
 
             const fsStart = firebase.firestore.Timestamp.fromDate(dateRange.start);
             const fsEnd = firebase.firestore.Timestamp.fromDate(dateRange.end);
-            const strStart = dateRange.start.toISOString();
-            const strEnd = dateRange.end.toISOString();
 
-            // 1. AGGREGATE SALES & INVENTORY across Target Branches
             for (const bId of targetBranches) {
                 try {
                     const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(bId).collection('sales').get();
@@ -589,7 +630,6 @@
                                 liquidCashIn += sAmt;
                             }
 
-                            // Build Outward Sales Register row
                             const billNo = sale.billNumber || doc.id.substring(0,8).toUpperCase();
                             const dateStr = rawDate.toLocaleDateString('en-IN');
                             const custName = sale.customerName || "Walk-in Customer";
@@ -616,7 +656,6 @@
                                         base: iBase, gstRate: iGstRate, cgst, sgst, igst, total: itemTotal
                                     });
 
-                                    // Aggregate HSN Summary
                                     if (!hsnMap[hsn]) {
                                         hsnMap[hsn] = { hsn, desc: item.name || "General Items", uqc, qty: 0, base: 0, tax: 0, count: 0, totalRate: 0 };
                                     }
@@ -646,12 +685,10 @@
                 } catch(e) { console.warn(`Inventory fetch error for branch ${bId}`, e); }
             }
 
-            // Convert HSN Map to List
             hsnSummaryList = Object.values(hsnMap).map(h => ({
                 ...h, avgRate: h.count > 0 ? (h.totalRate / h.count).toFixed(1) : 0
             }));
 
-            // 2. KHATA OUTSTANDINGS (Lendaari is company-wide or branch-tag filtered)
             try {
                 const custSnap = await db.collection('companies').doc(activeUserPhone).collection('customers').get();
                 for (let doc of custSnap.docs) { 
@@ -668,7 +705,6 @@
                 }
             } catch(e) { console.warn("Customer ledger error", e); }
 
-            // 3. SUPPLIERS (Self-healing Dendaari aggregation)
             try {
                 const suppSnap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').get();
                 for (let doc of suppSnap.docs) {
@@ -696,14 +732,11 @@
                 }
             } catch(e) { console.warn("Supplier ledger error", e); }
 
-            // 4. EXPENSES 
             try {
                 const expSnap = await db.collection('companies').doc(activeUserPhone).collection('expenses').get();
                 expSnap.forEach(doc => {
                     const exp = doc.data();
-                    if (selectedBranchId !== 'ALL' && exp.branchId && exp.branchId !== selectedBranchId) {
-                        return;
-                    }
+                    if (selectedBranchId !== 'ALL' && exp.branchId && exp.branchId !== selectedBranchId) return;
                     
                     const rawDate = exp.date ? new Date(exp.date) : (exp.timestamp?.toDate ? exp.timestamp.toDate() : null);
                     if (rawDate && rawDate >= dateRange.start && rawDate <= dateRange.end) {
@@ -712,11 +745,10 @@
                             totalExpenses += eAmt;
                             if (exp.method !== 'UNPAID') liquidCashOut += eAmt;
                             const cat = exp.category || 'MISC';
-                            if (expenseBreakdown[cat] === undefined) expenseBreakdown[cat] = 0;
-                            expenseBreakdown[cat] += eAmt;
+                            if (expenseBreakdownObj[cat] === undefined) expenseBreakdownObj[cat] = 0;
+                            expenseBreakdownObj[cat] += eAmt;
 
-                            // Add to Inward Expenses list
-                            const eBase = eAmt / 1.05; // 5% standard estimation
+                            const eBase = eAmt / 1.05; 
                             const eGst = eAmt - eBase;
                             inwardExpenseList.push({
                                 date: rawDate.toLocaleDateString('en-IN'), category: cat, vendor: exp.vendor || "Operational Overhead",
@@ -727,7 +759,7 @@
                 });
             } catch(e) { console.warn("Expenses fetch error", e); }
 
-            // --- CALCULATE & UPDATE UI ---
+            // --- MATH & CACHE SAVING ---
             const netLiquidCash = liquidCashIn - liquidCashOut;
             const profit = totalRevenue - totalExpenses;
             const stockProfit = totalStockRetail - totalStockCost;
@@ -743,66 +775,81 @@
                 GstCollected: gstCollected, GstPaid: gstPaid, GstNet: netGst
             };
 
-            document.getElementById('val-revenue').innerText = `₹${totalRevenue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-            document.getElementById('val-expenses').innerText = `₹${totalExpenses.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-            document.getElementById('val-profit').innerText = `₹${profit.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-            
-            const liqEl = document.getElementById('val-liquid');
-            liqEl.innerText = netLiquidCash >= 0 ? `+₹${netLiquidCash.toLocaleString('en-IN', {maximumFractionDigits:0})}` : `-₹${Math.abs(netLiquidCash).toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-            
-            document.getElementById('val-stock-cost').innerText = `₹${totalStockCost.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-            document.getElementById('val-stock-retail').innerText = `₹${totalStockRetail.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-            document.getElementById('val-stock-profit').innerText = `₹${stockProfit.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-            document.getElementById('val-stock-margin').innerHTML = `<strong>What this means:</strong> Expected profit margin of ${stockMarginPct}% once stock is sold.`;
-
-            document.getElementById('val-lendaari').innerText = `₹${lendaari.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-            document.getElementById('val-dendari').innerText = `₹${dendari.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-
-            document.getElementById('gst-output').innerText = `₹${gstCollected.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-            document.getElementById('gst-input').innerText = `- ₹${gstPaid.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-            document.getElementById('gst-net').innerText = `₹${netGst.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-
-            // Smart Alert
-            const alertBox = document.getElementById('smart-alert');
-            const alertText = document.getElementById('smart-alert-text');
+            // Calculate Smart Alert
             if (dendari > netLiquidCash && netLiquidCash > 0) {
-                alertBox.style.display = 'flex'; alertText.innerText = "CRITICAL WARNING: Payables (Dendari) exceed Liquid Cash available. Please collect Lendaari immediately to avoid liquidity crunch.";
+                alertBoxDisplay = 'flex'; alertTextString = "CRITICAL WARNING: Payables (Dendari) exceed Liquid Cash available. Please collect Lendaari immediately to avoid liquidity crunch.";
             } else if (lendaari > (totalRevenue * 0.2) && totalRevenue > 0) {
-                alertBox.style.display = 'flex'; alertText.innerText = "CREDIT WARNING: More than 20% of your total revenue is stuck in unpaid Udhaar. We recommend tightening credit terms.";
+                alertBoxDisplay = 'flex'; alertTextString = "CREDIT WARNING: More than 20% of your total revenue is stuck in unpaid Udhaar. We recommend tightening credit terms.";
             } else {
-                alertBox.style.display = 'none';
+                alertBoxDisplay = 'none'; alertTextString = "";
             }
 
-            // Top Debtors
-            let debtorsHtml = "";
+            // Calculate Debtors HTML
             if (lendaari === 0) {
-                debtorsHtml = `<div class="udhaar-row"><p class="u-name" style="color:var(--emerald);"><i class="bi bi-check-circle-fill"></i> Great news! No pending customer Udhaar.</p></div>`;
+                topDebtorsHtmlString = `<div class="udhaar-row"><p class="u-name" style="color:var(--emerald);"><i class="bi bi-check-circle-fill"></i> Great news! No pending customer Udhaar.</p></div>`;
             } else {
                 const sortedDebtors = Object.keys(debtorsMap).map(name => ({ name, amt: debtorsMap[name].amt, phone: debtorsMap[name].phone })).sort((a, b) => b.amt - a.amt).slice(0, 3);
-                sortedDebtors.forEach(d => {
-                    debtorsHtml += `
-                        <div class="udhaar-row">
-                            <div>
-                                <p class="u-name">${d.name}</p>
-                                <p class="u-date">${d.phone ? '📱 ' + d.phone : 'Walk-in Customer'}</p>
-                            </div>
-                            <div class="u-amt text-red">₹${d.amt.toLocaleString('en-IN', {maximumFractionDigits:0})}</div>
-                        </div>`;
-                });
+                topDebtorsHtmlString = sortedDebtors.map(d => `
+                    <div class="udhaar-row">
+                        <div>
+                            <p class="u-name">${d.name}</p>
+                            <p class="u-date">${d.phone ? '📱 ' + d.phone : 'Walk-in Customer'}</p>
+                        </div>
+                        <div class="u-amt text-red">₹${d.amt.toLocaleString('en-IN', {maximumFractionDigits:0})}</div>
+                    </div>`).join('');
             }
-            document.getElementById('debtors-list').innerHTML = debtorsHtml;
 
-            renderChart(expenseBreakdown);
-            renderOnScreenCATables();
+            // Save to Local Storage Cache
+            try {
+                const cachePayload = {
+                    globalExportData, outwardSalesList, hsnSummaryList, inwardExpenseList,
+                    expenseBreakdownObj, topDebtorsHtmlString, alertBoxDisplay, alertTextString
+                };
+                localStorage.setItem(cacheKey, JSON.stringify(cachePayload));
+                localStorage.setItem("financial_data_dirty", "false");
+            } catch(e) { console.warn("Local storage quota full, skipping cache save."); }
+
+            renderAllFinancialViews();
 
         } catch (error) {
             console.error("Data Error: ", error);
         }
     }
 
+    // --- RENDER ALL VIEWS & DOM ELEMENTS ---
+    function renderAllFinancialViews() {
+        document.getElementById('val-revenue').innerText = `₹${globalExportData.Revenue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        document.getElementById('val-expenses').innerText = `₹${globalExportData.Expenses.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        document.getElementById('val-profit').innerText = `₹${globalExportData.Profit.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        
+        const liqEl = document.getElementById('val-liquid');
+        liqEl.innerText = globalExportData.LiquidCash >= 0 ? `+₹${globalExportData.LiquidCash.toLocaleString('en-IN', {maximumFractionDigits:0})}` : `-₹${Math.abs(globalExportData.LiquidCash).toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        
+        document.getElementById('val-stock-cost').innerText = `₹${globalExportData.StockCost.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        document.getElementById('val-stock-retail').innerText = `₹${globalExportData.StockRetail.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        document.getElementById('val-stock-profit').innerText = `₹${globalExportData.StockProfit.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        document.getElementById('val-stock-margin').innerHTML = `<strong>What this means:</strong> Expected profit margin of ${globalExportData.StockMargin}% once stock is sold.`;
+
+        document.getElementById('val-lendaari').innerText = `₹${globalExportData.Lendaari.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        document.getElementById('val-dendari').innerText = `₹${globalExportData.Dendari.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+
+        document.getElementById('gst-output').innerText = `₹${globalExportData.GstCollected.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        document.getElementById('gst-input').innerText = `- ₹${globalExportData.GstPaid.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        document.getElementById('gst-net').innerText = `₹${globalExportData.GstNet.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+
+        const alertBox = document.getElementById('smart-alert');
+        const alertText = document.getElementById('smart-alert-text');
+        alertBox.style.display = alertBoxDisplay;
+        alertText.innerText = alertTextString;
+
+        document.getElementById('debtors-list').innerHTML = topDebtorsHtmlString;
+
+        renderChart(expenseBreakdownObj);
+        renderOnScreenCATables();
+    }
+
     // --- RENDER ON-SCREEN CA DATA TABLES ---
     function renderOnScreenCATables() {
-        // 1. Outward Sales Table
         const outBody = document.getElementById('table-outward-body');
         if (outwardSalesList.length === 0) {
             outBody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:30px;">No outward sales logged for this period.</td></tr>`;
@@ -825,7 +872,6 @@
             `).join('');
         }
 
-        // 2. HSN Summary Table
         const hsnBody = document.getElementById('table-hsn-body');
         if (hsnSummaryList.length === 0) {
             hsnBody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px;">No HSN summary data available.</td></tr>`;
@@ -843,7 +889,6 @@
             `).join('');
         }
 
-        // 3. Inward Expenses Table
         const inBody = document.getElementById('table-inward-body');
         if (inwardExpenseList.length === 0) {
             inBody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px;">No inward operational expenses logged for this period.</td></tr>`;
@@ -881,12 +926,13 @@
     // ==========================================
 
     async function exportPDF(isShare) {
-        // Ensure overview is visible for PDF generation
         switchView('overview');
+        document.getElementById('overlay-title').innerText = "Generating PDF Report...";
+        document.getElementById('overlay-desc').innerText = "Please wait while we format executive charts and balances.";
         document.getElementById('processing-overlay').style.display = 'flex';
         document.getElementById('pdf-header').style.display = 'block';
         
-        const element = document.getElementById('printable-report');
+        const element = document.getElementById('view-overview-section');
         const fileName = `Financial_Report_${Date.now()}.pdf`;
 
         const opt = {
@@ -923,14 +969,14 @@
         }
     }
 
-    // --- UPGRADED COLORFUL, MULTI-SECTION CA AUDIT WORKBOOK EXCEL EXPORT ---
     async function exportExcel(isShare) {
+        document.getElementById('overlay-title').innerText = "Compiling CA Audit Sheet...";
+        document.getElementById('overlay-desc').innerText = "Please wait while we format item-wise and HSN ledgers.";
         document.getElementById('processing-overlay').style.display = 'flex';
         const fileName = `CA_Audit_Report_${Date.now()}.xls`;
         const dateLabel = document.getElementById('report-date-label').innerText;
         const branchLabel = document.getElementById('report-branch-label') ? document.getElementById('report-branch-label').innerText : "Scope: All Branches";
 
-        // Build Outward rows for Excel
         const outwardExcelRows = outwardSalesList.map(row => `
             <tr>
                 <td style="border:1px solid #cbd5e1;">${row.billNo}</td>
@@ -951,7 +997,6 @@
             </tr>
         `).join('');
 
-        // Build HSN rows for Excel
         const hsnExcelRows = hsnSummaryList.map(row => `
             <tr>
                 <td style="border:1px solid #cbd5e1; text-align:center; mso-number-format:'\@'; font-weight:bold;">${row.hsn}</td>
@@ -964,7 +1009,6 @@
             </tr>
         `).join('');
 
-        // Build Inward Expense rows for Excel
         const inwardExcelRows = inwardExpenseList.map(row => `
             <tr>
                 <td style="border:1px solid #cbd5e1;">${row.date}</td>
@@ -982,12 +1026,10 @@
             <head><meta charset="UTF-8"></head>
             <body>
                 <table border="0" cellpadding="6" cellspacing="0" style="font-family: Arial, sans-serif; border-collapse: collapse; width: 100%;">
-                    <!-- TITLE BLOCK -->
                     <tr><th colspan="15" style="background-color: #0f172a; color: white; font-size: 22px; font-weight: bold; text-align: center; padding: 18px;">OFFICIAL CA FINANCIAL AUDIT & GST WORKBOOK</th></tr>
                     <tr><td colspan="15" style="background-color: #f1f5f9; color: #334155; text-align: center; font-weight: bold; font-size: 14px; padding: 10px;">${dateLabel} | ${branchLabel}</td></tr>
                     <tr><td colspan="15"></td></tr>
                     
-                    <!-- SECTION 1: EXECUTIVE SUMMARY -->
                     <tr><th colspan="15" style="background-color: #1e3a8a; color: white; font-size: 16px; font-weight: bold; text-align: left; padding: 12px;">SECTION 1: OPERATIONAL PERFORMANCE & EXECUTIVE SUMMARY</th></tr>
                     <tr><td colspan="6" style="font-weight: bold; border:1px solid #cbd5e1; background-color:#f8fafc;">Total Gross Revenue (All Billing Modes)</td><td colspan="9" style="text-align: right; font-weight:bold; border:1px solid #cbd5e1;">₹ ${globalExportData.Revenue.toFixed(2)}</td></tr>
                     <tr><td colspan="6" style="font-weight: bold; border:1px solid #cbd5e1; background-color:#f8fafc;">Total Operational Expenses (Stock + Overheads)</td><td colspan="9" style="text-align: right; font-weight:bold; color: #ef4444; border:1px solid #cbd5e1;">₹ ${globalExportData.Expenses.toFixed(2)}</td></tr>
@@ -995,27 +1037,23 @@
                     <tr><td colspan="6" style="font-weight: bold; border:1px solid #cbd5e1; background-color:#f8fafc;">Liquid Cash Flow (Actual Bank/Till Movement)</td><td colspan="9" style="text-align: right; font-weight: bold; border:1px solid #cbd5e1;">₹ ${globalExportData.LiquidCash.toFixed(2)}</td></tr>
                     <tr><td colspan="15"></td></tr>
                     
-                    <!-- SECTION 2: LIVE INVENTORY VALUATION -->
                     <tr><th colspan="15" style="background-color: #581c87; color: white; font-size: 16px; font-weight: bold; text-align: left; padding: 12px;">SECTION 2: LIVE INVENTORY VALUATION (WAREHOUSE ASSETS)</th></tr>
                     <tr><td colspan="6" style="font-weight: bold; border:1px solid #cbd5e1; background-color:#f8fafc;">Stock Purchase Value (Sunk Capital Cost)</td><td colspan="9" style="text-align: right; font-weight:bold; border:1px solid #cbd5e1;">₹ ${globalExportData.StockCost.toFixed(2)}</td></tr>
                     <tr><td colspan="6" style="font-weight: bold; border:1px solid #cbd5e1; background-color:#f8fafc;">Stock Retail Value (Expected Market MSP)</td><td colspan="9" style="text-align: right; font-weight:bold; border:1px solid #cbd5e1;">₹ ${globalExportData.StockRetail.toFixed(2)}</td></tr>
                     <tr><td colspan="6" style="font-weight: bold; border:1px solid #cbd5e1; background-color:#f8fafc;">Potential Unrealized Profit Margin</td><td colspan="9" style="text-align: right; font-weight: bold; color: #7e22ce; border:1px solid #cbd5e1;">₹ ${globalExportData.StockProfit.toFixed(2)} (${globalExportData.StockMargin}%)</td></tr>
                     <tr><td colspan="15"></td></tr>
 
-                    <!-- SECTION 3: KHATA OUTSTANDINGS -->
                     <tr><th colspan="15" style="background-color: #047857; color: white; font-size: 16px; font-weight: bold; text-align: left; padding: 12px;">SECTION 3: CREDIT & DEBT LEDGER (KHATA OUTSTANDINGS)</th></tr>
                     <tr><td colspan="6" style="font-weight: bold; border:1px solid #cbd5e1; background-color:#f8fafc;">Lendaari (Customer Receivables Due to Shop)</td><td colspan="9" style="text-align: right; font-weight:bold; color: #10b981; border:1px solid #cbd5e1;">₹ ${globalExportData.Lendaari.toFixed(2)}</td></tr>
                     <tr><td colspan="6" style="font-weight: bold; border:1px solid #cbd5e1; background-color:#f8fafc;">Dendari (Supplier Payables Owed by Shop)</td><td colspan="9" style="text-align: right; font-weight:bold; color: #ef4444; border:1px solid #cbd5e1;">₹ ${globalExportData.Dendari.toFixed(2)}</td></tr>
                     <tr><td colspan="15"></td></tr>
                     
-                    <!-- SECTION 4: GST SUMMARY -->
                     <tr><th colspan="15" style="background-color: #0369a1; color: white; font-size: 16px; font-weight: bold; text-align: left; padding: 12px;">SECTION 4: OFFICIAL GST TAX LIABILITY SUMMARY</th></tr>
                     <tr><td colspan="6" style="font-weight: bold; border:1px solid #cbd5e1; background-color:#f8fafc;">GST Collected from Customers (Output Tax Liability)</td><td colspan="9" style="text-align: right; font-weight:bold; border:1px solid #cbd5e1;">₹ ${globalExportData.GstCollected.toFixed(2)}</td></tr>
                     <tr><td colspan="6" style="font-weight: bold; border:1px solid #cbd5e1; background-color:#f8fafc;">Estimated GST Paid on Operational Expenses (Input Tax Credit)</td><td colspan="9" style="text-align: right; font-weight:bold; color:#0284c7; border:1px solid #cbd5e1;">- ₹ ${globalExportData.GstPaid.toFixed(2)}</td></tr>
                     <tr><td colspan="6" style="font-weight: bold; font-size: 15px; border:1px solid #cbd5e1; background-color:#e0f2fe; color:#0c4a6e;">NET GST PAYABLE TO GOVERNMENT</td><td colspan="9" style="text-align: right; font-weight: bold; font-size: 15px; color: #0369a1; border:1px solid #cbd5e1; background-color:#e0f2fe;">₹ ${globalExportData.GstNet.toFixed(2)}</td></tr>
                     <tr><td colspan="15"></td></tr>
 
-                    <!-- SECTION 5: OUTWARD SALES REGISTER (GSTR-1) -->
                     <tr><th colspan="15" style="background-color: #0f172a; color: white; font-size: 16px; font-weight: bold; text-align: left; padding: 12px;">SECTION 5: OUTWARD SUPPLIES REGISTER (GSTR-1 SALES LEDGER)</th></tr>
                     <tr style="background-color: #334155; color: white; font-weight: bold; text-align: center;">
                         <th style="border:1px solid #cbd5e1;">Bill Number</th>
@@ -1037,7 +1075,6 @@
                     ${outwardExcelRows || '<tr><td colspan="15" style="text-align:center; padding:15px;">No outward sales logged for this period.</td></tr>'}
                     <tr><td colspan="15"></td></tr>
 
-                    <!-- SECTION 6: HSN SUMMARY REGISTER -->
                     <tr><th colspan="7" style="background-color: #1e3a8a; color: white; font-size: 16px; font-weight: bold; text-align: left; padding: 12px;">SECTION 6: HSN CODE SUMMARY REGISTER (GSTR-1 TABLE 12)</th><td colspan="8"></td></tr>
                     <tr style="background-color: #3b82f6; color: white; font-weight: bold; text-align: center;">
                         <th style="border:1px solid #cbd5e1;">HSN / SAC Code</th>
@@ -1052,7 +1089,6 @@
                     ${hsnExcelRows || '<tr><td colspan="7" style="text-align:center; padding:15px;">No HSN summary data available.</td><td colspan="8"></td></tr>'}
                     <tr><td colspan="15"></td></tr>
 
-                    <!-- SECTION 7: INWARD EXPENSES & ITC REGISTER -->
                     <tr><th colspan="7" style="background-color: #991b1b; color: white; font-size: 16px; font-weight: bold; text-align: left; padding: 12px;">SECTION 7: INWARD SUPPLIES & OPERATIONAL EXPENSES (ITC REGISTER)</th><td colspan="8"></td></tr>
                     <tr style="background-color: #ef4444; color: white; font-weight: bold; text-align: center;">
                         <th style="border:1px solid #cbd5e1;">Date</th>
