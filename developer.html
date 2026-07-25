@@ -61,7 +61,6 @@
         .contact-pill:hover { background: #e2e8f0; }
         .pill-wa { color: #16a34a; }
 
-        /* Custom Trial Modal */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
         .modal-card { background: white; width: 100%; max-width: 420px; border-radius: 20px; padding: 25px; position: relative; text-align: left; box-sizing: border-box;}
     </style>
@@ -180,12 +179,24 @@
 
             if (email === "rana.rpiyush.piyush826@gmail.com" && mobile === "9882644123" && pass === "9817138521Ps$") {
                 try {
+                    // Try signing in
                     await firebase.auth().signInWithEmailAndPassword(email, pass);
                     sessionStorage.setItem("devAccessGranted", "true");
                     showDashboard();
                 } catch (error) {
+                    // AUTO-RECOVERY: If user account doesn't exist yet in Firebase Auth, create it automatically!
+                    if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+                        try {
+                            await firebase.auth().createUserWithEmailAndPassword(email, pass);
+                            sessionStorage.setItem("devAccessGranted", "true");
+                            showDashboard();
+                            return;
+                        } catch (createErr) {
+                            console.error("Auto-create error:", createErr);
+                        }
+                    }
                     console.error("Auth Error:", error);
-                    msg.innerText = "FIREBASE ERROR: Ensure you added this user in Firebase Authentication.";
+                    msg.innerText = "AUTH ERROR: " + error.message;
                 }
             } else {
                 msg.innerText = "ACCESS DENIED. INVALID CREDENTIALS.";
