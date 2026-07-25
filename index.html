@@ -114,17 +114,18 @@
                         </div>
                     </div>
 
-                    <!-- MANDATORY TERMS & OWNERSHIP CHECKBOX -->
+                    <!-- MANDATORY TERMS & OWNERSHIP CHECKBOX WITH INSTANT TOGGLE -->
                     <div style="margin: 15px 0; text-align: left; background: #f8fafc; padding: 12px; border-radius: 10px; border: 2px solid var(--navy-blue);">
                         <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 11px; font-weight: 800; color: var(--navy-blue); line-height: 1.4; text-transform: uppercase;">
-                            <input type="checkbox" id="terms-chk" style="margin-top: 2px; width: 16px; height: 16px; accent-color: #10B981; flex-shrink: 0;">
+                            <input type="checkbox" id="terms-chk" onchange="toggleSubmitButton()" style="margin-top: 2px; width: 16px; height: 16px; accent-color: #10B981; flex-shrink: 0;">
                             <span style="text-transform: none; font-size: 12px; font-weight: 700; color: #334155;">
                                 I confirm that I am the <strong>real owner or authorized representative</strong> of this business. I accept the <a href="/terms.html" target="_blank" style="color: #1E3A8A; text-decoration: underline; font-weight: 900;">Terms & Conditions</a> and understand Business Saarthi provides software with zero liability for business data.
                             </span>
                         </label>
                     </div>
 
-                    <button onclick="handleRegistration()" id="register-btn" style="margin-top: 5px;">SUBMIT REQUEST</button>
+                    <!-- DISABLED BY DEFAULT UNTIL CHECKBOX IS TICKED -->
+                    <button onclick="handleRegistration()" id="register-btn" disabled style="margin-top: 5px; opacity: 0.5; cursor: not-allowed; transition: all 0.2s;">SUBMIT REQUEST</button>
                     
                     <div class="toggle-link" onclick="showWelcomePortal()">← BACK TO HUB OPTIONS</div>
                 </div>
@@ -193,6 +194,21 @@
             }
         });
 
+        // TOGGLE SUBMIT BUTTON STATE BASED ON CHECKBOX
+        function toggleSubmitButton() {
+            const chk = document.getElementById('terms-chk');
+            const btn = document.getElementById('register-btn');
+            if (chk.checked) {
+                btn.disabled = false;
+                btn.style.opacity = "1";
+                btn.style.cursor = "pointer";
+            } else {
+                btn.disabled = true;
+                btn.style.opacity = "0.5";
+                btn.style.cursor = "not-allowed";
+            }
+        }
+
         function showRegistrationForm() {
             document.getElementById('welcome-portal-block').style.display = 'none';
             document.getElementById('otp-fields').style.display = 'none';
@@ -200,6 +216,10 @@
             document.getElementById('registration-fields').style.display = 'block';
             document.getElementById('form-title').innerText = "LICENSE APPLICATION";
             document.getElementById('msg').innerText = "";
+            
+            // Auto-reset checkbox and lock button on form opening
+            document.getElementById('terms-chk').checked = false;
+            toggleSubmitButton();
         }
 
         function showWelcomePortal() {
@@ -283,7 +303,8 @@
                     msg.style.color = "var(--accent)"; msg.innerText = "SMS ERROR: " + error.message;
                 })
                 .finally(() => {
-                    regBtn.innerText = "SUBMIT REQUEST"; regBtn.disabled = false;
+                    regBtn.innerText = "SUBMIT REQUEST"; 
+                    toggleSubmitButton(); // Restores appropriate button state
                 });
         }
 
