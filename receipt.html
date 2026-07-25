@@ -67,21 +67,23 @@
         .r-khata { background: #fffbeb; border: 1px solid #fde68a; padding: 12px; border-radius: 8px; margin-bottom: 15px; }
         .r-khata-title { font-size: 11px; font-weight: 900; color: #d97706; text-transform: uppercase; margin: 0 0 8px 0; letter-spacing: 0.5px; }
         
-        /* TERMS & CONDITIONS BACKSIDE STYLES */
+        /* TERMS & CONDITIONS NUMBERED LIST STYLES */
         .r-terms-section { margin-top: 20px; padding-top: 15px; border-top: 2px dashed var(--border); font-size: 11px; color: var(--navy); }
         .r-terms-section.thermal-backside { page-break-before: always; border-top: none; padding-top: 10px; }
-        .r-terms-title { font-size: 12px; font-weight: 900; text-transform: uppercase; margin: 0 0 8px 0; color: var(--navy); letter-spacing: 0.5px; }
-        .r-terms-list { margin: 0; padding-left: 16px; font-weight: 600; line-height: 1.5; color: #475569; }
-        .r-terms-list li { margin-bottom: 4px; }
+        .r-terms-title { font-size: 12px; font-weight: 900; text-transform: uppercase; margin: 0 0 10px 0; color: var(--navy); letter-spacing: 0.5px; }
+        .r-terms-list { margin: 0; padding-left: 20px; font-weight: 700; line-height: 1.6; color: #334155; list-style-type: decimal; }
+        .r-terms-list li { margin-bottom: 5px; padding-left: 4px; }
 
         .btn-print { display: block; width: 100%; padding: 15px; background: var(--navy); color: white; text-align: center; border: none; border-radius: 10px; font-size: 15px; font-weight: 900; cursor: pointer; text-decoration: none; margin-top: 15px; }
         
         .error-msg { text-align: center; color: #ef4444; font-weight: 800; padding: 40px 20px; }
 
+        /* PRINT DIRECTIVES TO KILL BROWSER LINKS & FOOTERS */
         @media print {
-            body { background: white; padding: 0; align-items: flex-start; }
-            .receipt-card { box-shadow: none; max-width: 100%; width: 100%; padding: 0; margin: 0; }
-            .receipt-card.format-a4 { padding: 0; }
+            @page { margin: 0; } /* Setting margin to 0 forces browser to drop headers & URLs! */
+            body { background: white; padding: 0; margin: 0; align-items: flex-start; }
+            .receipt-card { box-shadow: none; max-width: 100%; width: 100%; padding: 6mm; margin: 0; }
+            .receipt-card.format-a4 { padding: 10mm; }
             .btn-print { display: none; }
         }
     </style>
@@ -377,7 +379,7 @@
                 `;
             }
 
-            // --- STEP 4: DYNAMIC TERMS & CONDITIONS BACKSIDE AUTO-PRINT ENGINE ---
+            // --- STEP 4: DYNAMIC NUMBERED TERMS & CONDITIONS ENGINE ---
             let termsListHtml = "";
             if (Array.isArray(sale.invoiceTerms) && sale.invoiceTerms.length > 0) {
                 termsListHtml = sale.invoiceTerms.map(t => `<li>${t}</li>`).join('');
@@ -397,9 +399,9 @@
             html += `
                 <div class="${termsSectionClass}">
                     <div class="r-terms-title"><i class="bi ${termsHeaderIcon}"></i> Terms & Conditions of Sale</div>
-                    <ul class="r-terms-list">
+                    <ol class="r-terms-list">
                         ${termsListHtml}
-                    </ul>
+                    </ol>
                 </div>
             `;
 
