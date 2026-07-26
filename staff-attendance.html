@@ -131,11 +131,11 @@
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 20px;">
-                    <button class="btn-punch btn-in" id="btn-punch-in" onclick="initiatePunch('PUNCH_IN')">
-                        <i class="bi bi-box-arrow-in-right"></i> PUNCH IN (Start Day)
+                    <button class="btn-punch btn-in" id="btn-punch-in" onclick="initiatePunch('PUNCH_IN')" style="display:none;">
+                        <i class="bi bi-box-arrow-in-right"></i> PUNCH IN (Start Shift / Return)
                     </button>
                     <button class="btn-punch btn-out" id="btn-punch-out" onclick="initiatePunch('PUNCH_OUT')" style="display:none;">
-                        <i class="bi bi-box-arrow-right"></i> PUNCH OUT (End Day)
+                        <i class="bi bi-box-arrow-right"></i> PUNCH OUT (Go on Break / Leave)
                     </button>
                 </div>
             </div>
@@ -322,7 +322,7 @@
         });
     });
 
-    // 2. Load Assigned Branches & Check Today's Punch Status
+    // 2. Load Assigned Branches & Check Today's Multi-Punch Status
     async function loadBranchesAndTodayStatus() {
         const db = firebase.firestore();
         const branchSelect = document.getElementById('branch-select');
@@ -340,7 +340,6 @@
             const bData = doc.data();
             const bId = bData.branchId;
 
-            // Filter strictly by staff permissions
             let isAssigned = false;
             if (myStaffProfile.permissions && myStaffProfile.permissions[bId]) {
                 if (Object.values(myStaffProfile.permissions[bId]).some(val => val === true)) {
@@ -357,7 +356,6 @@
             }
         });
 
-        // CONDITION: ONLY DISPLAY DROPDOWN IF ALLOTTED > 1 BRANCH
         if (companyBranches.length === 0) {
             selectWrapper.style.display = 'none';
             singleDisplay.style.display = 'none';
@@ -378,7 +376,7 @@
             handleBranchSelection();
         }
 
-        // Check Today's Attendance Activity & Calculate Shift Duration
+        // Check Today's Attendance Activity (No Index Required - Sorted Locally)
         const todayStr = new Date().toLocaleDateString('en-IN');
         db.collection('companies').doc(activeUserPhone).collection('attendance')
           .where('staffId', '==', activeStaffId)
@@ -398,19 +396,18 @@
                   return;
               }
 
+              // Local sort by timestamp descending
+              let rawRecords = [];
+              attSnap.forEach(doc => rawRecords.push({ id: doc.id, ...doc.data() }));
+              rawRecords.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
               listEl.innerHTML = "";
-              let branchPunches = {}; // Group timestamps by branch to calculate branch-specific duration
-
-              attSnap.forEach(doc => {
-                  const att = doc.data();
-                  const bId = att.branchId || 'default';
-                  if (!branchPunches[bId]) branchPunches[bId] = { in: null, out: null, name: att.branchName };
-
-                  if (att.type === 'PUNCH_IN') branchPunches[bId].in = new Date(att.timestamp);
-                  if (att.type === 'PUNCH_OUT') branchPunches[bId].out = new Date(att.timestamp);
-
+              let activeBranchRecords = rawRecords.filter(r => selectedBranch && r.branchId === selectedBranch.branchId);
+              
+              // Render Today's Activity Log
+              rawRecords.forEach(att => {
                   const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
-                  const typeText = att.type === 'PUNCH_IN' ? 'PUNCHED IN' : 'PUNCHED OUT';
+                  const typeText = att.type === 'PUNCH_IN' ? 'PUNCHED IN' : 'PUNCH OUT';
                   const geoText = att.distanceMeters !== undefined ? `${att.distanceMeters}m from counter` : `GPS Recorded`;
 
                   listEl.innerHTML += `
@@ -418,8 +415,8 @@
                           <div style="display:flex; align-items:center; gap:12px;">
                               <img src="${att.selfiePhoto}" class="thumb-selfie" onclick="openImagePreview('${att.selfiePhoto}')" title="Click to enlarge">
                               <div class="list-info">
-                                  <h4 style="color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} — ${att.timeStr}</h4>
-                                  <p><i class="bi bi-geo-alt"></i> ${att.branchName} (${geoText})</p>
+                                  <h4 style="color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} — ${att.timeStr} (${att.branchName})</h4>
+                                  <p><i class="bi bi-geo-alt"></i> ${geoText}</p>
                               </div>
                           </div>
                           <span class="status-badge" style="background:#dcfce7; color:#166534;">VERIFIED</span>
@@ -427,35 +424,49 @@
                   `;
               });
 
-              // CALCULATE AND DISPLAY SHIFT DURATION FOR ACTIVE BRANCH
-              const activeBId = selectedBranch ? selectedBranch.branchId : null;
-              if (activeBId && branchPunches[activeBId]) {
-                  const bp = branchPunches[activeBId];
-                  if (bp.in && bp.out) {
-                      const diffMs = bp.out - bp.in;
-                      const hrs = Math.floor(diffMs / (1000 * 60 * 60));
-                      const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+              // CHUNKED DURATION CALCULATION FOR ACTIVE BRANCH (Supports multiple breaks/punches)
+              if (activeBranchRecords.length > 0) {
+                  // Sort chronologically ascending to pair IN and OUT chunks
+                  let chronological = [...activeBranchRecords].reverse();
+                  let totalWorkedMs = 0;
+                  let openInTime = null;
+
+                  chronological.forEach(rec => {
+                      if (rec.type === 'PUNCH_IN') {
+                          openInTime = new Date(rec.timestamp);
+                      } else if (rec.type === 'PUNCH_OUT' && openInTime) {
+                          let outTime = new Date(rec.timestamp);
+                          totalWorkedMs += (outTime - openInTime);
+                          openInTime = null;
+                      }
+                  });
+
+                  let isOnDutyNow = (chronological[chronological.length - 1].type === 'PUNCH_IN');
+
+                  if (totalWorkedMs > 0 || !isOnDutyNow) {
+                      const hrs = Math.floor(totalWorkedMs / (1000 * 60 * 60));
+                      const mins = Math.floor((totalWorkedMs % (1000 * 60 * 60)) / (1000 * 60));
                       bannerEl.style.display = 'flex';
                       bannerEl.className = 'duration-banner';
-                      bannerEl.innerHTML = `<span><i class="bi bi-stopwatch"></i> Shift Duration (${bp.name}):</span> <span>${hrs} hrs ${mins} mins</span>`;
-                      punchInBtn.style.display = 'none';
-                      punchOutBtn.style.display = 'flex';
-                      punchOutBtn.disabled = true;
-                      punchOutBtn.innerHTML = `<i class="bi bi-check-all"></i> Day Shift Completed`;
-                  } else if (bp.in && !bp.out) {
-                      bannerEl.style.display = 'flex';
-                      bannerEl.className = 'duration-banner';
-                      bannerEl.style.background = 'linear-gradient(135deg, #059669, #10b981)';
-                      bannerEl.innerHTML = `<span><i class="bi bi-broadcast"></i> Shift Status (${bp.name}):</span> <span>Currently On Duty</span>`;
+                      bannerEl.innerHTML = `<span><i class="bi bi-stopwatch"></i> Total Active Work Time:</span> <span>${hrs} hrs ${mins} mins</span>`;
+                  }
+
+                  if (isOnDutyNow) {
                       punchInBtn.style.display = 'none';
                       punchOutBtn.style.display = 'flex';
                       if (isDeviceAuthorized) punchOutBtn.disabled = false;
+                  } else {
+                      punchInBtn.style.display = 'flex';
+                      punchOutBtn.style.display = 'none';
+                      if (isDeviceAuthorized) punchInBtn.disabled = false;
+                      punchInBtn.innerHTML = `<i class="bi bi-box-arrow-in-right"></i> PUNCH IN (Return from Break)`;
                   }
               } else {
                   bannerEl.style.display = 'none';
                   punchInBtn.style.display = 'flex';
                   punchOutBtn.style.display = 'none';
                   if (isDeviceAuthorized && companyBranches.length > 0) punchInBtn.disabled = false;
+                  punchInBtn.innerHTML = `<i class="bi bi-box-arrow-in-right"></i> PUNCH IN (Start Day)`;
               }
           });
     }
@@ -545,7 +556,6 @@
             resetModalBtn(); return;
         }
 
-        // Increased timeout to 15s to allow smartphone GPS antennas time to stabilize indoor signals
         navigator.geolocation.getCurrentPosition(async (position) => {
             const staffLat = position.coords.latitude;
             const staffLng = position.coords.longitude;
@@ -651,7 +661,7 @@
         btn.innerHTML = `<i class="bi bi-geo-alt-fill"></i> Capture Photo & Punch`;
     }
 
-    // 6. Load Attendance History & Calculate Past Shift Durations (Tab 2)
+    // 6. Load Attendance History & Calculate Past Shift Durations (Tab 2 - CLIENT SIDE SORT)
     async function loadAttendanceHistory() {
         const container = document.getElementById('history-list-container');
         container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;"><i class="bi bi-hourglass-split"></i> Loading history...</p>`;
@@ -659,40 +669,43 @@
         try {
             const db = firebase.firestore();
             const snap = await db.collection('companies').doc(activeUserPhone).collection('attendance')
-                                 .where('staffId', '==', activeStaffId)
-                                 .orderBy('timestamp', 'desc').limit(40).get();
+                                 .where('staffId', '==', activeStaffId).get();
 
             if (snap.empty) {
                 container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;">No attendance history recorded yet.</p>`;
                 return;
             }
 
-            // Group records by Date and Branch to calculate duration per shift
+            let allRecords = [];
+            snap.forEach(doc => allRecords.push(doc.data()));
+            allRecords.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
             let groupedShifts = {};
-            snap.forEach(doc => {
-                const att = doc.data();
+            allRecords.forEach(att => {
                 const key = `${att.dateStr}_${att.branchId}`;
                 if (!groupedShifts[key]) {
-                    groupedShifts[key] = { date: att.dateStr, branch: att.branchName, in: null, out: null, records: [] };
+                    groupedShifts[key] = { date: att.dateStr, branch: att.branchName, records: [] };
                 }
                 groupedShifts[key].records.push(att);
-                if (att.type === 'PUNCH_IN') groupedShifts[key].in = new Date(att.timestamp);
-                if (att.type === 'PUNCH_OUT') groupedShifts[key].out = new Date(att.timestamp);
             });
 
             container.innerHTML = "";
             for (const key in groupedShifts) {
                 const shift = groupedShifts[key];
-                let durText = "Incomplete Shift";
-                let durColor = "#64748b";
+                let chronological = [...shift.records].reverse();
+                let totalMs = 0;
+                let openIn = null;
 
-                if (shift.in && shift.out) {
-                    const diffMs = shift.out - shift.in;
-                    const h = Math.floor(diffMs / (1000 * 60 * 60));
-                    const m = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-                    durText = `Total Shift: ${h}h ${m}m`;
-                    durColor = "#1d4ed8";
-                }
+                chronological.forEach(r => {
+                    if (r.type === 'PUNCH_IN') openIn = new Date(r.timestamp);
+                    else if (r.type === 'PUNCH_OUT' && openIn) {
+                        totalMs += (new Date(r.timestamp) - openIn);
+                        openIn = null;
+                    }
+                });
+
+                let durText = totalMs > 0 ? `Active Work: ${Math.floor(totalMs/(1000*60*60))}h ${Math.floor((totalMs%(1000*60*60))/(1000*60))}m` : "Incomplete Shift";
+                let durColor = totalMs > 0 ? "#1d4ed8" : "#64748b";
 
                 container.innerHTML += `
                     <div style="background:#e0f2fe; border:1px solid #bae6fd; padding:8px 14px; border-radius:10px; margin-top:12px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:#0369a1;">
@@ -725,11 +738,11 @@
                 });
             }
         } catch (err) {
-            container.innerHTML = `<p style="text-align: center; color: var(--danger); font-size: 13px; font-weight: 700; padding: 20px 0;">Error loading history. Index required on timestamp.</p>`;
+            container.innerHTML = `<p style="text-align: center; color: var(--danger); font-size: 13px; font-weight: 700; padding: 20px 0;">Error loading history: ${err.message}</p>`;
         }
     }
 
-    // 7. Leave Application Engine (Tab 3)
+    // 7. Leave Application Engine (Tab 3 - CLIENT SIDE SORT)
     async function submitLeaveApplication() {
         const type = document.getElementById('leave-type').value;
         const start = document.getElementById('leave-start').value;
@@ -777,17 +790,19 @@
         try {
             const db = firebase.firestore();
             const snap = await db.collection('companies').doc(activeUserPhone).collection('leaves')
-                                 .where('staffId', '==', activeStaffId)
-                                 .orderBy('appliedAt', 'desc').limit(20).get();
+                                 .where('staffId', '==', activeStaffId).get();
 
             if (snap.empty) {
                 container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 15px 0;">No leave applications submitted yet.</p>`;
                 return;
             }
 
+            let allLeaves = [];
+            snap.forEach(doc => allLeaves.push(doc.data()));
+            allLeaves.sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));
+
             container.innerHTML = "";
-            snap.forEach(doc => {
-                const lv = doc.data();
+            allLeaves.forEach(lv => {
                 const fromStr = new Date(lv.startDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short'});
                 const toStr = new Date(lv.endDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
                 
@@ -807,7 +822,7 @@
                 `;
             });
         } catch (err) {
-            container.innerHTML = `<p style="text-align: center; color: var(--danger); font-size: 13px; font-weight: 700; padding: 15px 0;">Error loading leaves. Index required on appliedAt.</p>`;
+            container.innerHTML = `<p style="text-align: center; color: var(--danger); font-size: 13px; font-weight: 700; padding: 15px 0;">Error loading leaves: ${err.message}</p>`;
         }
     }
 
