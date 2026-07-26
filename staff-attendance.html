@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Staff Attendance & Leave - Business Saarthi</title>
+    <title>Staff Attendance & Payroll - Business Saarthi</title>
     
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -27,8 +27,8 @@
         .header-card p { margin: 4px 0 0 0; font-size: 13px; color: #ccfbf1; font-weight: 700; }
         
         /* Navigation Tabs */
-        .tab-nav { width: 100%; max-width: 650px; display: flex; background: white; border-radius: 14px; padding: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 20px; border: 1px solid var(--border); box-sizing: border-box; }
-        .tab-btn { flex: 1; border: none; background: transparent; padding: 12px 8px; border-radius: 10px; font-size: 13px; font-weight: 800; color: var(--text-light); cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .tab-nav { width: 100%; max-width: 650px; display: flex; background: white; border-radius: 14px; padding: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 20px; border: 1px solid var(--border); box-sizing: border-box; overflow-x: auto; gap: 4px; }
+        .tab-btn { flex: 1; min-width: 110px; border: none; background: transparent; padding: 10px 6px; border-radius: 10px; font-size: 12px; font-weight: 800; color: var(--text-light); cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
         .tab-btn.active { background: #f0fdf4; color: #059669; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.15); }
         
         .tab-content { width: 100%; max-width: 650px; display: none; flex-direction: column; gap: 15px; }
@@ -74,6 +74,11 @@
         /* Duration Banner */
         .duration-banner { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); }
 
+        /* Salary Breakdown Table */
+        .pay-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+        .pay-table td { padding: 8px 4px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .pay-table tr:last-child td { border-bottom: none; font-weight: 900; font-size: 16px; color: var(--navy); border-top: 2px solid var(--navy); padding-top: 12px; }
+
         /* Modal & Liveness Flash */
         .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.85); z-index: 5000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px); }
         .modal-card { background: white; width: 100%; max-width: 400px; border-radius: 20px; padding: 24px; position: relative; text-align: center; box-sizing: border-box; overflow: hidden; }
@@ -87,14 +92,15 @@
 <div class="wrapper">
     <div class="header-card">
         <h1 id="display-shop-name">Loading Workspace...</h1>
-        <p id="display-staff-name"><i class="bi bi-person-badge-fill"></i> Staff Attendance & Leave Portal</p>
+        <p id="display-staff-name"><i class="bi bi-person-badge-fill"></i> Staff Attendance & Payroll Portal</p>
     </div>
 
     <!-- TAB NAVIGATION -->
     <div class="tab-nav">
-        <button class="tab-btn active" onclick="switchTab('punch')" id="tab-btn-punch"><i class="bi bi-stopwatch-fill"></i> Daily Punch</button>
-        <button class="tab-btn" onclick="switchTab('history')" id="tab-btn-history"><i class="bi bi-calendar-check-fill"></i> My History</button>
-        <button class="tab-btn" onclick="switchTab('leave')" id="tab-btn-leave"><i class="bi bi-calendar2-plus-fill"></i> Leave Apply</button>
+        <button class="tab-btn active" onclick="switchTab('punch')" id="tab-btn-punch"><i class="bi bi-stopwatch-fill"></i> Punch</button>
+        <button class="tab-btn" onclick="switchTab('history')" id="tab-btn-history"><i class="bi bi-calendar-check-fill"></i> History</button>
+        <button class="tab-btn" onclick="switchTab('salary')" id="tab-btn-salary"><i class="bi bi-wallet2"></i> Salary</button>
+        <button class="tab-btn" onclick="switchTab('leave')" id="tab-btn-leave"><i class="bi bi-calendar2-plus-fill"></i> Leaves</button>
     </div>
 
     <!-- TAB 1: DAILY PUNCH SECTION -->
@@ -107,13 +113,11 @@
             </div>
 
             <div id="punch-controls-block">
-                <!-- DROPDOWN: ONLY VISIBLE IF ASSIGNED > 1 BRANCH -->
                 <div class="form-group" id="branch-select-wrapper" style="display:none;">
                     <label><i class="bi bi-shop"></i> Select Assigned Branch</label>
                     <select id="branch-select" class="form-control" onchange="handleBranchSelection()"></select>
                 </div>
 
-                <!-- STATIC BADGE: VISIBLE IF ASSIGNED TO EXACTLY 1 BRANCH -->
                 <div id="single-branch-display" class="alert-box alert-info" style="display:none; justify-content:space-between; background:#eff6ff; border-color:#bfdbfe; color:#1e3a8a;">
                     <div style="display:flex; align-items:center; gap:8px;">
                         <i class="bi bi-building-fill" style="font-size:18px; color:#3b82f6;"></i>
@@ -141,7 +145,6 @@
             </div>
         </div>
 
-        <!-- Today's Activity Summary & Shift Duration -->
         <div class="card">
             <h3 class="card-title"><i class="bi bi-clock-history text-success"></i> Today's Activity & Duration</h3>
             <div id="today-duration-banner" style="display:none;"></div>
@@ -151,18 +154,76 @@
         </div>
     </div>
 
-    <!-- TAB 2: MY ATTENDANCE HISTORY -->
+    <!-- TAB 2: MY ATTENDANCE HISTORY (ON DEMAND + LOCAL CACHE) -->
     <div class="tab-content" id="tab-history">
         <div class="card">
-            <h3 class="card-title"><i class="bi bi-list-check text-primary"></i> Past 30 Days Attendance</h3>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--bg); padding-bottom:10px; margin-bottom:15px;">
+                <h3 class="card-title" style="margin:0; border:none; padding:0;"><i class="bi bi-list-check text-primary"></i> Attendance Ledger</h3>
+                <button onclick="loadAttendanceHistory(true)" style="background:#e0f2fe; color:#0284c7; border:none; padding:6px 12px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;"><i class="bi bi-arrow-repeat"></i> Refresh (Cloud)</button>
+            </div>
             <div id="history-list-container">
-                <p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;">Loading attendance records...</p>
+                <p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;">Click to load your attendance history on demand.</p>
             </div>
         </div>
     </div>
 
-    <!-- TAB 3: LEAVE APPLICATION & TRACKING -->
+    <!-- TAB 3: SALARY & PAYSLIP BREAKDOWN -->
+    <div class="tab-content" id="tab-salary">
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-calculator text-primary"></i> Estimated Salary Statement</h3>
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #cbd5e1; margin-bottom:15px;">
+                <div><label style="font-size:11px; font-weight:800; color:#64748b; display:block;">Period Start</label><input type="date" id="my-sal-start" class="form-control" style="padding:8px; font-size:13px;" onchange="calculateMySalaryStatement()"></div>
+                <div><label style="font-size:11px; font-weight:800; color:#64748b; display:block;">Period End</label><input type="date" id="my-sal-end" class="form-control" style="padding:8px; font-size:13px;" onchange="calculateMySalaryStatement()"></div>
+            </div>
+
+            <table class="pay-table" id="my-pay-table">
+                <tr>
+                    <td><strong>Base Salary</strong></td>
+                    <td style="text-align:right;" id="my-disp-base">₹0.00</td>
+                </tr>
+                <tr>
+                    <td><strong>+ Overtime Bonus</strong></td>
+                    <td style="text-align:right; color:#059669;" id="my-disp-ot">+ ₹0.00</td>
+                </tr>
+                <tr>
+                    <td><strong>+ Sales Commission</strong></td>
+                    <td style="text-align:right; color:#3b82f6;" id="my-disp-inc">+ ₹0.00</td>
+                </tr>
+                <tr>
+                    <td><strong>- Unpaid Leave Deduction</strong></td>
+                    <td style="text-align:right; color:#ef4444;" id="my-disp-leave">- ₹0.00</td>
+                </tr>
+                <tr>
+                    <td><strong>- Cash Advance Deduction</strong></td>
+                    <td style="text-align:right; color:#f59e0b;" id="my-disp-adv">- ₹0.00</td>
+                </tr>
+                <tr>
+                    <td>ESTIMATED NET PAY</td>
+                    <td style="text-align:right; color:#166534;" id="my-disp-net">₹0.00</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 4: LEAVE & CASH ADVANCE REQUESTS -->
     <div class="tab-content" id="tab-leave">
+        <!-- CASH ADVANCE REQUEST CARD -->
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-cash-coin text-warning"></i> Request Cash Advance</h3>
+            <div class="form-group">
+                <label>Amount Requested (₹)</label>
+                <input type="number" id="req-adv-amt" class="form-control" placeholder="e.g., 2000">
+            </div>
+            <div class="form-group">
+                <label>Reason / Note</label>
+                <textarea id="req-adv-reason" class="form-control" rows="2" placeholder="Briefly state reason..."></textarea>
+            </div>
+            <button class="btn-submit" style="background:#0d9488;" onclick="submitAdvanceRequest()">
+                <i class="bi bi-send-fill"></i> Submit Advance Request
+            </button>
+        </div>
+
         <div class="card">
             <h3 class="card-title"><i class="bi bi-send-plus-fill text-primary"></i> Apply For Leave</h3>
             
@@ -262,7 +323,8 @@
         document.getElementById(`tab-btn-${tabId}`).classList.add('active');
         document.getElementById(`tab-${tabId}`).classList.add('active');
         
-        if (tabId === 'history') loadAttendanceHistory();
+        if (tabId === 'history') loadAttendanceHistory(false);
+        if (tabId === 'salary') initSalaryTab();
         if (tabId === 'leave') loadMyAppliedLeaves();
     }
 
@@ -376,7 +438,7 @@
             handleBranchSelection();
         }
 
-        // Check Today's Attendance Activity (No Index Required - Sorted Locally)
+        // Check Today's Attendance Activity
         const todayStr = new Date().toLocaleDateString('en-IN');
         db.collection('companies').doc(activeUserPhone).collection('attendance')
           .where('staffId', '==', activeStaffId)
@@ -396,15 +458,16 @@
                   return;
               }
 
-              // Local sort by timestamp descending
               let rawRecords = [];
               attSnap.forEach(doc => rawRecords.push({ id: doc.id, ...doc.data() }));
               rawRecords.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
+              // Invalidate local cache on new punch
+              localStorage.removeItem('staff_att_cache_' + activeStaffId);
+
               listEl.innerHTML = "";
               let activeBranchRecords = rawRecords.filter(r => selectedBranch && r.branchId === selectedBranch.branchId);
               
-              // Render Today's Activity Log
               rawRecords.forEach(att => {
                   const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
                   const typeText = att.type === 'PUNCH_IN' ? 'PUNCHED IN' : 'PUNCH OUT';
@@ -424,9 +487,7 @@
                   `;
               });
 
-              // CHUNKED DURATION CALCULATION FOR ACTIVE BRANCH (Supports multiple breaks/punches)
               if (activeBranchRecords.length > 0) {
-                  // Sort chronologically ascending to pair IN and OUT chunks
                   let chronological = [...activeBranchRecords].reverse();
                   let totalWorkedMs = 0;
                   let openInTime = null;
@@ -661,10 +722,24 @@
         btn.innerHTML = `<i class="bi bi-geo-alt-fill"></i> Capture Photo & Punch`;
     }
 
-    // 6. Load Attendance History & Calculate Past Shift Durations (Tab 2 - CLIENT SIDE SORT)
-    async function loadAttendanceHistory() {
+    // 6. Load Attendance History (On Demand + Local Device Caching)
+    async function loadAttendanceHistory(forceRefresh = false) {
         const container = document.getElementById('history-list-container');
-        container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;"><i class="bi bi-hourglass-split"></i> Loading history...</p>`;
+        const cacheKey = 'staff_att_cache_' + activeStaffId;
+
+        // Check local storage cache if not forcing refresh
+        if (!forceRefresh) {
+            const cachedData = localStorage.getItem(cacheKey);
+            if (cachedData) {
+                try {
+                    const parsed = JSON.parse(cachedData);
+                    renderAttendanceRecordsToScreen(parsed, true);
+                    return;
+                } catch(e) {}
+            }
+        }
+
+        container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;"><i class="bi bi-hourglass-split"></i> Fetching records from cloud...</p>`;
 
         try {
             const db = firebase.firestore();
@@ -680,69 +755,206 @@
             snap.forEach(doc => allRecords.push(doc.data()));
             allRecords.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
-            let groupedShifts = {};
-            allRecords.forEach(att => {
-                const key = `${att.dateStr}_${att.branchId}`;
-                if (!groupedShifts[key]) {
-                    groupedShifts[key] = { date: att.dateStr, branch: att.branchName, records: [] };
-                }
-                groupedShifts[key].records.push(att);
-            });
+            // Save to local device cache
+            localStorage.setItem(cacheKey, JSON.stringify(allRecords));
+            renderAttendanceRecordsToScreen(allRecords, false);
 
-            container.innerHTML = "";
-            for (const key in groupedShifts) {
-                const shift = groupedShifts[key];
-                let chronological = [...shift.records].reverse();
-                let totalMs = 0;
-                let openIn = null;
-
-                chronological.forEach(r => {
-                    if (r.type === 'PUNCH_IN') openIn = new Date(r.timestamp);
-                    else if (r.type === 'PUNCH_OUT' && openIn) {
-                        totalMs += (new Date(r.timestamp) - openIn);
-                        openIn = null;
-                    }
-                });
-
-                let durText = totalMs > 0 ? `Active Work: ${Math.floor(totalMs/(1000*60*60))}h ${Math.floor((totalMs%(1000*60*60))/(1000*60))}m` : "Incomplete Shift";
-                let durColor = totalMs > 0 ? "#1d4ed8" : "#64748b";
-
-                container.innerHTML += `
-                    <div style="background:#e0f2fe; border:1px solid #bae6fd; padding:8px 14px; border-radius:10px; margin-top:12px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:#0369a1;">
-                        <span><i class="bi bi-calendar-event"></i> ${shift.date} — ${shift.branch}</span>
-                        <span style="background:white; padding:2px 8px; border-radius:6px; color:${durColor};">${durText}</span>
-                    </div>
-                `;
-
-                shift.records.forEach(att => {
-                    const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
-                    const typeText = att.type === 'PUNCH_IN' ? 'PUNCH IN' : 'PUNCH OUT';
-                    const geoText = att.distanceMeters !== undefined ? `${att.distanceMeters}m from counter` : `GPS Verified`;
-                    const photoSrc = att.selfiePhoto === "VERIFIED_AND_PURGED" ? "" : att.selfiePhoto;
-
-                    let imgHtml = photoSrc ? `<img src="${photoSrc}" class="thumb-selfie" onclick="openImagePreview('${photoSrc}')" title="Click to view selfie">` 
-                                           : `<div class="thumb-selfie" style="display:flex;align-items:center;justify-content:center;background:#e2e8f0;font-size:10px;color:#64748b;">Purged</div>`;
-
-                    container.innerHTML += `
-                        <div class="list-item" style="margin-left:8px;">
-                            <div style="display:flex; align-items:center; gap:12px;">
-                                ${imgHtml}
-                                <div class="list-info">
-                                    <h4 style="color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} — ${att.timeStr}</h4>
-                                    <p style="font-size:11px; color:#0369a1; margin-top:2px;"><i class="bi bi-geo-alt"></i> ${geoText}</p>
-                                </div>
-                            </div>
-                            <span class="status-badge" style="background:#dcfce7; color:#166534;">${att.status || 'VERIFIED'}</span>
-                        </div>
-                    `;
-                });
-            }
         } catch (err) {
             container.innerHTML = `<p style="text-align: center; color: var(--danger); font-size: 13px; font-weight: 700; padding: 20px 0;">Error loading history: ${err.message}</p>`;
         }
     }
 
-    // 7. Leave Application Engine (Tab 3 - CLIENT SIDE SORT)
+    function renderAttendanceRecordsToScreen(allRecords, fromCache) {
+        const container = document.getElementById('history-list-container');
+        const cacheBanner = fromCache ? `<div style="background:#dcfce7; color:#166534; padding:6px 12px; border-radius:8px; font-size:11px; font-weight:800; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;"><span>⚡ Loaded from local device cache (0 Reads)</span> <button onclick="loadAttendanceHistory(true)" style="background:none; border:none; color:#166534; cursor:pointer; font-weight:900; text-decoration:underline;">Refresh</button></div>` : ``;
+
+        let groupedShifts = {};
+        allRecords.forEach(att => {
+            const key = `${att.dateStr}_${att.branchId}`;
+            if (!groupedShifts[key]) {
+                groupedShifts[key] = { date: att.dateStr, branch: att.branchName, records: [] };
+            }
+            groupedShifts[key].records.push(att);
+        });
+
+        container.innerHTML = cacheBanner;
+        for (const key in groupedShifts) {
+            const shift = groupedShifts[key];
+            let chronological = [...shift.records].reverse();
+            let totalMs = 0;
+            let openIn = null;
+
+            chronological.forEach(r => {
+                if (r.type === 'PUNCH_IN') openIn = new Date(r.timestamp);
+                else if (r.type === 'PUNCH_OUT' && openIn) {
+                    totalMs += (new Date(r.timestamp) - openIn);
+                    openIn = null;
+                }
+            });
+
+            let durText = totalMs > 0 ? `Active Work: ${Math.floor(totalMs/(1000*60*60))}h ${Math.floor((totalMs%(1000*60*60))/(1000*60))}m` : "Incomplete Shift";
+            let durColor = totalMs > 0 ? "#1d4ed8" : "#64748b";
+
+            container.innerHTML += `
+                <div style="background:#e0f2fe; border:1px solid #bae6fd; padding:8px 14px; border-radius:10px; margin-top:12px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:#0369a1;">
+                    <span><i class="bi bi-calendar-event"></i> ${shift.date} — ${shift.branch}</span>
+                    <span style="background:white; padding:2px 8px; border-radius:6px; color:${durColor};">${durText}</span>
+                </div>
+            `;
+
+            shift.records.forEach(att => {
+                const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
+                const typeText = att.type === 'PUNCH_IN' ? 'PUNCH IN' : 'PUNCH OUT';
+                const geoText = att.distanceMeters !== undefined ? `${att.distanceMeters}m from counter` : `GPS Verified`;
+                const photoSrc = att.selfiePhoto === "VERIFIED_AND_PURGED" ? "" : att.selfiePhoto;
+
+                let imgHtml = photoSrc ? `<img src="${photoSrc}" class="thumb-selfie" onclick="openImagePreview('${photoSrc}')" title="Click to view selfie">` 
+                                       : `<div class="thumb-selfie" style="display:flex;align-items:center;justify-content:center;background:#e2e8f0;font-size:10px;color:#64748b;">Purged</div>`;
+
+                container.innerHTML += `
+                    <div class="list-item" style="margin-left:8px;">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            ${imgHtml}
+                            <div class="list-info">
+                                <h4 style="color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} — ${att.timeStr}</h4>
+                                <p style="font-size:11px; color:#0369a1; margin-top:2px;"><i class="bi bi-geo-alt"></i> ${geoText}</p>
+                            </div>
+                        </div>
+                        <span class="status-badge" style="background:#dcfce7; color:#166534;">${att.status || 'VERIFIED'}</span>
+                    </div>
+                `;
+            });
+        }
+    }
+
+    // --- SALARY & PAYSLIP BREAKDOWN STATEMENT (TAB 3) ---
+    async function initSalaryTab() {
+        const now = new Date();
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+        const today = now.toISOString().split('T')[0];
+        document.getElementById('my-sal-start').value = firstDay;
+        document.getElementById('my-sal-end').value = today;
+        calculateMySalaryStatement();
+    }
+
+    async function calculateMySalaryStatement() {
+        const startStr = document.getElementById('my-sal-start').value;
+        const endStr = document.getElementById('my-sal-end').value;
+        if (!startStr || !endStr) return;
+
+        const db = firebase.firestore();
+        let start = new Date(startStr); start.setHours(0,0,0,0);
+        let end = new Date(endStr); end.setHours(23,59,59,999);
+
+        const base = parseFloat(myStaffProfile.baseSalary || 0);
+        document.getElementById('my-disp-base').innerText = `₹${base.toFixed(2)}`;
+
+        // Calculate Overtime
+        let otHours = 0;
+        try {
+            const attSnap = await db.collection('companies').doc(activeUserPhone).collection('attendance')
+                                    .where('staffId', '==', activeStaffId).get();
+            let shiftMap = {};
+            attSnap.forEach(doc => {
+                const d = doc.data();
+                const dTime = new Date(d.timestamp);
+                if (dTime >= start && dTime <= end) {
+                    const k = d.dateStr;
+                    if(!shiftMap[k]) shiftMap[k] = { in: null, out: null };
+                    if(d.type === 'PUNCH_IN') shiftMap[k].in = new Date(d.timestamp);
+                    if(d.type === 'PUNCH_OUT') shiftMap[k].out = new Date(d.timestamp);
+                }
+            });
+            for(const k in shiftMap) {
+                if(shiftMap[k].in && shiftMap[k].out) {
+                    const hrs = (shiftMap[k].out - shiftMap[k].in) / (1000 * 60 * 60);
+                    if(hrs > 8) otHours += (hrs - 8);
+                }
+            }
+        } catch(e) {}
+        const otRate = parseFloat(myStaffProfile.hourlyOtRate || 0);
+        const otBonus = Math.round(otHours * otRate);
+        document.getElementById('my-disp-ot').innerText = `+ ₹${otBonus.toFixed(2)}`;
+
+        // Calculate Sales Commission
+        let totalSalesVol = 0; let totalBillsCount = 0; let salesComm = 0;
+        try {
+            const branches = Array.isArray(myStaffProfile.assignedBranch) ? myStaffProfile.assignedBranch : [myStaffProfile.assignedBranch];
+            for(const bId of branches) {
+                if(!bId) continue;
+                const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(bId).collection('sales')
+                                          .where('staffName', '==', myStaffProfile.name).get();
+                salesSnap.forEach(doc => {
+                    const s = doc.data();
+                    const sTime = s.timestamp ? s.timestamp.toDate() : new Date();
+                    if(!s.isReturn && sTime >= start && sTime <= end) {
+                        totalSalesVol += (s.totalAmount || 0); totalBillsCount++;
+                    }
+                });
+            }
+            if(myStaffProfile.salesIncentiveType === 'flat') salesComm = totalBillsCount * (myStaffProfile.salesIncentiveVal || 0);
+            if(myStaffProfile.salesIncentiveType === 'percent') salesComm = totalSalesVol * ((myStaffProfile.salesIncentiveVal || 0) / 100);
+        } catch(e) {}
+        salesComm = Math.round(salesComm);
+        document.getElementById('my-disp-inc').innerText = `+ ₹${salesComm.toFixed(2)}`;
+
+        // Calculate Unpaid Leaves
+        let leaveDeduct = 0;
+        try {
+            const lvSnap = await db.collection('companies').doc(activeUserPhone).collection('leaves')
+                                   .where('staffId', '==', activeStaffId).where('status', '==', 'APPROVED').get();
+            let leavesTaken = 0;
+            lvSnap.forEach(doc => {
+                const l = doc.data(); const lStart = new Date(l.startDate); const lEnd = new Date(l.endDate);
+                if(lStart <= end && lEnd >= start) {
+                    const days = Math.round((lEnd - lStart) / (1000 * 60 * 60 * 24)) + 1;
+                    leavesTaken += days;
+                }
+            });
+            const allowed = myStaffProfile.allowedPaidLeaves !== undefined ? myStaffProfile.allowedPaidLeaves : 2;
+            if(leavesTaken > allowed) {
+                leaveDeduct = Math.round((leavesTaken - allowed) * (base / 30));
+            }
+        } catch(e) {}
+        document.getElementById('my-disp-leave').innerText = `- ₹${leaveDeduct.toFixed(2)}`;
+
+        // Cash Advance Deduction
+        const advPending = parseFloat(myStaffProfile.pendingAdvance || 0);
+        document.getElementById('my-disp-adv').innerText = `- ₹${advPending.toFixed(2)}`;
+
+        // Final Net Estimated Pay
+        const net = base + otBonus + salesComm - leaveDeduct - advPending;
+        document.getElementById('my-disp-net').innerText = `₹${net.toFixed(2)}`;
+    }
+
+    // --- CASH ADVANCE REQUEST ENGINE (TAB 4) ---
+    async function submitAdvanceRequest() {
+        const amt = parseFloat(document.getElementById('req-adv-amt').value);
+        const reason = document.getElementById('req-adv-reason').value.trim();
+
+        if (isNaN(amt) || amt <= 0) return alert("Please enter a valid advance amount.");
+        if (!reason) return alert("Please state a brief reason for your advance request.");
+
+        try {
+            const db = firebase.firestore();
+            await db.collection('companies').doc(activeUserPhone).collection('advanceRequests').add({
+                staffId: activeStaffId,
+                staffName: myStaffProfile.name || "Staff Member",
+                amount: amt,
+                reason: reason,
+                status: "PENDING",
+                requestedAt: new Date().toISOString()
+            });
+
+            alert("✅ Cash Advance Request Submitted Successfully!");
+            document.getElementById('req-adv-amt').value = "";
+            document.getElementById('req-adv-reason').value = "";
+        } catch (err) {
+            alert("Database Error: " + err.message);
+        }
+    }
+
+    // --- LEAVE APPLICATION ENGINE (TAB 4) ---
     async function submitLeaveApplication() {
         const type = document.getElementById('leave-type').value;
         const start = document.getElementById('leave-start').value;
