@@ -19,11 +19,11 @@
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--text); }
         .wrapper { display: flex; flex-direction: column; align-items: center; min-height: 100vh; width: 100%; padding: 20px 12px; box-sizing: border-box; }
         
-        .header-section { width: 100%; max-width: 700px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .header-section { width: 100%; max-width: 700px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
         .header-section h1 { font-size: 22px; font-weight: 900; color: #1e3a8a; margin: 0; display: flex; align-items: center; gap: 8px;}
         
-        .btn-top-action { background: linear-gradient(135deg, #0d9488, #0f766e); color: white; border: none; padding: 12px 20px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3); }
-        .btn-top-action-back { background: #ffffff; color: #475569; border: 2px solid #cbd5e1; padding: 10px 16px; border-radius: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px;}
+        .btn-top-action { background: linear-gradient(135deg, #0d9488, #0f766e); color: white; border: none; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3); display: inline-flex; align-items: center; gap: 6px; }
+        .btn-top-action-back { background: #ffffff; color: #475569; border: 2px solid #cbd5e1; padding: 8px 14px; border-radius: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px;}
 
         /* Leave Approval Inbox Banner */
         #leave-inbox-banner { width: 100%; max-width: 700px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; padding: 14px 18px; border-radius: 14px; margin-bottom: 18px; display: none; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3); box-sizing: border-box; }
@@ -92,15 +92,16 @@
         input:checked + .slider { background-color: #10b981; }
         input:checked + .slider:before { transform: translateX(20px); }
 
-        /* Modals & Payroll Calculator Table */
+        /* Modals */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
-        .modal-card { background: white; width: 100%; max-width: 500px; border-radius: 20px; padding: 24px; position: relative; max-height: 90vh; overflow-y: auto; box-sizing: border-box; text-align: left; }
+        .modal-card { background: white; width: 100%; max-width: 520px; border-radius: 20px; padding: 24px; position: relative; max-height: 90vh; overflow-y: auto; box-sizing: border-box; text-align: left; }
         .modal-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; color: #475569;}
         
         .pay-table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 13px; }
         .pay-table td { padding: 8px 4px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
         .pay-table tr:last-child td { border-bottom: none; font-weight: 900; font-size: 16px; color: var(--navy); border-top: 2px solid var(--navy); padding-top: 12px; }
         .pay-input { width: 90px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: right; font-weight: 800; font-size: 13px; }
+        .thumb-selfie { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0; }
     </style>
 </head>
 <body>
@@ -108,7 +109,10 @@
 <div class="wrapper">
     <div class="header-section">
         <a href="/dashboard.html" class="btn-top-action-back"><i class="bi bi-arrow-left"></i> Back</a>
-        <button class="btn-top-action" onclick="toggleStaffForm()"><i class="bi bi-person-plus-fill"></i> Add Staff</button>
+        <div style="display:flex; gap:8px;">
+            <button class="btn-top-action" style="background:#3b82f6;" onclick="openBranchAttendanceModal()"><i class="bi bi-calendar2-check-fill"></i> Branch Attendance</button>
+            <button class="btn-top-action" onclick="toggleStaffForm()"><i class="bi bi-person-plus-fill"></i> Add Staff</button>
+        </div>
     </div>
     
     <div class="header-section" style="margin-bottom: 10px;">
@@ -166,7 +170,7 @@
             </div>
         </div>
 
-        <!-- NEW: SALES INCENTIVE & COMMISSION SETUP -->
+        <!-- SALES INCENTIVE & COMMISSION SETUP -->
         <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:14px; border-radius:12px; margin-bottom:15px;">
             <label style="color:#1e3a8a; font-size:12px; font-weight:800; display:block; margin-bottom:10px; text-transform:uppercase;"><i class="bi bi-graph-up-arrow"></i> Sales Incentive / Commission Rules</label>
             <div class="grid-2">
@@ -228,6 +232,33 @@
     </div>
 </div>
 
+<!-- BRANCH ATTENDANCE VIEWER MODAL (ON-DEMAND + LOCAL CACHE) -->
+<div id="branch-attendance-modal" class="modal-overlay">
+    <div class="modal-card" style="max-width:600px;">
+        <button class="modal-close" onclick="document.getElementById('branch-attendance-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
+        <h3 style="margin:0 0 4px 0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-calendar2-check text-primary"></i> Branch Attendance Ledger</h3>
+        <p style="font-size:12px; color:#64748b; font-weight:700; margin-bottom:15px;">Select branch and date to review staff punches and photographs.</p>
+        
+        <div style="display:grid; grid-template-columns:1.5fr 1fr auto; gap:8px; margin-bottom:15px; align-items:flex-end;">
+            <div>
+                <label style="font-size:11px; font-weight:800; color:#64748b; display:block; margin-bottom:4px;">Select Branch</label>
+                <select id="ba-branch-select" class="form-control-custom" style="padding:10px; font-size:13px;"></select>
+            </div>
+            <div>
+                <label style="font-size:11px; font-weight:800; color:#64748b; display:block; margin-bottom:4px;">Select Date</label>
+                <input type="date" id="ba-date-picker" class="form-control-custom" style="padding:8px; font-size:13px;">
+            </div>
+            <div>
+                <button class="btn-save" style="padding:10px 16px; font-size:14px;" onclick="fetchBranchAttendanceOnDemand()"><i class="bi bi-search"></i> Load</button>
+            </div>
+        </div>
+
+        <div id="ba-results-container" style="max-height:50vh; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px;">
+            <p style="text-align:center; color:#64748b; font-weight:700; padding:20px 0;">Select branch and date above, then click Load.</p>
+        </div>
+    </div>
+</div>
+
 <!-- MASTER PAYROLL CALCULATOR MODAL -->
 <div id="salary-modal" class="modal-overlay">
     <div class="modal-card" style="max-width:520px;">
@@ -240,7 +271,6 @@
             <div><label style="font-size:11px; font-weight:800; color:#64748b; display:block;">Period End</label><input type="date" id="sal-end" class="form-control-custom" style="padding:6px; font-size:13px;" onchange="calculatePayrollSheet()"></div>
         </div>
 
-        <!-- LIVE PAYROLL STATEMENT TABLE -->
         <table class="pay-table" id="pay-sheet-table">
             <tr>
                 <td><strong>Base Salary</strong> <span style="font-size:11px; color:#64748b;" id="disp-days-present">(0 days present)</span></td>
@@ -296,12 +326,12 @@
     </div>
 </div>
 
-<!-- CASH ADVANCE / UDHAAR MODAL -->
+<!-- CASH ADVANCE / UDHAAR MODAL (PRE-FILLED FROM EMPLOYEE REQUEST) -->
 <div id="advance-modal" class="modal-overlay">
     <div class="modal-card" style="max-width:400px;">
         <button class="modal-close" onclick="document.getElementById('advance-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
-        <h3 id="adv-modal-title" style="margin:0 0 5px 0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-cash-coin text-warning"></i> Give Cash Advance</h3>
-        <p style="font-size:12px; color:#64748b; font-weight:700; margin-bottom:15px;" id="adv-staff-subtitle">Will be deducted from next salary payout.</p>
+        <h3 id="adv-modal-title" style="margin:0 0 5px 0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-cash-coin text-warning"></i> Approve Cash Advance</h3>
+        <p style="font-size:12px; color:#64748b; font-weight:700; margin-bottom:15px;" id="adv-staff-subtitle">Requested by employee. You may adjust amount if needed.</p>
         
         <label style="font-size:12px; font-weight:800; color:#475569; display:block; margin-bottom:6px;">Advance Amount (₹) *</label>
         <input type="number" id="adv-amt" class="form-control-custom" placeholder="e.g. 2000" style="margin-bottom:15px;">
@@ -314,7 +344,7 @@
         
         <div class="action-row" style="margin-top:0;">
             <button class="btn-cancel" onclick="document.getElementById('advance-modal').style.display='none'">Cancel</button>
-            <button class="btn-save" style="background:#0d9488;" onclick="submitCashAdvance()"><i class="bi bi-check2-circle"></i> Record Advance</button>
+            <button class="btn-save" style="background:#0d9488;" onclick="submitCashAdvance()"><i class="bi bi-check2-circle"></i> Approve & Issue Advance</button>
         </div>
     </div>
 </div>
@@ -325,7 +355,6 @@
         <button class="modal-close" onclick="document.getElementById('leave-inbox-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
         <h3 style="margin:0 0 4px 0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-inbox-fill text-warning"></i> Leave Requests Inbox</h3>
         <p style="font-size:12px; color:#64748b; font-weight:700; margin-bottom:15px;">Review and action staff leave applications.</p>
-        
         <div id="leave-inbox-list" style="max-height:60vh; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px;"></div>
     </div>
 </div>
@@ -361,6 +390,14 @@
     </div>
 </div>
 
+<!-- IMAGE PREVIEW MODAL -->
+<div class="modal-overlay" id="image-preview-modal" onclick="this.style.display='none'">
+    <div style="background:white; padding:15px; border-radius:14px; max-width:90%; text-align:center;" onclick="event.stopPropagation()">
+        <img id="preview-img-target" src="" style="max-width:100%; max-height:75vh; border-radius:10px; border:2px solid var(--border);">
+        <p style="margin:10px 0 0 0; font-size:12px; font-weight:800; color:#64748b;">Click anywhere outside to close</p>
+    </div>
+</div>
+
 <script src="/auth.js"></script>
 
 <script>
@@ -369,6 +406,8 @@
     let globalBranchesData = {};
     let currentFilter = 'active'; 
     let pendingLeavesData = [];
+    let pendingAdvancesData = {}; // Maps staffId -> advance request object
+    let branchAttendanceCache = {}; // Local memory cache for branch attendance to reduce Firebase reads
 
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged((user) => {
@@ -377,6 +416,7 @@
                 loadBranchDropdown();
                 loadStaffRealtime();
                 listenToPendingLeaves();
+                listenToPendingAdvances();
             }
         });
     });
@@ -416,6 +456,8 @@
         db.collection('companies').doc(activeUserPhone).collection('branches').get().then(snap => {
             const container = document.getElementById('stf-branch-container'); container.innerHTML = '';
             const branchFilter = document.getElementById('branch-filter'); branchFilter.innerHTML = `<option value="">All Branches</option>`;
+            const baSelect = document.getElementById('ba-branch-select'); baSelect.innerHTML = `<option value="">Choose Branch...</option>`;
+            
             globalBranchesData = {};
             snap.forEach(doc => {
                 const branch = doc.data();
@@ -426,12 +468,13 @@
                         ${branch.branchName}
                     </label>`;
                 branchFilter.innerHTML += `<option value="${branch.branchId}">${branch.branchName}</option>`;
+                baSelect.innerHTML += `<option value="${branch.branchId}">${branch.branchName}</option>`;
             });
             if(snap.empty) container.innerHTML = '<span style="color: #ef4444; font-size: 14px; font-weight:700;">No branches found. Please add a branch first.</span>';
         });
     }
 
-    // --- LEAVE INBOX LISTENER ---
+    // --- LEAVE & ADVANCE REQUEST LISTENERS ---
     function listenToPendingLeaves() {
         const activeUserPhone = localStorage.getItem("activeUserPhone");
         const db = firebase.firestore();
@@ -440,15 +483,112 @@
           .onSnapshot((snap) => {
               pendingLeavesData = [];
               snap.forEach(doc => pendingLeavesData.push({ id: doc.id, ...doc.data() }));
-              
               const banner = document.getElementById('leave-inbox-banner');
               if (pendingLeavesData.length > 0) {
                   banner.style.display = 'flex';
                   document.getElementById('pending-leave-count').innerText = pendingLeavesData.length;
-              } else {
-                  banner.style.display = 'none';
-              }
+              } else { banner.style.display = 'none'; }
           });
+    }
+
+    function listenToPendingAdvances() {
+        const activeUserPhone = localStorage.getItem("activeUserPhone");
+        const db = firebase.firestore();
+        db.collection('companies').doc(activeUserPhone).collection('advanceRequests')
+          .where('status', '==', 'PENDING')
+          .onSnapshot((snap) => {
+              pendingAdvancesData = {};
+              snap.forEach(doc => {
+                  const req = doc.data();
+                  pendingAdvancesData[req.staffId] = { id: doc.id, ...req };
+              });
+              // Invalidate branch attendance cache when data changes in firebase
+              branchAttendanceCache = {}; 
+              renderStaffList();
+          });
+    }
+
+    // --- ON-DEMAND BRANCH ATTENDANCE WITH LOCAL CACHE ---
+    function openBranchAttendanceModal() {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('ba-date-picker').value = today;
+        document.getElementById('ba-results-container').innerHTML = `<p style="text-align:center; color:#64748b; font-weight:700; padding:20px 0;">Select branch and date above, then click Load.</p>`;
+        document.getElementById('branch-attendance-modal').style.display = 'flex';
+    }
+
+    async function fetchBranchAttendanceOnDemand() {
+        const branchId = document.getElementById('ba-branch-select').value;
+        const dateStrVal = document.getElementById('ba-date-picker').value;
+        const container = document.getElementById('ba-results-container');
+
+        if (!branchId || !dateStrVal) return alert("Please select both a Branch and a Date.");
+
+        // Format date to match att.dateStr ('DD/MM/YYYY' or similar stored format, let's parse standard YYYY-MM-DD to locale date string)
+        const dateObj = new Date(dateStrVal);
+        const formattedDateStr = dateObj.toLocaleDateString('en-IN'); // e.g. "26/07/2026"
+        const cacheKey = `${branchId}_${formattedDateStr}`;
+
+        // CHECK LOCAL CACHE FIRST (Zero Firebase Reads!)
+        if (branchAttendanceCache[cacheKey]) {
+            renderBranchAttendanceUI(branchAttendanceCache[cacheKey], true);
+            return;
+        }
+
+        container.innerHTML = `<p style="text-align:center; color:#64748b; font-weight:700; padding:20px 0;"><i class="bi bi-hourglass-split"></i> Fetching records from database...</p>";
+
+        const activeUserPhone = localStorage.getItem("activeUserPhone");
+        const db = firebase.firestore();
+
+        try {
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('attendance')
+                                 .where('branchId', '==', branchId)
+                                 .where('dateStr', '==', formattedDateStr)
+                                 .get();
+
+            let records = [];
+            snap.forEach(doc => records.push(doc.data()));
+            records.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+            // STORE IN LOCAL CACHE
+            branchAttendanceCache[cacheKey] = records;
+            renderBranchAttendanceUI(records, false);
+
+        } catch (e) {
+            container.innerHTML = `<p style="text-align:center; color:var(--danger); font-weight:700; padding:20px 0;">Error fetching attendance: ${e.message}</p>`;
+        }
+    }
+
+    function renderBranchAttendanceUI(records, fromCache) {
+        const container = document.getElementById('ba-results-container');
+        const cacheBadge = fromCache ? `<span style="background:#dcfce7; color:#166534; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:800;">⚡ Loaded from Local Cache (0 Reads)</span>` : `<span style="background:#e0f2fe; color:#0369a1; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:800;">🌐 Fetched from Firebase</span>`;
+
+        if (records.length === 0) {
+            container.innerHTML = `${cacheBadge}<p style="text-align:center; color:#64748b; font-weight:700; padding:20px 0;">No attendance records found for this branch and date.</p>`;
+            return;
+        }
+
+        let html = `${cacheBadge}`;
+        records.forEach(att => {
+            const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
+            const typeText = att.type === 'PUNCH_IN' ? 'PUNCH IN' : 'PUNCH OUT';
+            const photoSrc = att.selfiePhoto === "VERIFIED_AND_PURGED" ? "" : att.selfiePhoto;
+            let imgHtml = photoSrc ? `<img src="${photoSrc}" class="thumb-selfie" onclick="openImagePreview('${photoSrc}')" title="Click to view selfie">` 
+                                   : `<div class="thumb-selfie" style="display:flex;align-items:center;justify-content:center;background:#e2e8f0;font-size:10px;color:#64748b;">Purged</div>`;
+
+            html += `
+                <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:12px; border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        ${imgHtml}
+                        <div>
+                            <strong style="font-size:15px; color:var(--navy);">${att.staffName}</strong>
+                            <div style="font-size:13px; font-weight:800; color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} at ${att.timeStr}</div>
+                            <div style="font-size:11px; color:#64748b;"><i class="bi bi-geo-alt"></i> ${att.branchName} (${att.distanceMeters !== undefined ? att.distanceMeters + 'm' : 'GPS'})</div>
+                        </div>
+                    </div>
+                    <span style="background:#dcfce7; color:#166534; font-size:11px; font-weight:800; padding:4px 8px; border-radius:6px;">VERIFIED</span>
+                </div>`;
+        });
+        container.innerHTML = html;
     }
 
     function openLeaveInboxModal() {
@@ -494,13 +634,8 @@
 
     function toggleStaffForm() {
         const form = document.getElementById('add-staff-form');
-        if (form.style.display === 'block') {
-            form.style.display = 'none';
-            resetForm();
-        } else {
-            form.style.display = 'block';
-            document.getElementById('form-title').innerText = "Onboard New Staff";
-        }
+        if (form.style.display === 'block') { form.style.display = 'none'; resetForm(); }
+        else { form.style.display = 'block'; document.getElementById('form-title').innerText = "Onboard New Staff"; }
     }
 
     function resetForm() {
@@ -562,6 +697,7 @@
             };
 
             await db.collection('companies').doc(activeUserPhone).collection('staff').doc(staffId).set(staffData, { merge: true });
+            branchAttendanceCache = {}; // Invalidate cache
             alert(currentEditingStaffId ? "Profile Updated!" : "Staff Onboarded! A secure login PIN has been generated.");
             toggleStaffForm(); 
         } catch (error) {
@@ -619,6 +755,17 @@
 
             let devStatus = stf.boundDeviceId ? `<span style="color:#059669;"><i class="bi bi-phone-fill"></i> Phone Locked</span> <button onclick="resetStaffDevice('${stf.id}', '${stf.name}')" style="background:#fee2e2; color:#b91c1c; border:none; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:800; cursor:pointer; margin-left:8px;">🔓 Reset Device</button>` : `<span style="color:#d97706;"><i class="bi bi-unlock-fill"></i> Phone Unbound</span>`;
 
+            // --- CONDITIONAL CASH ADVANCE BUTTON (ONLY APPEARS IF EMPLOYEE REQUESTED) ---
+            const hasRequestedAdvance = pendingAdvancesData[stf.id];
+            let advanceBtnHtml = '';
+            if (!isTerminated) {
+                if (hasRequestedAdvance) {
+                    advanceBtnHtml = `<button class="btn-sc btn-adv" style="background:#d97706; animation: pulse 1.5s infinite;" onclick="openAdvanceModal('${stf.id}', '${stf.name}', ${hasRequestedAdvance.amount}, '${hasRequestedAdvance.id}')"><i class="bi bi-cash-coin"></i> Approve Advance (₹${hasRequestedAdvance.amount})</button>`;
+                } else {
+                    advanceBtnHtml = `<button class="btn-sc btn-adv" onclick="openAdvanceModal('${stf.id}', '${stf.name}', 0, null)"><i class="bi bi-cash-coin"></i> Give Advance</button>`;
+                }
+            }
+
             const card = document.createElement('div');
             card.className = `staff-card ${isTerminated ? 'terminated' : ''}`;
             card.innerHTML = `
@@ -650,7 +797,7 @@
                         <button class="btn-sc" style="background:#10b981;" onclick="window.location.href='tel:${stf.phone}'"><i class="bi bi-telephone-fill"></i> Call</button>
                         ${!isTerminated ? `
                             <button class="btn-sc btn-pin" onclick="sendPinWA('${stf.name}', '${stf.phone}', '${stf.securePin}')"><i class="bi bi-key-fill"></i> Send PIN</button>
-                            <button class="btn-sc btn-adv" onclick="openAdvanceModal('${stf.id}', '${stf.name}')"><i class="bi bi-cash-coin"></i> Give Advance</button>
+                            ${advanceBtnHtml}
                             <button class="btn-sc btn-pay" style="grid-column: span 2;" onclick="openMasterPayrollModal('${stf.id}')"><i class="bi bi-calculator"></i> Calculate & Pay Salary</button>
                         ` : ''}
                         <button class="btn-sc btn-hist" style="grid-column: span 2;" onclick="viewSalaryHistory('${stf.id}', '${stf.name.replace(/'/g, "\\'")}')"><i class="bi bi-clock-history"></i> Salary Payment History</button>
@@ -728,12 +875,15 @@
         }
     }
 
-    // --- CASH ADVANCE ENGINE ---
+    // --- CASH ADVANCE ENGINE (WITH EMPLOYEE REQUEST PRE-FILL) ---
     let targetAdvanceStaffId = null;
-    function openAdvanceModal(id, name) {
+    let targetAdvanceReqId = null;
+
+    function openAdvanceModal(id, name, prefilledAmt, reqId) {
         targetAdvanceStaffId = id;
-        document.getElementById('adv-modal-title').innerHTML = `<i class="bi bi-cash-coin text-warning"></i> Give Advance: ${name}`;
-        document.getElementById('adv-amt').value = '';
+        targetAdvanceReqId = reqId;
+        document.getElementById('adv-modal-title').innerHTML = `<i class="bi bi-cash-coin text-warning"></i> Cash Advance: ${name}`;
+        document.getElementById('adv-amt').value = prefilledAmt > 0 ? prefilledAmt : '';
         document.getElementById('advance-modal').style.display = 'flex';
     }
 
@@ -746,16 +896,20 @@
         const db = firebase.firestore();
         const stf = globalStaffData[targetAdvanceStaffId];
         
-        await db.collection('companies').doc(activeUserPhone).collection('staff').doc(targetAdvanceStaffId).update({
-            pendingAdvance: firebase.firestore.FieldValue.increment(amt)
-        });
-        
-        // Record in ledger
-        await db.collection('companies').doc(activeUserPhone).collection('staff').doc(targetAdvanceStaffId).collection('advances').add({
-            amount: amt, mode: mode, date: new Date().toISOString(), type: "GIVEN"
-        });
-        
-        alert(`✅ ₹${amt} cash advance recorded for ${stf.name}.`);
+        const batch = db.batch();
+        const staffRef = db.collection('companies').doc(activeUserPhone).collection('staff').doc(targetAdvanceStaffId);
+        batch.update(staffRef, { pendingAdvance: firebase.firestore.FieldValue.increment(amt) });
+
+        const ledgerRef = staffRef.collection('advances').doc();
+        batch.set(ledgerRef, { amount: amt, mode: mode, date: new Date().toISOString(), type: "GIVEN" });
+
+        if (targetAdvanceReqId) {
+            const reqRef = db.collection('companies').doc(activeUserPhone).collection('advanceRequests').doc(targetAdvanceReqId);
+            batch.update(reqRef, { status: 'APPROVED', approvedAmount: amt, approvedAt: new Date().toISOString() });
+        }
+
+        await batch.commit();
+        alert(`✅ ₹${amt} cash advance issued to ${stf.name}.`);
         document.getElementById('advance-modal').style.display = 'none';
     }
 
@@ -768,7 +922,6 @@
         const stf = globalStaffData[staffId];
         document.getElementById('modal-title').innerHTML = `<i class="bi bi-calculator text-primary"></i> Payroll: ${stf.name}`;
         
-        // Default dates: 1st of month to today
         const now = new Date();
         const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
         const today = now.toISOString().split('T')[0];
@@ -792,27 +945,29 @@
         let start = new Date(startStr); start.setHours(0,0,0,0);
         let end = new Date(endStr); end.setHours(23,59,59,999);
 
-        // 1. Calculate Base Pay
         const baseSalary = parseFloat(stf.baseSalary || 0);
         document.getElementById('pay-base').value = baseSalary;
         document.getElementById('disp-days-present').innerText = `(Monthly baseline)`;
 
-        // 2. Query Attendance for Overtime
         let otHours = 0;
         try {
             const attSnap = await db.collection('companies').doc(activeUserPhone).collection('attendance')
-                                    .where('staffId', '==', stf.id).where('timestamp', '>=', start.toISOString()).where('timestamp', '<=', end.toISOString()).get();
+                                    .where('staffId', '==', stf.id).get();
             let shiftMap = {};
             attSnap.forEach(doc => {
-                const d = doc.data(); const k = d.dateStr;
-                if(!shiftMap[k]) shiftMap[k] = { in: null, out: null };
-                if(d.type === 'PUNCH_IN') shiftMap[k].in = new Date(d.timestamp);
-                if(d.type === 'PUNCH_OUT') shiftMap[k].out = new Date(d.timestamp);
+                const d = doc.data();
+                const dTime = new Date(d.timestamp);
+                if (dTime >= start && dTime <= end) {
+                    const k = d.dateStr;
+                    if(!shiftMap[k]) shiftMap[k] = { in: null, out: null };
+                    if(d.type === 'PUNCH_IN') shiftMap[k].in = new Date(d.timestamp);
+                    if(d.type === 'PUNCH_OUT') shiftMap[k].out = new Date(d.timestamp);
+                }
             });
             for(const k in shiftMap) {
                 if(shiftMap[k].in && shiftMap[k].out) {
                     const hrs = (shiftMap[k].out - shiftMap[k].in) / (1000 * 60 * 60);
-                    if(hrs > 8) otHours += (hrs - 8); // Hours worked above 8h threshold
+                    if(hrs > 8) otHours += (hrs - 8);
                 }
             }
         } catch(e) { console.warn("OT query warning:", e); }
@@ -822,17 +977,19 @@
         document.getElementById('pay-ot').value = otBonus;
         document.getElementById('disp-ot-hrs').innerText = `(${otHours} hrs @ ₹${otRate}/hr)`;
 
-        // 3. Query Sales for Commission
         let totalSalesVol = 0; let totalBillsCount = 0; let salesComm = 0;
         try {
             const branches = Array.isArray(stf.assignedBranch) ? stf.assignedBranch : [stf.assignedBranch];
             for(const bId of branches) {
                 if(!bId) continue;
                 const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(bId).collection('sales')
-                                          .where('staffName', '==', stf.name).where('timestamp', '>=', firebase.firestore.Timestamp.fromDate(start)).where('timestamp', '<=', firebase.firestore.Timestamp.fromDate(end)).get();
+                                          .where('staffName', '==', stf.name).get();
                 salesSnap.forEach(doc => {
                     const s = doc.data();
-                    if(!s.isReturn) { totalSalesVol += (s.totalAmount || 0); totalBillsCount++; }
+                    const sTime = s.timestamp ? s.timestamp.toDate() : new Date();
+                    if(!s.isReturn && sTime >= start && sTime <= end) {
+                        totalSalesVol += (s.totalAmount || 0); totalBillsCount++;
+                    }
                 });
             }
             if(stf.salesIncentiveType === 'flat') salesComm = totalBillsCount * (stf.salesIncentiveVal || 0);
@@ -842,7 +999,6 @@
         document.getElementById('pay-inc').value = salesComm;
         document.getElementById('disp-sales-vol').innerText = `(₹${totalSalesVol.toFixed(0)} across ${totalBillsCount} bills)`;
 
-        // 4. Query Leaves for Unpaid Deductions
         let excessLeaveDays = 0; let leaveDeduct = 0;
         try {
             const lvSnap = await db.collection('companies').doc(activeUserPhone).collection('leaves')
@@ -865,7 +1021,6 @@
         document.getElementById('pay-leave').value = leaveDeduct;
         document.getElementById('disp-leave-days').innerText = `(${excessLeaveDays} excess unpaid leaves)`;
 
-        // 5. Check Pending Cash Advance
         const advPending = parseFloat(stf.pendingAdvance || 0);
         document.getElementById('pay-adv').value = advPending;
         document.getElementById('disp-adv-bal').innerText = `(₹${advPending.toFixed(0)} running balance)`;
@@ -911,7 +1066,6 @@
         try {
             await db.collection('companies').doc(activeUserPhone).collection('staff').doc(stf.id).collection('salaryHistory').add(record);
             
-            // If cash advance was deducted, reduce their running advance balance!
             if (computedPayrollState.adv > 0) {
                 await db.collection('companies').doc(activeUserPhone).collection('staff').doc(stf.id).update({
                     pendingAdvance: firebase.firestore.FieldValue.increment(-computedPayrollState.adv)
