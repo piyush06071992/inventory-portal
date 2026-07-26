@@ -3,390 +3,294 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Manage Staff & Payroll - Business Saarthi</title>
+    <title>Staff Attendance & Payroll - Business Saarthi</title>
     
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-    <script src="https://unpkg.com/html5-qrcode"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link rel="stylesheet" href="/style.css">
 
     <style>
-        :root { --navy: #1e3a8a; --emerald: #10b981; --slate: #f8fafc; --text: #0f172a; --border: #e2e8f0; --warning: #f59e0b; --danger: #ef4444; }
-        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--text); }
+        :root {
+            --navy: #0f172a; --primary: #3b82f6; --emerald: #10b981;
+            --danger: #ef4444; --warning: #f59e0b; --border: #cbd5e1;
+            --bg: #f1f5f9; --text-light: #64748b;
+        }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); margin: 0; padding: 0; color: var(--navy); }
         .wrapper { display: flex; flex-direction: column; align-items: center; min-height: 100vh; width: 100%; padding: 20px 12px; box-sizing: border-box; }
         
-        .header-section { width: 100%; max-width: 700px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
-        .header-section h1 { font-size: 22px; font-weight: 900; color: #1e3a8a; margin: 0; display: flex; align-items: center; gap: 8px;}
+        .header-card { width: 100%; max-width: 650px; background: linear-gradient(135deg, #0d9488, #0f172a); color: white; padding: 22px 20px; border-radius: 16px; text-align: center; box-shadow: 0 10px 25px rgba(13, 148, 136, 0.15); margin-bottom: 15px; box-sizing: border-box; }
+        .header-card h1 { margin: 0; font-size: 22px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; }
+        .header-card p { margin: 4px 0 0 0; font-size: 13px; color: #ccfbf1; font-weight: 700; }
         
-        .btn-top-action { background: linear-gradient(135deg, #0d9488, #0f766e); color: white; border: none; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3); display: inline-flex; align-items: center; gap: 6px; }
-        .btn-top-action-back { background: #ffffff; color: #475569; border: 2px solid #cbd5e1; padding: 8px 14px; border-radius: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px;}
+        /* Navigation Tabs */
+        .tab-nav { width: 100%; max-width: 650px; display: flex; background: white; border-radius: 14px; padding: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 20px; border: 1px solid var(--border); box-sizing: border-box; overflow-x: auto; gap: 4px; }
+        .tab-btn { flex: 1; min-width: 110px; border: none; background: transparent; padding: 10px 6px; border-radius: 10px; font-size: 12px; font-weight: 800; color: var(--text-light); cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+        .tab-btn.active { background: #f0fdf4; color: #059669; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.15); }
+        
+        .tab-content { width: 100%; max-width: 650px; display: none; flex-direction: column; gap: 15px; }
+        .tab-content.active { display: flex; }
 
-        /* Leave Approval Inbox Banner */
-        #leave-inbox-banner { width: 100%; max-width: 700px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; padding: 14px 18px; border-radius: 14px; margin-bottom: 18px; display: none; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3); box-sizing: border-box; }
-        .btn-inbox { background: white; color: #d97706; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 900; font-size: 12px; cursor: pointer; text-transform: uppercase; }
+        .card { background: white; border-radius: 16px; padding: 22px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); border: 1px solid var(--border); box-sizing: border-box; width: 100%; }
+        .card-title { font-size: 15px; font-weight: 800; color: var(--navy); margin-top: 0; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--bg); padding-bottom: 10px; text-transform: uppercase; }
 
-        /* Form Container */
-        .form-card { width: 100%; max-width: 700px; background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); margin-bottom: 20px; border: 1px solid #e2e8f0; display: none; box-sizing: border-box; }
+        /* Status & Binding Alert Boxes */
+        .alert-box { padding: 14px; border-radius: 12px; font-size: 13px; font-weight: 700; line-height: 1.4; display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+        .alert-info { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+        .alert-success { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .alert-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+        .alert-warning { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+
+        /* Form Controls */
         .form-group { margin-bottom: 15px; text-align: left; }
-        .form-group label { display: block; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 6px; text-transform: uppercase; }
-        .form-control-custom { width: 100%; padding: 12px; font-size: 15px; border: 2px solid #cbd5e1; border-radius: 10px; box-sizing: border-box; background-color: #fff; color: #0f172a; font-weight: 600; }
-        .form-control-custom:focus { outline: none; border-color: #0d9488; }
-        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        
-        .action-row { display: flex; gap: 12px; margin-top: 20px; }
-        .btn-save { flex: 2; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 16px; border-radius: 12px; font-weight: 800; cursor: pointer; font-size: 15px; }
-        .btn-cancel { flex: 1; background-color: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; padding: 16px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 15px; }
+        .form-group label { display: block; font-size: 12px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 6px; }
+        .form-control { width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); background: white; box-sizing: border-box; outline: none; transition: 0.2s; }
+        .form-control:focus { border-color: var(--primary); }
 
-        /* Tabs */
-        .tab-container { width: 100%; max-width: 700px; display: flex; gap: 10px; margin-bottom: 15px; }
-        .tab-btn { flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; background: #e2e8f0; color: #64748b; transition: all 0.2s; font-size: 14px; }
-        .tab-btn.active { background: #1e3a8a; color: #ffffff; }
+        /* Huge Action Buttons */
+        .btn-punch { width: 100%; padding: 20px; border-radius: 14px; border: none; font-size: 18px; font-weight: 900; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.2s; box-shadow: 0 8px 20px rgba(0,0,0,0.15); text-transform: uppercase; }
+        .btn-in { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-in:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(16,185,129,0.3); }
+        .btn-out { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .btn-out:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(239,68,68,0.3); }
+        .btn-punch:disabled { filter: grayscale(1); opacity: 0.6; cursor: not-allowed; transform: none !important; }
 
-        /* Staff Cards with Accordion */
-        .staff-list-container { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 16px; }
-        .staff-card { background: #ffffff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04); border: 1px solid #e2e8f0; transition: all 0.2s ease; border-left: 5px solid #10b981; box-sizing: border-box; }
-        .staff-card.terminated { border-left: 5px solid #ef4444; opacity: 0.85; }
-        
-        .sc-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-        .sc-header-left { display: flex; flex-direction: column; text-align: left; }
-        .sc-name { font-size: 18px; font-weight: 900; color: #1e3a8a; margin: 0; text-transform: uppercase; }
-        .sc-role { font-size: 13px; color: #64748b; margin: 4px 0 0 0; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;}
-        .sc-badge { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; }
-        .branch-badge { background: #e0e7ff; color: #3730a3; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; }
-        .terminated .sc-badge { background: #fee2e2; color: #991b1b; }
-        .sc-toggle-icon { font-size: 20px; color: #94a3b8; transition: transform 0.3s; }
-        
-        /* Hidden Body */
-        .sc-body { display: none; margin-top: 15px; padding-top: 15px; border-top: 1px solid #f1f5f9; text-align: left; }
-        .sc-details { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 16px; font-size: 13px; color: #334155; font-weight: 600; }
-        .sc-details i { color: #0d9488; width: 20px; text-align: center; margin-right: 6px; }
-        .pin-box { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 4px 8px; border-radius: 6px; display: inline-block; font-weight: 800; color: #0f172a; letter-spacing: 2px;}
+        .btn-submit { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; transition: 0.2s; }
+        .btn-back { display: block; width: 100%; max-width: 650px; background: white; color: var(--text-light); border: 2px solid var(--border); padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 800; text-align: center; text-decoration: none; box-sizing: border-box; transition: 0.2s; }
+        .btn-back:hover { background: var(--bg); color: var(--navy); }
 
-        .sc-actions-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-        .btn-sc { border: none; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; color: white; transition: 0.2s; }
-        .btn-sc:active { transform: scale(0.98); }
-        .btn-wa { background: #25D366; }
-        .btn-pay { background: #8b5cf6; }
-        .btn-attn { background: #f59e0b; }
-        .btn-pin { background: #3b82f6; }
-        .btn-hist { background: #64748b; }
-        .btn-adv { background: #0d9488; }
+        /* History & Leave List Cards */
+        .list-item { background: var(--bg); border: 1px solid var(--border); padding: 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; text-align: left; }
+        .list-info h4 { margin: 0 0 4px 0; font-size: 14px; font-weight: 900; color: var(--navy); }
+        .list-info p { margin: 0; font-size: 12px; color: var(--text-light); font-weight: 600; }
+        .status-badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; text-transform: uppercase; white-space: nowrap; }
         
-        .admin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; padding-top: 15px; border-top: 1px dashed #e2e8f0; }
-        .btn-edit { background: #f1f5f9; color: #475569; }
-        .btn-delete { background: #fee2e2; color: #ef4444; }
+        .thumb-selfie { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); cursor: pointer; transition: 0.2s; flex-shrink: 0; }
+        .thumb-selfie:hover { transform: scale(1.1); border-color: var(--primary); }
 
-        @media (max-width: 480px) { .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 10px; } }
-        .btn-add-role { background-color: #1e3a8a; color: white; border: none; padding: 12px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 50px; font-weight: 800; }
-        
-        /* Modern iOS-Style Toggle Switch */
-        .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0;}
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 24px; }
-        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2);}
-        input:checked + .slider { background-color: #10b981; }
-        input:checked + .slider:before { transform: translateX(20px); }
+        /* Duration Banner */
+        .duration-banner { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); }
 
-        /* Modals */
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
-        .modal-card { background: white; width: 100%; max-width: 520px; border-radius: 20px; padding: 24px; position: relative; max-height: 90vh; overflow-y: auto; box-sizing: border-box; text-align: left; }
-        .modal-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; color: #475569;}
-        
-        .pay-table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 13px; }
+        /* Salary Breakdown Table */
+        .pay-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
         .pay-table td { padding: 8px 4px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
         .pay-table tr:last-child td { border-bottom: none; font-weight: 900; font-size: 16px; color: var(--navy); border-top: 2px solid var(--navy); padding-top: 12px; }
-        .pay-input { width: 90px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: right; font-weight: 800; font-size: 13px; }
-        .thumb-selfie { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0; }
+
+        /* Modal & Liveness Flash */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.85); z-index: 5000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px); }
+        .modal-card { background: white; width: 100%; max-width: 400px; border-radius: 20px; padding: 24px; position: relative; text-align: center; box-sizing: border-box; overflow: hidden; }
+        .modal-close { position: absolute; top: 15px; right: 15px; background: var(--bg); border: none; border-radius: 50%; width: 34px; height: 34px; font-size: 16px; cursor: pointer; color: var(--text-light); display: flex; align-items: center; justify-content: center; }
+        
+        #liveness-flash { position: absolute; inset: 0; background: #00ff00; opacity: 0; pointer-events: none; z-index: 100; transition: opacity 0.1s; }
     </style>
 </head>
 <body>
 
 <div class="wrapper">
-    <div class="header-section">
-        <a href="/dashboard.html" class="btn-top-action-back"><i class="bi bi-arrow-left"></i> Back</a>
-        <div style="display:flex; gap:8px;">
-            <button class="btn-top-action" style="background:#3b82f6;" onclick="openBranchAttendanceModal()"><i class="bi bi-calendar2-check-fill"></i> Branch Attendance</button>
-            <button class="btn-top-action" onclick="toggleStaffForm()"><i class="bi bi-person-plus-fill"></i> Add Staff</button>
-        </div>
-    </div>
-    
-    <div class="header-section" style="margin-bottom: 10px;">
-        <h1><i class="bi bi-people-fill text-primary"></i> STAFF DIRECTORY</h1>
+    <div class="header-card">
+        <h1 id="display-shop-name">Loading Workspace...</h1>
+        <p id="display-staff-name"><i class="bi bi-person-badge-fill"></i> Staff Attendance & Payroll Portal</p>
     </div>
 
-    <!-- LEAVE APPROVAL INBOX BANNER -->
-    <div id="leave-inbox-banner">
-        <span><i class="bi bi-bell-fill"></i> <span id="pending-leave-count">0</span> Pending Leave Requests</span>
-        <button class="btn-inbox" onclick="openLeaveInboxModal()">Review Requests</button>
+    <!-- TAB NAVIGATION -->
+    <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab('punch')" id="tab-btn-punch"><i class="bi bi-stopwatch-fill"></i> Punch</button>
+        <button class="tab-btn" onclick="switchTab('history')" id="tab-btn-history"><i class="bi bi-calendar-check-fill"></i> History</button>
+        <button class="tab-btn" onclick="switchTab('salary')" id="tab-btn-salary"><i class="bi bi-wallet2"></i> Salary</button>
+        <button class="tab-btn" onclick="switchTab('leave')" id="tab-btn-leave"><i class="bi bi-calendar2-plus-fill"></i> Leaves</button>
     </div>
 
-    <!-- STAFF ONBOARDING / EDIT FORM -->
-    <div class="form-card" id="add-staff-form">
-        <h2 style="font-size: 18px; margin-top: 0; color: #0f172a; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px;" id="form-title">Onboard New Staff</h2>
-        
-        <div class="form-group">
-            <label>Full Legal Name *</label>
-            <input type="text" id="stf-name" class="form-control-custom" placeholder="e.g., Ramesh Kumar">
-        </div>
-
-        <div class="grid-2">
-            <div class="form-group">
-                <label>Mobile Number (Login ID) *</label>
-                <input type="number" id="stf-phone" class="form-control-custom" placeholder="10 Digits" inputmode="numeric" oninput="if(this.value.length > 10) this.value = this.value.slice(0, 10);">
+    <!-- TAB 1: DAILY PUNCH SECTION -->
+    <div class="tab-content active" id="tab-punch">
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-shield-lock-fill text-primary"></i> Hardware Security Status</h3>
+            <div id="device-status-box" class="alert-box alert-info">
+                <i class="bi bi-hourglass-split" style="font-size:20px;"></i>
+                <span>Verifying device binding security...</span>
             </div>
-            <div class="form-group">
-                <label>Assigned Role *</label>
-               <div style="display:flex; gap:5px;">
-                    <select id="stf-role" class="form-control-custom"></select>
-                    <button type="button" class="btn-add-role" onclick="addNewRole()"><i class="bi bi-plus-lg"></i></button>
+
+            <div id="punch-controls-block">
+                <div class="form-group" id="branch-select-wrapper" style="display:none;">
+                    <label><i class="bi bi-shop"></i> Select Assigned Branch</label>
+                    <select id="branch-select" class="form-control" onchange="handleBranchSelection()"></select>
                 </div>
-            </div>
-        </div>
-        
-        <div class="form-group">
-            <label>Assigned Branch(es) *</label>
-            <div id="stf-branch-container" class="form-control-custom" style="height: auto; max-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #f8fafc;">
-                <span style="color: #94a3b8; font-size: 14px; font-weight: 700;">Loading branches...</span>
-            </div>
-        </div>
 
-        <div class="grid-3">
-            <div class="form-group">
-                <label>Base Salary (₹/Mo)</label>
-                <input type="number" id="stf-salary" class="form-control-custom" placeholder="e.g., 15000">
-            </div>
-            <div class="form-group">
-                <label>Overtime Rate (₹/Hr)</label>
-                <input type="number" id="stf-ot-rate" class="form-control-custom" placeholder="e.g., 100">
-            </div>
-            <div class="form-group">
-                <label>Paid Leaves / Mo</label>
-                <input type="number" id="stf-paid-leaves" class="form-control-custom" placeholder="e.g., 2" value="2">
-            </div>
-        </div>
-
-        <!-- SALES INCENTIVE & COMMISSION SETUP -->
-        <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:14px; border-radius:12px; margin-bottom:15px;">
-            <label style="color:#1e3a8a; font-size:12px; font-weight:800; display:block; margin-bottom:10px; text-transform:uppercase;"><i class="bi bi-graph-up-arrow"></i> Sales Incentive / Commission Rules</label>
-            <div class="grid-2">
-                <div>
-                    <label style="font-size:11px; color:#64748b;">Incentive Type</label>
-                    <select id="stf-inc-type" class="form-control-custom" style="padding:10px; font-size:14px;">
-                        <option value="none">No Sales Incentive</option>
-                        <option value="flat">Flat ₹ per Bill Generated</option>
-                        <option value="percent">% of Total Sales Volume</option>
-                    </select>
+                <div id="single-branch-display" class="alert-box alert-info" style="display:none; justify-content:space-between; background:#eff6ff; border-color:#bfdbfe; color:#1e3a8a;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <i class="bi bi-building-fill" style="font-size:18px; color:#3b82f6;"></i>
+                        <div>
+                            <span style="font-size:10px; text-transform:uppercase; display:block; color:#64748b; font-weight:800;">Assigned Workplace</span>
+                            <strong id="single-branch-name" style="font-size:14px;">...</strong>
+                        </div>
+                    </div>
+                    <span class="status-badge" style="background:#dbeafe; color:#1d4ed8;">HQ Locked</span>
                 </div>
-                <div>
-                    <label style="font-size:11px; color:#64748b;">Incentive Value</label>
-                    <input type="number" id="stf-inc-val" class="form-control-custom" placeholder="e.g. 10 (₹) or 2 (%)" style="padding:10px; font-size:14px;">
+
+                <div id="branch-gps-info" class="alert-box alert-warning" style="display:none; font-size:12px;">
+                    <i class="bi bi-geo-alt-fill"></i>
+                    <span id="branch-gps-text">No Geofence configured for this branch.</span>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 20px;">
+                    <button class="btn-punch btn-in" id="btn-punch-in" onclick="initiatePunch('PUNCH_IN')" style="display:none;">
+                        <i class="bi bi-box-arrow-in-right"></i> PUNCH IN (Start Shift / Return)
+                    </button>
+                    <button class="btn-punch btn-out" id="btn-punch-out" onclick="initiatePunch('PUNCH_OUT')" style="display:none;">
+                        <i class="bi bi-box-arrow-right"></i> PUNCH OUT (Go on Break / Leave)
+                    </button>
                 </div>
             </div>
         </div>
 
-        <div class="grid-2">
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-clock-history text-success"></i> Today's Activity & Duration</h3>
+            <div id="today-duration-banner" style="display:none;"></div>
+            <div id="today-activity-list">
+                <p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; margin: 10px 0;">No attendance punched yet today.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: MY ATTENDANCE HISTORY (ON DEMAND + LOCAL CACHE) -->
+    <div class="tab-content" id="tab-history">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--bg); padding-bottom:10px; margin-bottom:15px;">
+                <h3 class="card-title" style="margin:0; border:none; padding:0;"><i class="bi bi-list-check text-primary"></i> Attendance Ledger</h3>
+                <button onclick="loadAttendanceHistory(true)" style="background:#e0f2fe; color:#0284c7; border:none; padding:6px 12px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;"><i class="bi bi-arrow-repeat"></i> Refresh (Cloud)</button>
+            </div>
+            <div id="history-list-container">
+                <p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;">Click to load your attendance history on demand.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: SALARY & PAYSLIP BREAKDOWN -->
+    <div class="tab-content" id="tab-salary">
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-calculator text-primary"></i> Estimated Salary Statement</h3>
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #cbd5e1; margin-bottom:15px;">
+                <div><label style="font-size:11px; font-weight:800; color:#64748b; display:block;">Period Start</label><input type="date" id="my-sal-start" class="form-control" style="padding:8px; font-size:13px;" onchange="calculateMySalaryStatement()"></div>
+                <div><label style="font-size:11px; font-weight:800; color:#64748b; display:block;">Period End</label><input type="date" id="my-sal-end" class="form-control" style="padding:8px; font-size:13px;" onchange="calculateMySalaryStatement()"></div>
+            </div>
+
+            <table class="pay-table" id="my-pay-table">
+                <tr>
+                    <td><strong>Base Salary</strong></td>
+                    <td style="text-align:right;" id="my-disp-base">₹0.00</td>
+                </tr>
+                <tr>
+                    <td><strong>+ Overtime Bonus</strong></td>
+                    <td style="text-align:right; color:#059669;" id="my-disp-ot">+ ₹0.00</td>
+                </tr>
+                <tr>
+                    <td><strong>+ Sales Commission</strong></td>
+                    <td style="text-align:right; color:#3b82f6;" id="my-disp-inc">+ ₹0.00</td>
+                </tr>
+                <tr>
+                    <td><strong>- Unpaid Leave Deduction</strong></td>
+                    <td style="text-align:right; color:#ef4444;" id="my-disp-leave">- ₹0.00</td>
+                </tr>
+                <tr>
+                    <td><strong>- Cash Advance Deduction</strong></td>
+                    <td style="text-align:right; color:#f59e0b;" id="my-disp-adv">- ₹0.00</td>
+                </tr>
+                <tr>
+                    <td>ESTIMATED NET PAY</td>
+                    <td style="text-align:right; color:#166534;" id="my-disp-net">₹0.00</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 4: LEAVE & CASH ADVANCE REQUESTS -->
+    <div class="tab-content" id="tab-leave">
+        <!-- CASH ADVANCE REQUEST CARD -->
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-cash-coin text-warning"></i> Request Cash Advance</h3>
             <div class="form-group">
-                <label>Aadhar Number</label>
-                <input type="number" id="stf-aadhar" class="form-control-custom" placeholder="12 Digits" inputmode="numeric" oninput="if(this.value.length > 12) this.value = this.value.slice(0, 12);">
+                <label>Amount Requested (₹)</label>
+                <input type="number" id="req-adv-amt" class="form-control" placeholder="e.g., 2000">
             </div>
             <div class="form-group">
-                <label>Salary UPI ID</label>
-                <div style="display: flex; gap: 6px;">
-                    <input type="text" id="stf-upi" class="form-control-custom" placeholder="user@upi" style="margin-bottom:0;">
-                    <button type="button" class="btn-add-role" style="background:#0d9488; padding:0 12px; width:auto; font-size:12px; gap:4px;" onclick="openUpiScanner()"><i class="bi bi-qr-code-scan"></i></button>
+                <label>Reason / Note</label>
+                <textarea id="req-adv-reason" class="form-control" rows="2" placeholder="Briefly state reason..."></textarea>
+            </div>
+            <button class="btn-submit" style="background:#0d9488;" onclick="submitAdvanceRequest()">
+                <i class="bi bi-send-fill"></i> Submit Advance Request
+            </button>
+        </div>
+
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-send-plus-fill text-primary"></i> Apply For Leave</h3>
+            
+            <div class="form-group">
+                <label>Leave Type</label>
+                <select id="leave-type" class="form-control">
+                    <option value="Casual Leave">Casual Leave</option>
+                    <option value="Sick / Medical Leave">Sick / Medical Leave</option>
+                    <option value="Emergency Leave">Emergency Leave</option>
+                    <option value="Unpaid Leave">Unpaid / Loss of Pay</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>From Date</label>
+                    <input type="date" id="leave-start" class="form-control">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>To Date</label>
+                    <input type="date" id="leave-end" class="form-control">
                 </div>
             </div>
-        </div>
 
-        <div class="form-group" style="margin-top:5px;">
-            <label>Current Address</label>
-            <textarea id="stf-address" class="form-control-custom" rows="2" placeholder="Local living address"></textarea>
-        </div>
-
-        <div class="action-row">
-            <button class="btn-cancel" onclick="toggleStaffForm()">Cancel</button>
-            <button class="btn-save" onclick="saveStaff()"><i class="bi bi-cloud-arrow-up-fill"></i> Save Profile</button>
-        </div>
-    </div>
-
-    <div class="tab-container">
-        <button class="tab-btn active" id="tab-active" onclick="switchTab('active')">Active Team</button>
-        <button class="tab-btn" id="tab-past" onclick="switchTab('past')">Past Staff</button>
-    </div>
-
-    <div style="width:100%; max-width:700px; background:#ffffff; padding:14px; border-radius:16px; margin-bottom:15px; border:1px solid #e2e8f0; box-sizing:border-box;">
-        <input type="text" id="staff-search" class="form-control-custom" placeholder="🔍 Search by Name or Mobile Number..." oninput="renderStaffList()" style="margin-bottom:12px;">
-        <div class="grid-2">
-            <select id="role-filter" class="form-control-custom" onchange="renderStaffList()"><option value="">All Roles</option></select>
-            <select id="branch-filter" class="form-control-custom" onchange="renderStaffList()"><option value="">All Branches</option></select>
-        </div>
-    </div>
-
-    <div class="staff-list-container" id="staff-list">
-        <p style="text-align: center; color: #64748b; width: 100%; font-weight: 700;">Loading staff records...</p>
-    </div>
-</div>
-
-<!-- BRANCH ATTENDANCE VIEWER MODAL (ON-DEMAND + LOCAL CACHE) -->
-<div id="branch-attendance-modal" class="modal-overlay">
-    <div class="modal-card" style="max-width:600px;">
-        <button class="modal-close" onclick="document.getElementById('branch-attendance-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
-        <h3 style="margin:0 0 4px 0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-calendar2-check text-primary"></i> Branch Attendance Ledger</h3>
-        <p style="font-size:12px; color:#64748b; font-weight:700; margin-bottom:15px;">Select branch and date to review staff punches and photographs.</p>
-        
-        <div style="display:grid; grid-template-columns:1.5fr 1fr auto; gap:8px; margin-bottom:15px; align-items:flex-end;">
-            <div>
-                <label style="font-size:11px; font-weight:800; color:#64748b; display:block; margin-bottom:4px;">Select Branch</label>
-                <select id="ba-branch-select" class="form-control-custom" style="padding:10px; font-size:13px;"></select>
+            <div class="form-group">
+                <label>Reason for Leave</label>
+                <textarea id="leave-reason" class="form-control" rows="3" placeholder="Briefly explain the reason..."></textarea>
             </div>
-            <div>
-                <label style="font-size:11px; font-weight:800; color:#64748b; display:block; margin-bottom:4px;">Select Date</label>
-                <input type="date" id="ba-date-picker" class="form-control-custom" style="padding:8px; font-size:13px;">
-            </div>
-            <div>
-                <button class="btn-save" style="padding:10px 16px; font-size:14px;" onclick="fetchBranchAttendanceOnDemand()"><i class="bi bi-search"></i> Load</button>
+
+            <button class="btn-submit" onclick="submitLeaveApplication()" id="btn-submit-leave">
+                <i class="bi bi-send-fill"></i> Submit Leave Request
+            </button>
+        </div>
+
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-folder2-open text-success"></i> My Leave Status</h3>
+            <div id="my-leaves-list">
+                <p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 15px 0;">Loading applied leaves...</p>
             </div>
         </div>
+    </div>
 
-        <div id="ba-results-container" style="max-height:50vh; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px;">
-            <p style="text-align:center; color:#64748b; font-weight:700; padding:20px 0;">Select branch and date above, then click Load.</p>
+    <a href="/staff-dashboard.html" class="btn-back">← Return to Staff Dashboard</a>
+</div>
+
+<!-- SELFIE ATTENDANCE CAPTURE MODAL -->
+<div class="modal-overlay" id="selfie-modal">
+    <div class="modal-card">
+        <div id="liveness-flash"></div>
+        <button class="modal-close" onclick="closeSelfieModal()">&times;</button>
+        <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 900; color: var(--navy);">
+            <i class="bi bi-camera-fill text-primary"></i> Live Photo & GPS Punch
+        </h3>
+        <p style="font-size: 12px; color: var(--text-light); font-weight: 700; margin-bottom: 15px;" id="modal-punch-subtitle">
+            Position your face clearly. Screen will flash green for anti-spoofing liveness verification.
+        </p>
+
+        <div style="width: 240px; height: 240px; margin: 0 auto 15px auto; border-radius: 50%; overflow: hidden; border: 4px solid var(--primary); background: #0f172a; position: relative;">
+            <video id="live-video-feed" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+            <canvas id="hidden-canvas" style="display: none;"></canvas>
         </div>
-    </div>
-</div>
 
-<!-- MASTER PAYROLL CALCULATOR MODAL -->
-<div id="salary-modal" class="modal-overlay">
-    <div class="modal-card" style="max-width:520px;">
-        <button class="modal-close" onclick="document.getElementById('salary-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
-        <h3 id="modal-title" style="margin:0 0 4px 0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-calculator text-primary"></i> Master Payroll Calculator</h3>
-        <p style="font-size:12px; color:#64748b; font-weight:700; margin:0 0 15px 0;" id="pay-staff-subtitle">Calculating salary breakdown...</p>
-        
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #cbd5e1; margin-bottom:15px;">
-            <div><label style="font-size:11px; font-weight:800; color:#64748b; display:block;">Period Start</label><input type="date" id="sal-start" class="form-control-custom" style="padding:6px; font-size:13px;" onchange="calculatePayrollSheet()"></div>
-            <div><label style="font-size:11px; font-weight:800; color:#64748b; display:block;">Period End</label><input type="date" id="sal-end" class="form-control-custom" style="padding:6px; font-size:13px;" onchange="calculatePayrollSheet()"></div>
-        </div>
-
-        <table class="pay-table" id="pay-sheet-table">
-            <tr>
-                <td><strong>Base Salary</strong> <span style="font-size:11px; color:#64748b;" id="disp-days-present">(0 days present)</span></td>
-                <td style="text-align:right;">₹<input type="number" id="pay-base" class="pay-input" value="0" oninput="recalcNetPay()"></td>
-            </tr>
-            <tr>
-                <td>
-                    <div style="display:flex; align-items:center; gap:6px;">
-                        <input type="checkbox" id="chk-ot" checked onchange="recalcNetPay()" style="accent-color:#10b981;">
-                        <span><strong>Overtime Bonus</strong> <span style="font-size:11px; color:#059669;" id="disp-ot-hrs">(0 hrs @ ₹0/hr)</span></span>
-                    </div>
-                </td>
-                <td style="text-align:right;">+ ₹<input type="number" id="pay-ot" class="pay-input" value="0" oninput="recalcNetPay()"></td>
-            </tr>
-            <tr>
-                <td>
-                    <div style="display:flex; align-items:center; gap:6px;">
-                        <input type="checkbox" id="chk-inc" checked onchange="recalcNetPay()" style="accent-color:#10b981;">
-                        <span><strong>Sales Commission</strong> <span style="font-size:11px; color:#3b82f6;" id="disp-sales-vol">(₹0 sales)</span></span>
-                    </div>
-                </td>
-                <td style="text-align:right;">+ ₹<input type="number" id="pay-inc" class="pay-input" value="0" oninput="recalcNetPay()"></td>
-            </tr>
-            <tr>
-                <td>
-                    <div style="display:flex; align-items:center; gap:6px;">
-                        <input type="checkbox" id="chk-leave" checked onchange="recalcNetPay()" style="accent-color:#ef4444;">
-                        <span><strong>Unpaid Leave Deduction</strong> <span style="font-size:11px; color:#ef4444;" id="disp-leave-days">(0 excess leaves)</span></span>
-                    </div>
-                </td>
-                <td style="text-align:right; color:#ef4444;">- ₹<input type="number" id="pay-leave" class="pay-input" value="0" style="color:#ef4444;" oninput="recalcNetPay()"></td>
-            </tr>
-            <tr>
-                <td>
-                    <div style="display:flex; align-items:center; gap:6px;">
-                        <input type="checkbox" id="chk-adv" checked onchange="recalcNetPay()" style="accent-color:#f59e0b;">
-                        <span><strong>Cash Advance Deduction</strong> <span style="font-size:11px; color:#d97706;" id="disp-adv-bal">(₹0 pending)</span></span>
-                    </div>
-                </td>
-                <td style="text-align:right; color:#f59e0b;">- ₹<input type="number" id="pay-adv" class="pay-input" value="0" style="color:#f59e0b;" oninput="recalcNetPay()"></td>
-            </tr>
-            <tr>
-                <td>FINAL NET PAYABLE SALARY</td>
-                <td style="text-align:right; color:#166534;" id="disp-net-pay">₹0.00</td>
-            </tr>
-        </table>
-
-        <div class="action-row" style="margin-top:15px;">
-            <button class="btn-cancel" onclick="document.getElementById('salary-modal').style.display='none'">Cancel</button>
-            <button class="btn-sc btn-pay" style="flex:2;" onclick="processPayment('UPI')"><i class="bi bi-phone-fill"></i> Pay via UPI App</button>
-            <button class="btn-sc btn-attn" style="flex:1; background:#10b981;" onclick="processPayment('Cash')"><i class="bi bi-cash"></i> Cash</button>
-        </div>
-    </div>
-</div>
-
-<!-- CASH ADVANCE / UDHAAR MODAL (PRE-FILLED FROM EMPLOYEE REQUEST) -->
-<div id="advance-modal" class="modal-overlay">
-    <div class="modal-card" style="max-width:400px;">
-        <button class="modal-close" onclick="document.getElementById('advance-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
-        <h3 id="adv-modal-title" style="margin:0 0 5px 0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-cash-coin text-warning"></i> Approve Cash Advance</h3>
-        <p style="font-size:12px; color:#64748b; font-weight:700; margin-bottom:15px;" id="adv-staff-subtitle">Requested by employee. You may adjust amount if needed.</p>
-        
-        <label style="font-size:12px; font-weight:800; color:#475569; display:block; margin-bottom:6px;">Advance Amount (₹) *</label>
-        <input type="number" id="adv-amt" class="form-control-custom" placeholder="e.g. 2000" style="margin-bottom:15px;">
-        
-        <label style="font-size:12px; font-weight:800; color:#475569; display:block; margin-bottom:6px;">Payment Mode</label>
-        <select id="adv-mode" class="form-control-custom" style="margin-bottom:20px;">
-            <option value="Cash">💵 Cash Handover</option>
-            <option value="UPI">📱 UPI / Bank Transfer</option>
-        </select>
-        
-        <div class="action-row" style="margin-top:0;">
-            <button class="btn-cancel" onclick="document.getElementById('advance-modal').style.display='none'">Cancel</button>
-            <button class="btn-save" style="background:#0d9488;" onclick="submitCashAdvance()"><i class="bi bi-check2-circle"></i> Approve & Issue Advance</button>
-        </div>
-    </div>
-</div>
-
-<!-- LEAVE APPROVAL INBOX MODAL -->
-<div id="leave-inbox-modal" class="modal-overlay">
-    <div class="modal-card" style="max-width:550px;">
-        <button class="modal-close" onclick="document.getElementById('leave-inbox-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
-        <h3 style="margin:0 0 4px 0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-inbox-fill text-warning"></i> Leave Requests Inbox</h3>
-        <p style="font-size:12px; color:#64748b; font-weight:700; margin-bottom:15px;">Review and action staff leave applications.</p>
-        <div id="leave-inbox-list" style="max-height:60vh; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px;"></div>
-    </div>
-</div>
-
-<!-- SALARY HISTORY MODAL -->
-<div id="salary-history-modal" class="modal-overlay">
-    <div class="modal-card" style="max-width:550px;">
-        <button class="modal-close" onclick="document.getElementById('salary-history-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
-        <h3 id="hist-modal-title" style="margin:0 0 15px 0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-clock-history text-primary"></i> Salary History</h3>
-        <div id="salary-history-list" style="max-height:60vh; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px;"></div>
-    </div>
-</div>
-
-<!-- UPI QR SCANNER MODAL -->
-<div id="upi-scanner-modal" class="modal-overlay">
-    <div class="modal-card" style="text-align:center;">
-        <button class="modal-close" onclick="closeUpiScanner()"><i class="bi bi-x-lg"></i></button>
-        <h3 style="margin:0 0 10px 0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-qr-code-scan text-primary"></i> Scan Staff UPI QR</h3>
-        <div id="upi-reader" style="width:100%; border-radius:12px; overflow:hidden; border:3px solid var(--navy); margin:auto;"></div>
-        <button class="btn-cancel" style="width:100%; margin-top:15px;" onclick="closeUpiScanner()">Cancel</button>
-    </div>
-</div>
-
-<!-- ACCESS MATRIX MODAL -->
-<div id="permission-modal" class="modal-overlay">
-    <div class="modal-card" style="max-width:450px; display:flex; flex-direction:column;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-bottom:2px solid #f1f5f9; padding-bottom:12px;">
-            <h3 id="perm-modal-title" style="margin:0; color:#1e3a8a; font-size:18px; font-weight:900;"><i class="bi bi-shield-lock-fill"></i> Access Matrix</h3>
-            <button onclick="document.getElementById('permission-modal').style.display='none'" style="background:none; border:none; font-size:22px; color:#64748b; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
-        </div>
-        <div id="perm-branches-container" style="flex:1; overflow-y:auto; padding-right:5px; margin-bottom:15px;"></div>
-        <button class="btn-save" id="btn-save-perms" onclick="savePermissions()" style="width:100%;"><i class="bi bi-check2-circle"></i> Save Permissions</button>
+        <button id="btn-capture-execute" onclick="executeSelfieGpsPunch()" 
+                style="width: 100%; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 16px; border-radius: 12px; font-size: 15px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); text-transform: uppercase;">
+            <i class="bi bi-geo-alt-fill"></i> Capture Photo & Punch
+        </button>
+        <div id="punch-status-msg" style="margin-top: 12px; font-size: 12px; font-weight: 800;"></div>
     </div>
 </div>
 
@@ -394,565 +298,560 @@
 <div class="modal-overlay" id="image-preview-modal" onclick="this.style.display='none'">
     <div style="background:white; padding:15px; border-radius:14px; max-width:90%; text-align:center;" onclick="event.stopPropagation()">
         <img id="preview-img-target" src="" style="max-width:100%; max-height:75vh; border-radius:10px; border:2px solid var(--border);">
-        <p style="margin:10px 0 0 0; font-size:12px; font-weight:800; color:#64748b;">Click anywhere outside to close</p>
+        <p style="margin:10px 0 0 0; font-size:12px; font-weight:800; color:var(--text-light);">Click anywhere outside to close</p>
     </div>
 </div>
 
 <script src="/auth.js"></script>
 
 <script>
-    let currentEditingStaffId = null;
-    let globalStaffData = {}; 
-    let globalBranchesData = {};
-    let currentFilter = 'active'; 
-    let pendingLeavesData = [];
-    let pendingAdvancesData = {}; // Maps staffId -> advance request object
-    let branchAttendanceCache = {}; // Local memory cache for branch attendance to reduce Firebase reads
+    const activeUserPhone = localStorage.getItem("activeUserPhone");
+    const activeStaffId = localStorage.getItem("activeStaffId");
+    
+    let myStaffProfile = {};
+    let companyBranches = [];
+    let selectedBranch = null;
+    let currentPunchType = "PUNCH_IN";
+    let videoStream = null;
+    let isDeviceAuthorized = false;
 
+    // 0. Tab Switching Logic
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        
+        document.getElementById(`tab-btn-${tabId}`).classList.add('active');
+        document.getElementById(`tab-${tabId}`).classList.add('active');
+        
+        if (tabId === 'history') loadAttendanceHistory(false);
+        if (tabId === 'salary') initSalaryTab();
+        if (tabId === 'leave') loadMyAppliedLeaves();
+    }
+
+    // 1. Initialize Profile & Device Binding Strictness
     document.addEventListener('DOMContentLoaded', () => {
-        firebase.auth().onAuthStateChanged((user) => {
-            if (user) {
-                loadRoles(); 
-                loadBranchDropdown();
-                loadStaffRealtime();
-                listenToPendingLeaves();
-                listenToPendingAdvances();
+        if (!activeUserPhone || !activeStaffId) {
+            window.location.replace('/staff-login.html');
+            return;
+        }
+
+        let myHardwareToken = localStorage.getItem("myHardwareDeviceId");
+        if (!myHardwareToken) {
+            myHardwareToken = 'dev_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now();
+            localStorage.setItem("myHardwareDeviceId", myHardwareToken);
+        }
+
+        const db = firebase.firestore();
+        
+        db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId)
+          .onSnapshot((doc) => {
+              if (!doc.exists) return window.location.replace('/staff-login.html');
+              myStaffProfile = doc.data();
+              myStaffProfile.id = doc.id;
+              
+              document.getElementById("display-staff-name").innerHTML = `<i class="bi bi-person-badge-fill"></i> Welcome, ${myStaffProfile.name || 'Staff'}`;
+              
+              const statusBox = document.getElementById('device-status-box');
+              const punchInBtn = document.getElementById('btn-punch-in');
+              const punchOutBtn = document.getElementById('btn-punch-out');
+
+              if (!myStaffProfile.boundDeviceId || myStaffProfile.boundDeviceId.trim() === "") {
+                  isDeviceAuthorized = true;
+                  statusBox.className = "alert-box alert-warning";
+                  statusBox.innerHTML = `<i class="bi bi-exclamation-triangle-fill" style="font-size:20px;"></i><span><strong>Unbound Device:</strong> Your first punch today will permanently bind your Staff ID to this smartphone hardware.</span>`;
+              } else if (myStaffProfile.boundDeviceId === myHardwareToken) {
+                  isDeviceAuthorized = true;
+                  statusBox.className = "alert-box alert-success";
+                  statusBox.innerHTML = `<i class="bi bi-shield-check" style="font-size:20px;"></i><span><strong>Authorized Hardware:</strong> You are logged in from your officially bound smartphone device.</span>`;
+              } else {
+                  isDeviceAuthorized = false;
+                  statusBox.className = "alert-box alert-danger";
+                  statusBox.innerHTML = `<i class="bi bi-lock-fill" style="font-size:20px;"></i><span><strong>Device Mismatch Blocked:</strong> This Staff ID is bound to another phone. You cannot mark attendance from an unauthorized device.</span>`;
+                  punchInBtn.disabled = true;
+                  punchOutBtn.disabled = true;
+                  punchInBtn.title = "Punch disabled due to device mismatch";
+              }
+
+              loadBranchesAndTodayStatus();
+          });
+
+        db.collection('companies').doc(activeUserPhone).get().then((doc) => {
+            if (doc.exists && doc.data().businessName) {
+                document.getElementById("display-shop-name").innerText = doc.data().businessName;
+            } else {
+                document.getElementById("display-shop-name").innerText = "BUSINESS WORKSPACE";
             }
         });
     });
 
-    // --- ERP DATA FETCHING ---
-    async function loadRoles() {
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
+    // 2. Load Assigned Branches & Check Today's Multi-Punch Status
+    async function loadBranchesAndTodayStatus() {
         const db = firebase.firestore();
-        try {
-            const doc = await db.collection('companies').doc(activeUserPhone).get();
-            const roles = doc.data().roles || ['Cashier', 'Inventory Manager', 'Sales Executive'];
-            const select = document.getElementById('stf-role'); select.innerHTML = '';
-            const roleFilter = document.getElementById('role-filter'); roleFilter.innerHTML = `<option value="">All Roles</option>`;
-            roles.forEach(r => {
-                select.innerHTML += `<option value="${r}">${r}</option>`;
-                roleFilter.innerHTML += `<option value="${r}">${r}</option>`;
-            });
-        } catch (error) { console.error("Error loading roles:", error); }
-    }
+        const branchSelect = document.getElementById('branch-select');
+        const selectWrapper = document.getElementById('branch-select-wrapper');
+        const singleDisplay = document.getElementById('single-branch-display');
+        const singleNameEl = document.getElementById('single-branch-name');
+        
+        const snap = await db.collection('companies').doc(activeUserPhone).collection('branches')
+                             .where('status', '==', 'active').get();
+        
+        companyBranches = [];
+        branchSelect.innerHTML = "";
+        
+        snap.forEach(doc => {
+            const bData = doc.data();
+            const bId = bData.branchId;
 
-    async function addNewRole() {
-        const newRole = prompt("Enter new role name:"); if (!newRole) return;
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const db = firebase.firestore();
-        try {
-            await db.collection('companies').doc(activeUserPhone).update({ roles: firebase.firestore.FieldValue.arrayUnion(newRole) });
-            loadRoles();
-        } catch (error) {
-            await db.collection('companies').doc(activeUserPhone).set({ roles: ['Cashier', 'Inventory Manager', 'Sales Executive', newRole] }, { merge: true });
-            loadRoles();
-        }
-    }
+            let isAssigned = false;
+            if (myStaffProfile.permissions && myStaffProfile.permissions[bId]) {
+                if (Object.values(myStaffProfile.permissions[bId]).some(val => val === true)) {
+                    isAssigned = true;
+                }
+            }
+            if (bId === "branch_01" && (!myStaffProfile.permissions || Object.keys(myStaffProfile.permissions).length === 0)) {
+                isAssigned = true;
+            }
 
-    function loadBranchDropdown() {
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const db = firebase.firestore();
-        db.collection('companies').doc(activeUserPhone).collection('branches').get().then(snap => {
-            const container = document.getElementById('stf-branch-container'); container.innerHTML = '';
-            const branchFilter = document.getElementById('branch-filter'); branchFilter.innerHTML = `<option value="">All Branches</option>`;
-            const baSelect = document.getElementById('ba-branch-select'); baSelect.innerHTML = `<option value="">Choose Branch...</option>`;
-            
-            globalBranchesData = {};
-            snap.forEach(doc => {
-                const branch = doc.data();
-                globalBranchesData[branch.branchId] = branch.branchName;
-                container.innerHTML += `
-                    <label style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; text-transform: none; color: #0f172a; margin: 0; cursor: pointer;">
-                        <input type="checkbox" class="branch-checkbox" value="${branch.branchId}" style="width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: #0d9488;">
-                        ${branch.branchName}
-                    </label>`;
-                branchFilter.innerHTML += `<option value="${branch.branchId}">${branch.branchName}</option>`;
-                baSelect.innerHTML += `<option value="${branch.branchId}">${branch.branchName}</option>`;
-            });
-            if(snap.empty) container.innerHTML = '<span style="color: #ef4444; font-size: 14px; font-weight:700;">No branches found. Please add a branch first.</span>';
+            if (isAssigned) {
+                companyBranches.push(bData);
+                branchSelect.innerHTML += `<option value="${bId}">${bData.branchName} (${bData.location || 'HQ'})</option>`;
+            }
         });
-    }
 
-    // --- LEAVE & ADVANCE REQUEST LISTENERS ---
-    function listenToPendingLeaves() {
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const db = firebase.firestore();
-        db.collection('companies').doc(activeUserPhone).collection('leaves')
-          .where('status', '==', 'PENDING')
-          .onSnapshot((snap) => {
-              pendingLeavesData = [];
-              snap.forEach(doc => pendingLeavesData.push({ id: doc.id, ...doc.data() }));
-              const banner = document.getElementById('leave-inbox-banner');
-              if (pendingLeavesData.length > 0) {
-                  banner.style.display = 'flex';
-                  document.getElementById('pending-leave-count').innerText = pendingLeavesData.length;
-              } else { banner.style.display = 'none'; }
-          });
-    }
-
-    function listenToPendingAdvances() {
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const db = firebase.firestore();
-        db.collection('companies').doc(activeUserPhone).collection('advanceRequests')
-          .where('status', '==', 'PENDING')
-          .onSnapshot((snap) => {
-              pendingAdvancesData = {};
-              snap.forEach(doc => {
-                  const req = doc.data();
-                  pendingAdvancesData[req.staffId] = { id: doc.id, ...req };
-              });
-              // Invalidate branch attendance cache when data changes in firebase
-              branchAttendanceCache = {}; 
-              renderStaffList();
-          });
-    }
-
-    // --- ON-DEMAND BRANCH ATTENDANCE WITH LOCAL CACHE ---
-    function openBranchAttendanceModal() {
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById('ba-date-picker').value = today;
-        document.getElementById('ba-results-container').innerHTML = `<p style="text-align:center; color:#64748b; font-weight:700; padding:20px 0;">Select branch and date above, then click Load.</p>`;
-        document.getElementById('branch-attendance-modal').style.display = 'flex';
-    }
-
-    async function fetchBranchAttendanceOnDemand() {
-        const branchId = document.getElementById('ba-branch-select').value;
-        const dateStrVal = document.getElementById('ba-date-picker').value;
-        const container = document.getElementById('ba-results-container');
-
-        if (!branchId || !dateStrVal) return alert("Please select both a Branch and a Date.");
-
-        // Format date to match att.dateStr ('DD/MM/YYYY' or similar stored format, let's parse standard YYYY-MM-DD to locale date string)
-        const dateObj = new Date(dateStrVal);
-        const formattedDateStr = dateObj.toLocaleDateString('en-IN'); // e.g. "26/07/2026"
-        const cacheKey = `${branchId}_${formattedDateStr}`;
-
-        // CHECK LOCAL CACHE FIRST (Zero Firebase Reads!)
-        if (branchAttendanceCache[cacheKey]) {
-            renderBranchAttendanceUI(branchAttendanceCache[cacheKey], true);
+        if (companyBranches.length === 0) {
+            selectWrapper.style.display = 'none';
+            singleDisplay.style.display = 'none';
+            document.getElementById('branch-gps-info').style.display = 'flex';
+            document.getElementById('branch-gps-info').className = "alert-box alert-danger";
+            document.getElementById('branch-gps-text').innerText = "You have not been assigned to any active store branches. Contact your shop owner.";
+            document.getElementById('btn-punch-in').disabled = true;
             return;
-        }
-
-        container.innerHTML = `<p style="text-align:center; color:#64748b; font-weight:700; padding:20px 0;"><i class="bi bi-hourglass-split"></i> Fetching records from database...</p>";
-
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const db = firebase.firestore();
-
-        try {
-            const snap = await db.collection('companies').doc(activeUserPhone).collection('attendance')
-                                 .where('branchId', '==', branchId)
-                                 .where('dateStr', '==', formattedDateStr)
-                                 .get();
-
-            let records = [];
-            snap.forEach(doc => records.push(doc.data()));
-            records.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-
-            // STORE IN LOCAL CACHE
-            branchAttendanceCache[cacheKey] = records;
-            renderBranchAttendanceUI(records, false);
-
-        } catch (e) {
-            container.innerHTML = `<p style="text-align:center; color:var(--danger); font-weight:700; padding:20px 0;">Error fetching attendance: ${e.message}</p>`;
-        }
-    }
-
-    function renderBranchAttendanceUI(records, fromCache) {
-        const container = document.getElementById('ba-results-container');
-        const cacheBadge = fromCache ? `<span style="background:#dcfce7; color:#166534; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:800;">⚡ Loaded from Local Cache (0 Reads)</span>` : `<span style="background:#e0f2fe; color:#0369a1; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:800;">🌐 Fetched from Firebase</span>`;
-
-        if (records.length === 0) {
-            container.innerHTML = `${cacheBadge}<p style="text-align:center; color:#64748b; font-weight:700; padding:20px 0;">No attendance records found for this branch and date.</p>`;
-            return;
-        }
-
-        let html = `${cacheBadge}`;
-        records.forEach(att => {
-            const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
-            const typeText = att.type === 'PUNCH_IN' ? 'PUNCH IN' : 'PUNCH OUT';
-            const photoSrc = att.selfiePhoto === "VERIFIED_AND_PURGED" ? "" : att.selfiePhoto;
-            let imgHtml = photoSrc ? `<img src="${photoSrc}" class="thumb-selfie" onclick="openImagePreview('${photoSrc}')" title="Click to view selfie">` 
-                                   : `<div class="thumb-selfie" style="display:flex;align-items:center;justify-content:center;background:#e2e8f0;font-size:10px;color:#64748b;">Purged</div>`;
-
-            html += `
-                <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:12px; border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
-                    <div style="display:flex; align-items:center; gap:12px;">
-                        ${imgHtml}
-                        <div>
-                            <strong style="font-size:15px; color:var(--navy);">${att.staffName}</strong>
-                            <div style="font-size:13px; font-weight:800; color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} at ${att.timeStr}</div>
-                            <div style="font-size:11px; color:#64748b;"><i class="bi bi-geo-alt"></i> ${att.branchName} (${att.distanceMeters !== undefined ? att.distanceMeters + 'm' : 'GPS'})</div>
-                        </div>
-                    </div>
-                    <span style="background:#dcfce7; color:#166534; font-size:11px; font-weight:800; padding:4px 8px; border-radius:6px;">VERIFIED</span>
-                </div>`;
-        });
-        container.innerHTML = html;
-    }
-
-    function openLeaveInboxModal() {
-        const list = document.getElementById('leave-inbox-list'); list.innerHTML = "";
-        if (pendingLeavesData.length === 0) {
-            list.innerHTML = "<p style='text-align:center; color:#64748b; font-weight:700;'>No pending leave requests.</p>";
+        } else if (companyBranches.length === 1) {
+            selectWrapper.style.display = 'none';
+            singleDisplay.style.display = 'flex';
+            singleNameEl.innerText = `${companyBranches[0].branchName} (${companyBranches[0].location || 'HQ'})`;
+            selectedBranch = companyBranches[0];
+            handleBranchSelection();
         } else {
-            pendingLeavesData.forEach(lv => {
-                const fromStr = new Date(lv.startDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short'});
-                const toStr = new Date(lv.endDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
-                list.innerHTML += `
-                    <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:14px; border-radius:12px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                            <strong style="color:var(--navy); font-size:15px;">${lv.staffName}</strong>
-                            <span style="background:#fef3c7; color:#d97706; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:800;">${lv.leaveType}</span>
-                        </div>
-                        <div style="font-size:13px; color:#334155; font-weight:700; margin-bottom:4px;">Period: ${fromStr} to ${toStr}</div>
-                        <div style="font-size:12px; font-style:italic; color:#64748b; margin-bottom:12px;">"${lv.reason}"</div>
-                        <div style="display:flex; gap:8px;">
-                            <button onclick="actionLeave('${lv.id}', 'APPROVED')" style="flex:1; background:#10b981; color:white; border:none; padding:8px; border-radius:8px; font-weight:800; cursor:pointer;"><i class="bi bi-check-lg"></i> Approve</button>
-                            <button onclick="actionLeave('${lv.id}', 'REJECTED')" style="flex:1; background:#ef4444; color:white; border:none; padding:8px; border-radius:8px; font-weight:800; cursor:pointer;"><i class="bi bi-x-lg"></i> Reject</button>
-                        </div>
-                    </div>`;
-            });
+            selectWrapper.style.display = 'block';
+            singleDisplay.style.display = 'none';
+            handleBranchSelection();
         }
-        document.getElementById('leave-inbox-modal').style.display = 'flex';
-    }
 
-    async function actionLeave(id, newStatus) {
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const db = firebase.firestore();
-        await db.collection('companies').doc(activeUserPhone).collection('leaves').doc(id).update({ status: newStatus });
-        openLeaveInboxModal();
-    }
+        // Check Today's Attendance Activity
+        const todayStr = new Date().toLocaleDateString('en-IN');
+        db.collection('companies').doc(activeUserPhone).collection('attendance')
+          .where('staffId', '==', activeStaffId)
+          .where('dateStr', '==', todayStr)
+          .onSnapshot((attSnap) => {
+              const listEl = document.getElementById('today-activity-list');
+              const bannerEl = document.getElementById('today-duration-banner');
+              const punchInBtn = document.getElementById('btn-punch-in');
+              const punchOutBtn = document.getElementById('btn-punch-out');
+              
+              if (attSnap.empty) {
+                  listEl.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; margin: 10px 0;">No attendance punched yet today.</p>`;
+                  bannerEl.style.display = 'none';
+                  punchInBtn.style.display = 'flex';
+                  punchOutBtn.style.display = 'none';
+                  if (isDeviceAuthorized && companyBranches.length > 0) punchInBtn.disabled = false;
+                  return;
+              }
 
-    // --- UI NAVIGATION ---
-    function switchTab(tab) {
-        currentFilter = tab;
-        document.getElementById('tab-active').className = tab === 'active' ? 'tab-btn active' : 'tab-btn';
-        document.getElementById('tab-past').className = tab === 'past' ? 'tab-btn active' : 'tab-btn';
-        renderStaffList();
-    }
+              let rawRecords = [];
+              attSnap.forEach(doc => rawRecords.push({ id: doc.id, ...doc.data() }));
+              rawRecords.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
-    function toggleStaffForm() {
-        const form = document.getElementById('add-staff-form');
-        if (form.style.display === 'block') { form.style.display = 'none'; resetForm(); }
-        else { form.style.display = 'block'; document.getElementById('form-title').innerText = "Onboard New Staff"; }
-    }
+              // Invalidate local cache on new punch
+              localStorage.removeItem('staff_att_cache_' + activeStaffId);
 
-    function resetForm() {
-        currentEditingStaffId = null;
-        document.getElementById('stf-name').value = '';
-        document.getElementById('stf-phone').value = '';
-        document.getElementById('stf-aadhar').value = '';
-        document.getElementById('stf-salary').value = '';
-        document.getElementById('stf-ot-rate').value = '';
-        document.getElementById('stf-paid-leaves').value = '2';
-        document.getElementById('stf-inc-type').value = 'none';
-        document.getElementById('stf-inc-val').value = '';
-        document.getElementById('stf-upi').value = '';
-        document.getElementById('stf-address').value = '';
-        document.querySelectorAll('.branch-checkbox').forEach(cb => cb.checked = false);
-    }
+              listEl.innerHTML = "";
+              let activeBranchRecords = rawRecords.filter(r => selectedBranch && r.branchId === selectedBranch.branchId);
+              
+              rawRecords.forEach(att => {
+                  const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
+                  const typeText = att.type === 'PUNCH_IN' ? 'PUNCHED IN' : 'PUNCH OUT';
+                  const geoText = att.distanceMeters !== undefined ? `${att.distanceMeters}m from counter` : `GPS Recorded`;
 
-    function generateSecurePin() { return Math.floor(100000 + Math.random() * 900000).toString(); }
+                  listEl.innerHTML += `
+                      <div class="list-item" style="margin-bottom:8px;">
+                          <div style="display:flex; align-items:center; gap:12px;">
+                              <img src="${att.selfiePhoto}" class="thumb-selfie" onclick="openImagePreview('${att.selfiePhoto}')" title="Click to enlarge">
+                              <div class="list-info">
+                                  <h4 style="color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} — ${att.timeStr} (${att.branchName})</h4>
+                                  <p><i class="bi bi-geo-alt"></i> ${geoText}</p>
+                              </div>
+                          </div>
+                          <span class="status-badge" style="background:#dcfce7; color:#166534;">VERIFIED</span>
+                      </div>
+                  `;
+              });
 
-    // --- DATABASE OPERATIONS ---
-    async function saveStaff() {
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        if (!activeUserPhone) return alert("Session expired. Please login again.");
+              if (activeBranchRecords.length > 0) {
+                  let chronological = [...activeBranchRecords].reverse();
+                  let totalWorkedMs = 0;
+                  let openInTime = null;
 
-        const name = document.getElementById('stf-name').value.trim();
-        const phone = document.getElementById('stf-phone').value.trim();
-        const role = document.getElementById('stf-role').value;
-        const selectedBranches = [];
-        document.querySelectorAll('.branch-checkbox:checked').forEach(cb => selectedBranches.push(cb.value));
+                  chronological.forEach(rec => {
+                      if (rec.type === 'PUNCH_IN') {
+                          openInTime = new Date(rec.timestamp);
+                      } else if (rec.type === 'PUNCH_OUT' && openInTime) {
+                          let outTime = new Date(rec.timestamp);
+                          totalWorkedMs += (outTime - openInTime);
+                          openInTime = null;
+                      }
+                  });
 
-        const aadhar = document.getElementById('stf-aadhar').value.trim();
-        const salary = document.getElementById('stf-salary').value.trim();
-        const otRate = document.getElementById('stf-ot-rate').value.trim();
-        const paidLeaves = document.getElementById('stf-paid-leaves').value.trim() || "2";
-        const incType = document.getElementById('stf-inc-type').value;
-        const incVal = document.getElementById('stf-inc-val').value.trim() || "0";
-        const upi = document.getElementById('stf-upi').value.trim();
-        const address = document.getElementById('stf-address').value.trim();
+                  let isOnDutyNow = (chronological[chronological.length - 1].type === 'PUNCH_IN');
 
-        if (!name || phone.length !== 10) return alert("Full Name and a valid 10-digit Mobile Number are required!");
-        if (selectedBranches.length === 0) return alert("Please assign at least one Branch to this staff member.");
+                  if (totalWorkedMs > 0 || !isOnDutyNow) {
+                      const hrs = Math.floor(totalWorkedMs / (1000 * 60 * 60));
+                      const mins = Math.floor((totalWorkedMs % (1000 * 60 * 60)) / (1000 * 60));
+                      bannerEl.style.display = 'flex';
+                      bannerEl.className = 'duration-banner';
+                      bannerEl.innerHTML = `<span><i class="bi bi-stopwatch"></i> Total Active Work Time:</span> <span>${hrs} hrs ${mins} mins</span>`;
+                  }
 
-        const btn = document.querySelector('.btn-save'); btn.innerText = "Saving..."; btn.disabled = true;
-
-        try {
-            const db = firebase.firestore();
-            const staffId = currentEditingStaffId ? currentEditingStaffId : 'stf_' + Date.now();
-            const existingData = currentEditingStaffId && globalStaffData[staffId] ? globalStaffData[staffId] : {};
-
-            const staffData = {
-                id: staffId, name: name, phone: phone, role: role, assignedBranch: selectedBranches,
-                aadhar: aadhar, baseSalary: salary, hourlyOtRate: otRate, allowedPaidLeaves: parseFloat(paidLeaves),
-                salesIncentiveType: incType, salesIncentiveVal: parseFloat(incVal),
-                upiId: upi, address: address, status: existingData.status || "Active", 
-                pendingAdvance: existingData.pendingAdvance || 0,
-                boundDeviceId: existingData.boundDeviceId || "",
-                securePin: existingData.securePin || generateSecurePin(),
-                joinedAt: existingData.joinedAt || new Date().toISOString()
-            };
-
-            await db.collection('companies').doc(activeUserPhone).collection('staff').doc(staffId).set(staffData, { merge: true });
-            branchAttendanceCache = {}; // Invalidate cache
-            alert(currentEditingStaffId ? "Profile Updated!" : "Staff Onboarded! A secure login PIN has been generated.");
-            toggleStaffForm(); 
-        } catch (error) {
-            console.error("Error saving staff:", error); alert("Error saving: " + error.message);
-        } finally {
-            btn.innerHTML = `<i class="bi bi-cloud-arrow-up-fill"></i> Save Profile`; btn.disabled = false;
-        }
-    }
-
-    function loadStaffRealtime() {
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const db = firebase.firestore();
-        db.collection('companies').doc(activeUserPhone).collection('staff').orderBy('joinedAt', 'desc')
-          .onSnapshot((querySnapshot) => {
-              globalStaffData = {}; 
-              querySnapshot.forEach((doc) => { globalStaffData[doc.id] = doc.data(); });
-              renderStaffList();
+                  if (isOnDutyNow) {
+                      punchInBtn.style.display = 'none';
+                      punchOutBtn.style.display = 'flex';
+                      if (isDeviceAuthorized) punchOutBtn.disabled = false;
+                  } else {
+                      punchInBtn.style.display = 'flex';
+                      punchOutBtn.style.display = 'none';
+                      if (isDeviceAuthorized) punchInBtn.disabled = false;
+                      punchInBtn.innerHTML = `<i class="bi bi-box-arrow-in-right"></i> PUNCH IN (Return from Break)`;
+                  }
+              } else {
+                  bannerEl.style.display = 'none';
+                  punchInBtn.style.display = 'flex';
+                  punchOutBtn.style.display = 'none';
+                  if (isDeviceAuthorized && companyBranches.length > 0) punchInBtn.disabled = false;
+                  punchInBtn.innerHTML = `<i class="bi bi-box-arrow-in-right"></i> PUNCH IN (Start Day)`;
+              }
           });
     }
 
-    function renderStaffList() {
-        const listContainer = document.getElementById('staff-list'); listContainer.innerHTML = '';
-        if (Object.keys(globalStaffData).length === 0) {
-            listContainer.innerHTML = '<p style="text-align: center; color: #64748b; background: #fff; padding: 20px; border-radius: 12px; font-weight:700;">No staff records found.</p>';
-            return;
+    function handleBranchSelection() {
+        if (companyBranches.length > 1) {
+            const selVal = document.getElementById('branch-select').value;
+            selectedBranch = companyBranches.find(b => b.branchId === selVal);
+        }
+        
+        const infoBox = document.getElementById('branch-gps-info');
+        const infoText = document.getElementById('branch-gps-text');
+
+        if (!selectedBranch) return;
+
+        infoBox.style.display = 'flex';
+        if (selectedBranch.masterLat && selectedBranch.masterLng) {
+            const rad = selectedBranch.allowedRadiusMeters || 50;
+            infoBox.className = "alert-box alert-success";
+            infoText.innerHTML = `<strong>Geofence Active:</strong> You must stand within <strong>${rad} meters</strong> of ${selectedBranch.branchName} to punch attendance.`;
+        } else {
+            infoBox.className = "alert-box alert-warning";
+            infoText.innerHTML = `<strong>Open GPS:</strong> No master geofence coordinates set for this branch. GPS location will be logged without distance limits.`;
+        }
+    }
+
+    // 3. Initiate Selfie Modal for Punch
+    async function initiatePunch(type) {
+        if (!isDeviceAuthorized) return alert("❌ Action restricted: Unauthorized device.");
+        if (!selectedBranch) return alert("⚠️ Please select your branch first.");
+
+        currentPunchType = type;
+        document.getElementById('modal-punch-subtitle').innerText = type === 'PUNCH_IN' 
+            ? `PUNCH IN for ${selectedBranch.branchName}. Position your face in frame.` 
+            : `PUNCH OUT for ${selectedBranch.branchName}. Position your face in frame.`;
+        
+        document.getElementById('selfie-modal').style.display = 'flex';
+        document.getElementById('punch-status-msg').innerText = "";
+        
+        try {
+            const videoEl = document.getElementById('live-video-feed');
+            videoStream = await navigator.mediaDevices.getUserMedia({ 
+                video: { facingMode: "user", width: { ideal: 400 }, height: { ideal: 400 } }, 
+                audio: false 
+            });
+            videoEl.srcObject = videoStream;
+        } catch (err) {
+            alert("⚠️ Camera Access Denied: Please allow browser camera permissions to snap verification selfie.");
+            closeSelfieModal();
+        }
+    }
+
+    function closeSelfieModal() {
+        document.getElementById('selfie-modal').style.display = 'none';
+        if (videoStream) {
+            videoStream.getTracks().forEach(track => track.stop());
+            videoStream = null;
+        }
+    }
+
+    // 4. Haversine Trigonometry Distance Formula
+    function calculateHaversineDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371e3;
+        const φ1 = lat1 * Math.PI / 180;
+        const φ2 = lat2 * Math.PI / 180;
+        const Δφ = (lat2 - lat1) * Math.PI / 180;
+        const Δλ = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                  Math.cos(φ1) * Math.cos(φ2) *
+                  Math.sin(Δλ/2) * Math.sin(Δλ/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return Math.round(R * c);
+    }
+
+    // 5. Execute Selfie + GPS + Liveness Flash Punch
+    function executeSelfieGpsPunch() {
+        const btn = document.getElementById('btn-capture-execute');
+        const msg = document.getElementById('punch-status-msg');
+        
+        btn.disabled = true;
+        btn.innerHTML = `<i class="bi bi-hourglass-split"></i> Verifying GPS & Liveness...`;
+        msg.style.color = "#0369a1";
+        msg.innerText = "Acquiring high-accuracy satellite lock...";
+
+        if (!navigator.geolocation) {
+            alert("Geolocation is not supported by your device browser.");
+            resetModalBtn(); return;
         }
 
-        const staffArray = Object.values(globalStaffData);
-        const searchText = document.getElementById('staff-search')?.value.toLowerCase() || '';
-        const selectedRole = document.getElementById('role-filter')?.value || '';
-        const selectedBranch = document.getElementById('branch-filter')?.value || '';
-        let displayCount = 0;
+        navigator.geolocation.getCurrentPosition(async (position) => {
+            const staffLat = position.coords.latitude;
+            const staffLng = position.coords.longitude;
+            let distMeters = undefined;
 
-        staffArray.forEach(stf => {
-            if (currentFilter === 'active' && stf.status === 'Terminated') return;
-            if (currentFilter === 'past' && stf.status !== 'Terminated') return;
-            if (searchText && !stf.name.toLowerCase().includes(searchText) && !stf.phone.includes(searchText)) return;
-            if (selectedRole && stf.role !== selectedRole) return;
-            if (selectedBranch) {
-                const stfBranches = Array.isArray(stf.assignedBranch) ? stf.assignedBranch : [stf.assignedBranch];
-                if (!stfBranches.includes(selectedBranch)) return;
-            }
-            
-            displayCount++;
-            const isTerminated = stf.status === 'Terminated';
-            let branchName = "Unknown Branch";
-            if (stf.assignedBranch) {
-                const bArray = Array.isArray(stf.assignedBranch) ? stf.assignedBranch : [stf.assignedBranch];
-                branchName = bArray.map(bId => globalBranchesData[bId] || "Unknown").join(', ');
-            }
-            
-            let incText = "No Sales Incentive";
-            if (stf.salesIncentiveType === 'flat' && stf.salesIncentiveVal > 0) incText = `Incentive: ₹${stf.salesIncentiveVal} / Bill`;
-            if (stf.salesIncentiveType === 'percent' && stf.salesIncentiveVal > 0) incText = `Incentive: ${stf.salesIncentiveVal}% of Sales`;
+            if (selectedBranch.masterLat && selectedBranch.masterLng) {
+                distMeters = calculateHaversineDistance(
+                    selectedBranch.masterLat, selectedBranch.masterLng, 
+                    staffLat, staffLng
+                );
+                const allowedRad = selectedBranch.allowedRadiusMeters || 50;
 
-            let devStatus = stf.boundDeviceId ? `<span style="color:#059669;"><i class="bi bi-phone-fill"></i> Phone Locked</span> <button onclick="resetStaffDevice('${stf.id}', '${stf.name}')" style="background:#fee2e2; color:#b91c1c; border:none; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:800; cursor:pointer; margin-left:8px;">🔓 Reset Device</button>` : `<span style="color:#d97706;"><i class="bi bi-unlock-fill"></i> Phone Unbound</span>`;
-
-            // --- CONDITIONAL CASH ADVANCE BUTTON (ONLY APPEARS IF EMPLOYEE REQUESTED) ---
-            const hasRequestedAdvance = pendingAdvancesData[stf.id];
-            let advanceBtnHtml = '';
-            if (!isTerminated) {
-                if (hasRequestedAdvance) {
-                    advanceBtnHtml = `<button class="btn-sc btn-adv" style="background:#d97706; animation: pulse 1.5s infinite;" onclick="openAdvanceModal('${stf.id}', '${stf.name}', ${hasRequestedAdvance.amount}, '${hasRequestedAdvance.id}')"><i class="bi bi-cash-coin"></i> Approve Advance (₹${hasRequestedAdvance.amount})</button>`;
-                } else {
-                    advanceBtnHtml = `<button class="btn-sc btn-adv" onclick="openAdvanceModal('${stf.id}', '${stf.name}', 0, null)"><i class="bi bi-cash-coin"></i> Give Advance</button>`;
+                if (distMeters > allowedRad) {
+                    msg.style.color = "var(--danger)";
+                    msg.innerText = `❌ PUNCH REJECTED: You are ${distMeters}m away! Must be within ${allowedRad}m of shop counter.`;
+                    alert(`❌ PUNCH REJECTED: You are physically ${distMeters} meters away from ${selectedBranch.branchName}. Please step inside the store to punch attendance.`);
+                    resetModalBtn(); return;
                 }
             }
 
-            const card = document.createElement('div');
-            card.className = `staff-card ${isTerminated ? 'terminated' : ''}`;
-            card.innerHTML = `
-                <div class="sc-header" onclick="toggleAccordion('${stf.id}')">
-                    <div class="sc-header-left">
-                        <p class="sc-name">${stf.name}</p>
-                        <p class="sc-role">
-                            <span class="sc-badge">${stf.status}</span> 
-                            <span class="branch-badge"><i class="bi bi-diagram-3-fill"></i> ${branchName}</span>
-                            ${stf.role}
-                        </p>
-                    </div>
-                    <i class="bi bi-chevron-down sc-toggle-icon" id="sc-icon-${stf.id}"></i>
-                </div>
+            msg.innerText = "Flashing liveness screen & capturing...";
 
-                <div class="sc-body" id="sc-body-${stf.id}">
-                    <div class="sc-details">
-                        <div><i class="bi bi-telephone-fill"></i> +91 ${stf.phone}</div>
-                        <div><i class="bi bi-cash-stack"></i> Base Salary: ₹${stf.baseSalary || 0}/mo | OT: ₹${stf.hourlyOtRate || 0}/hr</div>
-                        <div><i class="bi bi-graph-up-arrow text-primary"></i> ${incText}</div>
-                        <div><i class="bi bi-wallet2 text-warning"></i> Pending Advance: <strong style="color:var(--danger);">₹${(stf.pendingAdvance || 0).toFixed(2)}</strong></div>
-                        <div><i class="bi bi-shield-lock"></i> Security: ${devStatus}</div>
-                        ${stf.upiId ? `<div><i class="bi bi-bank2"></i> Account/UPI: ${stf.upiId}</div>` : ''}
-                        ${!isTerminated ? `<div style="margin-top: 6px;"><i class="bi bi-key-fill text-danger"></i> Login PIN: <span class="pin-box">${stf.securePin}</span></div>` : ''}
-                    </div>
+            const flashEl = document.getElementById('liveness-flash');
+            flashEl.style.opacity = "0.7";
+            
+            setTimeout(async () => {
+                flashEl.style.opacity = "0";
+
+                const videoEl = document.getElementById('live-video-feed');
+                const canvas = document.getElementById('hidden-canvas');
+                canvas.width = 250;
+                canvas.height = 250;
+                
+                const ctx = canvas.getContext('2d');
+                ctx.translate(250, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(videoEl, 0, 0, 250, 250);
+                
+                const compressedSelfie = canvas.toDataURL('image/jpeg', 0.5);
+
+                try {
+                    const db = firebase.firestore();
+                    const now = new Date();
+                    const myHardwareToken = localStorage.getItem("myHardwareDeviceId");
+
+                    msg.innerText = "Writing to secure attendance ledger...";
+
+                    if (!myStaffProfile.boundDeviceId || myStaffProfile.boundDeviceId.trim() === "") {
+                        await db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId).update({
+                            boundDeviceId: myHardwareToken,
+                            deviceBoundAt: now.toISOString()
+                        });
+                        myStaffProfile.boundDeviceId = myHardwareToken;
+                    }
+
+                    const attPayload = {
+                        staffId: activeStaffId,
+                        staffName: myStaffProfile.name || "Staff Member",
+                        branchId: selectedBranch.branchId,
+                        branchName: selectedBranch.branchName,
+                        timestamp: now.toISOString(),
+                        dateStr: now.toLocaleDateString('en-IN'),
+                        timeStr: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+                        type: currentPunchType,
+                        latitude: staffLat,
+                        longitude: staffLng,
+                        selfiePhoto: compressedSelfie,
+                        status: "VERIFIED",
+                        deviceToken: myHardwareToken
+                    };
+
+                    if (distMeters !== undefined) attPayload.distanceMeters = distMeters;
+
+                    await db.collection('companies').doc(activeUserPhone).collection('attendance').add(attPayload);
+
+                    msg.style.color = "var(--emerald)";
+                    msg.innerText = "✅ Attendance Punched Successfully!";
+                    btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Punched Successfully!`;
                     
-                    <div class="sc-actions-grid">
-                        <button class="btn-sc btn-wa" onclick="window.open('https://wa.me/91${stf.phone}', '_blank')"><i class="bi bi-whatsapp"></i> WhatsApp</button>
-                        <button class="btn-sc" style="background:#10b981;" onclick="window.location.href='tel:${stf.phone}'"><i class="bi bi-telephone-fill"></i> Call</button>
-                        ${!isTerminated ? `
-                            <button class="btn-sc btn-pin" onclick="sendPinWA('${stf.name}', '${stf.phone}', '${stf.securePin}')"><i class="bi bi-key-fill"></i> Send PIN</button>
-                            ${advanceBtnHtml}
-                            <button class="btn-sc btn-pay" style="grid-column: span 2;" onclick="openMasterPayrollModal('${stf.id}')"><i class="bi bi-calculator"></i> Calculate & Pay Salary</button>
-                        ` : ''}
-                        <button class="btn-sc btn-hist" style="grid-column: span 2;" onclick="viewSalaryHistory('${stf.id}', '${stf.name.replace(/'/g, "\\'")}')"><i class="bi bi-clock-history"></i> Salary Payment History</button>
-                        ${!isTerminated ? `<button class="btn-sc" style="background:#0f172a; grid-column: span 2; margin-top:2px;" onclick="openPermissionModal('${stf.id}')"><i class="bi bi-ui-checks"></i> Manage Dashboard Access</button>` : ''}
-                    </div>
+                    setTimeout(() => {
+                        closeSelfieModal();
+                        resetModalBtn();
+                    }, 1500);
 
-                    <div class="admin-actions">
-                        <button class="btn-sc btn-edit" onclick="editStaff('${stf.id}')"><i class="bi bi-pencil-square"></i> Edit Details</button>
-                        ${!isTerminated 
-                            ? `<button class="btn-sc btn-delete" onclick="terminateStaff('${stf.id}', '${stf.name.replace(/'/g, "\\'")}')"><i class="bi bi-person-dash-fill"></i> Terminate</button>`
-                            : `<button class="btn-sc btn-edit" style="color: #10b981;" onclick="reactivateStaff('${stf.id}', '${stf.name.replace(/'/g, "\\'")}')"><i class="bi bi-person-check-fill"></i> Reactivate</button>`
-                        }
-                    </div>
-                </div>`;
-            listContainer.appendChild(card);
-        });
-        if(displayCount === 0) listContainer.innerHTML = `<p style="text-align: center; color: #64748b; font-weight:700;">No ${currentFilter} staff found.</p>`;
+                } catch (err) {
+                    console.error("Database Error:", err);
+                    msg.style.color = "var(--danger)";
+                    msg.innerText = "Error: " + err.message;
+                    resetModalBtn();
+                }
+            }, 200);
+
+        }, (geoErr) => {
+            msg.style.color = "var(--danger)";
+            msg.innerText = "❌ GPS Error: Please enable location permissions.";
+            resetModalBtn();
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     }
 
-    function toggleAccordion(id) {
-        const body = document.getElementById('sc-body-' + id);
-        const icon = document.getElementById('sc-icon-' + id);
-        if (body.style.display === 'block') { body.style.display = 'none'; icon.style.transform = 'rotate(0deg)'; }
-        else { body.style.display = 'block'; icon.style.transform = 'rotate(180deg)'; }
+    function resetModalBtn() {
+        const btn = document.getElementById('btn-capture-execute');
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-geo-alt-fill"></i> Capture Photo & Punch`;
     }
 
-    function editStaff(id) {
-        const data = globalStaffData[id]; if(!data) return;
-        currentEditingStaffId = id;
-        document.getElementById('stf-name').value = data.name || '';
-        document.getElementById('stf-phone').value = data.phone || '';
-        document.getElementById('stf-role').value = data.role || 'Cashier';
-        document.querySelectorAll('.branch-checkbox').forEach(cb => cb.checked = false);
-        if (data.assignedBranch) {
-            const branches = Array.isArray(data.assignedBranch) ? data.assignedBranch : [data.assignedBranch];
-            branches.forEach(bId => { const cb = document.querySelector(`.branch-checkbox[value="${bId}"]`); if(cb) cb.checked = true; });
+    // 6. Load Attendance History (On Demand + Local Device Caching)
+    async function loadAttendanceHistory(forceRefresh = false) {
+        const container = document.getElementById('history-list-container');
+        const cacheKey = 'staff_att_cache_' + activeStaffId;
+
+        if (!forceRefresh) {
+            const cachedData = localStorage.getItem(cacheKey);
+            if (cachedData) {
+                try {
+                    const parsed = JSON.parse(cachedData);
+                    renderAttendanceRecordsToScreen(parsed, true);
+                    return;
+                } catch(e) {}
+            }
         }
-        document.getElementById('stf-salary').value = data.baseSalary || '';
-        document.getElementById('stf-ot-rate').value = data.hourlyOtRate || '';
-        document.getElementById('stf-paid-leaves').value = data.allowedPaidLeaves !== undefined ? data.allowedPaidLeaves : '2';
-        document.getElementById('stf-inc-type').value = data.salesIncentiveType || 'none';
-        document.getElementById('stf-inc-val').value = data.salesIncentiveVal || '';
-        document.getElementById('stf-aadhar').value = data.aadhar || '';
-        document.getElementById('stf-upi').value = data.upiId || '';
-        document.getElementById('stf-address').value = data.address || '';
-        
-        document.getElementById('add-staff-form').style.display = 'block';
-        document.getElementById('form-title').innerText = "Edit Staff Profile";
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
 
-    async function resetStaffDevice(id, name) {
-        if(!confirm(`Reset device lock for ${name}?\n\nThey will be able to log in and bind a new smartphone on their next attendance punch.`)) return;
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const db = firebase.firestore();
-        await db.collection('companies').doc(activeUserPhone).collection('staff').doc(id).update({ boundDeviceId: "" });
-        alert(`✅ Device lock cleared for ${name}.`);
-    }
+        container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;"><i class="bi bi-hourglass-split"></i> Fetching records from cloud...</p>`;
 
-    async function terminateStaff(id, name) {
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const reason = prompt(`WARNING: You are terminating ${name}.\n\nThey will immediately lose portal access. Please enter a reason:`);
-        if (reason) {
+        try {
             const db = firebase.firestore();
-            await db.collection('companies').doc(activeUserPhone).collection('staff').doc(id).update({ status: 'Terminated', terminationReason: reason, terminatedOn: new Date().toISOString() });
-            alert(`${name} has been moved to Past Staff.`);
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('attendance')
+                                 .where('staffId', '==', activeStaffId).get();
+
+            if (snap.empty) {
+                container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;">No attendance history recorded yet.</p>`;
+                return;
+            }
+
+            let allRecords = [];
+            snap.forEach(doc => allRecords.push(doc.data()));
+            allRecords.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+            localStorage.setItem(cacheKey, JSON.stringify(allRecords));
+            renderAttendanceRecordsToScreen(allRecords, false);
+
+        } catch (err) {
+            container.innerHTML = `<p style="text-align: center; color: var(--danger); font-size: 13px; font-weight: 700; padding: 20px 0;">Error loading history: ${err.message}</p>`;
         }
     }
 
-    async function reactivateStaff(id, name) {
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        if(confirm(`Reactivate ${name}? They will regain login access immediately.`)) {
-             const db = firebase.firestore();
-             await db.collection('companies').doc(activeUserPhone).collection('staff').doc(id).update({ status: 'Active' });
+    function renderAttendanceRecordsToScreen(allRecords, fromCache) {
+        const container = document.getElementById('history-list-container');
+        const cacheBanner = fromCache ? `<div style="background:#dcfce7; color:#166534; padding:6px 12px; border-radius:8px; font-size:11px; font-weight:800; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;"><span>⚡ Loaded from local device cache (0 Reads)</span> <button onclick="loadAttendanceHistory(true)" style="background:none; border:none; color:#166534; cursor:pointer; font-weight:900; text-decoration:underline;">Refresh</button></div>` : ``;
+
+        let groupedShifts = {};
+        allRecords.forEach(att => {
+            const key = `${att.dateStr}_${att.branchId}`;
+            if (!groupedShifts[key]) {
+                groupedShifts[key] = { date: att.dateStr, branch: att.branchName, records: [] };
+            }
+            groupedShifts[key].records.push(att);
+        });
+
+        container.innerHTML = cacheBanner;
+        for (const key in groupedShifts) {
+            const shift = groupedShifts[key];
+            let chronological = [...shift.records].reverse();
+            let totalMs = 0;
+            let openIn = null;
+
+            chronological.forEach(r => {
+                if (r.type === 'PUNCH_IN') openIn = new Date(r.timestamp);
+                else if (r.type === 'PUNCH_OUT' && openIn) {
+                    totalMs += (new Date(r.timestamp) - openIn);
+                    openIn = null;
+                }
+            });
+
+            let durText = totalMs > 0 ? `Active Work: ${Math.floor(totalMs/(1000*60*60))}h ${Math.floor((totalMs%(1000*60*60))/(1000*60))}m` : "Incomplete Shift";
+            let durColor = totalMs > 0 ? "#1d4ed8" : "#64748b";
+
+            container.innerHTML += `
+                <div style="background:#e0f2fe; border:1px solid #bae6fd; padding:8px 14px; border-radius:10px; margin-top:12px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:#0369a1;">
+                    <span><i class="bi bi-calendar-event"></i> ${shift.date} — ${shift.branch}</span>
+                    <span style="background:white; padding:2px 8px; border-radius:6px; color:${durColor};">${durText}</span>
+                </div>
+            `;
+
+            shift.records.forEach(att => {
+                const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
+                const typeText = att.type === 'PUNCH_IN' ? 'PUNCH IN' : 'PUNCH OUT';
+                const geoText = att.distanceMeters !== undefined ? `${att.distanceMeters}m from counter` : `GPS Verified`;
+                const photoSrc = att.selfiePhoto === "VERIFIED_AND_PURGED" ? "" : att.selfiePhoto;
+
+                let imgHtml = photoSrc ? `<img src="${photoSrc}" class="thumb-selfie" onclick="openImagePreview('${photoSrc}')" title="Click to view selfie">` 
+                                       : `<div class="thumb-selfie" style="display:flex;align-items:center;justify-content:center;background:#e2e8f0;font-size:10px;color:#64748b;">Purged</div>`;
+
+                container.innerHTML += `
+                    <div class="list-item" style="margin-left:8px;">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            ${imgHtml}
+                            <div class="list-info">
+                                <h4 style="color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} — ${att.timeStr}</h4>
+                                <p style="font-size:11px; color:#0369a1; margin-top:2px;"><i class="bi bi-geo-alt"></i> ${geoText}</p>
+                            </div>
+                        </div>
+                        <span class="status-badge" style="background:#dcfce7; color:#166534;">${att.status || 'VERIFIED'}</span>
+                    </div>
+                `;
+            });
         }
     }
 
-    // --- CASH ADVANCE ENGINE (WITH EMPLOYEE REQUEST PRE-FILL) ---
-    let targetAdvanceStaffId = null;
-    let targetAdvanceReqId = null;
-
-    function openAdvanceModal(id, name, prefilledAmt, reqId) {
-        targetAdvanceStaffId = id;
-        targetAdvanceReqId = reqId;
-        document.getElementById('adv-modal-title').innerHTML = `<i class="bi bi-cash-coin text-warning"></i> Cash Advance: ${name}`;
-        document.getElementById('adv-amt').value = prefilledAmt > 0 ? prefilledAmt : '';
-        document.getElementById('advance-modal').style.display = 'flex';
-    }
-
-    async function submitCashAdvance() {
-        const amt = parseFloat(document.getElementById('adv-amt').value);
-        const mode = document.getElementById('adv-mode').value;
-        if (isNaN(amt) || amt <= 0) return alert("Please enter a valid advance amount.");
-        
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const db = firebase.firestore();
-        const stf = globalStaffData[targetAdvanceStaffId];
-        
-        const batch = db.batch();
-        const staffRef = db.collection('companies').doc(activeUserPhone).collection('staff').doc(targetAdvanceStaffId);
-        batch.update(staffRef, { pendingAdvance: firebase.firestore.FieldValue.increment(amt) });
-
-        const ledgerRef = staffRef.collection('advances').doc();
-        batch.set(ledgerRef, { amount: amt, mode: mode, date: new Date().toISOString(), type: "GIVEN" });
-
-        if (targetAdvanceReqId) {
-            const reqRef = db.collection('companies').doc(activeUserPhone).collection('advanceRequests').doc(targetAdvanceReqId);
-            batch.update(reqRef, { status: 'APPROVED', approvedAmount: amt, approvedAt: new Date().toISOString() });
-        }
-
-        await batch.commit();
-        alert(`✅ ₹${amt} cash advance issued to ${stf.name}.`);
-        document.getElementById('advance-modal').style.display = 'none';
-    }
-
-    // --- MASTER PAYROLL CALCULATOR ENGINE ---
-    let targetPayrollStaffId = null;
-    let computedPayrollState = {};
-
-    function openMasterPayrollModal(staffId) {
-        targetPayrollStaffId = staffId;
-        const stf = globalStaffData[staffId];
-        document.getElementById('modal-title').innerHTML = `<i class="bi bi-calculator text-primary"></i> Payroll: ${stf.name}`;
-        
+    // --- SALARY & PAYSLIP BREAKDOWN STATEMENT (TAB 3) ---
+    async function initSalaryTab() {
         const now = new Date();
         const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
         const today = now.toISOString().split('T')[0];
-        document.getElementById('sal-start').value = firstDay;
-        document.getElementById('sal-end').value = today;
-        
-        document.getElementById('salary-modal').style.display = 'flex';
-        calculatePayrollSheet();
+        document.getElementById('my-sal-start').value = firstDay;
+        document.getElementById('my-sal-end').value = today;
+        calculateMySalaryStatement();
     }
 
-    async function calculatePayrollSheet() {
-        const stf = globalStaffData[targetPayrollStaffId];
-        const startStr = document.getElementById('sal-start').value;
-        const endStr = document.getElementById('sal-end').value;
+    async function calculateMySalaryStatement() {
+        const startStr = document.getElementById('my-sal-start').value;
+        const endStr = document.getElementById('my-sal-end').value;
         if (!startStr || !endStr) return;
 
-        document.getElementById('pay-staff-subtitle').innerText = "Querying attendance, leaves, and sales...";
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
         const db = firebase.firestore();
-
         let start = new Date(startStr); start.setHours(0,0,0,0);
         let end = new Date(endStr); end.setHours(23,59,59,999);
 
-        const baseSalary = parseFloat(stf.baseSalary || 0);
-        document.getElementById('pay-base').value = baseSalary;
-        document.getElementById('disp-days-present').innerText = `(Monthly baseline)`;
+        const base = parseFloat(myStaffProfile.baseSalary || 0);
+        document.getElementById('my-disp-base').innerText = `₹${base.toFixed(2)}`;
 
+        // Calculate Overtime
         let otHours = 0;
         try {
             const attSnap = await db.collection('companies').doc(activeUserPhone).collection('attendance')
-                                    .where('staffId', '==', stf.id).get();
+                                    .where('staffId', '==', activeStaffId).get();
             let shiftMap = {};
             attSnap.forEach(doc => {
                 const d = doc.data();
@@ -970,20 +869,19 @@
                     if(hrs > 8) otHours += (hrs - 8);
                 }
             }
-        } catch(e) { console.warn("OT query warning:", e); }
-        otHours = Math.round(otHours * 10) / 10;
-        const otRate = parseFloat(stf.hourlyOtRate || 0);
+        } catch(e) {}
+        const otRate = parseFloat(myStaffProfile.hourlyOtRate || 0);
         const otBonus = Math.round(otHours * otRate);
-        document.getElementById('pay-ot').value = otBonus;
-        document.getElementById('disp-ot-hrs').innerText = `(${otHours} hrs @ ₹${otRate}/hr)`;
+        document.getElementById('my-disp-ot').innerText = `+ ₹${otBonus.toFixed(2)}`;
 
+        // Calculate Sales Commission
         let totalSalesVol = 0; let totalBillsCount = 0; let salesComm = 0;
         try {
-            const branches = Array.isArray(stf.assignedBranch) ? stf.assignedBranch : [stf.assignedBranch];
+            const branches = Array.isArray(myStaffProfile.assignedBranch) ? myStaffProfile.assignedBranch : [myStaffProfile.assignedBranch];
             for(const bId of branches) {
                 if(!bId) continue;
                 const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(bId).collection('sales')
-                                          .where('staffName', '==', stf.name).get();
+                                          .where('staffName', '==', myStaffProfile.name).get();
                 salesSnap.forEach(doc => {
                     const s = doc.data();
                     const sTime = s.timestamp ? s.timestamp.toDate() : new Date();
@@ -992,17 +890,17 @@
                     }
                 });
             }
-            if(stf.salesIncentiveType === 'flat') salesComm = totalBillsCount * (stf.salesIncentiveVal || 0);
-            if(stf.salesIncentiveType === 'percent') salesComm = totalSalesVol * ((stf.salesIncentiveVal || 0) / 100);
-        } catch(e) { console.warn("Sales query warning:", e); }
+            if(myStaffProfile.salesIncentiveType === 'flat') salesComm = totalBillsCount * (myStaffProfile.salesIncentiveVal || 0);
+            if(myStaffProfile.salesIncentiveType === 'percent') salesComm = totalSalesVol * ((myStaffProfile.salesIncentiveVal || 0) / 100);
+        } catch(e) {}
         salesComm = Math.round(salesComm);
-        document.getElementById('pay-inc').value = salesComm;
-        document.getElementById('disp-sales-vol').innerText = `(₹${totalSalesVol.toFixed(0)} across ${totalBillsCount} bills)`;
+        document.getElementById('my-disp-inc').innerText = `+ ₹${salesComm.toFixed(2)}`;
 
-        let excessLeaveDays = 0; let leaveDeduct = 0;
+        // Calculate Unpaid Leaves
+        let leaveDeduct = 0;
         try {
             const lvSnap = await db.collection('companies').doc(activeUserPhone).collection('leaves')
-                                   .where('staffId', '==', stf.id).where('status', '==', 'APPROVED').get();
+                                   .where('staffId', '==', activeStaffId).where('status', '==', 'APPROVED').get();
             let leavesTaken = 0;
             lvSnap.forEach(doc => {
                 const l = doc.data(); const lStart = new Date(l.startDate); const lEnd = new Date(l.endDate);
@@ -1011,217 +909,138 @@
                     leavesTaken += days;
                 }
             });
-            const allowed = stf.allowedPaidLeaves !== undefined ? stf.allowedPaidLeaves : 2;
+            const allowed = myStaffProfile.allowedPaidLeaves !== undefined ? myStaffProfile.allowedPaidLeaves : 2;
             if(leavesTaken > allowed) {
-                excessLeaveDays = leavesTaken - allowed;
-                const perDayPay = baseSalary / 30;
-                leaveDeduct = Math.round(excessLeaveDays * perDayPay);
+                leaveDeduct = Math.round((leavesTaken - allowed) * (base / 30));
             }
-        } catch(e) { console.warn("Leave query warning:", e); }
-        document.getElementById('pay-leave').value = leaveDeduct;
-        document.getElementById('disp-leave-days').innerText = `(${excessLeaveDays} excess unpaid leaves)`;
+        } catch(e) {}
+        document.getElementById('my-disp-leave').innerText = `- ₹${leaveDeduct.toFixed(2)}`;
 
-        const advPending = parseFloat(stf.pendingAdvance || 0);
-        document.getElementById('pay-adv').value = advPending;
-        document.getElementById('disp-adv-bal').innerText = `(₹${advPending.toFixed(0)} running balance)`;
+        // Cash Advance Deduction
+        const advPending = parseFloat(myStaffProfile.pendingAdvance || 0);
+        document.getElementById('my-disp-adv').innerText = `- ₹${advPending.toFixed(2)}`;
 
-        document.getElementById('pay-staff-subtitle').innerText = `Pay statement ready for review.`;
-        recalcNetPay();
+        // Final Net Estimated Pay
+        const net = base + otBonus + salesComm - leaveDeduct - advPending;
+        document.getElementById('my-disp-net').innerText = `₹${net.toFixed(2)}`;
     }
 
-    function recalcNetPay() {
-        const base = parseFloat(document.getElementById('pay-base').value) || 0;
-        const ot = document.getElementById('chk-ot').checked ? (parseFloat(document.getElementById('pay-ot').value) || 0) : 0;
-        const inc = document.getElementById('chk-inc').checked ? (parseFloat(document.getElementById('pay-inc').value) || 0) : 0;
-        const leave = document.getElementById('chk-leave').checked ? (parseFloat(document.getElementById('pay-leave').value) || 0) : 0;
-        const adv = document.getElementById('chk-adv').checked ? (parseFloat(document.getElementById('pay-adv').value) || 0) : 0;
+    // --- CASH ADVANCE REQUEST ENGINE (TAB 4) ---
+    async function submitAdvanceRequest() {
+        const amt = parseFloat(document.getElementById('req-adv-amt').value);
+        const reason = document.getElementById('req-adv-reason').value.trim();
 
-        const net = base + ot + inc - leave - adv;
-        document.getElementById('disp-net-pay').innerText = `₹${net.toFixed(2)}`;
+        if (isNaN(amt) || amt <= 0) return alert("Please enter a valid advance amount.");
+        if (!reason) return alert("Please state a brief reason for your advance request.");
 
-        computedPayrollState = {
-            base, ot, inc, leave, adv, net,
-            start: document.getElementById('sal-start').value,
-            end: document.getElementById('sal-end').value
-        };
-    }
+        try {
+            const db = firebase.firestore();
+            await db.collection('companies').doc(activeUserPhone).collection('advanceRequests').add({
+                staffId: activeStaffId,
+                staffName: myStaffProfile.name || "Staff Member",
+                amount: amt,
+                reason: reason,
+                status: "PENDING",
+                requestedAt: new Date().toISOString()
+            });
 
-    async function processPayment(method) {
-        if (!computedPayrollState.start || !computedPayrollState.end || computedPayrollState.net <= 0) {
-            return alert("Please ensure dates are selected and net payable amount is greater than ₹0!");
+            alert("✅ Cash Advance Request Submitted Successfully!");
+            document.getElementById('req-adv-amt').value = "";
+            document.getElementById('req-adv-reason').value = "";
+        } catch (err) {
+            alert("Database Error: " + err.message);
         }
-
-        const stf = globalStaffData[targetPayrollStaffId];
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const db = firebase.firestore();
-
-        const record = {
-            start: computedPayrollState.start, end: computedPayrollState.end,
-            amt: computedPayrollState.net, base: computedPayrollState.base,
-            ot: computedPayrollState.ot, inc: computedPayrollState.inc,
-            leaveDeduct: computedPayrollState.leave, advDeduct: computedPayrollState.adv,
-            method: method, date: new Date().toISOString()
-        };
-
-        try {
-            await db.collection('companies').doc(activeUserPhone).collection('staff').doc(stf.id).collection('salaryHistory').add(record);
-            
-            if (computedPayrollState.adv > 0) {
-                await db.collection('companies').doc(activeUserPhone).collection('staff').doc(stf.id).update({
-                    pendingAdvance: firebase.firestore.FieldValue.increment(-computedPayrollState.adv)
-                });
-            }
-
-            if (method === 'UPI') {
-                if (!stf.upiId || !stf.upiId.includes('@')) {
-                    alert("⚠️ This staff member does not have a valid UPI ID saved. Recording in database only.");
-                } else {
-                    window.location.href = `upi://pay?pa=${stf.upiId}&pn=${encodeURIComponent(stf.name)}&am=${computedPayrollState.net}&cu=INR`;
-                }
-            } else {
-                alert(`✅ Net Salary of ₹${computedPayrollState.net} recorded as Cash payout!`);
-            }
-        } catch (error) { alert("Payment recording failed: " + error.message); }
-        document.getElementById('salary-modal').style.display = 'none';
     }
 
-    // --- SALARY HISTORY & PRINTABLE SLIPS ---
-    async function viewSalaryHistory(staffId, staffName) {
-        document.getElementById('hist-modal-title').innerHTML = `<i class="bi bi-clock-history text-primary"></i> Salary History: ${staffName}`;
-        const listContainer = document.getElementById('salary-history-list');
-        listContainer.innerHTML = '<p style="text-align:center; color:#64748b; font-weight:700;"><i class="bi bi-hourglass-split"></i> Loading past records...</p>';
-        document.getElementById('salary-history-modal').style.display = 'flex';
+    // --- LEAVE APPLICATION ENGINE (TAB 4) ---
+    async function submitLeaveApplication() {
+        const type = document.getElementById('leave-type').value;
+        const start = document.getElementById('leave-start').value;
+        const end = document.getElementById('leave-end').value;
+        const reason = document.getElementById('leave-reason').value.trim();
+        const btn = document.getElementById('btn-submit-leave');
 
-        const activeUserPhone = localStorage.getItem("activeUserPhone");
-        const db = firebase.firestore();
+        if (!start || !end) return alert("Please select both From and To dates.");
+        if (new Date(end) < new Date(start)) return alert("To Date cannot be earlier than From Date!");
+        if (!reason) return alert("Please enter a brief reason for your leave request.");
+
+        btn.disabled = true;
+        btn.innerHTML = `<i class="bi bi-hourglass-split"></i> Submitting Request...`;
+
         try {
-            const snap = await db.collection('companies').doc(activeUserPhone).collection('staff').doc(staffId).collection('salaryHistory').orderBy('date', 'desc').get();
+            const db = firebase.firestore();
+            await db.collection('companies').doc(activeUserPhone).collection('leaves').add({
+                staffId: activeStaffId,
+                staffName: myStaffProfile.name || "Staff Member",
+                leaveType: type,
+                startDate: start,
+                endDate: end,
+                reason: reason,
+                status: "PENDING",
+                appliedAt: new Date().toISOString()
+            });
+
+            alert("✅ Leave Application Submitted Successfully!");
+            document.getElementById('leave-start').value = "";
+            document.getElementById('leave-end').value = "";
+            document.getElementById('leave-reason').value = "";
+            loadMyAppliedLeaves();
+        } catch (err) {
+            alert("Database Error: " + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = `<i class="bi bi-send-fill"></i> Submit Leave Request`;
+        }
+    }
+
+    async function loadMyAppliedLeaves() {
+        const container = document.getElementById('my-leaves-list');
+        container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 15px 0;"><i class="bi bi-hourglass-split"></i> Loading applied leaves...</p>`;
+
+        try {
+            const db = firebase.firestore();
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('leaves')
+                                 .where('staffId', '==', activeStaffId).get();
+
             if (snap.empty) {
-                listContainer.innerHTML = '<p style="text-align:center; color:#64748b; padding:20px 0; font-weight:700;">No salary records found for this staff member.</p>';
+                container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 15px 0;">No leave applications submitted yet.</p>`;
                 return;
             }
-            listContainer.innerHTML = '';
-            snap.forEach(doc => {
-                const rec = doc.data();
-                const paidDate = new Date(rec.date).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
-                const startStr = rec.start ? new Date(rec.start).toLocaleDateString('en-IN', { day:'2-digit', month:'short' }) : 'N/A';
-                const endStr = rec.end ? new Date(rec.end).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : 'N/A';
+
+            let allLeaves = [];
+            snap.forEach(doc => allLeaves.push(doc.data()));
+            allLeaves.sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));
+
+            container.innerHTML = "";
+            allLeaves.forEach(lv => {
+                const fromStr = new Date(lv.startDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short'});
+                const toStr = new Date(lv.endDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
                 
-                listContainer.innerHTML += `
-                    <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:14px; border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <p style="margin:0 0 4px 0; font-size:11px; color:#64748b; font-weight:700;"><i class="bi bi-calendar3"></i> PAID ON: ${paidDate} | Mode: ${rec.method}</p>
-                            <h4 style="margin:0 0 4px 0; font-size:14px; color:#0f172a; font-weight:900;">Period: ${startStr} to ${endStr}</h4>
-                            <span style="background:#dcfce7; color:#166534; font-size:12px; font-weight:900; padding:2px 8px; border-radius:6px;">₹${parseFloat(rec.amt).toFixed(2)}</span>
+                let badgeStyle = "background:#fef3c7; color:#d97706;";
+                if (lv.status === "APPROVED") badgeStyle = "background:#dcfce7; color:#166534;";
+                if (lv.status === "REJECTED") badgeStyle = "background:#fee2e2; color:#991b1b;";
+
+                container.innerHTML += `
+                    <div class="list-item">
+                        <div class="list-info">
+                            <h4><i class="bi bi-calendar2-range"></i> ${lv.leaveType}</h4>
+                            <p><strong>Period:</strong> ${fromStr} to ${toStr}</p>
+                            <p style="margin-top:4px; font-style:italic; color:var(--navy);">"${lv.reason}"</p>
                         </div>
-                        <div>
-                            <button onclick="printSalarySlip('${staffName.replace(/'/g, "\\'")}', '${rec.amt}', '${startStr}', '${endStr}', '${rec.method}', '${paidDate}', '${rec.base||0}', '${rec.ot||0}', '${rec.inc||0}', '${rec.leaveDeduct||0}', '${rec.advDeduct||0}')" style="background:#e0e7ff; color:#4f46e5; border:none; padding:8px 12px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:4px;">
-                                <i class="bi bi-printer-fill"></i> Slip
-                            </button>
-                        </div>
-                    </div>`;
+                        <span class="status-badge" style="${badgeStyle}">${lv.status}</span>
+                    </div>
+                `;
             });
-        } catch (error) { listContainer.innerHTML = '<p style="text-align:center; color:#ef4444; font-size:13px; font-weight:800;">Error loading history. Index required.</p>'; }
-    }
-
-    function printSalarySlip(name, amt, start, end, method, date, base, ot, inc, leave, adv) {
-        const printWindow = window.open('', '_blank', 'width=600,height=650');
-        printWindow.document.write(`
-            <html><head><title>Salary Slip - ${name}</title>
-            <style>
-                body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 30px; color: #0f172a; }
-                .slip-box { border: 2px solid #cbd5e1; border-radius: 12px; padding: 25px; max-width: 500px; margin: auto; }
-                .header { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 15px; margin-bottom: 20px; }
-                .header h2 { margin: 0; color: #1e3a8a; } .header p { margin: 5px 0 0 0; color: #64748b; font-size: 13px; font-weight: bold; }
-                .row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 13px; }
-                .row .label { color: #64748b; font-weight: bold; } .row .val { font-weight: bold; color: #0f172a; }
-                .total-row { border-top: 2px solid #0f172a; padding-top: 15px; margin-top: 15px; font-size: 16px; font-weight: 900; }
-                .footer { text-align: center; margin-top: 30px; font-size: 11px; color: #94a3b8; font-style: italic; }
-            </style></head>
-            <body><div class="slip-box">
-                <div class="header"><h2>BUSINESS SAARTHI</h2><p>OFFICIAL SALARY PAYMENT VOUCHER</p></div>
-                <div class="row"><span class="label">Employee Name:</span> <span class="val">${name}</span></div>
-                <div class="row"><span class="label">Payment Date:</span> <span class="val">${date}</span></div>
-                <div class="row"><span class="label">Payment Mode:</span> <span class="val">${method}</span></div>
-                <div class="row" style="border-bottom:1px solid #e2e8f0; padding-bottom:10px;"><span class="label">Pay Period:</span> <span class="val">${start} to ${end}</span></div>
-                <div class="row"><span class="label">Base Salary:</span> <span class="val">₹${parseFloat(base).toFixed(2)}</span></div>
-                <div class="row"><span class="label">+ Overtime Bonus:</span> <span class="val" style="color:#059669;">₹${parseFloat(ot).toFixed(2)}</span></div>
-                <div class="row"><span class="label">+ Sales Commission:</span> <span class="val" style="color:#3b82f6;">₹${parseFloat(inc).toFixed(2)}</span></div>
-                <div class="row"><span class="label">- Unpaid Leave Deduction:</span> <span class="val" style="color:#ef4444;">₹${parseFloat(leave).toFixed(2)}</span></div>
-                <div class="row"><span class="label">- Cash Advance Deduction:</span> <span class="val" style="color:#f59e0b;">₹${parseFloat(adv).toFixed(2)}</span></div>
-                <div class="row total-row"><span class="label">Net Amount Paid:</span> <span class="val" style="color:#10b981;">₹${parseFloat(amt).toFixed(2)}</span></div>
-                <div class="footer">This is an automated computer-generated salary slip.<br>Thank you for your hard work!</div>
-            </div><script>window.onload = function() { window.print(); window.close(); }<\/script></body></html>`);
-        printWindow.document.close();
-    }
-
-    function sendPinWA(name, phone, pin) {
-        const msg = `Hello ${name}, welcome!%0A%0AHere are your login details for the staff portal:%0A*Login ID:* ${phone}%0A*Secure PIN:* ${pin}%0A%0APlease do not share this PIN with anyone.`;
-        window.open(`https://wa.me/91${phone}?text=${msg}`, '_blank');
-    }
-
-    // --- UPI QR SCANNER ENGINE ---
-    let upiQrScanner = null;
-    function openUpiScanner() {
-        document.getElementById('upi-scanner-modal').style.display = 'flex';
-        if (!upiQrScanner) upiQrScanner = new Html5Qrcode("upi-reader");
-        upiQrScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } },
-            (decodedText) => { closeUpiScanner(); extractUpiId(decodedText); }, (errorMessage) => {}
-        ).catch(err => { alert("Camera Error: Please check browser permissions."); closeUpiScanner(); });
-    }
-    function closeUpiScanner() {
-        if (upiQrScanner && upiQrScanner.isScanning) { upiQrScanner.stop().then(() => { document.getElementById('upi-scanner-modal').style.display = 'none'; }); }
-        else { document.getElementById('upi-scanner-modal').style.display = 'none'; }
-    }
-    function extractUpiId(qrText) {
-        let extracted = qrText;
-        if (qrText.toLowerCase().includes("pa=")) {
-            const match = qrText.match(/[?&]pa=([^&]+)/i); if (match && match[1]) extracted = decodeURIComponent(match[1]);
-        } else if (qrText.includes("://")) { alert("⚠️ This QR code does not contain a standard UPI ID."); return; }
-        document.getElementById('stf-upi').value = extracted; alert("✅ UPI ID extracted successfully: " + extracted);
-    }
-
-    // --- PERMISSION MATRIX LOGIC ---
-    let currentPermissionStaffId = null;
-    function openPermissionModal(staffId) {
-        currentPermissionStaffId = staffId;
-        const staff = globalStaffData[staffId];
-        document.getElementById('perm-modal-title').innerHTML = `<i class="bi bi-shield-lock-fill text-primary"></i> Permissions: ${staff.name}`;
-        const container = document.getElementById('perm-branches-container'); container.innerHTML = "";
-        const branches = Array.isArray(staff.assignedBranch) ? staff.assignedBranch : [staff.assignedBranch];
-        const perms = staff.permissions || {}; 
-        if (branches.length === 0 || !branches[0]) {
-            container.innerHTML = "<p style='color:#64748b; font-size:14px; text-align:center; font-weight:700;'>No branches assigned to this staff. Please edit their profile to assign a branch first.</p>";
-        } else {
-            branches.forEach(bId => {
-                const bName = globalBranchesData[bId] || "Unknown Branch"; const bPerms = perms[bId] || {}; 
-                let togglesHtml = "";
-                for (const [key, config] of Object.entries(DASHBOARD_REGISTRY)) { togglesHtml += createToggle(bId, key, `<i class="bi ${config.icon}"></i> ${config.label}`, bPerms[key]); }
-                container.innerHTML += `<div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:16px; margin-bottom:15px;"><h4 style="margin:0 0 12px 0; color:#1e3a8a; font-size:15px; border-bottom:1px solid #e2e8f0; padding-bottom:8px; font-weight:900;"><i class="bi bi-shop"></i> ${bName}</h4>${togglesHtml}</div>`;
-            });
+        } catch (err) {
+            container.innerHTML = `<p style="text-align: center; color: var(--danger); font-size: 13px; font-weight: 700; padding: 15px 0;">Error loading leaves: ${err.message}</p>`;
         }
-        document.getElementById('permission-modal').style.display = 'flex';
     }
-    function createToggle(branchId, key, label, isChecked) {
-        const checkedAttr = isChecked ? 'checked' : '';
-        return `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;"><span style="font-size:14px; font-weight:700; color:#334155;">${label}</span><label class="switch"><input type="checkbox" class="perm-toggle" data-branch="${branchId}" data-key="${key}" ${checkedAttr}><span class="slider"></span></label></div>`;
-    }
-    async function savePermissions() {
-        if (!currentPermissionStaffId) return;
-        const btn = document.getElementById('btn-save-perms'); btn.innerHTML = "<i class='bi bi-arrow-repeat bi-spin'></i> Saving..."; btn.disabled = true;
-        const newPerms = {};
-        document.querySelectorAll('.perm-toggle').forEach(toggle => {
-            const bId = toggle.getAttribute('data-branch'); const key = toggle.getAttribute('data-key');
-            if (!newPerms[bId]) newPerms[bId] = {}; newPerms[bId][key] = toggle.checked; 
-        });
-        try {
-            const db = firebase.firestore(); const activeUserPhone = localStorage.getItem("activeUserPhone");
-            await db.collection('companies').doc(activeUserPhone).collection('staff').doc(currentPermissionStaffId).set({ permissions: newPerms }, { merge: true });
-            document.getElementById('permission-modal').style.display = 'none';
-        } catch(e) { console.error("Error saving permissions:", e); alert("Database Error: " + e.message); }
-        finally { btn.innerHTML = `<i class="bi bi-check2-circle"></i> Save Permissions`; btn.disabled = false; }
+
+    function openImagePreview(url) {
+        if (!url) return;
+        document.getElementById('preview-img-target').src = url;
+        document.getElementById('image-preview-modal').style.display = 'flex';
     }
 </script>
-
 </body>
 </html>
