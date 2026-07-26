@@ -157,7 +157,33 @@
             const now = new Date();
             const db = firebase.firestore();
             
-            // AUTO-CREATE DEFAULT BRANCH IF MISSING
+            // 1. SAVE SESSION TO LOCAL STORAGE IMMEDIATELY (GUARANTEES LOGIN ACCESS)
+            const loginTime = Date.now().toString();
+            const newSessionId = Date.now().toString(36) + Math.random().toString(36).substr(2);
+            
+            localStorage.setItem('deviceSessionId', newSessionId);
+            localStorage.setItem("myLoginTime", loginTime);
+            localStorage.setItem("activeUserPhone", userKey);
+            localStorage.removeItem("activeStaffId");
+            localStorage.removeItem("activeStaffName");
+            
+            // 2. IF ACCOUNT IS LOCKED, SKIP OPTIONAL HEAVY DB WRITES AND REDIRECT DIRECTLY TO DASHBOARD
+            if (shopData.status === "LOCKED") {
+                try {
+                    await db.collection('companies').doc(userKey).update({
+                        lastLoginTime: loginTime,
+                        currentSessionId: newSessionId
+                    });
+                } catch (lockErr) {
+                    console.warn("Could not update session on locked document, bypassing to locked dashboard:", lockErr);
+                }
+                msg.style.color = "#d97706"; // Amber warning color
+                msg.innerText = "ACCOUNT LOCKED. REDIRECTING TO DASHBOARD...";
+                setTimeout(() => { window.location.href = '/dashboard.html'; }, 800);
+                return;
+            }
+
+            // 3. AUTO-CREATE DEFAULT BRANCH IF MISSING (For active/trial accounts only)
             try {
                 const branchRef = db.collection('companies').doc(userKey).collection('branches').doc('branch_01');
                 const branchSnap = await branchRef.get();
@@ -171,24 +197,17 @@
                 }
             } catch (branchErr) { console.warn("Branch sync:", branchErr); }
 
-            // ACCESS GRANTED & SESSION SAVED
-            const loginTime = Date.now().toString();
-            const newSessionId = Date.now().toString(36) + Math.random().toString(36).substr(2);
-            
-            localStorage.setItem('deviceSessionId', newSessionId);
-            localStorage.setItem("myLoginTime", loginTime);
-            localStorage.setItem("activeUserPhone", userKey);
-            localStorage.removeItem("activeStaffId");
-            localStorage.removeItem("activeStaffName");
-            
-            await db.collection('companies').doc(userKey).update({
-                lastLoginTime: loginTime,
-                currentSessionId: newSessionId
-            });
+            // 4. UPDATE SESSION IN FIRESTORE
+            try {
+                await db.collection('companies').doc(userKey).update({
+                    lastLoginTime: loginTime,
+                    currentSessionId: newSessionId
+                });
+            } catch (sessErr) { console.warn("Session sync:", sessErr); }
             
             msg.style.color = "green";
             msg.innerText = "ACCESS GRANTED! REDIRECTING...";
-            setTimeout(() => { window.location.href = '/dashboard.html'; }, 1000);
+            setTimeout(() => { window.location.href = '/dashboard.html'; }, 800);
         }
 
         async function handlePortalLogin() {
