@@ -30,6 +30,9 @@
         .btn-dashboard-item i { font-size: 26px; }
         .btn-dashboard-item:active { transform: scale(0.98); }
         
+        .locked-btn { filter: grayscale(0.85); opacity: 0.7; cursor: not-allowed !important; border: 2px dashed #ef4444 !important; }
+        .lock-badge { position: absolute; top: 10px; right: 10px; background: #ef4444; color: white; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; letter-spacing: 0.5px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 4px; z-index: 10; }
+
         .color-blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
         .color-indigo { background: linear-gradient(135deg, #6366f1, #4338ca); }
         .color-purple { background: linear-gradient(135deg, #a855f7, #7e22ce); }
@@ -80,6 +83,22 @@
     </div>
 </div>
 
+<!-- WORKSPACE LOCKED MODAL -->
+<div class="modal-overlay" id="lock-warning-modal">
+    <div class="modal-card" style="text-align: center; border: 4px solid #ef4444; max-width: 420px;">
+        <div style="width: 70px; height: 70px; background: #fee2e2; color: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; margin: 0 auto 15px auto;">
+            <i class="bi bi-lock-fill"></i>
+        </div>
+        <h3 style="margin: 0 0 10px 0; font-size: 20px; color: #0f172a; font-weight: 900; text-transform: uppercase;">Workspace Locked!</h3>
+        <p style="font-size: 14px; color: #64748b; font-weight: 700; line-height: 1.5; margin-bottom: 20px;" id="lock-reason-text">
+            The parent company workspace has been locked by the administrator. Please contact your shop owner or support.
+        </p>
+        <button onclick="closeModal('lock-warning-modal')" style="background: #f1f5f9; color: #0f172a; border: 2px solid #cbd5e1; width: 100%; padding: 12px; border-radius: 12px; font-weight: 800; cursor: pointer;">
+            Close
+        </button>
+    </div>
+</div>
+
 <!-- STOCK SUB-MENU MODAL -->
 <div class="modal-overlay" id="stock-menu-modal">
     <div class="modal-card" style="max-width:380px;">
@@ -113,34 +132,44 @@
 
 <script>
     let myStaffProfile = {};
+    let isCompanyLocked = false;
 
     function openModal(id) { document.getElementById(id).style.display = 'flex'; }
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function showLockAlert() { openModal('lock-warning-modal'); }
 
-    function renderStaffDashboard(aggregatedPerms) {
+    function renderStaffDashboard(aggregatedPerms, locked = false) {
+        isCompanyLocked = locked;
         const grid = document.getElementById('dynamic-grid');
         const posContainer = document.getElementById('pos-container');
         grid.innerHTML = ""; posContainer.innerHTML = "";
         let hasAnyPerms = false;
 
+        if (typeof DASHBOARD_REGISTRY === 'undefined') return;
+
         for (const [key, config] of Object.entries(DASHBOARD_REGISTRY)) {
-            if (!aggregatedPerms[key]) continue; 
+            if (!aggregatedPerms[key] && !locked) continue; 
             
             hasAnyPerms = true;
-            let action = config.isModal ? `openModal('${config.modalId}')` : `window.location.href='${config.url}'`;
+            let action = locked 
+                ? `showLockAlert()` 
+                : (config.isModal ? `openModal('${config.modalId}')` : `window.location.href='${config.url}'`);
             
+            let lockBadge = locked ? `<span class="lock-badge"><i class="bi bi-lock-fill"></i> LOCKED</span>` : '';
+            let lockedClass = locked ? 'locked-btn' : '';
+
             if (key === 'pos') {
-                posContainer.innerHTML = `<button class="btn-pos-huge" onclick="${action}">
-                    <i class="bi ${config.icon}"></i> ${config.label}
+                posContainer.innerHTML = `<button class="btn-pos-huge ${lockedClass}" onclick="${action}">
+                    ${lockBadge}<i class="bi ${config.icon}"></i> ${config.label}
                 </button>`;
             } else {
-                grid.innerHTML += `<button class="btn-dashboard-item ${config.color}" onclick="${action}">
-                    <i class="bi ${config.icon}"></i><span>${config.label}</span>
+                grid.innerHTML += `<button class="btn-dashboard-item ${config.color} ${lockedClass}" onclick="${action}">
+                    ${lockBadge}<i class="bi ${config.icon}"></i><span>${config.label}</span>
                 </button>`;
             }
         }
 
-        if (!hasAnyPerms) {
+        if (!hasAnyPerms && !locked) {
             grid.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: #64748b; font-size:14px; font-weight:700; background:#f8fafc; padding:20px; border-radius:12px; border:1px dashed #cbd5e1;">You currently have no module permissions enabled. You can still view your salary records below.</p>`;
         }
     }
@@ -252,50 +281,80 @@
 
         const db = firebase.firestore();
 
-        db.collection('companies').doc(activeUserPhone).get().then((doc) => {
-            if (doc.exists && doc.data().businessName) {
-                document.getElementById("display-shop-name").innerText = doc.data().businessName;
-            } else {
-                document.getElementById("display-shop-name").innerText = "BUSINESS WORKSPACE";
-            }
-        });
-
-        db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId)
-        .onSnapshot((doc) => {
-            if (doc.exists) {
-                const data = doc.data();
-                myStaffProfile = data; 
-                myStaffProfile.id = doc.id;
-
-                // Multi-Device Protection with 5-Second Buffer
-                const dbTime = new Date(data.lastLoginTime).getTime();
-                const localTime = new Date(myLoginTime).getTime();
-                if (data.lastLoginTime && (dbTime - localTime) > 5000) {
-                    handleLogout("SECURITY ALERT: New login detected from another device. Session closed.");
-                    return;
+        // Check Parent Company Status & Lock State First
+        db.collection('companies').doc(activeUserPhone).get().then((compDoc) => {
+            let compLocked = false;
+            let lockReasonMsg = "The parent company workspace has been locked by the administrator.";
+            if (compDoc.exists) {
+                const compData = compDoc.data();
+                if (compData.businessName) {
+                    document.getElementById("display-shop-name").innerText = compData.businessName;
+                } else {
+                    document.getElementById("display-shop-name").innerText = "BUSINESS WORKSPACE";
                 }
 
-                if (data.status === 'Terminated') {
-                    handleLogout("Your access has been revoked by the administrator.");
-                    return;
-                }
-
-                document.getElementById('display-staff-name').innerHTML = `<i class="bi bi-person-badge-fill"></i> Welcome, ${data.name}`;
-
-                let aggregatedPerms = {};
-                if (data.permissions) {
-                    for (const branchId in data.permissions) {
-                        for (const [key, val] of Object.entries(data.permissions[branchId])) {
-                            if (val === true) aggregatedPerms[key] = true;
-                        }
+                if (compData.status === "LOCKED") {
+                    compLocked = true;
+                    if (compData.lockReason) lockReasonMsg = `The parent company workspace has been locked. Reason: "${compData.lockReason}". Please contact your administrator.`;
+                } else if (compData.licenseEndsAt || compData.trialEndsAt) {
+                    const expiry = new Date(compData.licenseEndsAt || compData.trialEndsAt);
+                    if (expiry <= new Date()) {
+                        compLocked = true;
+                        lockReasonMsg = "The parent company subscription/trial has expired. Please contact your administrator.";
                     }
                 }
-
-                renderStaffDashboard(aggregatedPerms);
-
             } else {
-                handleLogout("Staff record no longer exists. Contact Administrator.");
+                compLocked = true;
+                lockReasonMsg = "Company workspace data not found.";
             }
+
+            if (compLocked) {
+                document.getElementById('lock-reason-text').innerText = lockReasonMsg;
+                renderStaffDashboard({}, true);
+                showLockAlert();
+                return;
+            }
+
+            // If company is active, proceed to listen to staff profile & permissions
+            db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId)
+            .onSnapshot((doc) => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    myStaffProfile = data; 
+                    myStaffProfile.id = doc.id;
+
+                    // Multi-Device Protection with 5-Second Buffer
+                    const dbTime = new Date(data.lastLoginTime).getTime();
+                    const localTime = new Date(myLoginTime).getTime();
+                    if (data.lastLoginTime && (dbTime - localTime) > 5000) {
+                        handleLogout("SECURITY ALERT: New login detected from another device. Session closed.");
+                        return;
+                    }
+
+                    if (data.status === 'Terminated') {
+                        handleLogout("Your access has been revoked by the administrator.");
+                        return;
+                    }
+
+                    document.getElementById('display-staff-name').innerHTML = `<i class="bi bi-person-badge-fill"></i> Welcome, ${data.name}`;
+
+                    let aggregatedPerms = {};
+                    if (data.permissions) {
+                        for (const branchId in data.permissions) {
+                            for (const [key, val] of Object.entries(data.permissions[branchId])) {
+                                if (val === true) aggregatedPerms[key] = true;
+                            }
+                        }
+                    }
+
+                    renderStaffDashboard(aggregatedPerms, false);
+
+                } else {
+                    handleLogout("Staff record no longer exists. Contact Administrator.");
+                }
+            });
+        }).catch(() => {
+            handleLogout("Failed to verify workspace license status.");
         });
     });
 </script>
