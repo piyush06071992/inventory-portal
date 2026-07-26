@@ -30,7 +30,7 @@
         .btn-dashboard-item i { font-size: 26px; }
         .btn-dashboard-item:active { transform: scale(0.98); }
         
-        .locked-btn { filter: grayscale(0.85); opacity: 0.7; cursor: not-allowed !important; border: 2px dashed #ef4444 !important; }
+        .locked-btn { filter: grayscale(0.85); opacity: 0.7; cursor: not-allowed !important; border: 2px dashed #ef4444 !important; background: #64748b !important; box-shadow: none !important; }
         .lock-badge { position: absolute; top: 10px; right: 10px; background: #ef4444; color: white; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; letter-spacing: 0.5px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 4px; z-index: 10; }
 
         .color-blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
@@ -42,8 +42,12 @@
         .color-emerald { background: linear-gradient(135deg, #10b981, #047857); }
         .color-slate { background: linear-gradient(135deg, #64748b, #334155); }
         
+        /* Personal Attendance Button */
+        .btn-attendance-panel { width: 100%; background: linear-gradient(135deg, #0d9488, #0f766e); color: white; border: none; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 15px rgba(13, 148, 136, 0.25); margin-bottom: 12px; transition: 0.2s; position: relative; }
+        .btn-attendance-panel:active { transform: scale(0.98); }
+
         /* Personal HR Button */
-        .btn-salary-panel { width: 100%; background: linear-gradient(135deg, #4f46e5, #3730a3); color: white; border: none; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 15px rgba(79, 70, 229, 0.25); margin-bottom: 15px; transition: 0.2s; }
+        .btn-salary-panel { width: 100%; background: linear-gradient(135deg, #4f46e5, #3730a3); color: white; border: none; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 15px rgba(79, 70, 229, 0.25); margin-bottom: 15px; transition: 0.2s; position: relative; }
         .btn-salary-panel:active { transform: scale(0.98); }
         
         .btn-logout-panel { width: 100%; background-color: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; }
@@ -72,8 +76,13 @@
         <div id="pos-container"></div>
         <div class="grid-row" id="dynamic-grid"></div>
 
+        <!-- NEW: PERMANENT STAFF ATTENDANCE BUTTON -->
+        <button class="btn-attendance-panel" id="btn-attendance" onclick="handleAttendanceClick()">
+            <i class="bi bi-person-bounding-box"></i> Daily Attendance & Punch In/Out
+        </button>
+
         <!-- PERMANENT STAFF HR BUTTON -->
-        <button class="btn-salary-panel" onclick="viewMySalaryHistory()">
+        <button class="btn-salary-panel" id="btn-salary" onclick="viewMySalaryHistory()">
             <i class="bi bi-wallet2"></i> My Salary & Printable Slips
         </button>
 
@@ -138,12 +147,33 @@
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
     function showLockAlert() { openModal('lock-warning-modal'); }
 
+    // Navigation handler for the new Attendance button
+    function handleAttendanceClick() {
+        if (isCompanyLocked) {
+            showLockAlert();
+        } else {
+            window.location.href = '/staff-attendance.html';
+        }
+    }
+
     function renderStaffDashboard(aggregatedPerms, locked = false) {
         isCompanyLocked = locked;
         const grid = document.getElementById('dynamic-grid');
         const posContainer = document.getElementById('pos-container');
+        const attBtn = document.getElementById('btn-attendance');
+        const salBtn = document.getElementById('btn-salary');
+        
         grid.innerHTML = ""; posContainer.innerHTML = "";
         let hasAnyPerms = false;
+
+        // Apply visual lock to Attendance and Salary buttons if workspace is locked
+        if (locked) {
+            if (attBtn) attBtn.classList.add('locked-btn');
+            if (salBtn) salBtn.classList.add('locked-btn');
+        } else {
+            if (attBtn) attBtn.classList.remove('locked-btn');
+            if (salBtn) salBtn.classList.remove('locked-btn');
+        }
 
         if (typeof DASHBOARD_REGISTRY === 'undefined') return;
 
@@ -170,12 +200,17 @@
         }
 
         if (!hasAnyPerms && !locked) {
-            grid.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: #64748b; font-size:14px; font-weight:700; background:#f8fafc; padding:20px; border-radius:12px; border:1px dashed #cbd5e1;">You currently have no module permissions enabled. You can still view your salary records below.</p>`;
+            grid.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: #64748b; font-size:14px; font-weight:700; background:#f8fafc; padding:20px; border-radius:12px; border:1px dashed #cbd5e1;">You currently have no module permissions enabled. You can still view your daily attendance and salary records below.</p>`;
         }
     }
 
     // --- SALARY HISTORY & PRINTABLE SLIP ENGINE ---
     async function viewMySalaryHistory() {
+        if (isCompanyLocked) {
+            showLockAlert();
+            return;
+        }
+        
         openModal('salary-history-modal');
         const listContainer = document.getElementById('my-salary-list');
         listContainer.innerHTML = '<p style="text-align:center; color:#64748b; font-weight:700; padding:20px 0;"><i class="bi bi-hourglass-split"></i> Fetching records...</p>';
