@@ -1536,7 +1536,47 @@ const name = document.getElementById('bp-name').value.trim();
     function openGlobalDealsModal() { document.getElementById('global-modal').style.display = 'flex'; }
     function closeGlobalDealsModal() { document.getElementById('global-modal').style.display = 'none'; }
     function toggleGlobalFields() { const type = document.getElementById('global-type').value; const container = document.getElementById('global-dynamic-fields'); container.innerHTML = ""; if (type === "cart_min") { container.innerHTML = `<label>If Spends Over (₹)</label><input type="number" id="global-min-spend" class="modal-input" placeholder="e.g. 1000"><div class="grid-2"><div><label>Give Discount (%)</label><input type="number" id="global-pct" class="modal-input" placeholder="10"></div><div><label>OR Flat Off (₹)</label><input type="number" id="global-flat" class="modal-input" placeholder="₹100"></div></div>`; } }
-    async function saveGlobalDeals() { alert("Global Deals Engine saved!"); closeGlobalDealsModal(); }
+  async function saveGlobalDeals() {
+        const type = document.getElementById('global-type').value;
+        let dealObj = null;
+
+        if (type === "cart_min") {
+            const minSpend = parseFloat(document.getElementById('global-min-spend').value) || 0;
+            const pct = parseFloat(document.getElementById('global-pct').value) || 0;
+            const flat = parseFloat(document.getElementById('global-flat').value) || 0;
+
+            if (minSpend <= 0 || (pct <= 0 && flat <= 0)) {
+                return alert("Please enter a valid minimum spend threshold and discount value.");
+            }
+
+            dealObj = {
+                type: "cart_min",
+                minSpend: minSpend,
+                pctOff: pct,
+                flatOff: flat
+            };
+        }
+
+        const btn = document.querySelector('#global-modal .btn-save-modal');
+        if (btn) { btn.innerText = "SAVING..."; btn.disabled = true; }
+
+        try {
+            const db = firebase.firestore();
+            const dealRef = db.collection('companies').doc(activeUserPhone).collection('settings').doc('store_deals');
+            
+            if (dealObj) {
+                await dealRef.set(dealObj);
+                alert("✅ Global Store Deal saved successfully!");
+            } else {
+                await dealRef.delete();
+                alert("✅ Global Store Deal removed.");
+            }
+            closeGlobalDealsModal();
+        } catch (e) {
+            alert("Error saving deal: " + e.message);
+        }
+        if (btn) { btn.innerText = "Save Store Deal"; btn.disabled = false; }
+    }
 
   let currentBarcodePrintItem = null;
 
