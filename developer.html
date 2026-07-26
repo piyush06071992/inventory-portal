@@ -214,17 +214,21 @@
                         statusBadge = `<span class="badge badge-active" style="background:#dcfce7; color:#166534; border-color:#22c55e;">⚡ 1-Yr Permanent</span>`;
                     } else if (data.paymentStatus === "PENDING_VERIFICATION") {
                         statusBadge = `<span class="badge badge-pending" style="background:#fef3c7; color:#b45309;">⏳ Proof Pending Review</span>`;
+                    } else if (data.status === "LOCKED") {
+                        statusBadge = `<span class="badge badge-expired" style="background:#fee2e2; color:#991b1b;">🔒 LOCKED</span>`;
                     }
 
                     let endStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Unset";
 
                     let utrInfo = data.pendingUtr ? `<div style="font-size:11px; font-weight:800; color:#0f172a; margin-top:4px;">UTR: <code>${data.pendingUtr}</code></div>` : '';
+                    let reasonInfo = data.lockReason ? `<div style="font-size:11px; font-weight:700; color:#dc2626; margin-top:4px;">Reason: ${data.lockReason}</div>` : '';
                     let screenshotThumb = data.paymentScreenshot ? `<img src="${data.paymentScreenshot}" class="screenshot-thumb" onclick="openImageModal('${data.paymentScreenshot}')" title="Click to view payment proof">` : '<span style="font-size:11px; color:#94a3b8;">No Image</span>';
 
                     let paymentColumn = `
                         <div style="display:flex; flex-direction:column; gap:6px;">
                             ${statusBadge}
                             ${utrInfo}
+                            ${reasonInfo}
                             <div style="margin-top:2px;">${screenshotThumb}</div>
                         </div>
                     `;
@@ -269,6 +273,8 @@
                 await db.collection('companies').doc(phone).update({
                     paymentStatus: "PAID_ANNUAL",
                     status: "ACTIVE",
+                    lockReason: firebase.firestore.FieldValue.delete(),
+                    lockedAt: firebase.firestore.FieldValue.delete(),
                     licenseStartsAt: now.toISOString(),
                     licenseEndsAt: expiry,
                     trialEndsAt: expiry
@@ -277,20 +283,27 @@
             } catch (e) { alert("Error: " + e.message); }
         }
 
-        // DEACTIVATE ACCOUNT
+        // DEACTIVATE ACCOUNT WITH MANDATORY REASON
         async function deactivateLicense(phone) {
-            if (!confirm("Deactivate this account and lock workspace immediately?")) return;
+            const reason = prompt("Enter mandatory brief reason for locking this account (e.g., Unpaid Dues, Terms Violation, Security Review):");
+            if (!reason || !reason.trim()) {
+                alert("Locking cancelled. A mandatory reason is required.");
+                return;
+            }
+
             try {
                 const db = firebase.firestore();
-                const pastDate = new Date(Date.now() - 86400000).toISOString(); // Yesterday's date locks it
+                const pastDate = new Date(Date.now() - 86400000).toISOString();
 
                 await db.collection('companies').doc(phone).update({
                     paymentStatus: "UNPAID",
                     status: "LOCKED",
+                    lockReason: reason.trim(),
+                    lockedAt: new Date().toISOString(),
                     licenseEndsAt: pastDate,
                     trialEndsAt: pastDate
                 });
-                alert("Account deactivated and locked.");
+                alert("Account successfully locked and reason recorded.");
             } catch (e) { alert("Error: " + e.message); }
         }
 
