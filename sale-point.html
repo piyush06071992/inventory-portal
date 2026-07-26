@@ -671,13 +671,16 @@
         renderCart();
     }
 
-   document.addEventListener('DOMContentLoaded', () => {
+   let activeGlobalDeal = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async (user) => {
             if (!user || !activeUserPhone) return;
             try { if(assignedBranch && assignedBranch.startsWith('[')) assignedBranch = JSON.parse(assignedBranch); } catch(e){}
             
             await determineBranch(); 
             await loadBusinessDetails(); 
+            await loadStoreDeals(); // Load active store-wide deals
             if(activeBranchId) startLiveInventorySync();
             
             setWatermarkDetails(); 
@@ -685,6 +688,17 @@
             setTimeout(loadCartState, 500); 
         });
     });
+
+    async function loadStoreDeals() {
+        try {
+            const doc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('settings').doc('store_deals').get();
+            if (doc.exists) {
+                activeGlobalDeal = doc.data();
+            } else {
+                activeGlobalDeal = null;
+            }
+        } catch(e) { console.error("Error loading store deals", e); }
+    }
 
 async function determineBranch() {
         const db = firebase.firestore();
@@ -1076,6 +1090,8 @@ window.confirmLooseItem = function() {
         // --- WIPE THE SCREEN CLEAN BEFORE DRAWING THE UPDATED CART ---
         container.innerHTML = "";
 
+       let globalDealDiscount = 0;
+
         cart.forEach((item, index) => {
             // --- 1. SELF-HEALING SYNC WITH LIVE INVENTORY (Fixes old cart items) ---
             const liveItem = liveInventory.find(i => (i.docId && i.docId === item.docId) || (i.barcode && item.barcode && i.barcode === item.barcode) || i.name === item.name);
@@ -1179,9 +1195,18 @@ window.confirmLooseItem = function() {
                 </div>`;
         });
         
-        let baseAfterItems = subtotal - totalItemDisc;
-        let finalCharge = cartCharge.val;
-        let baseWithCharge = baseAfterItems + finalCharge;
+      let baseAfterItems = subtotal - totalItemDisc;
+
+        // --- EVALUATE GLOBAL STORE DEALS (e.g. Spend ₹1000+ Get X% Off) ---
+        if (activeGlobalDeal && activeGlobalDeal.type === 'cart_min' && baseAfterItems >= activeGlobalDeal.minSpend) {
+            if (activeGlobalDeal.pctOff > 0) {
+                globalDealDiscount = baseAfterItems * (activeGlobalDeal.pctOff / 100);
+            } else if (activeGlobalDeal.flatOff > 0) {
+                globalDealDiscount = activeGlobalDeal.flatOff;
+            }
+        }
+
+        let baseWithCharge = baseAfterItems - globalDealDiscount + cartCharge.val;
         
         let finalCartDisc = 0;
         if(cartDiscount.type === 'pct') finalCartDisc = baseWithCharge * (cartDiscount.val / 100);
@@ -1191,7 +1216,7 @@ window.confirmLooseItem = function() {
             if(finalCartDisc < 0) finalCartDisc = 0;
         }
         
-        let totalAllDiscounts = totalItemDisc + finalCartDisc;
+        let totalAllDiscounts = totalItemDisc + globalDealDiscount + finalCartDisc;
         let finalTot = baseWithCharge - finalCartDisc;
 
         document.getElementById('cart-subtotal').innerText = `₹${subtotal.toFixed(2)}`;
