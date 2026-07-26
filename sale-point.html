@@ -32,7 +32,7 @@
         .btn-nav { background: #f1f5f9; border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 800; color: var(--navy); text-decoration: none; font-size: 13px;}
         .btn-hold { background: var(--warning); color: white; border: none; }
         
-    /* --- MAIN LAYOUT (DESKTOP 60/40 TERMINAL & MOBILE ACCORDION) --- */
+        /* --- MAIN LAYOUT (DESKTOP 60/40 TERMINAL & MOBILE ACCORDION) --- */
         .pos-layout { display: flex; justify-content: center; align-items: flex-start; flex: 1; width: 100%; height: calc(100dvh - 65px); background: var(--bg); padding: 12px; box-sizing: border-box; overflow: hidden;}
 
         /* DESKTOP PC VIEW: 2-COLUMN GRID FILLING THE SCREEN */
@@ -82,7 +82,7 @@
         .btn-summary-accordion { display: none; }
         .summary-details-box { display: block; }
 
-    /* --- MOBILE RESPONSIVENESS (PORTRAIT STACKED + BIG TOUCH TARGETS) --- */
+        /* --- MOBILE RESPONSIVENESS (PORTRAIT STACKED + BIG TOUCH TARGETS) --- */
         @media (max-width: 800px) { 
             .pos-header { flex-direction: column; gap: 10px; padding: 12px; text-align: center; height: auto; }
             .header-actions { justify-content: center; width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -91,23 +91,18 @@
             body { min-height: 100dvh; }
             .pos-layout { padding: 0; height: auto; min-height: calc(100dvh - 65px); }
             
-            /* Single column on mobile */
             .cart-panel { display: flex; flex-direction: column; width: 100%; max-width: 100%; height: calc(100dvh - 65px); border: none; border-radius: 0; box-shadow: none; }
             .pos-left-col { flex: 1; min-height: 0; border-right: none; }
             
-            /* Ultra-thin bottom footer on mobile */
             .pos-right-col { flex-shrink: 0; height: auto; max-height: 60dvh; border-top: 2px solid var(--border); padding: 10px 14px; justify-content: flex-end; box-shadow: 0 -4px 12px rgba(0,0,0,0.06); }
             
-            /* Enable accordion toggle on mobile */
             .btn-summary-accordion { display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; margin-bottom: 8px; user-select: none; }
             .summary-details-box { display: none; background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 8px; }
             
-            /* THUMB-FRIENDLY CHECKOUT BUTTONS (Taller with bigger icons) */
             .checkout-btns { gap: 8px; margin-top: 4px; }
             .btn-checkout { padding: 14px 6px; font-size: 13px; border-radius: 12px; font-weight: 900; }
             .btn-checkout i { font-size: 20px; margin-bottom: 2px; }
             
-            /* THUMB-FRIENDLY CART QUANTITY BUTTONS (+ / -) */
             .btn-qty { width: 34px !important; height: 34px !important; font-size: 18px !important; border-radius: 6px !important; }
             .qty-val { width: 48px !important; height: 30px !important; font-size: 14px !important; }
             .btn-del { font-size: 22px !important; padding: 4px !important; }
@@ -180,7 +175,7 @@
             <div class="cart-items-container" id="cart-container"></div>
         </div>
 
-<!-- RIGHT COLUMN (40% ON PC / BOTTOM FOOTER ON MOBILE): CHECKOUT CONSOLE -->
+        <!-- RIGHT COLUMN (40% ON PC / BOTTOM FOOTER ON MOBILE): CHECKOUT CONSOLE -->
         <div class="pos-right-col">
             <div>
                 <!-- BILLING MODE SWITCHER IN CHECKOUT CONSOLE -->
@@ -230,6 +225,13 @@
                 <!-- SUMMARY DETAILS (ALWAYS OPEN ON DESKTOP PC, COLLAPSIBLE ON MOBILE) -->
                 <div class="summary-details-box" id="summary-details-box">
                     <div class="summary-row"><span>Subtotal:</span> <span id="cart-subtotal">₹0.00</span></div>
+                    
+                    <!-- NEW DEDICATED STORE DEAL ROW IN SUMMARY CONSOLE -->
+                    <div class="summary-row" id="row-global-deal" style="display:none; color:var(--emerald); background:#f0fdf4; padding:4px 8px; border-radius:6px; border:1px dashed #bbf7d0; margin-top:4px; margin-bottom:4px;">
+                        <span><i class="bi bi-gift-fill"></i> <span id="global-deal-name-disp">Store Deal</span>:</span> 
+                        <span id="global-deal-val-disp" style="font-weight:900;">- ₹0.00</span>
+                    </div>
+
                     <div class="summary-row" id="row-extra-charge" style="display:none; color:var(--warning);">
                         <span><span id="charge-name-disp">Extra Charge</span> <i class="bi bi-pencil-square" style="cursor:pointer;" onclick="openCartChargeModal()"></i>:</span> 
                         <span id="cart-charge">+ ₹0.00</span>
@@ -377,7 +379,7 @@
         <h2 style="margin:0 0 5px 0; font-size:24px; font-weight:900; color:#8b5cf6;">Scan to Pay</h2>
         <p style="margin:0 0 15px 0; font-size:28px; font-weight:900; color:var(--navy);" id="upi-bill-amt">₹0</p>
         
-        <div class="qr-container"><img id="upi-qr-img" src="" alt="UPI QR"></div>
+        <div class="qr-container" id="upi-qr-container-box"><img id="upi-qr-img" src="" alt="UPI QR"></div>
         <p style="font-size:14px; font-weight:800; color:var(--text-light); margin-bottom:15px;">Ask customer to scan using GPay, PhonePe, or Paytm.</p>
         
         <input type="number" id="upi-given" class="modal-input" placeholder="Amount Received via UPI (₹)" oninput="calcUpiChange()">
@@ -1066,6 +1068,7 @@ window.confirmLooseItem = function() {
         let totalGst = 0; 
         let totalItemsCount = 0; 
         let globalDealDiscount = 0;
+        let globalDealDescription = "";
         
         if (cart.length === 0) {
             container.innerHTML = `<div class="empty-cart"><i class="bi bi-basket" style="font-size:70px; opacity:0.2; display:block; margin-bottom:15px;"></i>Ready for next customer.<br><span style="font-size:12px; font-weight:600;">Scan or search to begin.</span></div>`;
@@ -1073,6 +1076,8 @@ window.confirmLooseItem = function() {
             document.getElementById('cart-discount').innerText = '- ₹0.00'; 
             document.getElementById('cart-charge').innerText = '+ ₹0.00'; 
             document.getElementById('row-extra-charge').style.display = 'none';
+            const rowGlobalDealEl = document.getElementById('row-global-deal');
+            if (rowGlobalDealEl) rowGlobalDealEl.style.display = 'none';
             document.getElementById('cart-gst').innerText = '₹0.00'; 
             document.getElementById('cart-total').innerHTML = `₹0.00 <span style="font-size:11px; color:var(--text-light); font-weight:700; display:block; text-align:right;">0 Items</span>`;
             
@@ -1111,15 +1116,26 @@ window.confirmLooseItem = function() {
 
             let base = item.msp * item.cartQty;
             let disc = 0;
+            let offerDescText = "";
             totalItemsCount += item.isLoose ? 1 : item.cartQty; 
             
             if (item.offer && !item.isCustom) {
                 if (item.offer.type === 'discount') {
-                    if (item.offer.pctOff) disc = base * (item.offer.pctOff / 100); 
-                    else if (item.offer.flatOff) disc = item.offer.flatOff * item.cartQty;
+                    if (item.offer.pctOff > 0) {
+                        disc = base * (item.offer.pctOff / 100); 
+                        offerDescText = `🎁 Offer: ${item.offer.pctOff}% Off (-₹${disc.toFixed(2)})`;
+                    } else if (item.offer.flatOff > 0) {
+                        disc = item.offer.flatOff * item.cartQty;
+                        offerDescText = `🎁 Offer: ₹${item.offer.flatOff} Flat Off (-₹${disc.toFixed(2)})`;
+                    }
                 } else if (item.offer.type === 'bogo') {
                     let bundles = Math.floor(item.cartQty / ((item.offer.reqQty || 1) + (item.offer.freeQty || 1))); 
                     disc = bundles * (item.offer.freeQty || 1) * item.msp;
+                    if (bundles > 0) {
+                        offerDescText = `🎁 Offer: Buy ${item.offer.reqQty} Get ${item.offer.freeQty} Free (-₹${disc.toFixed(2)})`;
+                    } else {
+                        offerDescText = `💡 Add ${((item.offer.reqQty || 1) + (item.offer.freeQty || 1)) - item.cartQty} more for BOGO Free item!`;
+                    }
                 }
             }
             subtotal += base; 
@@ -1162,6 +1178,7 @@ window.confirmLooseItem = function() {
                         <div style="flex: 1; padding-right: 10px;">
                             <p class="cart-item-name">${cleanName}</p>
                             ${paramSubtitle}
+                            ${offerDescText ? `<span style="font-size:11px; color:var(--emerald); font-weight:800; display:block; margin-top:3px; background:#ecfdf5; padding:3px 8px; border-radius:6px; border:1px solid #a7f3d0; width:fit-content;">${offerDescText}</span>` : ''}
                             <div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
                                 ${unitToggleBtn}
                                 ${taxBreakdownBadge}
@@ -1169,7 +1186,6 @@ window.confirmLooseItem = function() {
                         </div>
                         <span class="cart-item-price">₹${finalPrice.toFixed(2)}</span>
                     </div>
-                    ${disc > 0 ? `<span class="cart-item-discount">Saved ₹${disc.toFixed(0)}</span>` : ''}
                     <div class="cart-qty-row">
                         <div class="qty-controls">
                             ${item.isLoose ? '' : `<button class="btn-qty" onclick="updateCartQty(${index}, -1)">-</button>`}
@@ -1190,8 +1206,10 @@ window.confirmLooseItem = function() {
         if (activeGlobalDeal && activeGlobalDeal.type === 'cart_min' && baseAfterItems >= (activeGlobalDeal.minSpend || 0)) {
             if (activeGlobalDeal.pctOff > 0) {
                 globalDealDiscount = baseAfterItems * (activeGlobalDeal.pctOff / 100);
+                globalDealDescription = `Spend ₹${activeGlobalDeal.minSpend}+ Get ${activeGlobalDeal.pctOff}% Off`;
             } else if (activeGlobalDeal.flatOff > 0) {
                 globalDealDiscount = activeGlobalDeal.flatOff;
+                globalDealDescription = `Spend ₹${activeGlobalDeal.minSpend}+ Get ₹${activeGlobalDeal.flatOff} Flat Off`;
             }
         }
         globalDealDiscount = Math.min(globalDealDiscount, baseAfterItems);
@@ -1212,6 +1230,17 @@ window.confirmLooseItem = function() {
         if (finalTot < 0) finalTot = 0;
 
         document.getElementById('cart-subtotal').innerText = `₹${subtotal.toFixed(2)}`;
+        
+        // --- UPDATE GLOBAL DEAL UI ROW ---
+        const rowGlobalDeal = document.getElementById('row-global-deal');
+        if (globalDealDiscount > 0 && rowGlobalDeal) {
+            rowGlobalDeal.style.display = 'flex';
+            document.getElementById('global-deal-name-disp').innerText = globalDealDescription;
+            document.getElementById('global-deal-val-disp').innerText = `- ₹${globalDealDiscount.toFixed(2)}`;
+        } else if (rowGlobalDeal) {
+            rowGlobalDeal.style.display = 'none';
+        }
+
         document.getElementById('cart-discount').innerText = `- ₹${totalAllDiscounts.toFixed(2)}`;
         document.getElementById('cart-gst').innerText = `₹${totalGst.toFixed(2)}`;
         
@@ -1233,6 +1262,8 @@ window.confirmLooseItem = function() {
         finalSaleData.disc = totalAllDiscounts; 
         finalSaleData.gst = totalGst; 
         finalSaleData.tot = finalTot;
+        finalSaleData.globalDealDiscount = globalDealDiscount;
+        finalSaleData.globalDealDescription = globalDealDescription;
         
         saveCartState(); 
     }
@@ -1809,10 +1840,339 @@ window.confirmLooseItem = function() {
         document.getElementById('u-final-pending').innerText = `₹${finalPending.toFixed(2)}`;
     }
 
+    // --- PAYMENT MODALS WITH AUTO-SUBMIT ALLOWANCE ---
+    function openCashModal() {
+        if(cart.length === 0) { alert("Cart is empty!"); return; }
+        document.getElementById('cash-bill-amt').innerText = `₹${finalSaleData.tot.toFixed(0)}`;
+        document.getElementById('cash-given').value = ""; 
+        document.getElementById('change-box').style.display = "none";
+        
+        const btn = document.getElementById('btn-cash-submit');
+        btn.innerText = "Complete Sale & Print";
+        btn.style.background = "var(--emerald)";
+        btn.onclick = () => processSale('CASH');
+
+        document.getElementById('cash-modal').style.display = 'flex';
+        setTimeout(() => {
+            const input = document.getElementById('cash-given');
+            if(input) input.focus();
+        }, 100);
+    }
+
+    function setCash(amt) { document.getElementById('cash-given').value = amt; calcChange(); }
+
+    function calcChange() {
+        const givenVal = document.getElementById('cash-given').value;
+        const given = parseFloat(givenVal) || 0;
+        const diff = given - finalSaleData.tot;
+        const box = document.getElementById('change-box');
+        const btn = document.getElementById('btn-cash-submit');
+        
+        if (givenVal !== "" && given < finalSaleData.tot && given > 0) {
+            box.style.display = 'none';
+            btn.innerText = "Insufficient Cash -> Move to Khata";
+            btn.style.background = "var(--warning)";
+            btn.onclick = () => { 
+                document.getElementById('cash-modal').style.display='none'; 
+                openUdhaarModal(); 
+                document.getElementById('udhaar-paid-now').value = given; 
+                calcUdhaarMath(); 
+            };
+        } else {
+            if (diff > 0) {
+                document.getElementById('cash-return').innerText = `₹${diff.toFixed(0)}`; 
+                box.style.display = 'block'; 
+            } else {
+                box.style.display = 'none'; 
+            }
+            btn.innerText = "Complete Sale & Print";
+            btn.style.background = "var(--emerald)";
+            btn.onclick = () => processSale('CASH');
+        }
+    }
+
+    function openUpiModal() {
+        if(cart.length === 0) { alert("Cart is empty!"); return; }
+        
+        document.getElementById('upi-bill-amt').innerText = `₹${finalSaleData.tot.toFixed(0)}`;
+        document.getElementById('upi-given').value = finalSaleData.tot.toFixed(0); 
+        document.getElementById('upi-change-box').style.display = "none";
+        
+        const btn = document.getElementById('btn-upi-submit');
+        btn.innerText = "Payment Received -> Print";
+        btn.style.background = "#8b5cf6";
+        btn.onclick = () => processSale('UPI');
+
+        const qrImg = document.getElementById('upi-qr-img');
+        const qrContainer = document.getElementById('upi-qr-container-box');
+        
+        if(!shopUpiId) {
+            if(qrImg) qrImg.style.display = 'none';
+            if(qrContainer) qrContainer.innerHTML = `<div style="padding:20px; color:var(--danger); font-weight:800; font-size:13px;">⚠️ No UPI ID configured in store settings.<br>You can still record this UPI payment manually below.</div>`;
+        } else {
+            const upiString = encodeURIComponent(`upi://pay?pa=${shopUpiId}&pn=${shopName}&am=${finalSaleData.tot.toFixed(2)}`);
+            if(qrImg) {
+                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${upiString}`;
+                qrImg.style.display = 'inline-block';
+            }
+        }
+        
+        document.getElementById('upi-modal').style.display = 'flex';
+        setTimeout(() => {
+            const input = document.getElementById('upi-given');
+            if(input) input.focus();
+        }, 100);
+    }
+
+    function calcUpiChange() {
+        const givenVal = document.getElementById('upi-given').value;
+        const given = parseFloat(givenVal) || 0;
+        const diff = given - finalSaleData.tot;
+        const box = document.getElementById('upi-change-box');
+        const btn = document.getElementById('btn-upi-submit');
+        
+        if (givenVal !== "" && given < finalSaleData.tot && given >= 0) {
+            box.style.display = 'none';
+            btn.innerText = "Insufficient UPI -> Move to Khata";
+            btn.style.background = "var(--warning)";
+            btn.onclick = () => { 
+                document.getElementById('upi-modal').style.display='none'; 
+                openUdhaarModal(); 
+                document.getElementById('udhaar-paid-now').value = given; 
+                calcUdhaarMath(); 
+            };
+        } else if(diff > 0) { 
+            document.getElementById('upi-return').innerText = `₹${diff.toFixed(0)}`; 
+            box.style.display = 'block'; 
+            btn.innerText = "Complete Sale & Print";
+            btn.style.background = "var(--emerald)";
+            btn.onclick = () => processSale('UPI');
+        } else {
+            box.style.display = 'none';
+            btn.innerText = "Payment Received -> Print";
+            btn.style.background = "#8b5cf6";
+            btn.onclick = () => processSale('UPI');
+        }
+    }
+
+
+    // --- CHECKOUT (ATOMIC SYNC) ---
+    async function processSale(mode) {
+        document.getElementById('cash-modal').style.display = 'none'; document.getElementById('upi-modal').style.display = 'none';
+        
+        finalSaleData.items = [...cart];
+        finalSaleData.date = new Date().toLocaleString();
+        
+        if (selectedCustomer) {
+            finalSaleData.name = selectedCustomer.name;
+            finalSaleData.phone = selectedCustomer.phone;
+        } else if (mode === 'UDHAAR') {
+            finalSaleData.name = document.getElementById('new-cust-name').value.trim().toUpperCase();
+            finalSaleData.phone = document.getElementById('new-cust-phone').value.trim();
+        } else {
+            const rawSearch = document.getElementById('customer-search').value.trim();
+            if (/^\d{10}$/.test(rawSearch)) { finalSaleData.phone = rawSearch; finalSaleData.name = ""; }
+            else { finalSaleData.name = ""; finalSaleData.phone = ""; }
+        }
+        
+        const db = firebase.firestore(); const batch = db.batch(); let saleCost = 0;
+        
+     cart.forEach(item => {
+            saleCost += (item.costPer * item.cartQty);
+            if(!item.isCustom) {
+                const ref = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(item.docId);
+                let deductQty = (item.hasSubUnits && !item.isPackMode) ? (item.cartQty / item.packSize) : item.cartQty;
+                batch.update(ref, { qty: firebase.firestore.FieldValue.increment(-deductQty) });
+            }
+        });
+
+        document.getElementById('udhaar-modal').style.display = 'none';
+        const saleRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('sales').doc();
+        
+        finalSaleData.paymentMode = mode;
+        finalSaleData.receiptId = saleRef.id; 
+        
+        let activeStaffName = "Admin";
+        const billedByEl = document.getElementById('billed-by-name');
+        if (billedByEl && billedByEl.innerText !== "Loading...") { 
+            activeStaffName = billedByEl.innerText; 
+        }
+        
+        if (billingMode === 'B2B' && !selectedB2BBuyer) {
+            alert("⚠️ WHOLESALE BILLING ERROR: Please search and select a B2B Shopkeeper / Buyer profile before completing this Tax Invoice.");
+            return;
+        }
+
+let saleObj = {
+            timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+            items: cart, totalAmount: finalSaleData.tot, totalCost: saleCost, totalGst: finalSaleData.gst, profit: finalSaleData.tot - saleCost,
+            paymentMode: mode, 
+            customerName: billingMode === 'B2B' ? selectedB2BBuyer.businessName : finalSaleData.name, 
+            customerPhone: billingMode === 'B2B' ? selectedB2BBuyer.phone : finalSaleData.phone,
+            staffName: activeStaffName,
+            cartDiscount: cartDiscount,
+            cartCharge: cartCharge,
+            invoiceType: billingMode,
+            b2bBuyerDetails: billingMode === 'B2B' ? selectedB2BBuyer : null,
+            isIgst: billingMode === 'B2B' && selectedB2BBuyer.state !== shopState,
+            shopName: shopName,
+            shopGst: shopGst,
+            shopAddress: shopAddress,
+            shopState: shopState,
+            branchName: activeBranchName,
+            globalDealDiscount: finalSaleData.globalDealDiscount || 0,
+            globalDealDescription: finalSaleData.globalDealDescription || ""
+        };
+
+        try {
+            const branchRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId);
+            const generatedBillString = await db.runTransaction(async (t) => {
+                const bDoc = await t.get(branchRef);
+                let prefix = "BILL-";
+                let nextNum = 1;
+                if (bDoc.exists) {
+                    const bData = bDoc.data();
+                    if (bData.billPrefix) prefix = bData.billPrefix;
+                    if (bData.lastBillNumber !== undefined) nextNum = bData.lastBillNumber + 1;
+                }
+                t.update(branchRef, { lastBillNumber: nextNum });
+                return prefix + nextNum;
+            });
+            
+            saleObj.billNumber = generatedBillString;
+            finalSaleData.billNumber = generatedBillString;
+
+            if (finalSaleData.name && finalSaleData.phone && finalSaleData.phone.length === 10) {
+                const custRef = db.collection('companies').doc(activeUserPhone).collection('customers').doc(finalSaleData.phone);
+                
+                if (!currentKhataNumber) {
+                    const cDoc = await custRef.get();
+                    if (cDoc.exists && cDoc.data().khataNumber) {
+                        currentKhataNumber = cDoc.data().khataNumber;
+                    } else {
+                        const kSettingsRef = db.collection('companies').doc(activeUserPhone).collection('settings').doc('khata');
+                        currentKhataNumber = await db.runTransaction(async (t) => {
+                            const kDoc = await t.get(kSettingsRef);
+                            let nextNum = 1001;
+                            if (kDoc.exists && kDoc.data().lastNumber) nextNum = kDoc.data().lastNumber + 1;
+                            t.set(kSettingsRef, { lastNumber: nextNum }, { merge: true });
+                            return nextNum.toString();
+                        });
+                    }
+                }
+
+                saleObj.khataNumber = currentKhataNumber;
+                finalSaleData.khataNumber = currentKhataNumber;
+
+                let custUpdate = {
+                    name: finalSaleData.name, phone: finalSaleData.phone,
+                    khataNumber: currentKhataNumber,
+                    lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                if (mode === 'UDHAAR') {
+                    if (!finalSaleData.name || finalSaleData.name.length < 3) throw new Error("Customer Name is required.");
+                    if (!finalSaleData.phone || finalSaleData.phone.length !== 10) throw new Error("A valid 10-digit Mobile Number is required for Khata.");
+
+                    finalSaleData.cashPaid = udhaarPaidNow;
+                    finalSaleData.udhaarAdded = finalSaleData.tot - udhaarPaidNow;
+                    finalSaleData.newTotalKhata = currentCustomerPending + finalSaleData.udhaarAdded;
+                    
+                    saleObj.cashPaid = finalSaleData.cashPaid;
+                    saleObj.udhaarAdded = finalSaleData.udhaarAdded;
+
+                    custUpdate.totalUdhaar = firebase.firestore.FieldValue.increment(finalSaleData.udhaarAdded);
+
+                    const ledgerRef = custRef.collection('ledger').doc();
+                    batch.set(ledgerRef, {
+                        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                        type: 'PURCHASE', billAmount: finalSaleData.tot,
+                        amountPaid: finalSaleData.cashPaid, udhaarAdded: finalSaleData.udhaarAdded,
+                        note: `Bill generated at POS`
+                    });
+                }
+                
+                batch.set(custRef, custUpdate, { merge: true });
+            } else if (mode === 'UDHAAR') {
+                throw new Error("Udhaar requires a Customer Name and 10-digit Phone Number.");
+            }
+
+            batch.set(saleRef, saleObj);
+            await batch.commit();
+            
+            cart = []; clearCustomerSelection(true); renderCart();
+            localStorage.removeItem('pos_active_cart'); 
+            cartDiscount = { type: 'none', val: 0 };
+            cartCharge = { name: '', val: 0 };
+            
+            document.getElementById('btn-whatsapp').style.display = finalSaleData.phone ? 'block' : 'none';
+            document.getElementById('success-modal').style.display = 'flex';
+        } catch(e) { alert("Checkout Failed: " + e.message); }
+    }
+
+ // --- LIVE PRINT ENGINE (THERMAL vs A4 ROUTER) ---
+    window.printLiveReceipt = function(format = 'thermal') {
+        const domain = window.location.origin; 
+        const receiptLink = `${domain}/receipt.html?id=${finalSaleData.receiptId}&phone=${activeUserPhone}&branch=${activeBranchId}&format=${format}&autoprint=true`;
+        
+        window.open(receiptLink, '_blank');
+        document.getElementById('success-modal').style.display = 'none'; 
+    }
+
+// --- WHATSAPP ENGINE (LIVE SALE) ---
+    function sendWhatsApp() {
+        let text = `*${shopName.toUpperCase()}*\n`;
+        text += `Dear ${finalSaleData.name || 'Customer'},\n`;
+        text += `Your bill (*${finalSaleData.billNumber}*) of Rs.${finalSaleData.tot.toFixed(0)} is ready.\n\n`;
+        
+        if (finalSaleData.paymentMode === 'UDHAAR') {
+            text += `*-- KHATA DETAILS --*\n`;
+            if (finalSaleData.khataNumber) text += `Khata No: ${finalSaleData.khataNumber}\n`;
+            if (finalSaleData.cashPaid > 0) text += `Paid Now: Rs.${finalSaleData.cashPaid.toFixed(0)}\n`;
+            text += `Added to Khata: Rs.${finalSaleData.udhaarAdded.toFixed(0)}\n`;
+            text += `*Total Pending: Rs.${finalSaleData.newTotalKhata.toFixed(0)}*\n\n`;
+        }
+        
+        const domain = window.location.origin; 
+        const formatParam = finalSaleData.invoiceType === 'B2B' ? 'a4' : 'thermal';
+        const receiptLink = `${domain}/receipt.html?id=${finalSaleData.receiptId}&phone=${activeUserPhone}&branch=${activeBranchId}&format=${formatParam}`;
+        
+        text += `📄 *View / Download your Digital Bill here:*\n${receiptLink}\n\n`;
+        text += `Thank you for shopping with us!`;
+        
+        const url = `https://wa.me/91${finalSaleData.phone}?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+        document.getElementById('success-modal').style.display = 'none';
+    }
+
+    // --- WHATSAPP ENGINE (HISTORICAL SALES & RETURNS) ---
+    window.sendHistoryWhatsApp = function(saleId) {
+        const s = loadedSales.find(item => item.id === saleId);
+        if (!s) return alert("Sale data not found in current memory.");
+        if (!s.customerPhone) return alert("No customer phone number was recorded for this sale.");
+
+        let text = `*${shopName.toUpperCase()}*\n`;
+        text += `Dear ${s.customerName || 'Customer'},\n`;
+        text += `Here is your past bill (*${s.billNumber || s.id.substring(0,8).toUpperCase()}*) of Rs.${(s.totalAmount || 0).toFixed(0)}.\n\n`;
+        
+        const domain = window.location.origin; 
+        const formatParam = s.invoiceType === 'B2B' ? 'a4' : 'thermal';
+        const receiptLink = `${domain}/receipt.html?id=${s.id}&phone=${activeUserPhone}&branch=${activeBranchId}&format=${formatParam}`;
+        
+        text += `📄 *View / Download your Digital Bill here:*\n${receiptLink}\n\n`;
+        text += `Thank you for your business!`;
+        
+        const url = `https://wa.me/91${s.customerPhone}?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+    };
+    document.addEventListener('keypress', function(e) {
+        if (e.target.tagName !== 'INPUT' && e.key === 'Enter') document.getElementById('main-search').focus();
+    });
+
     // --- CAMERA SCANNER ENGINE WITH SYNCHRONOUS LOCK ---
     let html5QrCode = null;
     let currentFacingMode = "environment";
-    let isProcessingScan = false; // Prevents background frames from triggering duplicate additions!
+    let isProcessingScan = false;
 
     function playScanBeep() {
         try {
@@ -1877,7 +2237,7 @@ window.confirmLooseItem = function() {
     }
 
     async function onScanSuccess(decodedText, decodedResult) {
-        if (isProcessingScan) return; // Immediate lock against subsequent camera frames!
+        if (isProcessingScan) return;
         isProcessingScan = true;
 
         playScanBeep();
