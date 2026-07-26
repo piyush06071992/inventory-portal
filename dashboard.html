@@ -151,15 +151,15 @@
             <i class="bi bi-lock-fill"></i>
         </div>
         <h3 style="margin: 0 0 10px 0; font-size: 20px; color: var(--navy); font-weight: 900; text-transform: uppercase;">Workspace Locked!</h3>
-        <p style="font-size: 14px; color: #64748b; font-weight: 700; line-height: 1.5; margin-bottom: 20px;">
-            Your trial or annual license period is not active. Pay via UPI and upload proof to instantly unlock a 7-day grace period!
+        <p style="font-size: 14px; color: #64748b; font-weight: 700; line-height: 1.5; margin-bottom: 20px;" id="lock-reason-text">
+            Your account has been locked. Please contact support.
         </p>
         <button onclick="closeModal('lock-warning-modal'); openUpiModal();" 
            style="display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #10B981, #059669); color: white; width: 100%; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 900; border: none; cursor: pointer; margin-bottom: 12px; box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3); text-transform: uppercase;">
             <i class="bi bi-qr-code-scan"></i> Pay via UPI & Upload UTR
         </button>
         <button onclick="closeModal('lock-warning-modal')" style="background: #f1f5f9; color: var(--navy); border: 2px solid var(--border); width: 100%; padding: 12px; border-radius: 12px; font-weight: 800; cursor: pointer;">
-            Close & Return to Dashboard
+            Close & View Locked Dashboard
         </button>
     </div>
 </div>
@@ -201,10 +201,18 @@
 
 <script>
     let globalIsLocked = true;
+    let cachedLockReason = "";
 
     function openModal(id) { document.getElementById(id).style.display = 'flex'; }
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-    function showLockAlert() { openModal('lock-warning-modal'); }
+    function showLockAlert() { 
+        if (cachedLockReason) {
+            document.getElementById('lock-reason-text').innerText = `Your account has been locked. Reason: "${cachedLockReason}". Please contact support.`;
+        } else {
+            document.getElementById('lock-reason-text').innerText = "Your account has been locked. Please contact support.";
+        }
+        openModal('lock-warning-modal'); 
+    }
     function openUpiModal() { openModal('upi-modal'); }
 
     function handleTickerClick() {
@@ -302,12 +310,14 @@
         firebase.auth().signOut().then(() => window.location.replace('/login.html')).catch(() => window.location.replace('/login.html'));
     }
 
-    function renderLicenseBanner(licenseEndsAtStr, paymentStatus, shopName) {
+    function renderLicenseBanner(licenseEndsAtStr, paymentStatus, shopName, companyStatus, lockReason) {
         const banner = document.getElementById('license-banner');
         const icon = document.getElementById('lic-icon');
         const statusText = document.getElementById('lic-status-text');
         const dateText = document.getElementById('lic-date-text');
         const payBtn = document.getElementById('btn-pay-now');
+        
+        cachedLockReason = lockReason || "";
         
         const waBtn = document.getElementById('btn-wa-support');
         waBtn.href = `https://wa.me/918278752771?text=` + encodeURIComponent(`Hello Support, I need assistance for shop: "${shopName}".`);
@@ -315,16 +325,31 @@
         const now = new Date();
         const isPaid = (paymentStatus === "PAID_ANNUAL" || paymentStatus === "PAID");
 
-        let isLocked = true;
+        let isLocked = false;
         let diffDays = 0;
 
-        if (licenseEndsAtStr) {
+        if (companyStatus === "LOCKED") {
+            isLocked = true;
+        } else if (licenseEndsAtStr) {
             const expiryDate = new Date(licenseEndsAtStr);
             diffDays = Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24));
-            if (diffDays > 0) isLocked = false;
+            if (diffDays <= 0) isLocked = true;
+        } else {
+            isLocked = true;
         }
 
-        if (isPaid && diffDays > 0) {
+        if (companyStatus === "LOCKED") {
+            banner.className = "license-banner lic-expired";
+            icon.className = "bi bi-exclamation-octagon-fill";
+            statusText.innerText = lockReason ? `🔒 LOCKED: "${lockReason}". Contact support!` : "🔒 WORKSPACE LOCKED by Administrator!";
+            dateText.innerText = "Status: Locked";
+            payBtn.style.display = "flex";
+            renderDashboard(true);
+            showLockAlert();
+            return;
+        }
+
+        if (isPaid && !isLocked) {
             const formattedDate = new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
             banner.className = "license-banner lic-active";
             icon.className = "bi bi-shield-check";
@@ -338,37 +363,29 @@
         if (paymentStatus === "PENDING_VERIFICATION") {
             banner.className = "license-banner lic-notice";
             icon.className = "bi bi-hourglass-split";
-            statusText.innerText = `⏳ Grace Period Active (${diffDays} days left): Waiting for review.`;
-            dateText.innerText = `Expires: ${new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}`;
+            statusText.innerText = `⏳ Grace Period Active (${diffDays > 0 ? diffDays : 7} days left): Waiting for review.`;
+            dateText.innerText = licenseEndsAtStr ? `Expires: ${new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}` : "";
             payBtn.innerText = "UPDATE PROOF";
             payBtn.style.display = "flex";
-            renderDashboard(false); // Keeps them unlocked during grace period!
+            renderDashboard(false);
             return;
         }
 
-        if (licenseEndsAtStr && diffDays <= 0) {
+        if (isLocked) {
             banner.className = "license-banner lic-expired";
             icon.className = "bi bi-exclamation-octagon-fill";
-            statusText.innerText = "⛔ EXPIRED & LOCKED: Grace period ended. Pay via UPI to unlock!";
+            statusText.innerText = "⛔ EXPIRED & LOCKED: Pay via UPI to unlock!";
             dateText.innerText = "Status: Expired";
             payBtn.style.display = "flex";
-            isLocked = true;
+            renderDashboard(true);
+            return;
         } else if (licenseEndsAtStr) {
             banner.className = "license-banner lic-notice";
             icon.className = "bi bi-clock-history";
             statusText.innerText = `⚠️ Trial Active: Expires in ${diffDays} days.`;
             dateText.innerText = `Valid until: ${new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}`;
-            isLocked = false;
-        } else {
-            banner.className = "license-banner lic-expired";
-            icon.className = "bi bi-lock-fill";
-            statusText.innerText = "🔒 WORKSPACE LOCKED: Pay via UPI to activate!";
-            dateText.innerText = "Status: Unpaid";
-            payBtn.style.display = "flex";
-            isLocked = true;
+            renderDashboard(false);
         }
-
-        renderDashboard(isLocked);
     }
 
     firebase.auth().onAuthStateChanged((user) => {
@@ -384,16 +401,20 @@
                 let sName = "MY SHOP DASHBOARD";
                 let licEnds = null;
                 let payStat = "UNPAID";
+                let compStatus = "ACTIVE";
+                let lockReason = "";
                 if (doc.exists) {
                     const data = doc.data();
                     if (data.businessName) sName = data.businessName;
                     licEnds = data.licenseEndsAt || data.trialEndsAt || null;
                     payStat = data.paymentStatus || "UNPAID";
+                    compStatus = data.status || "ACTIVE";
+                    lockReason = data.lockReason || "";
                 }
                 document.getElementById("display-shop-name").innerText = sName;
-                renderLicenseBanner(licEnds, payStat, sName);
+                renderLicenseBanner(licEnds, payStat, sName, compStatus, lockReason);
             })
-            .catch(() => { renderLicenseBanner(null, "UNPAID", "My Shop"); });
+            .catch(() => { renderLicenseBanner(null, "UNPAID", "My Shop", "ACTIVE", ""); });
     });
 </script>
 </body>
