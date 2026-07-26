@@ -8,7 +8,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-   <script src="/auth.js"></script>
+    <script src="/auth.js"></script>
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
@@ -573,7 +573,7 @@
     const activeStaffId = localStorage.getItem("activeStaffId");
     let activeBranchId = null;
 
- let shopUpiId = ""; 
+    let shopUpiId = ""; 
     let shopName = "Store"; 
     let shopState = "Himachal Pradesh"; // Default shop state for CGST/SGST vs IGST routing
     let shopGst = "";
@@ -596,6 +596,7 @@
     // Custom Adjustments
     let cartDiscount = { type: 'none', val: 0 }; 
     let cartCharge = { name: '', val: 0 };
+    let activeGlobalDeal = null;
 
     // --- CONTINUOUS AUTO-SAVE ENGINE ---
     function saveCartState() {
@@ -671,8 +672,6 @@
         renderCart();
     }
 
-   let activeGlobalDeal = null;
-
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async (user) => {
             if (!user || !activeUserPhone) return;
@@ -680,7 +679,7 @@
             
             await determineBranch(); 
             await loadBusinessDetails(); 
-            await loadStoreDeals(); // Load active store-wide deals
+            await loadStoreDeals();
             if(activeBranchId) startLiveInventorySync();
             
             setWatermarkDetails(); 
@@ -700,7 +699,7 @@
         } catch(e) { console.error("Error loading store deals", e); }
     }
 
-async function determineBranch() {
+    async function determineBranch() {
         const db = firebase.firestore();
         try {
             const snap = await db.collection('companies').doc(activeUserPhone).collection('branches').get();
@@ -726,7 +725,7 @@ async function determineBranch() {
         } catch(e) { console.error("Branch Error", e); }
     }
 
- async function loadBusinessDetails() {
+    async function loadBusinessDetails() {
         const db = firebase.firestore();
         try {
             const doc = await db.collection('companies').doc(activeUserPhone).get();
@@ -872,7 +871,7 @@ async function determineBranch() {
     });
 
 // --- CART ENGINE & SMART BULK LOGIC ---
-   let currentLooseItem = null;
+let currentLooseItem = null;
 let scannedPendingItem = null;
 
     function openLooseModal(item) {
@@ -893,6 +892,7 @@ let scannedPendingItem = null;
     function closeLooseModal() {
         document.getElementById('loose-item-modal').style.display = 'none';
         currentLooseItem = null;
+        isProcessingScan = false;
     }
 
     window.calcLooseMath = function(source) {
@@ -965,13 +965,11 @@ window.confirmLooseItem = function() {
             return;
         }
 
-     // Check if item has multi-pack / strip definition from inventory
         const packSizeNum = parseFloat(item.bulkMultiplier || item.packSize || 0);
         const hasSubUnits = packSizeNum > 1;
         const outerUnitName = (item.bulkUnitName || item.packUnit || "STRIP").toUpperCase();
         const innerUnitName = (item.unit || item.baseUnit || "TABLET").toUpperCase();
 
-        // Strict match by ID, Barcode, OR Name (matching the default Pack Mode)
         const exist = cart.find(c => !c.isLoose && c.isPackMode === true && ((c.docId && c.docId === docId) || (c.barcode && item.barcode && c.barcode === item.barcode) || c.name === item.name));
         if (exist) {
             if (exist.cartQty < item.qty) exist.cartQty++;
@@ -992,10 +990,10 @@ window.confirmLooseItem = function() {
                 isWholesale: item.isWholesale || false,
                 msp: baseMsp, 
                 costPer: baseCost, 
-                originalMsp: baseMsp,      // Preserved for mode toggling
-                originalCost: baseCost,    // Preserved for mode toggling
-                originalMrp: baseMrp,      // Preserved for mode toggling
-                originalWs: baseWs,        // Preserved for mode toggling
+                originalMsp: baseMsp, 
+                originalCost: baseCost, 
+                originalMrp: baseMrp, 
+                originalWs: baseWs, 
                 gstRate: parseFloat(item.gstRate||0), 
                 maxQty: parseFloat(item.qty), 
                 offer: item.offer || null, 
@@ -1003,12 +1001,11 @@ window.confirmLooseItem = function() {
                 cartQty: 1, 
                 isCustom: false, 
                 isLoose: false,
-                // --- SUB-UNIT TOGGLE PROPERTIES ---
                 hasSubUnits: hasSubUnits,
                 packSize: packSizeNum,
                 packUnit: outerUnitName,
                 baseUnit: innerUnitName,
-                isPackMode: true           // Defaults to selling the Outer Strip / Box
+                isPackMode: true
             });
         }
         renderCart();
@@ -1037,7 +1034,7 @@ window.confirmLooseItem = function() {
     }
 
     function removeCartItem(index) { cart.splice(index, 1); renderCart(); }
-    // Flips an item between full Strip/Box mode and loose Tablet/Piece mode
+    
     window.toggleItemUnitMode = function(index) {
         let item = cart[index];
         if (!item || !item.hasSubUnits) return;
@@ -1045,30 +1042,30 @@ window.confirmLooseItem = function() {
         item.isPackMode = !item.isPackMode;
         
         if (item.isPackMode) {
-            // Switched back to outer Strip / Box mode (Full Price)
             item.msp = item.originalMsp;
             item.retailPrice = item.originalMsp;
             item.wholesalePrice = item.originalWs;
             item.mrpPrint = item.originalMrp;
             item.costPer = item.originalCost;
-            item.cartQty = 1; // Safely reset to 1 Strip
+            item.cartQty = 1;
         } else {
-            // Switched to inner Tablet / Piece mode (Divided by Pack Size)
             item.msp = item.originalMsp / item.packSize;
             item.retailPrice = item.originalMsp / item.packSize;
             item.wholesalePrice = item.originalWs / item.packSize;
             item.mrpPrint = item.originalMrp / item.packSize;
             item.costPer = item.originalCost / item.packSize;
-            item.cartQty = 1; // Safely reset to 1 Tablet
+            item.cartQty = 1;
         }
         renderCart();
     };
+
     function renderCart() {
         const container = document.getElementById('cart-container');
         let subtotal = 0; 
         let totalItemDisc = 0; 
         let totalGst = 0; 
         let totalItemsCount = 0; 
+        let globalDealDiscount = 0;
         
         if (cart.length === 0) {
             container.innerHTML = `<div class="empty-cart"><i class="bi bi-basket" style="font-size:70px; opacity:0.2; display:block; margin-bottom:15px;"></i>Ready for next customer.<br><span style="font-size:12px; font-weight:600;">Scan or search to begin.</span></div>`;
@@ -1087,13 +1084,9 @@ window.confirmLooseItem = function() {
             return;
         }
 
-        // --- WIPE THE SCREEN CLEAN BEFORE DRAWING THE UPDATED CART ---
         container.innerHTML = "";
 
-       let globalDealDiscount = 0;
-
         cart.forEach((item, index) => {
-            // --- 1. SELF-HEALING SYNC WITH LIVE INVENTORY (Fixes old cart items) ---
             const liveItem = liveInventory.find(i => (i.docId && i.docId === item.docId) || (i.barcode && item.barcode && i.barcode === item.barcode) || i.name === item.name);
             if (liveItem) {
                 item.docId = liveItem.docId || item.docId;
@@ -1101,7 +1094,6 @@ window.confirmLooseItem = function() {
                 const baseRet = parseFloat(liveItem.msp || item.retailPrice || item.msp || 0);
                 item.isWholesale = liveItem.isWholesale || false;
                 
-                // Keep fractional prices intact if cashier toggled to loose tablets
                 if (item.hasSubUnits && !item.isPackMode) {
                     item.wholesalePrice = baseWs / item.packSize;
                     item.retailPrice = baseRet / item.packSize;
@@ -1111,7 +1103,6 @@ window.confirmLooseItem = function() {
                 }
             }
 
-            // --- 2. AUTOMATIC WHOLESALE vs RETAIL PRICING SWITCH ---
             if (billingMode === 'B2B' && parseFloat(item.wholesalePrice || 0) > 0) {
                 item.msp = parseFloat(item.wholesalePrice);
             } else {
@@ -1127,8 +1118,8 @@ window.confirmLooseItem = function() {
                     if (item.offer.pctOff) disc = base * (item.offer.pctOff / 100); 
                     else if (item.offer.flatOff) disc = item.offer.flatOff * item.cartQty;
                 } else if (item.offer.type === 'bogo') {
-                    let bundles = Math.floor(item.cartQty / (item.offer.reqQty + item.offer.freeQty)); 
-                    disc = bundles * item.offer.freeQty * item.msp;
+                    let bundles = Math.floor(item.cartQty / ((item.offer.reqQty || 1) + (item.offer.freeQty || 1))); 
+                    disc = bundles * (item.offer.freeQty || 1) * item.msp;
                 }
             }
             subtotal += base; 
@@ -1147,7 +1138,6 @@ window.confirmLooseItem = function() {
                 paramSubtitle = `<div style="font-size:10px; color:var(--text-light); font-weight:700; margin-top:2px;">${Object.values(item.customParams).join(' • ')}</div>`;
             }
 
-        // --- ONE-CLICK SUB-UNIT TOGGLE BUTTON (STRIP vs TABLET) ---
             let unitToggleBtn = '';
             let currentUnitLabel = item.unit || '';
             if (item.hasSubUnits) {
@@ -1162,7 +1152,6 @@ window.confirmLooseItem = function() {
                 currentUnitLabel = item.isPackMode ? item.packUnit : item.baseUnit;
             }
 
-            // --- PER-ITEM TAX BREAKDOWN BADGE ---
             let taxBreakdownBadge = `<div style="font-size:11px; color:#334155; font-weight:800; margin-top:4px; background:#f1f5f9; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; display:inline-block;">
                 <span>₹${preTaxBase.toFixed(2)}</span> <span style="color:#94a3b8;">+</span> <span style="color:#059669;">₹${itemGst.toFixed(2)} (${gstRate}% GST)</span> <span style="color:#94a3b8;">=</span> <strong style="color:var(--navy);">₹${finalPrice.toFixed(2)}</strong>
             </div>`;
@@ -1195,18 +1184,19 @@ window.confirmLooseItem = function() {
                 </div>`;
         });
         
-      let baseAfterItems = subtotal - totalItemDisc;
+        let baseAfterItems = subtotal - totalItemDisc;
 
-        // --- EVALUATE GLOBAL STORE DEALS (e.g. Spend ₹1000+ Get X% Off) ---
-        if (activeGlobalDeal && activeGlobalDeal.type === 'cart_min' && baseAfterItems >= activeGlobalDeal.minSpend) {
+        // --- EVALUATE GLOBAL STORE DEALS (Spend ₹1000+ Get X% Off) ---
+        if (activeGlobalDeal && activeGlobalDeal.type === 'cart_min' && baseAfterItems >= (activeGlobalDeal.minSpend || 0)) {
             if (activeGlobalDeal.pctOff > 0) {
                 globalDealDiscount = baseAfterItems * (activeGlobalDeal.pctOff / 100);
             } else if (activeGlobalDeal.flatOff > 0) {
                 globalDealDiscount = activeGlobalDeal.flatOff;
             }
         }
+        globalDealDiscount = Math.min(globalDealDiscount, baseAfterItems);
 
-        let baseWithCharge = baseAfterItems - globalDealDiscount + cartCharge.val;
+        let baseWithCharge = baseAfterItems - globalDealDiscount + (cartCharge.val || 0);
         
         let finalCartDisc = 0;
         if(cartDiscount.type === 'pct') finalCartDisc = baseWithCharge * (cartDiscount.val / 100);
@@ -1215,26 +1205,27 @@ window.confirmLooseItem = function() {
             finalCartDisc = baseWithCharge - cartDiscount.val;
             if(finalCartDisc < 0) finalCartDisc = 0;
         }
+        finalCartDisc = Math.min(finalCartDisc, baseWithCharge);
         
         let totalAllDiscounts = totalItemDisc + globalDealDiscount + finalCartDisc;
         let finalTot = baseWithCharge - finalCartDisc;
+        if (finalTot < 0) finalTot = 0;
 
         document.getElementById('cart-subtotal').innerText = `₹${subtotal.toFixed(2)}`;
         document.getElementById('cart-discount').innerText = `- ₹${totalAllDiscounts.toFixed(2)}`;
         document.getElementById('cart-gst').innerText = `₹${totalGst.toFixed(2)}`;
         
         const rowCharge = document.getElementById('row-extra-charge');
-        if(finalCharge > 0) {
+        if(cartCharge.val > 0) {
             rowCharge.style.display = 'flex';
             document.getElementById('charge-name-disp').innerText = cartCharge.name || "Extra Charge";
-            document.getElementById('cart-charge').innerText = `+ ₹${finalCharge.toFixed(2)}`;
+            document.getElementById('cart-charge').innerText = `+ ₹${cartCharge.val.toFixed(2)}`;
         } else {
             rowCharge.style.display = 'none';
         }
         
         document.getElementById('cart-total').innerHTML = `₹${finalTot.toFixed(2)} <span style="font-size:11px; color:var(--text-light); font-weight:700; display:block; text-align:right;">${totalItemsCount} Items</span>`;
         
-        // --- UPDATE MOBILE ACCORDION TOTAL BAR ---
         const accTitle = document.getElementById('accordion-title-text');
         if (accTitle) accTitle.innerText = `Total: ₹${finalTot.toFixed(2)}`;
 
@@ -1246,7 +1237,6 @@ window.confirmLooseItem = function() {
         saveCartState(); 
     }
 
-    // --- ACCORDION TOGGLE FUNCTION FOR MOBILE ---
     window.toggleSummaryAccordion = function() {
         const box = document.getElementById('summary-details-box');
         const icon = document.getElementById('accordion-icon');
@@ -1260,7 +1250,7 @@ window.confirmLooseItem = function() {
             if (icon) icon.className = 'bi bi-chevron-up';
         }
     };
-// Wipes the current cart and customer selection clean with one tap
+
     window.clearEntireCart = function() {
         if (cart.length === 0 && !selectedCustomer) return;
         if (!confirm("⚠️ Are you sure you want to cancel and wipe this entire bill?")) return;
@@ -1272,7 +1262,7 @@ window.confirmLooseItem = function() {
         renderCart();
         localStorage.removeItem('pos_active_cart');
     };
- // --- HOLD BILL (DRAFTS) ---
+
     function holdCart() {
         if(cart.length === 0) return;
         heldDrafts.push({ id: new Date().toLocaleTimeString(), items: [...cart], tot: finalSaleData.tot, cartDiscount: {...cartDiscount}, cartCharge: {...cartCharge} });
@@ -1282,6 +1272,7 @@ window.confirmLooseItem = function() {
         renderCart(); alert("Cart put on hold.");
         localStorage.removeItem('pos_active_cart'); 
     }
+
     function showDrafts() {
         const list = document.getElementById('draft-list'); list.innerHTML = "";
         if(heldDrafts.length === 0) list.innerHTML = "<p style='font-size:15px; color:gray; font-weight:800;'>No held bills.</p>";
@@ -1293,6 +1284,7 @@ window.confirmLooseItem = function() {
         });
         document.getElementById('drafts-modal').style.display = 'flex';
     }
+
     function restoreDraft(i) { 
         cart = [...heldDrafts[i].items]; 
         if(heldDrafts[i].cartDiscount) cartDiscount = heldDrafts[i].cartDiscount;
@@ -1302,10 +1294,9 @@ window.confirmLooseItem = function() {
         document.getElementById('drafts-modal').style.display = 'none'; 
     }
 
-    // --- SALES HISTORY ENGINE ---
     let loadedSales = [];
 
-async function showRecentSales() {
+    async function showRecentSales() {
         document.getElementById('sales-history-modal').style.display = 'flex';
         document.getElementById('filter-start-date').value = "";
         document.getElementById('filter-end-date').value = "";
@@ -1354,16 +1345,11 @@ async function showRecentSales() {
         const typeVal = document.getElementById('filter-invoice-type') ? document.getElementById('filter-invoice-type').value : "";
         
         const filtered = loadedSales.filter(s => {
-            // Check payment mode (Cash / UPI / Udhaar)
             if (modeVal && s.paymentMode !== modeVal) return false;
-            
-            // Check invoice type (B2C Retail vs B2B Wholesale)
             if (typeVal) {
                 const billType = s.invoiceType || (s.b2bBuyerDetails ? 'B2B' : 'B2C');
                 if (billType !== typeVal) return false;
             }
-
-            // Check customer name or phone
             const cName = (s.customerName || "").toLowerCase();
             const cPhone = (s.customerPhone || "").toLowerCase();
             return cName.includes(searchTxt) || cPhone.includes(searchTxt);
@@ -1403,7 +1389,6 @@ async function showRecentSales() {
         });
     }
 
-    // --- THE RETURN ENGINE ---
     let currentReturnSale = null;
     let returnItemsData = [];
 
@@ -1486,15 +1471,10 @@ async function showRecentSales() {
                 refundCost += item.returnQty * item.costPer;
 
                 const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(item.docId);
-                
-                // If item was originally sold as loose sub-units (tablets), restock fractional strip amount
                 let restockQty = (item.hasSubUnits && !item.isPackMode) ? (item.returnQty / item.packSize) : item.returnQty;
-                
                 batch.update(invRef, { qty: firebase.firestore.FieldValue.increment(restockQty) });
             });
 
-            // Adjust refund if there was a cart discount
-            // (Simplistic logic: we deduct a proportional amount of the discount)
             let originalCartTotalMsp = currentReturnSale.items.reduce((sum, i) => sum + (i.cartQty * i.msp), 0);
             let originalDiscount = currentReturnSale.cartDiscount ? currentReturnSale.cartDiscount.val : 0;
             if(currentReturnSale.cartDiscount && currentReturnSale.cartDiscount.type === 'pct') {
@@ -1545,8 +1525,7 @@ async function showRecentSales() {
         document.getElementById('loading-overlay').style.display = 'none';
     }
 
-
-  // --- B2B / WHOLESALE MODE ENGINE ---
+    // --- B2B / WHOLESALE MODE ENGINE ---
     window.switchBillingMode = function(mode) {
         billingMode = mode;
         const tabB2C = document.getElementById('tab-b2c');
@@ -1680,7 +1659,6 @@ async function showRecentSales() {
                 const db = firebase.firestore();
                 let snap;
 
-                // --- B2B WHOLESALE SEARCH ---
                 if (billingMode === 'B2B') {
                     const upperVal = val.toUpperCase();
                     let query = db.collection('companies').doc(activeUserPhone).collection('b2b_clients');
@@ -1710,7 +1688,6 @@ async function showRecentSales() {
                     return;
                 }
 
-                // --- B2C RETAIL SEARCH ---
                 let query = db.collection('companies').doc(activeUserPhone).collection('customers');
                 let isNumeric = /^\d+$/.test(val);
 
@@ -1832,314 +1809,29 @@ async function showRecentSales() {
         document.getElementById('u-final-pending').innerText = `₹${finalPending.toFixed(2)}`;
     }
 
-    // --- PAYMENT MODALS ---
-    function openCashModal() {
-        if(cart.length === 0) return;
-        document.getElementById('cash-bill-amt').innerText = `₹${finalSaleData.tot.toFixed(0)}`;
-        document.getElementById('cash-given').value = ""; document.getElementById('change-box').style.display = "none";
-        
-        const btn = document.getElementById('btn-cash-submit');
-        btn.innerText = "Complete Sale & Print";
-        btn.style.background = "var(--emerald)";
-        btn.onclick = () => processSale('CASH');
-
-        document.getElementById('cash-modal').style.display = 'flex';
-    }
-    function setCash(amt) { document.getElementById('cash-given').value = amt; calcChange(); }
-   function calcChange() {
-        const given = parseFloat(document.getElementById('cash-given').value) || 0;
-        const diff = given - finalSaleData.tot;
-        const box = document.getElementById('change-box');
-        const btn = document.getElementById('btn-cash-submit');
-        
-        if (given < finalSaleData.tot && given > 0) {
-            box.style.display = 'none';
-            btn.innerText = "Insufficient Cash -> Move to Khata";
-            btn.style.background = "var(--warning)";
-            btn.onclick = () => { document.getElementById('cash-modal').style.display='none'; openUdhaarModal(); document.getElementById('udhaar-paid-now').value = given; calcUdhaarMath(); };
-        } else if(diff >= 0) { 
-            document.getElementById('cash-return').innerText = `₹${diff.toFixed(0)}`; 
-            box.style.display = 'block'; 
-            btn.innerText = "Complete Sale & Print";
-            btn.style.background = "var(--emerald)";
-            btn.onclick = () => processSale('CASH');
-        } else {
-            box.style.display = 'none';
-            btn.innerText = "Complete Sale & Print";
-            btn.style.background = "var(--emerald)";
-            btn.onclick = () => processSale('CASH');
-        }
-    }
-
-    function openUpiModal() {
-        if(cart.length === 0) return;
-        
-        if(!shopUpiId) {
-            alert("No UPI ID found! Please add your UPI ID in Business Details first.");
-            return;
-        }
-
-        document.getElementById('upi-bill-amt').innerText = `₹${finalSaleData.tot.toFixed(0)}`;
-        document.getElementById('upi-given').value = finalSaleData.tot.toFixed(0); 
-        document.getElementById('upi-change-box').style.display = "none";
-        
-        const btn = document.getElementById('btn-upi-submit');
-        btn.innerText = "Payment Received -> Print";
-        btn.style.background = "#8b5cf6";
-        btn.onclick = () => processSale('UPI');
-
-        const upiString = encodeURIComponent(`upi://pay?pa=${shopUpiId}&pn=${shopName}&am=${finalSaleData.tot.toFixed(2)}`);
-        
-        document.getElementById('upi-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${upiString}`;
-        document.getElementById('upi-modal').style.display = 'flex';
-    }
-
-    function calcUpiChange() {
-        const given = parseFloat(document.getElementById('upi-given').value) || 0;
-        const diff = given - finalSaleData.tot;
-        const box = document.getElementById('upi-change-box');
-        const btn = document.getElementById('btn-upi-submit');
-        
-        if (given < finalSaleData.tot && given >= 0) {
-            box.style.display = 'none';
-            btn.innerText = "Insufficient UPI -> Move to Khata";
-            btn.style.background = "var(--warning)";
-            btn.onclick = () => { document.getElementById('upi-modal').style.display='none'; openUdhaarModal(); document.getElementById('udhaar-paid-now').value = given; calcUdhaarMath(); };
-        } else if(diff > 0) { 
-            document.getElementById('upi-return').innerText = `₹${diff.toFixed(0)}`; 
-            box.style.display = 'block'; 
-            btn.innerText = "Complete Sale & Print";
-            btn.style.background = "var(--emerald)";
-            btn.onclick = () => processSale('UPI');
-        } else {
-            box.style.display = 'none';
-            btn.innerText = "Payment Received -> Print";
-            btn.style.background = "#8b5cf6";
-            btn.onclick = () => processSale('UPI');
-        }
-    }
-
-
-    // --- CHECKOUT (ATOMIC SYNC) ---
-    async function processSale(mode) {
-        document.getElementById('cash-modal').style.display = 'none'; document.getElementById('upi-modal').style.display = 'none';
-        
-        finalSaleData.items = [...cart];
-        finalSaleData.date = new Date().toLocaleString();
-        
-        if (selectedCustomer) {
-            finalSaleData.name = selectedCustomer.name;
-            finalSaleData.phone = selectedCustomer.phone;
-        } else if (mode === 'UDHAAR') {
-            finalSaleData.name = document.getElementById('new-cust-name').value.trim().toUpperCase();
-            finalSaleData.phone = document.getElementById('new-cust-phone').value.trim();
-        } else {
-            const rawSearch = document.getElementById('customer-search').value.trim();
-            if (/^\d{10}$/.test(rawSearch)) { finalSaleData.phone = rawSearch; finalSaleData.name = ""; }
-            else { finalSaleData.name = ""; finalSaleData.phone = ""; }
-        }
-        
-        const db = firebase.firestore(); const batch = db.batch(); let saleCost = 0;
-        
-     cart.forEach(item => {
-            saleCost += (item.costPer * item.cartQty);
-            if(!item.isCustom) {
-                const ref = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(item.docId);
-                
-                // If sold in loose sub-units (e.g. 3 tablets from a 10-pack), deduct fractional strip (0.3 strips)
-                let deductQty = (item.hasSubUnits && !item.isPackMode) ? (item.cartQty / item.packSize) : item.cartQty;
-                
-                batch.update(ref, { qty: firebase.firestore.FieldValue.increment(-deductQty) });
-            }
-        });
-
-        document.getElementById('udhaar-modal').style.display = 'none';
-        const saleRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('sales').doc();
-        
-        finalSaleData.paymentMode = mode;
-        finalSaleData.receiptId = saleRef.id; 
-        
-        let activeStaffName = "Admin";
-        const billedByEl = document.getElementById('billed-by-name');
-        if (billedByEl && billedByEl.innerText !== "Loading...") { 
-            activeStaffName = billedByEl.innerText; 
-        }
-        
-  // Check B2B requirements before checkout
-        if (billingMode === 'B2B' && !selectedB2BBuyer) {
-            alert("⚠️ WHOLESALE BILLING ERROR: Please search and select a B2B Shopkeeper / Buyer profile before completing this Tax Invoice.");
-            return;
-        }
-
-let saleObj = {
-            timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-            items: cart, totalAmount: finalSaleData.tot, totalCost: saleCost, totalGst: finalSaleData.gst, profit: finalSaleData.tot - saleCost,
-            paymentMode: mode, 
-            customerName: billingMode === 'B2B' ? selectedB2BBuyer.businessName : finalSaleData.name, 
-            customerPhone: billingMode === 'B2B' ? selectedB2BBuyer.phone : finalSaleData.phone,
-            staffName: activeStaffName,
-            cartDiscount: cartDiscount,
-            cartCharge: cartCharge,
-            invoiceType: billingMode,
-            b2bBuyerDetails: billingMode === 'B2B' ? selectedB2BBuyer : null,
-            isIgst: billingMode === 'B2B' && selectedB2BBuyer.state !== shopState,
-            shopName: shopName,
-            shopGst: shopGst,
-            shopAddress: shopAddress,
-            shopState: shopState,
-            branchName: activeBranchName
-        };
-
-        try {
-            const branchRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId);
-            const generatedBillString = await db.runTransaction(async (t) => {
-                const bDoc = await t.get(branchRef);
-                let prefix = "BILL-";
-                let nextNum = 1;
-                if (bDoc.exists) {
-                    const bData = bDoc.data();
-                    if (bData.billPrefix) prefix = bData.billPrefix;
-                    if (bData.lastBillNumber !== undefined) nextNum = bData.lastBillNumber + 1;
-                }
-                t.update(branchRef, { lastBillNumber: nextNum });
-                return prefix + nextNum;
-            });
-            
-            saleObj.billNumber = generatedBillString;
-            finalSaleData.billNumber = generatedBillString;
-
-            if (finalSaleData.name && finalSaleData.phone && finalSaleData.phone.length === 10) {
-                const custRef = db.collection('companies').doc(activeUserPhone).collection('customers').doc(finalSaleData.phone);
-                
-                if (!currentKhataNumber) {
-                    const cDoc = await custRef.get();
-                    if (cDoc.exists && cDoc.data().khataNumber) {
-                        currentKhataNumber = cDoc.data().khataNumber;
-                    } else {
-                        const kSettingsRef = db.collection('companies').doc(activeUserPhone).collection('settings').doc('khata');
-                        currentKhataNumber = await db.runTransaction(async (t) => {
-                            const kDoc = await t.get(kSettingsRef);
-                            let nextNum = 1001;
-                            if (kDoc.exists && kDoc.data().lastNumber) nextNum = kDoc.data().lastNumber + 1;
-                            t.set(kSettingsRef, { lastNumber: nextNum }, { merge: true });
-                            return nextNum.toString();
-                        });
-                    }
-                }
-
-                saleObj.khataNumber = currentKhataNumber;
-                finalSaleData.khataNumber = currentKhataNumber;
-
-                let custUpdate = {
-                    name: finalSaleData.name, phone: finalSaleData.phone,
-                    khataNumber: currentKhataNumber,
-                    lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
-                };
-
-                if (mode === 'UDHAAR') {
-                    if (!finalSaleData.name || finalSaleData.name.length < 3) throw new Error("Customer Name is required.");
-                    if (!finalSaleData.phone || finalSaleData.phone.length !== 10) throw new Error("A valid 10-digit Mobile Number is required for Khata.");
-
-                    finalSaleData.cashPaid = udhaarPaidNow;
-                    finalSaleData.udhaarAdded = finalSaleData.tot - udhaarPaidNow;
-                    finalSaleData.newTotalKhata = currentCustomerPending + finalSaleData.udhaarAdded;
-                    
-                    saleObj.cashPaid = finalSaleData.cashPaid;
-                    saleObj.udhaarAdded = finalSaleData.udhaarAdded;
-
-                    custUpdate.totalUdhaar = firebase.firestore.FieldValue.increment(finalSaleData.udhaarAdded);
-
-                    const ledgerRef = custRef.collection('ledger').doc();
-                    batch.set(ledgerRef, {
-                        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-                        type: 'PURCHASE', billAmount: finalSaleData.tot,
-                        amountPaid: finalSaleData.cashPaid, udhaarAdded: finalSaleData.udhaarAdded,
-                        note: `Bill generated at POS`
-                    });
-                }
-                
-                batch.set(custRef, custUpdate, { merge: true });
-            } else if (mode === 'UDHAAR') {
-                throw new Error("Udhaar requires a Customer Name and 10-digit Phone Number.");
-            }
-
-            batch.set(saleRef, saleObj);
-            await batch.commit();
-            
-            cart = []; clearCustomerSelection(true); renderCart();
-            localStorage.removeItem('pos_active_cart'); 
-            cartDiscount = { type: 'none', val: 0 };
-            cartCharge = { name: '', val: 0 };
-            
-            document.getElementById('btn-whatsapp').style.display = finalSaleData.phone ? 'block' : 'none';
-            document.getElementById('success-modal').style.display = 'flex';
-        } catch(e) { alert("Checkout Failed: " + e.message); }
-    }
-
- // --- LIVE PRINT ENGINE (THERMAL vs A4 ROUTER) ---
-    window.printLiveReceipt = function(format = 'thermal') {
-        const domain = window.location.origin; 
-        const receiptLink = `${domain}/receipt.html?id=${finalSaleData.receiptId}&phone=${activeUserPhone}&branch=${activeBranchId}&format=${format}&autoprint=true`;
-        
-        window.open(receiptLink, '_blank');
-        document.getElementById('success-modal').style.display = 'none'; 
-    }
-
-// --- WHATSAPP ENGINE (LIVE SALE) ---
-    function sendWhatsApp() {
-        let text = `*${shopName.toUpperCase()}*\n`;
-        text += `Dear ${finalSaleData.name || 'Customer'},\n`;
-        text += `Your bill (*${finalSaleData.billNumber}*) of Rs.${finalSaleData.tot.toFixed(0)} is ready.\n\n`;
-        
-        if (finalSaleData.paymentMode === 'UDHAAR') {
-            text += `*-- KHATA DETAILS --*\n`;
-            if (finalSaleData.khataNumber) text += `Khata No: ${finalSaleData.khataNumber}\n`;
-            if (finalSaleData.cashPaid > 0) text += `Paid Now: Rs.${finalSaleData.cashPaid.toFixed(0)}\n`;
-            text += `Added to Khata: Rs.${finalSaleData.udhaarAdded.toFixed(0)}\n`;
-            text += `*Total Pending: Rs.${finalSaleData.newTotalKhata.toFixed(0)}*\n\n`;
-        }
-        
-        const domain = window.location.origin; 
-        const formatParam = finalSaleData.invoiceType === 'B2B' ? 'a4' : 'thermal';
-        const receiptLink = `${domain}/receipt.html?id=${finalSaleData.receiptId}&phone=${activeUserPhone}&branch=${activeBranchId}&format=${formatParam}`;
-        
-        text += `📄 *View / Download your Digital Bill here:*\n${receiptLink}\n\n`;
-        text += `Thank you for shopping with us!`;
-        
-        const url = `https://wa.me/91${finalSaleData.phone}?text=${encodeURIComponent(text)}`;
-        window.open(url, '_blank');
-        document.getElementById('success-modal').style.display = 'none';
-    }
-
-    // --- WHATSAPP ENGINE (HISTORICAL SALES & RETURNS) ---
-    window.sendHistoryWhatsApp = function(saleId) {
-        const s = loadedSales.find(item => item.id === saleId);
-        if (!s) return alert("Sale data not found in current memory.");
-        if (!s.customerPhone) return alert("No customer phone number was recorded for this sale.");
-
-        let text = `*${shopName.toUpperCase()}*\n`;
-        text += `Dear ${s.customerName || 'Customer'},\n`;
-        text += `Here is your past bill (*${s.billNumber || s.id.substring(0,8).toUpperCase()}*) of Rs.${(s.totalAmount || 0).toFixed(0)}.\n\n`;
-        
-        const domain = window.location.origin; 
-        const formatParam = s.invoiceType === 'B2B' ? 'a4' : 'thermal';
-        const receiptLink = `${domain}/receipt.html?id=${s.id}&phone=${activeUserPhone}&branch=${activeBranchId}&format=${formatParam}`;
-        
-        text += `📄 *View / Download your Digital Bill here:*\n${receiptLink}\n\n`;
-        text += `Thank you for your business!`;
-        
-        const url = `https://wa.me/91${s.customerPhone}?text=${encodeURIComponent(text)}`;
-        window.open(url, '_blank');
-    };
-    document.addEventListener('keypress', function(e) {
-        if (e.target.tagName !== 'INPUT' && e.key === 'Enter') document.getElementById('main-search').focus();
-    });
-
-    // --- CAMERA SCANNER ENGINE ---
+    // --- CAMERA SCANNER ENGINE WITH SYNCHRONOUS LOCK ---
     let html5QrCode = null;
     let currentFacingMode = "environment";
+    let isProcessingScan = false; // Prevents background frames from triggering duplicate additions!
+
+    function playScanBeep() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1200, ctx.currentTime);
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.12);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.12);
+        } catch(e) {}
+    }
 
     function openCameraScanner() {
+        isProcessingScan = false;
         document.getElementById('scanner-modal').style.display = 'flex';
         
         if (!html5QrCode) {
@@ -2148,7 +1840,7 @@ let saleObj = {
         
         html5QrCode.start(
             { facingMode: currentFacingMode },
-            { fps: 10, qrbox: { width: 250, height: 150 } },
+            { fps: 15, qrbox: { width: 250, height: 150 }, disableFlip: false },
             onScanSuccess,
             onScanFailure
         ).catch(err => {
@@ -2165,7 +1857,13 @@ let saleObj = {
         if (html5QrCode && html5QrCode.isScanning) {
             html5QrCode.stop().then(() => {
                 html5QrCode.clear();
-            }).catch(err => console.error("Failed to stop scanner", err));
+                isProcessingScan = false;
+            }).catch(err => {
+                console.error("Failed to stop scanner", err);
+                isProcessingScan = false;
+            });
+        } else {
+            isProcessingScan = false;
         }
     }
 
@@ -2178,78 +1876,63 @@ let saleObj = {
         }
     }
 
-async function onScanSuccess(decodedText, decodedResult) {
-    // 1. Play immediate audio feedback
-    try {
-        new Audio('https://www.soundjay.com/buttons/beep-07.wav').play();
-    } catch(e){}
+    async function onScanSuccess(decodedText, decodedResult) {
+        if (isProcessingScan) return; // Immediate lock against subsequent camera frames!
+        isProcessingScan = true;
 
-    // 2. Intercept Return Receipts
-    if (decodedText.includes('receipt.html?id=')) {
-        closeCameraScanner();
-        try {
-            document.getElementById('loading-overlay').style.display = 'flex';
-            const urlObj = new URL(decodedText);
-            const rId = urlObj.searchParams.get('id');
-            const rBranch = urlObj.searchParams.get('branch');
-            
-            const saleDoc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(rBranch || activeBranchId).collection('sales').doc(rId).get();
-            
-            document.getElementById('loading-overlay').style.display = 'none';
+        playScanBeep();
 
-            if(saleDoc.exists) {
-                openReturnModal(rId); 
-                return;
-            } else {
-                alert("❌ FRAUD ALERT: Receipt not found in secure database!");
-                return;
+        if (decodedText.includes('receipt.html?id=')) {
+            closeCameraScanner();
+            try {
+                document.getElementById('loading-overlay').style.display = 'flex';
+                const urlObj = new URL(decodedText);
+                const rId = urlObj.searchParams.get('id');
+                const rBranch = urlObj.searchParams.get('branch');
+                
+                const saleDoc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(rBranch || activeBranchId).collection('sales').doc(rId).get();
+                document.getElementById('loading-overlay').style.display = 'none';
+
+                if(saleDoc.exists) {
+                    openReturnModal(rId); 
+                } else { alert("❌ FRAUD ALERT: Receipt not found in secure database!"); }
+            } catch(e) {
+                document.getElementById('loading-overlay').style.display = 'none';
+                alert("Error verifying receipt: " + e.message);
             }
-        } catch(e) {
-            document.getElementById('loading-overlay').style.display = 'none';
-            alert("Error verifying receipt: " + e.message);
             return;
         }
-    }
 
-    // 3. Find Item in Live Inventory Memory
-    const itemMatch = liveInventory.find(
-        i => i.barcode &&
-        i.barcode.toLowerCase() === decodedText.toLowerCase()
-    );
+        const itemMatch = liveInventory.find(
+            i => i.barcode && i.barcode.toLowerCase() === decodedText.toLowerCase()
+        );
 
-    if (!itemMatch) {
+        if (!itemMatch) {
+            closeCameraScanner();
+            alert(`⚠️ Barcode '${decodedText}' not found in inventory.`);
+            return;
+        }
+
+        if (itemMatch.qty <= 0) {
+            closeCameraScanner();
+            alert(`⚠️ OUT OF STOCK: '${itemMatch.name}' currently has 0 quantity available!`);
+            return;
+        }
+
+        const bulkUnits = ['KG', 'LITRES', 'METERS'];
+        if (itemMatch.unit && bulkUnits.includes(itemMatch.unit.toUpperCase())) {
+            closeCameraScanner();
+            openLooseModal(itemMatch);
+            return;
+        }
+
+        addToCart(itemMatch.docId);
         closeCameraScanner();
-        alert(`⚠️ Barcode '${decodedText}' not found in inventory.`);
-        return;
     }
 
-    // 4. Out-of-Stock Guard
-    if (itemMatch.qty <= 0) {
-        closeCameraScanner();
-        alert(`⚠️ OUT OF STOCK: '${itemMatch.name}' currently has 0 quantity available!`);
-        return;
+    function onScanFailure(error) {
+        // Ignore background scan frames
     }
-
-    // 5. Smart Intercept for Loose / Weight-Based Items (KG, LITRES, METERS)
-    const bulkUnits = ['KG', 'LITRES', 'METERS'];
-    if (itemMatch.unit && bulkUnits.includes(itemMatch.unit.toUpperCase())) {
-        closeCameraScanner();
-        openLooseModal(itemMatch);
-        return;
-    }
-
-    // 6. DIRECT-TO-CART INSTANT ADD! (No confirmation popup)
-    addToCart(itemMatch.docId);
-
-    // Optional: Close camera after scan so cashier can see the cart update.
-    // If you prefer continuous scanning without closing the camera, simply comment out the line below!
-    closeCameraScanner();
-}
-
-
-function onScanFailure(error) {
-    // Ignore background scan errors
-}
 </script>
 </body>
 </html>
