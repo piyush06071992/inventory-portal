@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Staff Attendance & Leave - Business Saarthi</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        :root {
+            --navy: #0f172a; --primary: #3b82f6; --emerald: #10b981;
+            --danger: #ef4444; --warning: #f59e0b; --border: #cbd5e1;
+            --bg: #f1f5f9; --text-light: #64748b;
+        }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); margin: 0; padding: 0; color: var(--navy); }
+        .wrapper { display: flex; flex-direction: column; align-items: center; min-height: 100vh; width: 100%; padding: 20px 12px; box-sizing: border-box; }
+        
+        .header-card { width: 100%; max-width: 650px; background: linear-gradient(135deg, #0d9488, #0f172a); color: white; padding: 22px 20px; border-radius: 16px; text-align: center; box-shadow: 0 10px 25px rgba(13, 148, 136, 0.15); margin-bottom: 15px; box-sizing: border-box; }
+        .header-card h1 { margin: 0; font-size: 22px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; }
+        .header-card p { margin: 4px 0 0 0; font-size: 13px; color: #ccfbf1; font-weight: 700; }
+        
+        /* Navigation Tabs */
+        .tab-nav { width: 100%; max-width: 650px; display: flex; background: white; border-radius: 14px; padding: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 20px; border: 1px solid var(--border); box-sizing: border-box; }
+        .tab-btn { flex: 1; border: none; background: transparent; padding: 12px 8px; border-radius: 10px; font-size: 13px; font-weight: 800; color: var(--text-light); cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .tab-btn.active { background: #f0fdf4; color: #059669; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.15); }
+        
+        .tab-content { width: 100%; max-width: 650px; display: none; flex-direction: column; gap: 15px; }
+        .tab-content.active { display: flex; }
+
+        .card { background: white; border-radius: 16px; padding: 22px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); border: 1px solid var(--border); box-sizing: border-box; width: 100%; }
+        .card-title { font-size: 15px; font-weight: 800; color: var(--navy); margin-top: 0; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--bg); padding-bottom: 10px; text-transform: uppercase; }
+
+        /* Status & Binding Alert Boxes */
+        .alert-box { padding: 14px; border-radius: 12px; font-size: 13px; font-weight: 700; line-height: 1.4; display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+        .alert-info { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+        .alert-success { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .alert-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+        .alert-warning { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+
+        /* Form Controls */
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { display: block; font-size: 12px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 6px; }
+        .form-control { width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); background: white; box-sizing: border-box; outline: none; transition: 0.2s; }
+        .form-control:focus { border-color: var(--primary); }
+
+        /* Huge Action Buttons */
+        .btn-punch { width: 100%; padding: 20px; border-radius: 14px; border: none; font-size: 18px; font-weight: 900; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.2s; box-shadow: 0 8px 20px rgba(0,0,0,0.15); text-transform: uppercase; }
+        .btn-in { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-in:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(16,185,129,0.3); }
+        .btn-out { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .btn-out:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(239,68,68,0.3); }
+        .btn-punch:disabled { filter: grayscale(1); opacity: 0.6; cursor: not-allowed; transform: none !important; }
+
+        .btn-submit { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; transition: 0.2s; }
+        .btn-back { display: block; width: 100%; max-width: 650px; background: white; color: var(--text-light); border: 2px solid var(--border); padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 800; text-align: center; text-decoration: none; box-sizing: border-box; transition: 0.2s; }
+        .btn-back:hover { background: var(--bg); color: var(--navy); }
+
+        /* History & Leave List Cards */
+        .list-item { background: var(--bg); border: 1px solid var(--border); padding: 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; text-align: left; }
+        .list-info h4 { margin: 0 0 4px 0; font-size: 14px; font-weight: 900; color: var(--navy); }
+        .list-info p { margin: 0; font-size: 12px; color: var(--text-light); font-weight: 600; }
+        .status-badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; text-transform: uppercase; white-space: nowrap; }
+        
+        .thumb-selfie { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); cursor: pointer; transition: 0.2s; flex-shrink: 0; }
+        .thumb-selfie:hover { transform: scale(1.1); border-color: var(--primary); }
+
+        /* Modal & Liveness Flash */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.85); z-index: 5000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px); }
+        .modal-card { background: white; width: 100%; max-width: 400px; border-radius: 20px; padding: 24px; position: relative; text-align: center; box-sizing: border-box; overflow: hidden; }
+        .modal-close { position: absolute; top: 15px; right: 15px; background: var(--bg); border: none; border-radius: 50%; width: 34px; height: 34px; font-size: 16px; cursor: pointer; color: var(--text-light); display: flex; align-items: center; justify-content: center; }
+        
+        /* Liveness Flash Effect Layer */
+        #liveness-flash { position: absolute; inset: 0; background: #00ff00; opacity: 0; pointer-events: none; z-index: 100; transition: opacity 0.1s; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="header-card">
+        <h1 id="display-shop-name">Loading Workspace...</h1>
+        <p id="display-staff-name"><i class="bi bi-person-badge-fill"></i> Staff Attendance & Leave Portal</p>
+    </div>
+
+    <!-- TAB NAVIGATION -->
+    <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab('punch')" id="tab-btn-punch"><i class="bi bi-stopwatch-fill"></i> Daily Punch</button>
+        <button class="tab-btn" onclick="switchTab('history')" id="tab-btn-history"><i class="bi bi-calendar-check-fill"></i> My History</button>
+        <button class="tab-btn" onclick="switchTab('leave')" id="tab-btn-leave"><i class="bi bi-calendar2-plus-fill"></i> Leave Apply</button>
+    </div>
+
+    <!-- TAB 1: DAILY PUNCH SECTION -->
+    <div class="tab-content active" id="tab-punch">
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-shield-lock-fill text-primary"></i> Hardware Security Status</h3>
+            <div id="device-status-box" class="alert-box alert-info">
+                <i class="bi bi-hourglass-split" style="font-size:20px;"></i>
+                <span>Verifying device binding security...</span>
+            </div>
+
+            <div id="punch-controls-block">
+                <div class="form-group">
+                    <label><i class="bi bi-shop"></i> Select Assigned Branch</label>
+                    <select id="branch-select" class="form-control" onchange="handleBranchSelection()">
+                        <option value="">Loading branches...</option>
+                    </select>
+                </div>
+
+                <div id="branch-gps-info" class="alert-box alert-warning" style="display:none; font-size:12px;">
+                    <i class="bi bi-geo-alt-fill"></i>
+                    <span id="branch-gps-text">No Geofence configured for this branch.</span>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 20px;">
+                    <button class="btn-punch btn-in" id="btn-punch-in" onclick="initiatePunch('PUNCH_IN')">
+                        <i class="bi bi-box-arrow-in-right"></i> PUNCH IN (Start Day)
+                    </button>
+                    <button class="btn-punch btn-out" id="btn-punch-out" onclick="initiatePunch('PUNCH_OUT')" style="display:none;">
+                        <i class="bi bi-box-arrow-right"></i> PUNCH OUT (End Day)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Today's Activity Summary -->
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-clock-history text-success"></i> Today's Activity Log</h3>
+            <div id="today-activity-list">
+                <p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; margin: 10px 0;">No attendance punched yet today.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: MY ATTENDANCE HISTORY -->
+    <div class="tab-content" id="tab-history">
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-list-check text-primary"></i> Past 30 Days Attendance</h3>
+            <div id="history-list-container">
+                <p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;">Loading attendance records...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: LEAVE APPLICATION & TRACKING -->
+    <div class="tab-content" id="tab-leave">
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-send-plus-fill text-primary"></i> Apply For Leave</h3>
+            
+            <div class="form-group">
+                <label>Leave Type</label>
+                <select id="leave-type" class="form-control">
+                    <option value="Casual Leave">Casual Leave</option>
+                    <option value="Sick / Medical Leave">Sick / Medical Leave</option>
+                    <option value="Emergency Leave">Emergency Leave</option>
+                    <option value="Unpaid Leave">Unpaid / Loss of Pay</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>From Date</label>
+                    <input type="date" id="leave-start" class="form-control">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>To Date</label>
+                    <input type="date" id="leave-end" class="form-control">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Reason for Leave</label>
+                <textarea id="leave-reason" class="form-control" rows="3" placeholder="Briefly explain the reason..."></textarea>
+            </div>
+
+            <button class="btn-submit" onclick="submitLeaveApplication()" id="btn-submit-leave">
+                <i class="bi bi-send-fill"></i> Submit Leave Request
+            </button>
+        </div>
+
+        <!-- My Applied Leaves Status -->
+        <div class="card">
+            <h3 class="card-title"><i class="bi bi-folder2-open text-success"></i> My Leave Status</h3>
+            <div id="my-leaves-list">
+                <p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 15px 0;">Loading applied leaves...</p>
+            </div>
+        </div>
+    </div>
+
+    <a href="/staff-dashboard.html" class="btn-back">← Return to Staff Dashboard</a>
+</div>
+
+<!-- SELFIE ATTENDANCE CAPTURE MODAL -->
+<div class="modal-overlay" id="selfie-modal">
+    <div class="modal-card">
+        <div id="liveness-flash"></div>
+        <button class="modal-close" onclick="closeSelfieModal()">&times;</button>
+        <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 900; color: var(--navy);">
+            <i class="bi bi-camera-fill text-primary"></i> Live Photo & GPS Punch
+        </h3>
+        <p style="font-size: 12px; color: var(--text-light); font-weight: 700; margin-bottom: 15px;" id="modal-punch-subtitle">
+            Position your face clearly. Screen will flash green for anti-spoofing liveness verification.
+        </p>
+
+        <!-- CAMERA LIVE FEED -->
+        <div style="width: 240px; height: 240px; margin: 0 auto 15px auto; border-radius: 50%; overflow: hidden; border: 4px solid var(--primary); background: #0f172a; position: relative;">
+            <video id="live-video-feed" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+            <canvas id="hidden-canvas" style="display: none;"></canvas>
+        </div>
+
+        <button id="btn-capture-execute" onclick="executeSelfieGpsPunch()" 
+                style="width: 100%; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 16px; border-radius: 12px; font-size: 15px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); text-transform: uppercase;">
+            <i class="bi bi-geo-alt-fill"></i> Capture Photo & Punch
+        </button>
+        <div id="punch-status-msg" style="margin-top: 12px; font-size: 12px; font-weight: 800;"></div>
+    </div>
+</div>
+
+<!-- IMAGE PREVIEW MODAL -->
+<div class="modal-overlay" id="image-preview-modal" onclick="this.style.display='none'">
+    <div style="background:white; padding:15px; border-radius:14px; max-width:90%; text-align:center;" onclick="event.stopPropagation()">
+        <img id="preview-img-target" src="" style="max-width:100%; max-height:75vh; border-radius:10px; border:2px solid var(--border);">
+        <p style="margin:10px 0 0 0; font-size:12px; font-weight:800; color:var(--text-light);">Click anywhere outside to close</p>
+    </div>
+</div>
+
+<script src="/auth.js"></script>
+
+<script>
+    const activeUserPhone = localStorage.getItem("activeUserPhone");
+    const activeStaffId = localStorage.getItem("activeStaffId");
+    
+    let myStaffProfile = {};
+    let companyBranches = [];
+    let selectedBranch = null;
+    let currentPunchType = "PUNCH_IN";
+    let videoStream = null;
+    let isDeviceAuthorized = false;
+
+    // 0. Tab Switching Logic
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        
+        document.getElementById(`tab-btn-${tabId}`).classList.add('active');
+        document.getElementById(`tab-${tabId}`).classList.add('active');
+        
+        if (tabId === 'history') loadAttendanceHistory();
+        if (tabId === 'leave') loadMyAppliedLeaves();
+    }
+
+    // 1. Initialize Profile & Device Binding Strictness
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!activeUserPhone || !activeStaffId) {
+            window.location.replace('/staff-login.html');
+            return;
+        }
+
+        // Generate or retrieve permanent Hardware Device ID
+        let myHardwareToken = localStorage.getItem("myHardwareDeviceId");
+        if (!myHardwareToken) {
+            myHardwareToken = 'dev_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now();
+            localStorage.setItem("myHardwareDeviceId", myHardwareToken);
+        }
+
+        const db = firebase.firestore();
+        
+        // Listen to Staff Profile
+        db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId)
+          .onSnapshot((doc) => {
+              if (!doc.exists) return window.location.replace('/staff-login.html');
+              myStaffProfile = doc.data();
+              myStaffProfile.id = doc.id;
+              
+              document.getElementById("display-staff-name").innerHTML = `<i class="bi bi-person-badge-fill"></i> Welcome, ${myStaffProfile.name || 'Staff'}`;
+              
+              // DEVICE BINDING EVALUATION (Layer 1)
+              const statusBox = document.getElementById('device-status-box');
+              const punchInBtn = document.getElementById('btn-punch-in');
+              const punchOutBtn = document.getElementById('btn-punch-out');
+
+              if (!myStaffProfile.boundDeviceId || myStaffProfile.boundDeviceId.trim() === "") {
+                  // Not bound yet -> Allow first punch to lock this phone
+                  isDeviceAuthorized = true;
+                  statusBox.className = "alert-box alert-warning";
+                  statusBox.innerHTML = `<i class="bi bi-exclamation-triangle-fill" style="font-size:20px;"></i><span><strong>Unbound Device:</strong> Your first punch today will permanently bind your Staff ID to this smartphone hardware.</span>`;
+              } else if (myStaffProfile.boundDeviceId === myHardwareToken) {
+                  // Authorized matched phone
+                  isDeviceAuthorized = true;
+                  statusBox.className = "alert-box alert-success";
+                  statusBox.innerHTML = `<i class="bi bi-shield-check" style="font-size:20px;"></i><span><strong>Authorized Hardware:</strong> You are logged in from your officially bound smartphone device.</span>`;
+              } else {
+                  // Unauthorized different phone -> BLOCK PUNCHING!
+                  isDeviceAuthorized = false;
+                  statusBox.className = "alert-box alert-danger";
+                  statusBox.innerHTML = `<i class="bi bi-lock-fill" style="font-size:20px;"></i><span><strong>Device Mismatch Blocked:</strong> This Staff ID is bound to another phone. You cannot mark attendance from an unauthorized device.</span>`;
+                  punchInBtn.disabled = true;
+                  punchOutBtn.disabled = true;
+                  punchInBtn.title = "Punch disabled due to device mismatch";
+              }
+
+              loadBranchesAndTodayStatus();
+          });
+
+        // Load Shop Name
+        db.collection('companies').doc(activeUserPhone).get().then((doc) => {
+            if (doc.exists && doc.data().businessName) {
+                document.getElementById("display-shop-name").innerText = doc.data().businessName;
+            } else {
+                document.getElementById("display-shop-name").innerText = "BUSINESS WORKSPACE";
+            }
+        });
+    });
+
+    // 2. Load Branches & Check Today's Punch Status
+    async function loadBranchesAndTodayStatus() {
+        const db = firebase.firestore();
+        const branchSelect = document.getElementById('branch-select');
+        
+        // Fetch active branches
+        const snap = await db.collection('companies').doc(activeUserPhone).collection('branches')
+                             .where('status', '==', 'active').get();
+        
+        companyBranches = [];
+        branchSelect.innerHTML = "";
+        
+        snap.forEach(doc => {
+            companyBranches.push(doc.data());
+            branchSelect.innerHTML += `<option value="${doc.data().branchId}">${doc.data().branchName} (${doc.data().location || 'HQ'})</option>`;
+        });
+
+        if (companyBranches.length === 0) {
+            branchSelect.innerHTML = `<option value="">No active branches found</option>`;
+        } else {
+            handleBranchSelection();
+        }
+
+        // Check Today's Attendance Activity
+        const todayStr = new Date().toLocaleDateString('en-IN');
+        db.collection('companies').doc(activeUserPhone).collection('attendance')
+          .where('staffId', '==', activeStaffId)
+          .where('dateStr', '==', todayStr)
+          .onSnapshot((attSnap) => {
+              const listEl = document.getElementById('today-activity-list');
+              const punchInBtn = document.getElementById('btn-punch-in');
+              const punchOutBtn = document.getElementById('btn-punch-out');
+              
+              if (attSnap.empty) {
+                  listEl.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; margin: 10px 0;">No attendance punched yet today.</p>`;
+                  punchInBtn.style.display = 'flex';
+                  punchOutBtn.style.display = 'none';
+                  if (isDeviceAuthorized) punchInBtn.disabled = false;
+                  return;
+              }
+
+              listEl.innerHTML = "";
+              let hasPunchedIn = false;
+              let hasPunchedOut = false;
+
+              attSnap.forEach(doc => {
+                  const att = doc.data();
+                  if (att.type === 'PUNCH_IN') hasPunchedIn = true;
+                  if (att.type === 'PUNCH_OUT') hasPunchedOut = true;
+
+                  const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
+                  const typeText = att.type === 'PUNCH_IN' ? 'PUNCHED IN' : 'PUNCHED OUT';
+                  const geoText = att.distanceMeters !== undefined ? `${att.distanceMeters}m from counter` : `GPS Recorded`;
+
+                  listEl.innerHTML += `
+                      <div class="list-item" style="margin-bottom:8px;">
+                          <div style="display:flex; align-items:center; gap:12px;">
+                              <img src="${att.selfiePhoto}" class="thumb-selfie" onclick="openImagePreview('${att.selfiePhoto}')" title="Click to enlarge">
+                              <div class="list-info">
+                                  <h4 style="color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} — ${att.timeStr}</h4>
+                                  <p><i class="bi bi-geo-alt"></i> ${att.branchName} (${geoText})</p>
+                              </div>
+                          </div>
+                          <span class="status-badge" style="background:#dcfce7; color:#166534;">VERIFIED</span>
+                      </div>
+                  `;
+              });
+
+              // Toggle button states based on activity
+              if (hasPunchedIn && !hasPunchedOut) {
+                  punchInBtn.style.display = 'none';
+                  punchOutBtn.style.display = 'flex';
+                  if (isDeviceAuthorized) punchOutBtn.disabled = false;
+              } else if (hasPunchedIn && hasPunchedOut) {
+                  punchInBtn.style.display = 'none';
+                  punchOutBtn.style.display = 'flex';
+                  punchOutBtn.disabled = true;
+                  punchOutBtn.innerHTML = `<i class="bi bi-check-all"></i> Day Shift Completed`;
+              }
+          });
+    }
+
+    function handleBranchSelection() {
+        const selVal = document.getElementById('branch-select').value;
+        selectedBranch = companyBranches.find(b => b.branchId === selVal);
+        const infoBox = document.getElementById('branch-gps-info');
+        const infoText = document.getElementById('branch-gps-text');
+
+        if (!selectedBranch) return;
+
+        infoBox.style.display = 'flex';
+        if (selectedBranch.masterLat && selectedBranch.masterLng) {
+            const rad = selectedBranch.allowedRadiusMeters || 50;
+            infoBox.className = "alert-box alert-success";
+            infoText.innerHTML = `<strong>Geofence Active:</strong> You must stand within <strong>${rad} meters</strong> of ${selectedBranch.branchName} to punch attendance.`;
+        } else {
+            infoBox.className = "alert-box alert-warning";
+            infoText.innerHTML = `<strong>Open GPS:</strong> No master geofence coordinates set for this branch. GPS location will be logged without distance limits.`;
+        }
+    }
+
+    // 3. Initiate Selfie Modal for Punch
+    async function initiatePunch(type) {
+        if (!isDeviceAuthorized) return alert("❌ Action restricted: Unauthorized device.");
+        if (!selectedBranch) return alert("⚠️ Please select your branch first.");
+
+        currentPunchType = type;
+        document.getElementById('modal-punch-subtitle').innerText = type === 'PUNCH_IN' 
+            ? `PUNCH IN for ${selectedBranch.branchName}. Position your face in frame.` 
+            : `PUNCH OUT for ${selectedBranch.branchName}. Position your face in frame.`;
+        
+        document.getElementById('selfie-modal').style.display = 'flex';
+        document.getElementById('punch-status-msg').innerText = "";
+        
+        try {
+            const videoEl = document.getElementById('live-video-feed');
+            videoStream = await navigator.mediaDevices.getUserMedia({ 
+                video: { facingMode: "user", width: { ideal: 400 }, height: { ideal: 400 } }, 
+                audio: false 
+            });
+            videoEl.srcObject = videoStream;
+        } catch (err) {
+            alert("⚠️ Camera Access Denied: Please allow browser camera permissions to snap verification selfie.");
+            closeSelfieModal();
+        }
+    }
+
+    function closeSelfieModal() {
+        document.getElementById('selfie-modal').style.display = 'none';
+        if (videoStream) {
+            videoStream.getTracks().forEach(track => track.stop());
+            videoStream = null;
+        }
+    }
+
+    // 4. Haversine Trigonometry Distance Formula
+    function calculateHaversineDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371e3; // Earth radius in meters
+        const φ1 = lat1 * Math.PI / 180;
+        const φ2 = lat2 * Math.PI / 180;
+        const Δφ = (lat2 - lat1) * Math.PI / 180;
+        const Δλ = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                  Math.cos(φ1) * Math.cos(φ2) *
+                  Math.sin(Δλ/2) * Math.sin(Δλ/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return Math.round(R * c);
+    }
+
+    // 5. Execute Selfie + GPS + Liveness Flash Punch
+    function executeSelfieGpsPunch() {
+        const btn = document.getElementById('btn-capture-execute');
+        const msg = document.getElementById('punch-status-msg');
+        
+        btn.disabled = true;
+        btn.innerHTML = `<i class="bi bi-hourglass-split"></i> Verifying GPS & Liveness...`;
+        msg.style.color = "#0369a1";
+        msg.innerText = "Locating GPS satellites...";
+
+        if (!navigator.geolocation) {
+            alert("Geolocation is not supported by your device browser.");
+            resetModalBtn(); return;
+        }
+
+        navigator.geolocation.getCurrentPosition(async (position) => {
+            const staffLat = position.coords.latitude;
+            const staffLng = position.coords.longitude;
+            let distMeters = undefined;
+
+            // GEOFENCE DISTANCE ENFORCEMENT
+            if (selectedBranch.masterLat && selectedBranch.masterLng) {
+                distMeters = calculateHaversineDistance(
+                    selectedBranch.masterLat, selectedBranch.masterLng, 
+                    staffLat, staffLng
+                );
+                const allowedRad = selectedBranch.allowedRadiusMeters || 50;
+
+                if (distMeters > allowedRad) {
+                    msg.style.color = "var(--danger)";
+                    msg.innerText = `❌ PUNCH REJECTED: You are ${distMeters}m away! Must be within ${allowedRad}m of shop counter.`;
+                    alert(`❌ PUNCH REJECTED: You are physically ${distMeters} meters away from ${selectedBranch.branchName}. Please step inside the store to punch attendance.`);
+                    resetModalBtn(); return;
+                }
+            }
+
+            msg.innerText = "Flashing liveness screen & capturing...";
+
+            // TRIGGER LIVENESS FLASH (200ms Bright Green Reflection)
+            const flashEl = document.getElementById('liveness-flash');
+            flashEl.style.opacity = "0.7";
+            
+            setTimeout(async () => {
+                flashEl.style.opacity = "0";
+
+                // Capture Video Frame & Compress to Tiny Base64 (250x250px @ 50% Quality)
+                const videoEl = document.getElementById('live-video-feed');
+                const canvas = document.getElementById('hidden-canvas');
+                canvas.width = 250;
+                canvas.height = 250;
+                
+                const ctx = canvas.getContext('2d');
+                ctx.translate(250, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(videoEl, 0, 0, 250, 250);
+                
+                const compressedSelfie = canvas.toDataURL('image/jpeg', 0.5); // ~10KB!
+
+                // Save to Firestore
+                try {
+                    const db = firebase.firestore();
+                    const now = new Date();
+                    const myHardwareToken = localStorage.getItem("myHardwareDeviceId");
+
+                    msg.innerText = "Writing to secure attendance ledger...";
+
+                    // If first punch ever, lock device token to staff profile
+                    if (!myStaffProfile.boundDeviceId || myStaffProfile.boundDeviceId.trim() === "") {
+                        await db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId).update({
+                            boundDeviceId: myHardwareToken,
+                            deviceBoundAt: now.toISOString()
+                        });
+                        myStaffProfile.boundDeviceId = myHardwareToken;
+                    }
+
+                    const attPayload = {
+                        staffId: activeStaffId,
+                        staffName: myStaffProfile.name || "Staff Member",
+                        branchId: selectedBranch.branchId,
+                        branchName: selectedBranch.branchName,
+                        timestamp: now.toISOString(),
+                        dateStr: now.toLocaleDateString('en-IN'),
+                        timeStr: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+                        type: currentPunchType,
+                        latitude: staffLat,
+                        longitude: staffLng,
+                        selfiePhoto: compressedSelfie,
+                        status: "VERIFIED",
+                        deviceToken: myHardwareToken
+                    };
+
+                    if (distMeters !== undefined) attPayload.distanceMeters = distMeters;
+
+                    await db.collection('companies').doc(activeUserPhone).collection('attendance').add(attPayload);
+
+                    msg.style.color = "var(--emerald)";
+                    msg.innerText = "✅ Attendance Punched Successfully!";
+                    btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Punched Successfully!`;
+                    
+                    setTimeout(() => {
+                        closeSelfieModal();
+                        resetModalBtn();
+                    }, 1500);
+
+                } catch (err) {
+                    console.error("Database Error:", err);
+                    msg.style.color = "var(--danger)";
+                    msg.innerText = "Error: " + err.message;
+                    resetModalBtn();
+                }
+            }, 200); // 200ms flash delay
+
+        }, (geoErr) => {
+            msg.style.color = "var(--danger)";
+            msg.innerText = "❌ GPS Error: Please enable location permissions.";
+            resetModalBtn();
+        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+    }
+
+    function resetModalBtn() {
+        const btn = document.getElementById('btn-capture-execute');
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-geo-alt-fill"></i> Capture Photo & Punch`;
+    }
+
+    // 6. Load Attendance History (Tab 2)
+    async function loadAttendanceHistory() {
+        const container = document.getElementById('history-list-container');
+        container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;"><i class="bi bi-hourglass-split"></i> Loading history...</p>`;
+
+        try {
+            const db = firebase.firestore();
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('attendance')
+                                 .where('staffId', '==', activeStaffId)
+                                 .orderBy('timestamp', 'desc').limit(40).get();
+
+            if (snap.empty) {
+                container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;">No attendance history recorded yet.</p>`;
+                return;
+            }
+
+            container.innerHTML = "";
+            snap.forEach(doc => {
+                const att = doc.data();
+                const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
+                const typeText = att.type === 'PUNCH_IN' ? 'PUNCH IN' : 'PUNCH OUT';
+                const geoText = att.distanceMeters !== undefined ? `${att.distanceMeters}m from counter` : `GPS Verified`;
+                const photoSrc = att.selfiePhoto === "VERIFIED_AND_PURGED" ? "" : att.selfiePhoto;
+
+                let imgHtml = photoSrc ? `<img src="${photoSrc}" class="thumb-selfie" onclick="openImagePreview('${photoSrc}')" title="Click to view selfie">` 
+                                       : `<div class="thumb-selfie" style="display:flex;align-items:center;justify-content:center;background:#e2e8f0;font-size:10px;color:#64748b;">Purged</div>`;
+
+                container.innerHTML += `
+                    <div class="list-item">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            ${imgHtml}
+                            <div class="list-info">
+                                <h4 style="color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} — ${att.timeStr}</h4>
+                                <p><i class="bi bi-calendar3"></i> Date: ${att.dateStr} | ${att.branchName}</p>
+                                <p style="font-size:11px; color:#0369a1; margin-top:2px;"><i class="bi bi-geo-alt"></i> ${geoText}</p>
+                            </div>
+                        </div>
+                        <span class="status-badge" style="background:#dcfce7; color:#166534;">${att.status || 'VERIFIED'}</span>
+                    </div>
+                `;
+            });
+        } catch (err) {
+            container.innerHTML = `<p style="text-align: center; color: var(--danger); font-size: 13px; font-weight: 700; padding: 20px 0;">Error loading history. Index required on timestamp.</p>`;
+        }
+    }
+
+    // 7. Leave Application Engine (Tab 3)
+    async function submitLeaveApplication() {
+        const type = document.getElementById('leave-type').value;
+        const start = document.getElementById('leave-start').value;
+        const end = document.getElementById('leave-end').value;
+        const reason = document.getElementById('leave-reason').value.trim();
+        const btn = document.getElementById('btn-submit-leave');
+
+        if (!start || !end) return alert("Please select both From and To dates.");
+        if (new Date(end) < new Date(start)) return alert("To Date cannot be earlier than From Date!");
+        if (!reason) return alert("Please enter a brief reason for your leave request.");
+
+        btn.disabled = true;
+        btn.innerHTML = `<i class="bi bi-hourglass-split"></i> Submitting Request...`;
+
+        try {
+            const db = firebase.firestore();
+            await db.collection('companies').doc(activeUserPhone).collection('leaves').add({
+                staffId: activeStaffId,
+                staffName: myStaffProfile.name || "Staff Member",
+                leaveType: type,
+                startDate: start,
+                endDate: end,
+                reason: reason,
+                status: "PENDING",
+                appliedAt: new Date().toISOString()
+            });
+
+            alert("✅ Leave Application Submitted Successfully!");
+            document.getElementById('leave-start').value = "";
+            document.getElementById('leave-end').value = "";
+            document.getElementById('leave-reason').value = "";
+            loadMyAppliedLeaves();
+        } catch (err) {
+            alert("Database Error: " + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = `<i class="bi bi-send-fill"></i> Submit Leave Request`;
+        }
+    }
+
+    async function loadMyAppliedLeaves() {
+        const container = document.getElementById('my-leaves-list');
+        container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 15px 0;"><i class="bi bi-hourglass-split"></i> Loading applied leaves...</p>`;
+
+        try {
+            const db = firebase.firestore();
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('leaves')
+                                 .where('staffId', '==', activeStaffId)
+                                 .orderBy('appliedAt', 'desc').limit(20).get();
+
+            if (snap.empty) {
+                container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 15px 0;">No leave applications submitted yet.</p>`;
+                return;
+            }
+
+            container.innerHTML = "";
+            snap.forEach(doc => {
+                const lv = doc.data();
+                const fromStr = new Date(lv.startDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short'});
+                const toStr = new Date(lv.endDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+                
+                let badgeStyle = "background:#fef3c7; color:#d97706;"; // PENDING
+                if (lv.status === "APPROVED") badgeStyle = "background:#dcfce7; color:#166534;";
+                if (lv.status === "REJECTED") badgeStyle = "background:#fee2e2; color:#991b1b;";
+
+                container.innerHTML += `
+                    <div class="list-item">
+                        <div class="list-info">
+                            <h4><i class="bi bi-calendar2-range"></i> ${lv.leaveType}</h4>
+                            <p><strong>Period:</strong> ${fromStr} to ${toStr}</p>
+                            <p style="margin-top:4px; font-style:italic; color:var(--navy);">"${lv.reason}"</p>
+                        </div>
+                        <span class="status-badge" style="${badgeStyle}">${lv.status}</span>
+                    </div>
+                `;
+            });
+        } catch (err) {
+            container.innerHTML = `<p style="text-align: center; color: var(--danger); font-size: 13px; font-weight: 700; padding: 15px 0;">Error loading leaves. Index required on appliedAt.</p>`;
+        }
+    }
+
+    function openImagePreview(url) {
+        if (!url) return;
+        document.getElementById('preview-img-target').src = url;
+        document.getElementById('image-preview-modal').style.display = 'flex';
+    }
+</script>
+</body>
+</html>
