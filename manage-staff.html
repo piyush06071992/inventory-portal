@@ -92,7 +92,7 @@
         input:checked + .slider { background-color: #10b981; }
         input:checked + .slider:before { transform: translateX(20px); }
 
-        /* Modals */
+        /* Modals & Payroll Calculator Table */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
         .modal-card { background: white; width: 100%; max-width: 520px; border-radius: 20px; padding: 24px; position: relative; max-height: 90vh; overflow-y: auto; box-sizing: border-box; text-align: left; }
         .modal-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; color: #475569;}
@@ -326,7 +326,7 @@
     </div>
 </div>
 
-<!-- CASH ADVANCE / UDHAAR MODAL (PRE-FILLED FROM EMPLOYEE REQUEST) -->
+<!-- CASH ADVANCE / UDHAAR MODAL -->
 <div id="advance-modal" class="modal-overlay">
     <div class="modal-card" style="max-width:400px;">
         <button class="modal-close" onclick="document.getElementById('advance-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
@@ -972,18 +972,25 @@
         document.getElementById('pay-ot').value = otBonus;
         document.getElementById('disp-ot-hrs').innerText = `(${otHours} hrs @ ₹${otRate}/hr)`;
 
+        // --- UPGRADED FLEXIBLE SALES AUDIT ENGINE (ZERO INDEX REQUIRED) ---
         let totalSalesVol = 0; let totalBillsCount = 0; let salesComm = 0;
         try {
             const branches = Array.isArray(stf.assignedBranch) ? stf.assignedBranch : [stf.assignedBranch];
             for(const bId of branches) {
                 if(!bId) continue;
-                const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(bId).collection('sales')
-                                          .where('staffName', '==', stf.name).get();
+                const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(bId).collection('sales').get();
                 salesSnap.forEach(doc => {
                     const s = doc.data();
                     const sTime = s.timestamp ? s.timestamp.toDate() : new Date();
-                    if(!s.isReturn && sTime >= start && sTime <= end) {
-                        totalSalesVol += (s.totalAmount || 0); totalBillsCount++;
+                    
+                    // Smart match against visual staff name string (e.g. "Ramesh (Cashier)") OR exact ID
+                    const billStaffName = (s.staffName || "").toLowerCase();
+                    const targetName = (stf.name || "").toLowerCase();
+                    const isMySale = (s.staffId && s.staffId === stf.id) || billStaffName.includes(targetName) || targetName.includes(billStaffName);
+
+                    if(!s.isReturn && isMySale && sTime >= start && sTime <= end) {
+                        totalSalesVol += (s.totalAmount || 0); 
+                        totalBillsCount++;
                     }
                 });
             }
