@@ -5,17 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Inventory Manager - Business Saarthi</title>
     
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="/libs/firebase-app-compat.js"></script>
+    <script src="/libs/firebase-firestore-compat.js"></script>
+    <script src="/libs/firebase-auth-compat.js"></script>
     <!-- Firebase Storage removed (No product images required) -->
     <script src="/auth.js"></script>
     
-    <script src="https://unpkg.com/html5-qrcode"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="/libs/html5-qrcode.min.js"></script>
+    <script src="/libs/JsBarcode.all.min.js"></script>
     
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/bootstrap-icons/bootstrap-icons.css">
+    <link rel="stylesheet" href="/style.css">
 
     <style>
         :root { 
@@ -1647,7 +1647,7 @@ const name = document.getElementById('bp-name').value.trim();
             <html>
             <head>
                 <title>Thermal Barcode Print - ${item.name}</title>
-                <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script>
+               <script src="/libs/JsBarcode.all.min.js"><\/script>
                 <style>
                     /* Standard Retail Thermal Sticker Size: 50mm x 25mm (2 inch x 1 inch) */
                     @page { size: 50mm 25mm; margin: 0; }
@@ -1701,7 +1701,7 @@ const name = document.getElementById('bp-name').value.trim();
 
     window.printWallCatalog = function() {
         if(rawInventory.length === 0) return alert("Inventory is empty!"); let printWindow = window.open('', '_blank');
-        let html = `<html><head><title>Wall Catalog</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script><style> body { font-family: sans-serif; padding: 20px; } h2 { text-align: center; margin-bottom: 30px; } .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; } .card { border: 2px dashed #ccc; padding: 15px; text-align: center; border-radius: 8px; page-break-inside: avoid; } .name { font-weight: bold; font-size: 14px; margin-bottom: 5px; text-transform: uppercase; } .subtitle { font-size: 10px; color: #666; margin-bottom: 8px; } .price { font-weight: 900; color: #3b82f6; font-size: 18px; margin-bottom: 10px; } svg { width: 100%; height: 50px; }</style></head><body><h2>Store Wall Catalog</h2><div class="grid"></div><script> const items = ${JSON.stringify(rawInventory.map(i => i.barcode))}; items.forEach((code, i) => { if(code) { try { JsBarcode("#bc-" + i, code, { format: "CODE128", width: 2, height: 40, displayValue: true, fontSize: 12, margin: 0 }); } catch(e) { console.error("Invalid barcode format", code); } } }); setTimeout(() => { window.print(); }, 1500); <\/script></body></html>`;
+        let html = `<html><head><title>Wall Catalog</title><script src="/libs/JsBarcode.all.min.js"><\/script><style> body { font-family: sans-serif; padding: 20px; } h2 { text-align: center; margin-bottom: 30px; } .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; } .card { border: 2px dashed #ccc; padding: 15px; text-align: center; border-radius: 8px; page-break-inside: avoid; } .name { font-weight: bold; font-size: 14px; margin-bottom: 5px; text-transform: uppercase; } .subtitle { font-size: 10px; color: #666; margin-bottom: 8px; } .price { font-weight: 900; color: #3b82f6; font-size: 18px; margin-bottom: 10px; } svg { width: 100%; height: 50px; }</style></head><body><h2>Store Wall Catalog</h2><div class="grid"></div><script> const items = ${JSON.stringify(rawInventory.map(i => i.barcode))}; items.forEach((code, i) => { if(code) { try { JsBarcode("#bc-" + i, code, { format: "CODE128", width: 2, height: 40, displayValue: true, fontSize: 12, margin: 0 }); } catch(e) { console.error("Invalid barcode format", code); } } }); setTimeout(() => { window.print(); }, 1500); <\/script></body></html>`;
         rawInventory.forEach((item, index) => { let subTitle = item.subCategory || item.category || ""; if(item.customParams) subTitle = Object.values(item.customParams).join(' | '); html += `<div class="card"><div class="name">${item.name}</div><div class="subtitle">${subTitle}</div><div class="price">MRP: ₹${parseFloat(item.msp || 0).toFixed(2)}</div><svg class="barcode" id="bc-${index}"></svg></div>`; });
         printWindow.document.write(html); printWindow.document.close();
     }
