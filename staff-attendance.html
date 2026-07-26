@@ -71,12 +71,14 @@
         .thumb-selfie { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); cursor: pointer; transition: 0.2s; flex-shrink: 0; }
         .thumb-selfie:hover { transform: scale(1.1); border-color: var(--primary); }
 
+        /* Duration Banner */
+        .duration-banner { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); }
+
         /* Modal & Liveness Flash */
         .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.85); z-index: 5000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px); }
         .modal-card { background: white; width: 100%; max-width: 400px; border-radius: 20px; padding: 24px; position: relative; text-align: center; box-sizing: border-box; overflow: hidden; }
         .modal-close { position: absolute; top: 15px; right: 15px; background: var(--bg); border: none; border-radius: 50%; width: 34px; height: 34px; font-size: 16px; cursor: pointer; color: var(--text-light); display: flex; align-items: center; justify-content: center; }
         
-        /* Liveness Flash Effect Layer */
         #liveness-flash { position: absolute; inset: 0; background: #00ff00; opacity: 0; pointer-events: none; z-index: 100; transition: opacity 0.1s; }
     </style>
 </head>
@@ -105,11 +107,22 @@
             </div>
 
             <div id="punch-controls-block">
-                <div class="form-group">
+                <!-- DROPDOWN: ONLY VISIBLE IF ASSIGNED > 1 BRANCH -->
+                <div class="form-group" id="branch-select-wrapper" style="display:none;">
                     <label><i class="bi bi-shop"></i> Select Assigned Branch</label>
-                    <select id="branch-select" class="form-control" onchange="handleBranchSelection()">
-                        <option value="">Loading branches...</option>
-                    </select>
+                    <select id="branch-select" class="form-control" onchange="handleBranchSelection()"></select>
+                </div>
+
+                <!-- STATIC BADGE: VISIBLE IF ASSIGNED TO EXACTLY 1 BRANCH -->
+                <div id="single-branch-display" class="alert-box alert-info" style="display:none; justify-content:space-between; background:#eff6ff; border-color:#bfdbfe; color:#1e3a8a;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <i class="bi bi-building-fill" style="font-size:18px; color:#3b82f6;"></i>
+                        <div>
+                            <span style="font-size:10px; text-transform:uppercase; display:block; color:#64748b; font-weight:800;">Assigned Workplace</span>
+                            <strong id="single-branch-name" style="font-size:14px;">...</strong>
+                        </div>
+                    </div>
+                    <span class="status-badge" style="background:#dbeafe; color:#1d4ed8;">HQ Locked</span>
                 </div>
 
                 <div id="branch-gps-info" class="alert-box alert-warning" style="display:none; font-size:12px;">
@@ -128,9 +141,10 @@
             </div>
         </div>
 
-        <!-- Today's Activity Summary -->
+        <!-- Today's Activity Summary & Shift Duration -->
         <div class="card">
-            <h3 class="card-title"><i class="bi bi-clock-history text-success"></i> Today's Activity Log</h3>
+            <h3 class="card-title"><i class="bi bi-clock-history text-success"></i> Today's Activity & Duration</h3>
+            <div id="today-duration-banner" style="display:none;"></div>
             <div id="today-activity-list">
                 <p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; margin: 10px 0;">No attendance punched yet today.</p>
             </div>
@@ -183,7 +197,6 @@
             </button>
         </div>
 
-        <!-- My Applied Leaves Status -->
         <div class="card">
             <h3 class="card-title"><i class="bi bi-folder2-open text-success"></i> My Leave Status</h3>
             <div id="my-leaves-list">
@@ -207,7 +220,6 @@
             Position your face clearly. Screen will flash green for anti-spoofing liveness verification.
         </p>
 
-        <!-- CAMERA LIVE FEED -->
         <div style="width: 240px; height: 240px; margin: 0 auto 15px auto; border-radius: 50%; overflow: hidden; border: 4px solid var(--primary); background: #0f172a; position: relative;">
             <video id="live-video-feed" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
             <canvas id="hidden-canvas" style="display: none;"></canvas>
@@ -261,7 +273,6 @@
             return;
         }
 
-        // Generate or retrieve permanent Hardware Device ID
         let myHardwareToken = localStorage.getItem("myHardwareDeviceId");
         if (!myHardwareToken) {
             myHardwareToken = 'dev_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now();
@@ -270,7 +281,6 @@
 
         const db = firebase.firestore();
         
-        // Listen to Staff Profile
         db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId)
           .onSnapshot((doc) => {
               if (!doc.exists) return window.location.replace('/staff-login.html');
@@ -279,23 +289,19 @@
               
               document.getElementById("display-staff-name").innerHTML = `<i class="bi bi-person-badge-fill"></i> Welcome, ${myStaffProfile.name || 'Staff'}`;
               
-              // DEVICE BINDING EVALUATION (Layer 1)
               const statusBox = document.getElementById('device-status-box');
               const punchInBtn = document.getElementById('btn-punch-in');
               const punchOutBtn = document.getElementById('btn-punch-out');
 
               if (!myStaffProfile.boundDeviceId || myStaffProfile.boundDeviceId.trim() === "") {
-                  // Not bound yet -> Allow first punch to lock this phone
                   isDeviceAuthorized = true;
                   statusBox.className = "alert-box alert-warning";
                   statusBox.innerHTML = `<i class="bi bi-exclamation-triangle-fill" style="font-size:20px;"></i><span><strong>Unbound Device:</strong> Your first punch today will permanently bind your Staff ID to this smartphone hardware.</span>`;
               } else if (myStaffProfile.boundDeviceId === myHardwareToken) {
-                  // Authorized matched phone
                   isDeviceAuthorized = true;
                   statusBox.className = "alert-box alert-success";
                   statusBox.innerHTML = `<i class="bi bi-shield-check" style="font-size:20px;"></i><span><strong>Authorized Hardware:</strong> You are logged in from your officially bound smartphone device.</span>`;
               } else {
-                  // Unauthorized different phone -> BLOCK PUNCHING!
                   isDeviceAuthorized = false;
                   statusBox.className = "alert-box alert-danger";
                   statusBox.innerHTML = `<i class="bi bi-lock-fill" style="font-size:20px;"></i><span><strong>Device Mismatch Blocked:</strong> This Staff ID is bound to another phone. You cannot mark attendance from an unauthorized device.</span>`;
@@ -307,7 +313,6 @@
               loadBranchesAndTodayStatus();
           });
 
-        // Load Shop Name
         db.collection('companies').doc(activeUserPhone).get().then((doc) => {
             if (doc.exists && doc.data().businessName) {
                 document.getElementById("display-shop-name").innerText = doc.data().businessName;
@@ -317,12 +322,14 @@
         });
     });
 
-    // 2. Load Branches & Check Today's Punch Status
+    // 2. Load Assigned Branches & Check Today's Punch Status
     async function loadBranchesAndTodayStatus() {
         const db = firebase.firestore();
         const branchSelect = document.getElementById('branch-select');
+        const selectWrapper = document.getElementById('branch-select-wrapper');
+        const singleDisplay = document.getElementById('single-branch-display');
+        const singleNameEl = document.getElementById('single-branch-name');
         
-        // Fetch active branches
         const snap = await db.collection('companies').doc(activeUserPhone).collection('branches')
                              .where('status', '==', 'active').get();
         
@@ -330,42 +337,77 @@
         branchSelect.innerHTML = "";
         
         snap.forEach(doc => {
-            companyBranches.push(doc.data());
-            branchSelect.innerHTML += `<option value="${doc.data().branchId}">${doc.data().branchName} (${doc.data().location || 'HQ'})</option>`;
+            const bData = doc.data();
+            const bId = bData.branchId;
+
+            // Filter strictly by staff permissions
+            let isAssigned = false;
+            if (myStaffProfile.permissions && myStaffProfile.permissions[bId]) {
+                if (Object.values(myStaffProfile.permissions[bId]).some(val => val === true)) {
+                    isAssigned = true;
+                }
+            }
+            if (bId === "branch_01" && (!myStaffProfile.permissions || Object.keys(myStaffProfile.permissions).length === 0)) {
+                isAssigned = true;
+            }
+
+            if (isAssigned) {
+                companyBranches.push(bData);
+                branchSelect.innerHTML += `<option value="${bId}">${bData.branchName} (${bData.location || 'HQ'})</option>`;
+            }
         });
 
+        // CONDITION: ONLY DISPLAY DROPDOWN IF ALLOTTED > 1 BRANCH
         if (companyBranches.length === 0) {
-            branchSelect.innerHTML = `<option value="">No active branches found</option>`;
+            selectWrapper.style.display = 'none';
+            singleDisplay.style.display = 'none';
+            document.getElementById('branch-gps-info').style.display = 'flex';
+            document.getElementById('branch-gps-info').className = "alert-box alert-danger";
+            document.getElementById('branch-gps-text').innerText = "You have not been assigned to any active store branches. Contact your shop owner.";
+            document.getElementById('btn-punch-in').disabled = true;
+            return;
+        } else if (companyBranches.length === 1) {
+            selectWrapper.style.display = 'none';
+            singleDisplay.style.display = 'flex';
+            singleNameEl.innerText = `${companyBranches[0].branchName} (${companyBranches[0].location || 'HQ'})`;
+            selectedBranch = companyBranches[0];
+            handleBranchSelection();
         } else {
+            selectWrapper.style.display = 'block';
+            singleDisplay.style.display = 'none';
             handleBranchSelection();
         }
 
-        // Check Today's Attendance Activity
+        // Check Today's Attendance Activity & Calculate Shift Duration
         const todayStr = new Date().toLocaleDateString('en-IN');
         db.collection('companies').doc(activeUserPhone).collection('attendance')
           .where('staffId', '==', activeStaffId)
           .where('dateStr', '==', todayStr)
           .onSnapshot((attSnap) => {
               const listEl = document.getElementById('today-activity-list');
+              const bannerEl = document.getElementById('today-duration-banner');
               const punchInBtn = document.getElementById('btn-punch-in');
               const punchOutBtn = document.getElementById('btn-punch-out');
               
               if (attSnap.empty) {
                   listEl.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; margin: 10px 0;">No attendance punched yet today.</p>`;
+                  bannerEl.style.display = 'none';
                   punchInBtn.style.display = 'flex';
                   punchOutBtn.style.display = 'none';
-                  if (isDeviceAuthorized) punchInBtn.disabled = false;
+                  if (isDeviceAuthorized && companyBranches.length > 0) punchInBtn.disabled = false;
                   return;
               }
 
               listEl.innerHTML = "";
-              let hasPunchedIn = false;
-              let hasPunchedOut = false;
+              let branchPunches = {}; // Group timestamps by branch to calculate branch-specific duration
 
               attSnap.forEach(doc => {
                   const att = doc.data();
-                  if (att.type === 'PUNCH_IN') hasPunchedIn = true;
-                  if (att.type === 'PUNCH_OUT') hasPunchedOut = true;
+                  const bId = att.branchId || 'default';
+                  if (!branchPunches[bId]) branchPunches[bId] = { in: null, out: null, name: att.branchName };
+
+                  if (att.type === 'PUNCH_IN') branchPunches[bId].in = new Date(att.timestamp);
+                  if (att.type === 'PUNCH_OUT') branchPunches[bId].out = new Date(att.timestamp);
 
                   const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
                   const typeText = att.type === 'PUNCH_IN' ? 'PUNCHED IN' : 'PUNCHED OUT';
@@ -385,23 +427,45 @@
                   `;
               });
 
-              // Toggle button states based on activity
-              if (hasPunchedIn && !hasPunchedOut) {
-                  punchInBtn.style.display = 'none';
-                  punchOutBtn.style.display = 'flex';
-                  if (isDeviceAuthorized) punchOutBtn.disabled = false;
-              } else if (hasPunchedIn && hasPunchedOut) {
-                  punchInBtn.style.display = 'none';
-                  punchOutBtn.style.display = 'flex';
-                  punchOutBtn.disabled = true;
-                  punchOutBtn.innerHTML = `<i class="bi bi-check-all"></i> Day Shift Completed`;
+              // CALCULATE AND DISPLAY SHIFT DURATION FOR ACTIVE BRANCH
+              const activeBId = selectedBranch ? selectedBranch.branchId : null;
+              if (activeBId && branchPunches[activeBId]) {
+                  const bp = branchPunches[activeBId];
+                  if (bp.in && bp.out) {
+                      const diffMs = bp.out - bp.in;
+                      const hrs = Math.floor(diffMs / (1000 * 60 * 60));
+                      const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+                      bannerEl.style.display = 'flex';
+                      bannerEl.className = 'duration-banner';
+                      bannerEl.innerHTML = `<span><i class="bi bi-stopwatch"></i> Shift Duration (${bp.name}):</span> <span>${hrs} hrs ${mins} mins</span>`;
+                      punchInBtn.style.display = 'none';
+                      punchOutBtn.style.display = 'flex';
+                      punchOutBtn.disabled = true;
+                      punchOutBtn.innerHTML = `<i class="bi bi-check-all"></i> Day Shift Completed`;
+                  } else if (bp.in && !bp.out) {
+                      bannerEl.style.display = 'flex';
+                      bannerEl.className = 'duration-banner';
+                      bannerEl.style.background = 'linear-gradient(135deg, #059669, #10b981)';
+                      bannerEl.innerHTML = `<span><i class="bi bi-broadcast"></i> Shift Status (${bp.name}):</span> <span>Currently On Duty</span>`;
+                      punchInBtn.style.display = 'none';
+                      punchOutBtn.style.display = 'flex';
+                      if (isDeviceAuthorized) punchOutBtn.disabled = false;
+                  }
+              } else {
+                  bannerEl.style.display = 'none';
+                  punchInBtn.style.display = 'flex';
+                  punchOutBtn.style.display = 'none';
+                  if (isDeviceAuthorized && companyBranches.length > 0) punchInBtn.disabled = false;
               }
           });
     }
 
     function handleBranchSelection() {
-        const selVal = document.getElementById('branch-select').value;
-        selectedBranch = companyBranches.find(b => b.branchId === selVal);
+        if (companyBranches.length > 1) {
+            const selVal = document.getElementById('branch-select').value;
+            selectedBranch = companyBranches.find(b => b.branchId === selVal);
+        }
+        
         const infoBox = document.getElementById('branch-gps-info');
         const infoText = document.getElementById('branch-gps-text');
 
@@ -454,7 +518,7 @@
 
     // 4. Haversine Trigonometry Distance Formula
     function calculateHaversineDistance(lat1, lon1, lat2, lon2) {
-        const R = 6371e3; // Earth radius in meters
+        const R = 6371e3;
         const φ1 = lat1 * Math.PI / 180;
         const φ2 = lat2 * Math.PI / 180;
         const Δφ = (lat2 - lat1) * Math.PI / 180;
@@ -474,19 +538,19 @@
         btn.disabled = true;
         btn.innerHTML = `<i class="bi bi-hourglass-split"></i> Verifying GPS & Liveness...`;
         msg.style.color = "#0369a1";
-        msg.innerText = "Locating GPS satellites...";
+        msg.innerText = "Acquiring high-accuracy satellite lock...";
 
         if (!navigator.geolocation) {
             alert("Geolocation is not supported by your device browser.");
             resetModalBtn(); return;
         }
 
+        // Increased timeout to 15s to allow smartphone GPS antennas time to stabilize indoor signals
         navigator.geolocation.getCurrentPosition(async (position) => {
             const staffLat = position.coords.latitude;
             const staffLng = position.coords.longitude;
             let distMeters = undefined;
 
-            // GEOFENCE DISTANCE ENFORCEMENT
             if (selectedBranch.masterLat && selectedBranch.masterLng) {
                 distMeters = calculateHaversineDistance(
                     selectedBranch.masterLat, selectedBranch.masterLng, 
@@ -504,14 +568,12 @@
 
             msg.innerText = "Flashing liveness screen & capturing...";
 
-            // TRIGGER LIVENESS FLASH (200ms Bright Green Reflection)
             const flashEl = document.getElementById('liveness-flash');
             flashEl.style.opacity = "0.7";
             
             setTimeout(async () => {
                 flashEl.style.opacity = "0";
 
-                // Capture Video Frame & Compress to Tiny Base64 (250x250px @ 50% Quality)
                 const videoEl = document.getElementById('live-video-feed');
                 const canvas = document.getElementById('hidden-canvas');
                 canvas.width = 250;
@@ -522,9 +584,8 @@
                 ctx.scale(-1, 1);
                 ctx.drawImage(videoEl, 0, 0, 250, 250);
                 
-                const compressedSelfie = canvas.toDataURL('image/jpeg', 0.5); // ~10KB!
+                const compressedSelfie = canvas.toDataURL('image/jpeg', 0.5);
 
-                // Save to Firestore
                 try {
                     const db = firebase.firestore();
                     const now = new Date();
@@ -532,7 +593,6 @@
 
                     msg.innerText = "Writing to secure attendance ledger...";
 
-                    // If first punch ever, lock device token to staff profile
                     if (!myStaffProfile.boundDeviceId || myStaffProfile.boundDeviceId.trim() === "") {
                         await db.collection('companies').doc(activeUserPhone).collection('staff').doc(activeStaffId).update({
                             boundDeviceId: myHardwareToken,
@@ -576,13 +636,13 @@
                     msg.innerText = "Error: " + err.message;
                     resetModalBtn();
                 }
-            }, 200); // 200ms flash delay
+            }, 200);
 
         }, (geoErr) => {
             msg.style.color = "var(--danger)";
             msg.innerText = "❌ GPS Error: Please enable location permissions.";
             resetModalBtn();
-        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     }
 
     function resetModalBtn() {
@@ -591,7 +651,7 @@
         btn.innerHTML = `<i class="bi bi-geo-alt-fill"></i> Capture Photo & Punch`;
     }
 
-    // 6. Load Attendance History (Tab 2)
+    // 6. Load Attendance History & Calculate Past Shift Durations (Tab 2)
     async function loadAttendanceHistory() {
         const container = document.getElementById('history-list-container');
         container.innerHTML = `<p style="text-align: center; color: var(--text-light); font-size: 13px; font-weight: 700; padding: 20px 0;"><i class="bi bi-hourglass-split"></i> Loading history...</p>`;
@@ -607,31 +667,63 @@
                 return;
             }
 
-            container.innerHTML = "";
+            // Group records by Date and Branch to calculate duration per shift
+            let groupedShifts = {};
             snap.forEach(doc => {
                 const att = doc.data();
-                const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
-                const typeText = att.type === 'PUNCH_IN' ? 'PUNCH IN' : 'PUNCH OUT';
-                const geoText = att.distanceMeters !== undefined ? `${att.distanceMeters}m from counter` : `GPS Verified`;
-                const photoSrc = att.selfiePhoto === "VERIFIED_AND_PURGED" ? "" : att.selfiePhoto;
+                const key = `${att.dateStr}_${att.branchId}`;
+                if (!groupedShifts[key]) {
+                    groupedShifts[key] = { date: att.dateStr, branch: att.branchName, in: null, out: null, records: [] };
+                }
+                groupedShifts[key].records.push(att);
+                if (att.type === 'PUNCH_IN') groupedShifts[key].in = new Date(att.timestamp);
+                if (att.type === 'PUNCH_OUT') groupedShifts[key].out = new Date(att.timestamp);
+            });
 
-                let imgHtml = photoSrc ? `<img src="${photoSrc}" class="thumb-selfie" onclick="openImagePreview('${photoSrc}')" title="Click to view selfie">` 
-                                       : `<div class="thumb-selfie" style="display:flex;align-items:center;justify-content:center;background:#e2e8f0;font-size:10px;color:#64748b;">Purged</div>`;
+            container.innerHTML = "";
+            for (const key in groupedShifts) {
+                const shift = groupedShifts[key];
+                let durText = "Incomplete Shift";
+                let durColor = "#64748b";
+
+                if (shift.in && shift.out) {
+                    const diffMs = shift.out - shift.in;
+                    const h = Math.floor(diffMs / (1000 * 60 * 60));
+                    const m = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+                    durText = `Total Shift: ${h}h ${m}m`;
+                    durColor = "#1d4ed8";
+                }
 
                 container.innerHTML += `
-                    <div class="list-item">
-                        <div style="display:flex; align-items:center; gap:12px;">
-                            ${imgHtml}
-                            <div class="list-info">
-                                <h4 style="color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} — ${att.timeStr}</h4>
-                                <p><i class="bi bi-calendar3"></i> Date: ${att.dateStr} | ${att.branchName}</p>
-                                <p style="font-size:11px; color:#0369a1; margin-top:2px;"><i class="bi bi-geo-alt"></i> ${geoText}</p>
-                            </div>
-                        </div>
-                        <span class="status-badge" style="background:#dcfce7; color:#166534;">${att.status || 'VERIFIED'}</span>
+                    <div style="background:#e0f2fe; border:1px solid #bae6fd; padding:8px 14px; border-radius:10px; margin-top:12px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:#0369a1;">
+                        <span><i class="bi bi-calendar-event"></i> ${shift.date} — ${shift.branch}</span>
+                        <span style="background:white; padding:2px 8px; border-radius:6px; color:${durColor};">${durText}</span>
                     </div>
                 `;
-            });
+
+                shift.records.forEach(att => {
+                    const typeColor = att.type === 'PUNCH_IN' ? '#10b981' : '#ef4444';
+                    const typeText = att.type === 'PUNCH_IN' ? 'PUNCH IN' : 'PUNCH OUT';
+                    const geoText = att.distanceMeters !== undefined ? `${att.distanceMeters}m from counter` : `GPS Verified`;
+                    const photoSrc = att.selfiePhoto === "VERIFIED_AND_PURGED" ? "" : att.selfiePhoto;
+
+                    let imgHtml = photoSrc ? `<img src="${photoSrc}" class="thumb-selfie" onclick="openImagePreview('${photoSrc}')" title="Click to view selfie">` 
+                                           : `<div class="thumb-selfie" style="display:flex;align-items:center;justify-content:center;background:#e2e8f0;font-size:10px;color:#64748b;">Purged</div>`;
+
+                    container.innerHTML += `
+                        <div class="list-item" style="margin-left:8px;">
+                            <div style="display:flex; align-items:center; gap:12px;">
+                                ${imgHtml}
+                                <div class="list-info">
+                                    <h4 style="color:${typeColor};"><i class="bi bi-check-circle-fill"></i> ${typeText} — ${att.timeStr}</h4>
+                                    <p style="font-size:11px; color:#0369a1; margin-top:2px;"><i class="bi bi-geo-alt"></i> ${geoText}</p>
+                                </div>
+                            </div>
+                            <span class="status-badge" style="background:#dcfce7; color:#166534;">${att.status || 'VERIFIED'}</span>
+                        </div>
+                    `;
+                });
+            }
         } catch (err) {
             container.innerHTML = `<p style="text-align: center; color: var(--danger); font-size: 13px; font-weight: 700; padding: 20px 0;">Error loading history. Index required on timestamp.</p>`;
         }
@@ -699,7 +791,7 @@
                 const fromStr = new Date(lv.startDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short'});
                 const toStr = new Date(lv.endDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
                 
-                let badgeStyle = "background:#fef3c7; color:#d97706;"; // PENDING
+                let badgeStyle = "background:#fef3c7; color:#d97706;";
                 if (lv.status === "APPROVED") badgeStyle = "background:#dcfce7; color:#166534;";
                 if (lv.status === "REJECTED") badgeStyle = "background:#fee2e2; color:#991b1b;";
 
