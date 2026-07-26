@@ -925,7 +925,7 @@
     // EXPORT & SHARE ENGINES (PDF & EXCEL)
     // ==========================================
 
-    async function exportPDF(isShare) {
+  async function exportPDF(isShare) {
         switchView('overview');
         document.getElementById('overlay-title').innerText = "Generating PDF Report...";
         document.getElementById('overlay-desc').innerText = "Please wait while we format executive charts and balances.";
@@ -935,34 +935,42 @@
         const element = document.getElementById('view-overview-section');
         const fileName = `Financial_Report_${Date.now()}.pdf`;
 
+        // Dynamically reduce scale on mobile devices (screens narrower than 768px) to prevent RAM crashes
+        const isMobile = window.innerWidth < 768;
         const opt = {
-            margin: 0.4,
+            margin: 0.3,
             filename: fileName,
             image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true },
+            html2canvas: { scale: isMobile ? 1.5 : 2, useCORS: true, scrollY: 0 },
             jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
         };
 
         try {
+            // Always generate a Blob first for consistent mobile handling
+            const pdfBlob = await html2pdf().set(opt).from(element).output('blob');
+            const file = new File([pdfBlob], fileName, { type: "application/pdf" });
+
             if (isShare) {
-                const pdfBlob = await html2pdf().set(opt).from(element).output('blob');
-                if (navigator.share) {
-                    const file = new File([pdfBlob], fileName, { type: "application/pdf" });
+                // Safely verify if the mobile OS supports sharing this specific PDF file
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     await navigator.share({
                         title: 'Financial Report',
-                        text: 'Here is the requested Financial Summary Report with Live Inventory Valuation.',
+                        text: 'Here is the requested Financial Summary Report.',
                         files: [file]
                     });
                 } else {
-                    alert("Sharing is not supported on this browser. Downloading instead.");
-                    html2pdf().set(opt).from(element).save();
+                    alert("File sharing is not supported on this mobile browser. Downloading file instead.");
+                    triggerDownload(pdfBlob, fileName);
                 }
             } else {
-                html2pdf().set(opt).from(element).save();
+                // Use our mobile-safe download trigger instead of .save()
+                triggerDownload(pdfBlob, fileName);
             }
         } catch (error) {
             console.error("PDF Error:", error);
-            alert("Failed to generate PDF.");
+            if (error.name !== 'AbortError') {
+                alert("Failed to generate PDF. Try closing background tabs to free up mobile RAM.");
+            }
         } finally {
             document.getElementById('pdf-header').style.display = 'none';
             document.getElementById('processing-overlay').style.display = 'none';
@@ -1106,19 +1114,24 @@
             </html>
         `;
 
-        const blob = new Blob([htmlTable], { type: 'application/vnd.ms-excel' });
+      // Append UTF-8 BOM (\uFEFF) so mobile spreadsheet apps read currency symbols (₹) correctly
+        const blob = new Blob(['\uFEFF' + htmlTable], { 
+            type: 'application/vnd.ms-excel;charset=utf-8;' 
+        });
+
+        const file = new File([blob], fileName, { type: 'application/vnd.ms-excel' });
 
         try {
             if (isShare) {
-                if (navigator.share) {
-                    const file = new File([blob], fileName, { type: 'application/vnd.ms-excel' });
+                // Check if mobile OS allows sharing Excel MIME types
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     await navigator.share({
                         title: 'CA Financial Audit Report',
-                        text: 'Please find the attached CA Audit Excel Report containing Outward Sales, HSN Summary, and Inward ITC ledgers.',
+                        text: 'Please find the attached CA Audit Excel Report.',
                         files: [file]
                     });
                 } else {
-                    alert("Sharing is not supported on this browser. Downloading instead.");
+                    alert("Direct Excel sharing is restricted by your phone's browser. Downloading file instead.");
                     triggerDownload(blob, fileName);
                 }
             } else {
@@ -1126,21 +1139,30 @@
             }
         } catch (error) {
             console.error("Excel Error:", error);
-            alert("Failed to process Excel file.");
+            if (error.name !== 'AbortError') {
+                alert("Failed to process Excel file.");
+            }
         } finally {
             document.getElementById('processing-overlay').style.display = 'none';
         }
     }
 
-    function triggerDownload(blob, fileName) {
+function triggerDownload(blob, fileName) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = fileName;
+        a.target = '_blank'; // Required for iOS Safari compliance
         document.body.appendChild(a);
+        
+        // Trigger download
         a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        
+        // Delay cleanup by 3 seconds so mobile OS download managers can capture the file
+        setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }, 3000);
     }
 </script>
 
