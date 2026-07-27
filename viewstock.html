@@ -162,7 +162,7 @@
     </div>
     <button onclick="window.location.href='/dashboard.html'" style="background: #f1f5f9; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; font-weight: 800; color: var(--navy); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; transition: 0.2s; width: auto !important; flex-shrink: 0; max-width: 100px; height: 36px; margin: 0;">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-left" viewBox="0 0 16 16">
-            <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/>
+            <path fill-rule="evenodd" d="M15 8a.5.5 0 00-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/>
         </svg>
         <span>Back</span>
     </button>
@@ -349,7 +349,7 @@
         <div id="standard-toolkit" style="background: #fffbeb; padding: 12px; border-radius: 8px; border: 1px dashed #fcd34d; margin-bottom: 10px;">
             <label style="color: #d97706; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; cursor: pointer; text-transform: none; font-size: 12px; font-weight: 800;">
                 <input type="checkbox" id="bp-is-bulk" onchange="document.getElementById('bulk-fields').style.display = this.checked ? 'block' : 'none';" style="width:16px; height:16px; margin:0; accent-color: #d97706;"> 
-                Enable Tally-Style Alternate / Compound Units (e.g. 1 Bag = 50 Kg)
+                Enable Tally-Style Alternate Units (e.g. 1 Bag = 50 Kg)
             </label>
             <div id="bulk-fields" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #fcd34d;">
                 <div class="grid-2" style="margin-bottom: 8px;">
@@ -739,18 +739,16 @@ function forceUppercase(inputElem) {
         }
     };
 
-    // Helper: Converts decimal pack stock (e.g. 4.7 strips) into human words: "4 STRIPS + 7 TABLETS"
+    // Helper: Converts decimal pack stock into human words
     function formatStockDisplay(qtyNum, item) {
         const packSize = parseFloat(item.bulkMultiplier || item.packSize || 0);
         const outerUnit = (item.bulkUnitName || item.packUnit || "").toUpperCase();
         const baseUnit = (item.unit || "PCS").toUpperCase();
 
-        // If it's a standard item without sub-units or is a whole integer, display normally
         if (!item.isBulk || packSize <= 1 || Number.isInteger(qtyNum)) {
             return `${qtyNum} ${outerUnit || baseUnit}`;
         }
 
-        // Calculate whole packs and remaining loose units
         const wholePacks = Math.floor(qtyNum);
         const looseUnits = Math.round((qtyNum - wholePacks) * packSize);
 
@@ -762,6 +760,7 @@ function forceUppercase(inputElem) {
             return `${wholePacks} ${outerUnit} + ${looseUnits} ${baseUnit}`;
         }
     }
+    
     window.renderInventory = function() {
         const container = document.getElementById('inventory-racks-container');
         const query = (document.getElementById('search-input') ? document.getElementById('search-input').value : "").toLowerCase().trim();
@@ -843,7 +842,6 @@ function forceUppercase(inputElem) {
                 const deptIcon = deptIcons[item.department] || "bi-box-seam";
                 const deptName = cleanStr(item.department || "General");
 
-                // Exact financial calculations for remaining stock
                 const itemQtyNum = Math.max(0, parseFloat(item.qty || 0));
                 const unitCp = parseFloat(item.costPer) || 0;
                 const unitMsp = parseFloat(item.msp || item.retailPrice || 0);
@@ -862,7 +860,6 @@ function forceUppercase(inputElem) {
                             <div class="grid-card-title" style="font-size:15px; margin-bottom:4px; color:var(--navy);">${cleanStr(item.name)}</div>
                             <div class="grid-card-meta" style="margin-bottom:8px;">${paramString}</div>
                             
-                            <!-- 1. FULL-FORM UNIT PRICE BREAKDOWN -->
                             <div class="financial-grid">
                                 <div class="fin-box">
                                     <span class="fin-label">Printed MRP (Box)</span>
@@ -880,7 +877,6 @@ function forceUppercase(inputElem) {
                                 </div>
                             </div>
 
-                            <!-- 2. TOTAL SHELF VALUATION FOR THIS ITEM -->
                             <div class="valuation-banner">
                                 <div style="display:flex; flex-direction:column;">
                                     <span style="font-size:8px; color:#166534; text-transform:uppercase;">Total Stock Purchase Value</span>
@@ -892,7 +888,6 @@ function forceUppercase(inputElem) {
                                 </div>
                             </div>
 
-                            <!-- 3. STOCK QUANTITY STATUS -->
                             <div class="grid-card-bottom" style="margin-top:4px; padding-top:8px; border-top:1px solid #f1f5f9;">
                                 <span style="font-size:11px; font-weight:800; color:var(--text-light);">Available Stock:</span>
                                 <span class="grid-card-qty ${badgeClass}" style="font-size:12px; padding:4px 8px;">${qtyText}</span>
@@ -972,7 +967,7 @@ function forceUppercase(inputElem) {
 
     function getCombinedTaxonomy() { return [...masterTaxonomyList, ...localShopTaxonomy]; }
 
- window.saveGoldRate = function() {
+    window.saveGoldRate = function() {
         const rate = document.getElementById('global-gold-rate').value;
         if(rate) {
             localStorage.setItem('todayGoldRate', rate);
@@ -1130,31 +1125,26 @@ function forceUppercase(inputElem) {
         injectParamSelect(key);
     }
 
-    // --- AUTO-FILL RETAIL PRICE TO EQUAL PRINTED MRP BY DEFAULT ---
     window.syncMrpToMsp = function() {
         const mrpPrint = document.getElementById('bp-mrp-print').value;
         const mspInput = document.getElementById('bp-msp');
-        // Only auto-fill if Retail Selling Price is empty or was identical to the previous Printed MRP
         if (!mspInput.value || mspInput.getAttribute('data-synced') === 'true') {
             mspInput.value = mrpPrint;
             mspInput.setAttribute('data-synced', 'true');
         }
     };
 
-    // --- TOGGLE WHOLESALE PRICING UI ---
     window.toggleWholesaleFields = function(isChecked) {
         document.getElementById('wholesale-fields-box').style.display = isChecked ? 'grid' : 'none';
         document.getElementById('wholesale-margin-row').style.display = isChecked ? 'flex' : 'none';
         updateProfitCalculations();
     };
 
-    // --- DUAL-MARGIN PROFIT CALCULATIONS ---
     function updateProfitCalculations() {
         const cp = parseFloat(document.getElementById('bp-cost').value) || 0; 
         const msp = parseFloat(document.getElementById('bp-msp').value) || 0; 
         const gst = parseFloat(document.getElementById('bp-gst').value) || 0;
         
-        // 1. Retail (B2C) Math
         const preTaxMsp = msp / (1 + (gst/100)); 
         const profit = preTaxMsp - cp;
         const margin = preTaxMsp > 0 ? (profit / preTaxMsp) * 100 : 0; 
@@ -1165,7 +1155,6 @@ function forceUppercase(inputElem) {
         document.getElementById('disp-margin').innerText = `${margin.toFixed(1)}% Mg / ${markup.toFixed(1)}% Mk`; 
         document.getElementById('disp-margin').style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)";
 
-        // 2. Wholesale (B2B) Math
         const isWholesale = document.getElementById('bp-is-wholesale').checked;
         if (isWholesale) {
             const wsPrice = parseFloat(document.getElementById('bp-wholesale-price').value) || 0;
@@ -1220,10 +1209,9 @@ function forceUppercase(inputElem) {
                 document.getElementById('bp-gst').value = item.gstRate || "0"; 
                 document.getElementById('bp-cost').value = item.costPer || "0";
                 
-                // --- LOAD 4-TIER PRICING ---
                 document.getElementById('bp-mrp-print').value = item.mrpPrint || item.msp || "0";
                 document.getElementById('bp-msp').value = item.msp || "0";
-                document.getElementById('bp-msp').setAttribute('data-synced', 'false'); // Mark as manually loaded
+                document.getElementById('bp-msp').setAttribute('data-synced', 'false');
                 
                 const isWs = item.isWholesale || false;
                 document.getElementById('bp-is-wholesale').checked = isWs;
@@ -1326,7 +1314,6 @@ function forceUppercase(inputElem) {
 
     function closeBlueprintModal() { stopBlueprintScanner(); document.getElementById('blueprint-modal').style.display = 'none'; editingBlueprintId = null; }
 
-    // --- MASTER CATALOG ENGINE ---
     async function saveBlueprint(isSaveAsNew = false) {
         let inputBarcode = document.getElementById('bp-barcode').value.trim(); let isSystemBarcode = false;
         
@@ -1348,7 +1335,6 @@ function forceUppercase(inputElem) {
         const gstRate = parseFloat(document.getElementById('bp-gst').value) || 0; const unit = document.getElementById('bp-unit').value;
         const costPer = parseFloat(document.getElementById('bp-cost').value) || 0; 
         
-        // --- READ 4-TIER PRICING ---
         const mrpPrint = parseFloat(document.getElementById('bp-mrp-print').value) || 0;
         const msp = parseFloat(document.getElementById('bp-msp').value) || 0;
         const isWholesale = document.getElementById('bp-is-wholesale').checked;
@@ -1376,7 +1362,7 @@ function forceUppercase(inputElem) {
         const makingType = isJewellery ? document.getElementById('bp-making-type').value : null;
         
        if(!name || !category || !subCategory) return alert("Name, Category, and Sub-Category are mandatory!");
-        if(isBulk && (!bulkUnitName || bulkMultiplier <= 0)) return alert("Bulk Item must have a Unit Name and Multiplier greater than 0.");
+        if(isBulk && (!bulkUnitName || bulkMultiplier <= 0)) return alert("Alternate Unit must have a Unit Name and Multiplier greater than 0.");
 
         let customParams = {}; let needToUpdateGlobalParams = false;
         const paramSelects = document.querySelectorAll('#bp-dynamic-params select');
@@ -1565,7 +1551,8 @@ function forceUppercase(inputElem) {
     function openGlobalDealsModal() { document.getElementById('global-modal').style.display = 'flex'; }
     function closeGlobalDealsModal() { document.getElementById('global-modal').style.display = 'none'; }
     function toggleGlobalFields() { const type = document.getElementById('global-type').value; const container = document.getElementById('global-dynamic-fields'); container.innerHTML = ""; if (type === "cart_min") { container.innerHTML = `<label>If Spends Over (₹)</label><input type="number" id="global-min-spend" class="modal-input" placeholder="e.g. 1000"><div class="grid-2"><div><label>Give Discount (%)</label><input type="number" id="global-pct" class="modal-input" placeholder="10"></div><div><label>OR Flat Off (₹)</label><input type="number" id="global-flat" class="modal-input" placeholder="₹100"></div></div>`; } }
-  async function saveGlobalDeals() {
+    
+    async function saveGlobalDeals() {
         const type = document.getElementById('global-type').value;
         let dealObj = null;
 
@@ -1607,7 +1594,7 @@ function forceUppercase(inputElem) {
         if (btn) { btn.innerText = "Save Store Deal"; btn.disabled = false; }
     }
 
-  let currentBarcodePrintItem = null;
+    let currentBarcodePrintItem = null;
 
     window.printBarcode = function(docId) {
         const item = rawInventory.find(i => i.docId === docId); 
@@ -1622,7 +1609,6 @@ function forceUppercase(inputElem) {
         document.getElementById('bc-lbl-mrp').innerText = `(₹${mrp.toFixed(0)})`;
         document.getElementById('bc-lbl-sp').innerText = `(₹${sp.toFixed(0)})`;
         
-        // Auto-check both by default
         document.getElementById('bc-check-mrp').checked = true;
         document.getElementById('bc-check-sp').checked = true;
         
@@ -1648,7 +1634,6 @@ function forceUppercase(inputElem) {
         let priceHtml = '';
         if (includeMrp && includeSp) {
             if (mrp > sp) {
-                // Both selected & MRP is higher: Print struck-through MRP alongside SP
                 priceHtml = `<div class="price"><span style="text-decoration:line-through; color:#555; font-size:8px;">MRP: ₹${mrp.toFixed(0)}</span> | <strong>SP: ₹${sp.toFixed(0)}</strong></div>`;
             } else {
                 priceHtml = `<div class="price"><strong>Price: ₹${sp.toFixed(0)}</strong></div>`;
@@ -1657,7 +1642,7 @@ function forceUppercase(inputElem) {
             priceHtml = `<div class="price"><strong>SP: ₹${sp.toFixed(0)}</strong></div>`;
         } else if (includeMrp) {
             priceHtml = `<div class="price"><strong>MRP: ₹${mrp.toFixed(0)}</strong></div>`;
-        } // If both unchecked, priceHtml remains empty (barcode & name only!)
+        }
 
         const printWindow = window.open('', '_blank', 'width=600,height=600');
         
@@ -1678,10 +1663,8 @@ function forceUppercase(inputElem) {
                 <title>Thermal Barcode Print - ${item.name}</title>
                <script src="/libs/JsBarcode.all.min.js"><\/script>
                 <style>
-                    /* Standard Retail Thermal Sticker Size: 50mm x 25mm (2 inch x 1 inch) */
                     @page { size: 50mm 25mm; margin: 0; }
                     body { font-family: 'Arial', sans-serif; margin: 0; padding: 0; background: #fff; }
-                    
                     .sticker { 
                         width: 50mm; height: 25mm; 
                         box-sizing: border-box; padding: 2px 4px; 
@@ -1690,11 +1673,9 @@ function forceUppercase(inputElem) {
                         text-align: center; overflow: hidden; 
                         page-break-after: always; margin: 0 auto;
                     }
-                    
                     .name { font-weight: 900; font-size: 10px; line-height: 1.1; text-transform: uppercase; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
                     .price { font-weight: 900; font-size: 10px; color: #000; margin-top: 1px; }
                     svg { width: 100%; max-height: 26px; }
-
                     @media screen {
                         body { background: #f1f5f9; padding: 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
                         .sticker { background: white; border: 1px dashed #cbd5e1; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
