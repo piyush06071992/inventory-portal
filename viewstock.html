@@ -268,7 +268,7 @@
             </div>
             <div>
                 <label>Display Name</label>
-                <input type="text" id="bp-name" class="modal-input" style="margin-bottom:0;" placeholder="ITEM NAME" oninput="forceUppercase(this)">
+                <input type="text" id="bp-name" class="modal-input" style="margin-bottom:0; text-transform: uppercase;" placeholder="ITEM NAME" onblur="forceUppercase(this)">
             </div>
         </div>
 
@@ -629,9 +629,11 @@
         });
     });
 
-    function forceUppercase(inputElem) {
-        inputElem.value = inputElem.value.toUpperCase().replace(/\s{2,}/g, ' ');
+function forceUppercase(inputElem) {
+    if (inputElem && inputElem.value) {
+        inputElem.value = inputElem.value.toUpperCase().replace(/\s{2,}/g, ' ').trim();
     }
+}
 
     async function loadMasterTaxonomy() {
         try {
@@ -1322,7 +1324,7 @@
             }
         }
 
-const name = document.getElementById('bp-name').value.trim();
+const name = document.getElementById('bp-name').value.trim().toUpperCase().replace(/\s{2,}/g, ' ');
         const hsnCode = document.getElementById('bp-hsn').value.trim();
         const department = document.getElementById('bp-dept').value; const category = document.getElementById('bp-cat').value; const subCategory = document.getElementById('bp-subcat').value;
         const gstRate = parseFloat(document.getElementById('bp-gst').value) || 0; const unit = document.getElementById('bp-unit').value;
@@ -1343,7 +1345,7 @@ const name = document.getElementById('bp-name').value.trim();
         const hasExpiry = document.getElementById('bp-has-expiry').checked;
 
        const isBulk = document.getElementById('bp-is-bulk').checked;
-        const bulkUnitName = document.getElementById('bp-bulk-unit').value.trim();
+        const bulkUnitName = document.getElementById('bp-bulk-unit').value.trim().toUpperCase();
         const bulkMultiplier = parseFloat(document.getElementById('bp-bulk-qty').value) || 0;
 
         const isJewellery = department === 'JEWELLERY';
