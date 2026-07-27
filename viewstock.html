@@ -1183,6 +1183,7 @@ function forceUppercase(inputElem) {
     function openBlueprintModal(docId = null) {
         editingBlueprintId = docId;
         const modal = document.getElementById('blueprint-modal');
+        if (!modal) return;
         populateDeptDropdown();
 
         const saveAsNewBtn = document.getElementById('btn-save-as-new');
@@ -1203,67 +1204,82 @@ function forceUppercase(inputElem) {
 
             const item = rawInventory.find(i => i.docId === docId);
             if (item) {
-                document.getElementById('bp-barcode').value = item.barcode || ""; 
-                document.getElementById('bp-name').value = item.name || "";
-                document.getElementById('bp-hsn').value = item.hsnCode || "";
-                document.getElementById('bp-gst').value = item.gstRate || "0"; 
-                document.getElementById('bp-cost').value = item.costPer || "0";
+                const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
+                const setChecked = (id, val) => { const el = document.getElementById(id); if(el) el.checked = val; };
+
+                setVal('bp-barcode', item.barcode || "");
+                setVal('bp-name', item.name || "");
+                setVal('bp-hsn', item.hsnCode || "");
+                setVal('bp-gst', item.gstRate || "0");
+                setVal('bp-cost', item.costPer || "0");
+                setVal('bp-mrp-print', item.mrpPrint || item.msp || "0");
                 
-                document.getElementById('bp-mrp-print').value = item.mrpPrint || item.msp || "0";
-                document.getElementById('bp-msp').value = item.msp || "0";
-                document.getElementById('bp-msp').setAttribute('data-synced', 'false');
-                
+                const mspEl = document.getElementById('bp-msp');
+                if (mspEl) {
+                    mspEl.value = item.msp || "0";
+                    mspEl.setAttribute('data-synced', 'false');
+                }
+
                 const isWs = item.isWholesale || false;
-                document.getElementById('bp-is-wholesale').checked = isWs;
-                document.getElementById('bp-wholesale-price').value = item.wholesalePrice || "";
-                document.getElementById('bp-wholesale-min-qty').value = item.wholesaleMinQty !== undefined ? item.wholesaleMinQty : "1";
+                setChecked('bp-is-wholesale', isWs);
+                setVal('bp-wholesale-price', item.wholesalePrice || "");
+                setVal('bp-wholesale-min-qty', item.wholesaleMinQty !== undefined ? item.wholesaleMinQty : "1");
                 toggleWholesaleFields(isWs);
 
-                document.getElementById('bp-min').value = item.minStock !== undefined ? item.minStock : "5";
-                document.getElementById('bp-has-expiry').checked = item.hasExpiry || false;
+                setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
+                setChecked('bp-has-expiry', item.hasExpiry || false);
                 
-                document.getElementById('bp-is-bulk').checked = item.isBulk || false;
-                document.getElementById('bulk-fields').style.display = item.isBulk ? 'block' : 'none';
-                document.getElementById('bp-bulk-unit').value = item.bulkUnitName || "";
-                document.getElementById('bp-bulk-qty').value = item.bulkMultiplier || "";
-                document.getElementById('bp-alt-msp').value = item.altMsp || "";
+                setChecked('bp-is-bulk', item.isBulk || false);
+                const bulkFields = document.getElementById('bulk-fields');
+                if (bulkFields) bulkFields.style.display = item.isBulk ? 'block' : 'none';
+                setVal('bp-bulk-unit', item.bulkUnitName || "");
+                setVal('bp-bulk-qty', item.bulkMultiplier || "");
+                setVal('bp-alt-msp', item.altMsp || "");
 
+                const stdToolkit = document.getElementById('standard-toolkit');
+                const jewToolkit = document.getElementById('jewellery-toolkit');
                 if (item.department === 'JEWELLERY') {
-                    document.getElementById('standard-toolkit').style.display = 'none';
-                    document.getElementById('jewellery-toolkit').style.display = 'block';
-                    document.getElementById('bp-purity').value = item.purity || "22K";
-                    document.getElementById('bp-gross-wt').value = item.grossWt || "";
-                    document.getElementById('bp-stone-wt').value = item.stoneWt || "0";
-                    document.getElementById('bp-net-wt').value = item.netWt || "";
-                    document.getElementById('bp-making-charge').value = item.makingCharge || "";
-                    document.getElementById('bp-making-type').value = item.makingType || "PER_GRAM";
+                    if (stdToolkit) stdToolkit.style.display = 'none';
+                    if (jewToolkit) jewToolkit.style.display = 'block';
+                    setVal('bp-purity', item.purity || "22K");
+                    setVal('bp-gross-wt', item.grossWt || "");
+                    setVal('bp-stone-wt', item.stoneWt || "0");
+                    setVal('bp-net-wt', item.netWt || "");
+                    setVal('bp-making-charge', item.makingCharge || "");
+                    setVal('bp-making-type', item.makingType || "PER_GRAM");
                 } else {
-                    document.getElementById('standard-toolkit').style.display = 'block';
-                    document.getElementById('jewellery-toolkit').style.display = 'none';
+                    if (stdToolkit) stdToolkit.style.display = 'block';
+                    if (jewToolkit) jewToolkit.style.display = 'none';
                 }
 
                 if(item.department) {
                     const deptEl = document.getElementById('bp-dept');
-                    if(!Array.from(deptEl.options).some(o => o.value === item.department)) deptEl.add(new Option(item.department, item.department));
-                    deptEl.value = item.department; 
+                    if(deptEl) {
+                        if(!Array.from(deptEl.options).some(o => o.value === item.department)) deptEl.add(new Option(item.department, item.department));
+                        deptEl.value = item.department; 
+                    }
                     updateCatDropdown();
                     
                     if(item.category) {
                         const catEl = document.getElementById('bp-cat');
-                        if(!Array.from(catEl.options).some(o => o.value === item.category)) catEl.add(new Option(item.category, item.category));
-                        catEl.disabled = false;
-                        catEl.value = item.category; 
+                        if(catEl) {
+                            if(!Array.from(catEl.options).some(o => o.value === item.category)) catEl.add(new Option(item.category, item.category));
+                            catEl.disabled = false;
+                            catEl.value = item.category; 
+                        }
                         updateSubcatDropdown();
                         
                         if(item.subCategory) {
                             const subcatEl = document.getElementById('bp-subcat');
-                            if(!Array.from(subcatEl.options).some(o => o.value === item.subCategory)) subcatEl.add(new Option(item.subCategory, item.subCategory));
-                            subcatEl.disabled = false;
-                            subcatEl.value = item.subCategory; 
+                            if(subcatEl) {
+                                if(!Array.from(subcatEl.options).some(o => o.value === item.subCategory)) subcatEl.add(new Option(item.subCategory, item.subCategory));
+                                subcatEl.disabled = false;
+                                subcatEl.value = item.subCategory; 
+                            }
                             renderSmartTemplate();
                             
                             const paramsContainer = document.getElementById('bp-dynamic-params');
-                            if(!document.getElementById('params-grid')) {
+                            if(paramsContainer && !document.getElementById('params-grid')) {
                                 paramsContainer.style.display = 'block';
                                 paramsContainer.innerHTML = '<div class="grid-2" id="params-grid"></div>';
                             }
@@ -1284,32 +1300,49 @@ function forceUppercase(inputElem) {
                         }
                     }
                 }
-                setTimeout(() => { document.getElementById('bp-unit').value = item.unit || "PIECES"; }, 50);
-                document.getElementById('bp-barcode').disabled = true;
+                setTimeout(() => { setVal('bp-unit', item.unit || "PIECES"); }, 50);
+                const barcodeEl = document.getElementById('bp-barcode');
+                if (barcodeEl) barcodeEl.disabled = true;
             }
         } else {
             if (saveAsNewBtn) saveAsNewBtn.style.display = 'none';
             if (deleteContainer) deleteContainer.style.display = 'none';
             if (saveBlueprintBtn) saveBlueprintBtn.innerText = "Save Blueprint";
 
-            document.getElementById('bp-barcode').disabled = false;
-            document.getElementById('bp-barcode').value = ""; document.getElementById('bp-name').value = "";
-            document.getElementById('bp-dept').value = ""; updateCatDropdown();
-            document.getElementById('bp-hsn').value = "";
-            document.getElementById('bp-gst').value = "0"; document.getElementById('bp-unit').value = "PIECES";
-            document.getElementById('bp-cost').value = "0"; document.getElementById('bp-msp').value = "";
-            document.getElementById('bp-min').value = "5"; 
-            document.getElementById('bp-has-expiry').checked = false;
-            document.getElementById('bp-dynamic-params').style.display = 'none';
+            const barcodeEl = document.getElementById('bp-barcode');
+            if (barcodeEl) { barcodeEl.disabled = false; barcodeEl.value = ""; }
             
-            document.getElementById('bp-is-bulk').checked = false;
-            document.getElementById('bulk-fields').style.display = 'none';
-            document.getElementById('bp-bulk-unit').value = "";
-            document.getElementById('bp-bulk-qty').value = "";
-            document.getElementById('bp-alt-msp').value = "";
+            const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
+            const setChecked = (id, val) => { const el = document.getElementById(id); if(el) el.checked = val; };
+
+            setVal('bp-name', "");
+            setVal('bp-dept', ""); 
+            updateCatDropdown();
+            setVal('bp-hsn', "");
+            setVal('bp-gst', "0"); 
+            setVal('bp-unit', "PIECES");
+            setVal('bp-cost', "0"); 
+            setVal('bp-msp', "");
+            setVal('bp-min', "5"); 
+            setChecked('bp-has-expiry', false);
+            
+            const dynParams = document.getElementById('bp-dynamic-params');
+            if (dynParams) dynParams.style.display = 'none';
+            
+            setChecked('bp-is-bulk', false);
+            const bulkFields = document.getElementById('bulk-fields');
+            if (bulkFields) bulkFields.style.display = 'none';
+            setVal('bp-bulk-unit', "");
+            setVal('bp-bulk-qty', "");
+            setVal('bp-alt-msp', "");
         }
-        document.getElementById('bulk-lbl-unit').innerText = document.getElementById('bp-unit').value;
-        updateProfitCalculations(); modal.style.display = 'flex';
+        
+        const bulkLblUnit = document.getElementById('bulk-lbl-unit');
+        const unitEl = document.getElementById('bp-unit');
+        if (bulkLblUnit && unitEl) bulkLblUnit.innerText = unitEl.value;
+        
+        updateProfitCalculations(); 
+        if (modal) modal.style.display = 'flex';
     }
 
     function closeBlueprintModal() { stopBlueprintScanner(); document.getElementById('blueprint-modal').style.display = 'none'; editingBlueprintId = null; }
