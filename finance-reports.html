@@ -51,12 +51,14 @@
         .btn-sync:hover { background: #bae6fd; }
         .btn-sync:active { transform: scale(0.97); }
 
-        .export-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 6px; }
+        .export-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 6px; }
         .btn-export { padding: 14px 12px; border-radius: 12px; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; border: none; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.05);}
         .btn-excel { background: #dcfce7; color: #166534; border: 2px solid #bbf7d0;}
         .btn-excel:hover { background: #bbf7d0; }
         .btn-pdf { background: #fee2e2; color: #991b1b; border: 2px solid #fecaca;}
         .btn-pdf:hover { background: #fecaca; }
+        .btn-tally { background: #fef9c3; color: #854d0e; border: 2px solid #fde047; }
+        .btn-tally:hover { background: #fde047; }
         .btn-export:active { transform: scale(0.98); }
 
         .custom-date-row { display: none; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; margin-top: 6px;}
@@ -204,12 +206,15 @@
             </div>
             
             <div style="border-top: 1px dashed var(--border); padding-top: 14px; margin-top: 4px;">
-                <label style="font-size:12px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:8px;"><i class="bi bi-file-earmark-spreadsheet-fill"></i> Export / Download Official CA Reports:</label>
+                <label style="font-size:12px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:8px;"><i class="bi bi-file-earmark-spreadsheet-fill"></i> Export / Download Official Reports & Tally Feeds:</label>
                 <div class="export-grid">
                     <button class="btn-export btn-pdf" onclick="exportPDF(false)"><i class="bi bi-file-earmark-pdf-fill"></i> Download PDF Report</button>
                     <button class="btn-export btn-pdf" onclick="exportPDF(true)"><i class="bi bi-share-fill"></i> Share PDF</button>
-                    <button class="btn-export btn-excel" onclick="exportExcel(false)"><i class="bi bi-file-earmark-excel-fill"></i> Save CA Excel Report</button>
-                    <button class="btn-export btn-excel" onclick="exportExcel(true)"><i class="bi bi-share-fill"></i> Share CA Excel</button>
+                    <button class="btn-export btn-excel" onclick="exportExcel(false)"><i class="bi bi-file-earmark-excel-fill"></i> Save CA Audit Excel</button>
+                    <button class="btn-export btn-excel" onclick="exportExcel(true)"><i class="bi bi-share-fill"></i> Share CA Audit Excel</button>
+                    <!-- NEW DEDICATED TALLY RAW FEEDS -->
+                    <button class="btn-export btn-tally" onclick="exportTallyFeed('sales', false)"><i class="bi bi-lightning-charge-fill"></i> Tally Sales Feed (GSTR-1)</button>
+                    <button class="btn-export btn-tally" onclick="exportTallyFeed('purchases', false)"><i class="bi bi-lightning-charge-fill"></i> Tally Expense Feed (ITC)</button>
                 </div>
             </div>
         </div>
@@ -922,10 +927,10 @@
     }
 
     // ==========================================
-    // EXPORT & SHARE ENGINES (PDF & EXCEL)
+    // EXPORT & SHARE ENGINES (PDF, EXCEL & TALLY)
     // ==========================================
 
-  async function exportPDF(isShare) {
+    async function exportPDF(isShare) {
         switchView('overview');
         document.getElementById('overlay-title').innerText = "Generating PDF Report...";
         document.getElementById('overlay-desc').innerText = "Please wait while we format executive charts and balances.";
@@ -935,7 +940,6 @@
         const element = document.getElementById('view-overview-section');
         const fileName = `Financial_Report_${Date.now()}.pdf`;
 
-        // Dynamically reduce scale on mobile devices (screens narrower than 768px) to prevent RAM crashes
         const isMobile = window.innerWidth < 768;
         const opt = {
             margin: 0.3,
@@ -946,12 +950,10 @@
         };
 
         try {
-            // Always generate a Blob first for consistent mobile handling
             const pdfBlob = await html2pdf().set(opt).from(element).output('blob');
             const file = new File([pdfBlob], fileName, { type: "application/pdf" });
 
             if (isShare) {
-                // Safely verify if the mobile OS supports sharing this specific PDF file
                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     await navigator.share({
                         title: 'Financial Report',
@@ -963,7 +965,6 @@
                     triggerDownload(pdfBlob, fileName);
                 }
             } else {
-                // Use our mobile-safe download trigger instead of .save()
                 triggerDownload(pdfBlob, fileName);
             }
         } catch (error) {
@@ -993,7 +994,7 @@
                 <td style="border:1px solid #cbd5e1;">${row.custGstin}</td>
                 <td style="border:1px solid #cbd5e1;">${row.mode}</td>
                 <td style="border:1px solid #cbd5e1;">${row.itemName}</td>
-                <td style="border:1px solid #cbd5e1; text-align:center; mso-number-format:'\@';">${row.hsn}</td>
+                <td style="border:1px solid #cbd5e1; text-align:center; mso-number-format:'\\@';">${row.hsn}</td>
                 <td style="border:1px solid #cbd5e1; text-align:right;">${row.qty}</td>
                 <td style="border:1px solid #cbd5e1; text-align:right;">₹ ${row.rate.toFixed(2)}</td>
                 <td style="border:1px solid #cbd5e1; text-align:right;">₹ ${row.base.toFixed(2)}</td>
@@ -1007,7 +1008,7 @@
 
         const hsnExcelRows = hsnSummaryList.map(row => `
             <tr>
-                <td style="border:1px solid #cbd5e1; text-align:center; mso-number-format:'\@'; font-weight:bold;">${row.hsn}</td>
+                <td style="border:1px solid #cbd5e1; text-align:center; mso-number-format:'\\@'; font-weight:bold;">${row.hsn}</td>
                 <td style="border:1px solid #cbd5e1;">${row.desc}</td>
                 <td style="border:1px solid #cbd5e1; text-align:center;">${row.uqc}</td>
                 <td style="border:1px solid #cbd5e1; text-align:right;">${row.qty.toFixed(2)}</td>
@@ -1114,7 +1115,6 @@
             </html>
         `;
 
-      // Append UTF-8 BOM (\uFEFF) so mobile spreadsheet apps read currency symbols (₹) correctly
         const blob = new Blob(['\uFEFF' + htmlTable], { 
             type: 'application/vnd.ms-excel;charset=utf-8;' 
         });
@@ -1123,7 +1123,6 @@
 
         try {
             if (isShare) {
-                // Check if mobile OS allows sharing Excel MIME types
                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     await navigator.share({
                         title: 'CA Financial Audit Report',
@@ -1147,18 +1146,119 @@
         }
     }
 
-function triggerDownload(blob, fileName) {
+    // --- NEW DEDICATED FLAT EXPORTER FOR TALLY PRIME ---
+    function exportTallyFeed(feedType, isShare) {
+        document.getElementById('overlay-title').innerText = "Compiling Flat Tally Feed...";
+        document.getElementById('overlay-desc').innerText = "Please wait while we format zero-styling machine data.";
+        document.getElementById('processing-overlay').style.display = 'flex';
+
+        let fileName = "";
+        let htmlTable = "";
+
+        if (feedType === 'sales') {
+            fileName = `Tally_Sales_Feed_${Date.now()}.xls`;
+            const rows = outwardSalesList.map(row => `
+                <tr>
+                    <td style="border:1px solid #cbd5e1;">Sales</td>
+                    <td style="border:1px solid #cbd5e1;">${row.billNo}</td>
+                    <td style="border:1px solid #cbd5e1;">${row.date}</td>
+                    <td style="border:1px solid #cbd5e1;">${row.custName}</td>
+                    <td style="border:1px solid #cbd5e1;">${row.custGstin}</td>
+                    <td style="border:1px solid #cbd5e1;">${row.mode}</td>
+                    <td style="border:1px solid #cbd5e1;">${row.itemName}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:center; mso-number-format:'\\@';">${row.hsn}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:right;">${row.qty}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:center;">${row.uqc}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:right;">${row.rate.toFixed(2)}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:right;">${row.base.toFixed(2)}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:center;">${row.gstRate}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:right;">${row.cgst.toFixed(2)}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:right;">${row.sgst.toFixed(2)}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:right;">${row.igst.toFixed(2)}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:right;">${row.total.toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            htmlTable = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="UTF-8"></head>
+                <body>
+                    <table border="1" cellpadding="4" cellspacing="0" style="font-family: Arial, sans-serif; border-collapse: collapse;">
+                        <tr style="background-color: #f8fafc; font-weight: bold;">
+                            <th>Voucher Type</th>
+                            <th>Bill Number</th>
+                            <th>Date</th>
+                            <th>Customer Name</th>
+                            <th>Customer GSTIN</th>
+                            <th>Payment Mode</th>
+                            <th>Item Name</th>
+                            <th>HSN Code</th>
+                            <th>Quantity</th>
+                            <th>Unit</th>
+                            <th>Rate</th>
+                            <th>Taxable Amount</th>
+                            <th>GST Rate (%)</th>
+                            <th>CGST Amount</th>
+                            <th>SGST Amount</th>
+                            <th>IGST Amount</th>
+                            <th>Total Invoice Value</th>
+                        </tr>
+                        ${rows || '<tr><td colspan="17" style="text-align:center;">No sales records found.</td></tr>'}
+                    </table>
+                </body>
+                </html>
+            `;
+        } else if (feedType === 'purchases') {
+            fileName = `Tally_Expense_Feed_${Date.now()}.xls`;
+            const rows = inwardExpenseList.map(row => `
+                <tr>
+                    <td style="border:1px solid #cbd5e1;">Payment</td>
+                    <td style="border:1px solid #cbd5e1;">${row.date}</td>
+                    <td style="border:1px solid #cbd5e1;">${row.category}</td>
+                    <td style="border:1px solid #cbd5e1;">${row.vendor}</td>
+                    <td style="border:1px solid #cbd5e1;">${row.mode}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:right;">${row.base.toFixed(2)}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:right;">${row.gst.toFixed(2)}</td>
+                    <td style="border:1px solid #cbd5e1; text-align:right;">${row.total.toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            htmlTable = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="UTF-8"></head>
+                <body>
+                    <table border="1" cellpadding="4" cellspacing="0" style="font-family: Arial, sans-serif; border-collapse: collapse;">
+                        <tr style="background-color: #f8fafc; font-weight: bold;">
+                            <th>Voucher Type</th>
+                            <th>Date</th>
+                            <th>Expense Head / Category</th>
+                            <th>Vendor / Description</th>
+                            <th>Payment Mode</th>
+                            <th>Pre-Tax Taxable Base</th>
+                            <th>Estimated ITC / GST</th>
+                            <th>Total Amount Paid</th>
+                        </tr>
+                        ${rows || '<tr><td colspan="8" style="text-align:center;">No expense records found.</td></tr>'}
+                    </table>
+                </body>
+                </html>
+            `;
+        }
+
+        const blob = new Blob(['\uFEFF' + htmlTable], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        triggerDownload(blob, fileName);
+        document.getElementById('processing-overlay').style.display = 'none';
+    }
+
+    function triggerDownload(blob, fileName) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = fileName;
-        a.target = '_blank'; // Required for iOS Safari compliance
+        a.target = '_blank'; 
         document.body.appendChild(a);
-        
-        // Trigger download
         a.click();
         
-        // Delay cleanup by 3 seconds so mobile OS download managers can capture the file
         setTimeout(() => {
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
