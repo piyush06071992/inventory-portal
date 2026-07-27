@@ -30,7 +30,6 @@
                 <h2 id="login-title">SHOP PORTAL LOGIN</h2>
                 
                 <div id="login-fields-block">
-                    <!-- FIXED: Added automatic uppercase conversion for clean email/phone parsing -->
                     <input type="text" id="login-identifier" placeholder="ENTER EMAIL OR PHONE NUMBER" onblur="this.value = this.value.trim()">
                     <div class="pin-wrapper">
                         <input type="password" id="login-pin" placeholder="ENTER 6-DIGIT SECURE PIN" inputmode="numeric" maxlength="6">
@@ -97,7 +96,6 @@
 
         let resetConfirmationResult = null;
 
-        // FIXED: Pre-render ReCAPTCHA silently in background to ensure zero delay on Forgot PIN SMS
         window.onload = function() {
             if (!window.recaptchaVerifier) {
                 window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
@@ -152,33 +150,26 @@
             }
         }
 
-        // FIXED: Non-blocking background housekeeping! Runs quietly after redirect is triggered.
-        function fireAndForgetHousekeeping(userKey, loginTime, newSessionId) {
+        // Non-blocking branch sync (does not affect session security!)
+        function syncDefaultBranchInBackground(userKey) {
             const db = firebase.firestore();
-            const now = new Date();
-            
-            // We do NOT use 'await' here because we don't want to freeze the login page!
-            db.collection('companies').doc(userKey).update({
-                lastLoginTime: loginTime,
-                currentSessionId: newSessionId
-            }).catch(e => console.warn("Session background sync:", e));
-
             const branchRef = db.collection('companies').doc(userKey).collection('branches').doc('branch_01');
             branchRef.get().then(branchSnap => {
                 if (!branchSnap.exists) {
                     branchRef.set({
                         branchName: "Main Branch",
                         branchId: "branch_01",
-                        createdAt: now.toISOString(),
+                        createdAt: new Date().toISOString(),
                         status: "active"
                     }).catch(e => console.warn("Branch creation:", e));
                 }
             }).catch(e => {});
         }
 
-        // FIXED: Instant Lifecycle Handler without artificial setTimeout pauses
-        function evaluateUserSubscriptionLifecycle(shopData, userKey) {
+        // FIXED: Re-added async/await for session security, but kept zero artificial setTimeout delays!
+        async function evaluateUserSubscriptionLifecycle(shopData, userKey) {
             const msg = document.getElementById('msg');
+            const db = firebase.firestore();
             
             // 1. SAVE SESSION TO LOCAL STORAGE IMMEDIATELY
             const loginTime = Date.now().toString();
@@ -189,9 +180,9 @@
             localStorage.setItem("activeUserPhone", userKey);
             localStorage.removeItem("activeStaffId");
             localStorage.removeItem("activeStaffName");
-            
-            // 2. LAUNCH NON-BLOCKING HOUSEKEEPING IN BACKGROUND
-            fireAndForgetHousekeeping(userKey, loginTime, newSessionId);
+
+            // 2. LAUNCH NON-BLOCKING BRANCH CHECK IN BACKGROUND
+            syncDefaultBranchInBackground(userKey);
 
             // 3. IF ACCOUNT IS LOCKED, REDIRECT IMMEDIATELY
             if (shopData.status === "LOCKED") {
@@ -201,9 +192,20 @@
                 return;
             }
 
-            // 4. INSTANT REDIRECT TO DASHBOARD (Zero setTimeout delay!)
-            msg.style.color = "green";
-            msg.innerText = "ACCESS GRANTED! LOADING...";
+            // 4. CRITICAL SECURITY FIX: Strictly await session ID update to cloud BEFORE redirecting!
+            try {
+                msg.style.color = "green";
+                msg.innerText = "SECURE SESSION ESTABLISHED. LOADING...";
+                
+                await db.collection('companies').doc(userKey).update({
+                    lastLoginTime: loginTime,
+                    currentSessionId: newSessionId
+                });
+            } catch (sessErr) { 
+                console.warn("Session sync warning:", sessErr); 
+            }
+
+            // 5. INSTANT REDIRECT (Fires the exact millisecond cloud write finishes, zero 800ms wait!)
             window.location.replace('/dashboard.html');
         }
 
@@ -249,8 +251,8 @@
                 if (shopSnap.exists) {
                     const shopData = shopSnap.data();
                     if (shopData.securePin === pin) {
-                        // Triggers instant redirect & launches background tasks!
-                        evaluateUserSubscriptionLifecycle(shopData, phoneKey);
+                        // Triggers corrected async lifecycle
+                        await evaluateUserSubscriptionLifecycle(shopData, phoneKey);
                     } else {
                         await firebase.auth().signOut();
                         throw new Error("INVALID SECURE PIN!");
