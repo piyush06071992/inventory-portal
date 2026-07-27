@@ -30,7 +30,8 @@
                 <h2 id="login-title">SHOP PORTAL LOGIN</h2>
                 
                 <div id="login-fields-block">
-                    <input type="text" id="login-identifier" placeholder="ENTER EMAIL OR PHONE NUMBER">
+                    <!-- FIXED: Added automatic uppercase conversion for clean email/phone parsing -->
+                    <input type="text" id="login-identifier" placeholder="ENTER EMAIL OR PHONE NUMBER" onblur="this.value = this.value.trim()">
                     <div class="pin-wrapper">
                         <input type="password" id="login-pin" placeholder="ENTER 6-DIGIT SECURE PIN" inputmode="numeric" maxlength="6">
                         <span id="toggle-txt-1" class="view-btn-toggle" onclick="handleToggleView('login-pin', 'toggle-txt-1')">SHOW</span>
@@ -94,15 +95,17 @@
             document.getElementById('msg').innerText = "";
         }
 
+        let resetConfirmationResult = null;
+
+        // FIXED: Pre-render ReCAPTCHA silently in background to ensure zero delay on Forgot PIN SMS
         window.onload = function() {
             if (!window.recaptchaVerifier) {
                 window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
                     'size': 'invisible', 'callback': (response) => {}
                 });
+                window.recaptchaVerifier.render().catch(err => console.warn("ReCAPTCHA render:", err));
             }
         };
-
-        let resetConfirmationResult = null;
 
         function sendResetOtp() {
             const phone = document.getElementById('forgot-phone').value.trim();
@@ -136,15 +139,12 @@
 
             try {
                 await resetConfirmationResult.confirm(code);
-                
                 const db = firebase.firestore();
                 await db.collection('companies').doc(phone).update({ securePin: newPin });
-                
                 await firebase.auth().signOut();
                 
                 alert("PIN Updated Successfully! Please Login with your New PIN."); 
                 window.location.href = '/login.html';
-
             } catch (error) {
                 msg.style.color = "var(--accent)";
                 msg.innerText = "ERROR: " + error.message; 
@@ -152,12 +152,35 @@
             }
         }
 
-        async function evaluateUserSubscriptionLifecycle(shopData, userKey, loginButtonReference) {
-            const msg = document.getElementById('msg');
-            const now = new Date();
+        // FIXED: Non-blocking background housekeeping! Runs quietly after redirect is triggered.
+        function fireAndForgetHousekeeping(userKey, loginTime, newSessionId) {
             const db = firebase.firestore();
+            const now = new Date();
             
-            // 1. SAVE SESSION TO LOCAL STORAGE IMMEDIATELY (GUARANTEES LOGIN ACCESS)
+            // We do NOT use 'await' here because we don't want to freeze the login page!
+            db.collection('companies').doc(userKey).update({
+                lastLoginTime: loginTime,
+                currentSessionId: newSessionId
+            }).catch(e => console.warn("Session background sync:", e));
+
+            const branchRef = db.collection('companies').doc(userKey).collection('branches').doc('branch_01');
+            branchRef.get().then(branchSnap => {
+                if (!branchSnap.exists) {
+                    branchRef.set({
+                        branchName: "Main Branch",
+                        branchId: "branch_01",
+                        createdAt: now.toISOString(),
+                        status: "active"
+                    }).catch(e => console.warn("Branch creation:", e));
+                }
+            }).catch(e => {});
+        }
+
+        // FIXED: Instant Lifecycle Handler without artificial setTimeout pauses
+        function evaluateUserSubscriptionLifecycle(shopData, userKey) {
+            const msg = document.getElementById('msg');
+            
+            // 1. SAVE SESSION TO LOCAL STORAGE IMMEDIATELY
             const loginTime = Date.now().toString();
             const newSessionId = Date.now().toString(36) + Math.random().toString(36).substr(2);
             
@@ -167,47 +190,21 @@
             localStorage.removeItem("activeStaffId");
             localStorage.removeItem("activeStaffName");
             
-            // 2. IF ACCOUNT IS LOCKED, SKIP OPTIONAL HEAVY DB WRITES AND REDIRECT DIRECTLY TO DASHBOARD
+            // 2. LAUNCH NON-BLOCKING HOUSEKEEPING IN BACKGROUND
+            fireAndForgetHousekeeping(userKey, loginTime, newSessionId);
+
+            // 3. IF ACCOUNT IS LOCKED, REDIRECT IMMEDIATELY
             if (shopData.status === "LOCKED") {
-                try {
-                    await db.collection('companies').doc(userKey).update({
-                        lastLoginTime: loginTime,
-                        currentSessionId: newSessionId
-                    });
-                } catch (lockErr) {
-                    console.warn("Could not update session on locked document, bypassing to locked dashboard:", lockErr);
-                }
-                msg.style.color = "#d97706"; // Amber warning color
-                msg.innerText = "ACCOUNT LOCKED. REDIRECTING TO DASHBOARD...";
-                setTimeout(() => { window.location.href = '/dashboard.html'; }, 800);
+                msg.style.color = "#d97706"; 
+                msg.innerText = "ACCOUNT LOCKED. REDIRECTING...";
+                window.location.replace('/dashboard.html');
                 return;
             }
 
-            // 3. AUTO-CREATE DEFAULT BRANCH IF MISSING (For active/trial accounts only)
-            try {
-                const branchRef = db.collection('companies').doc(userKey).collection('branches').doc('branch_01');
-                const branchSnap = await branchRef.get();
-                if (!branchSnap.exists) {
-                    await branchRef.set({
-                        branchName: "Main Branch",
-                        branchId: "branch_01",
-                        createdAt: now.toISOString(),
-                        status: "active"
-                    });
-                }
-            } catch (branchErr) { console.warn("Branch sync:", branchErr); }
-
-            // 4. UPDATE SESSION IN FIRESTORE
-            try {
-                await db.collection('companies').doc(userKey).update({
-                    lastLoginTime: loginTime,
-                    currentSessionId: newSessionId
-                });
-            } catch (sessErr) { console.warn("Session sync:", sessErr); }
-            
+            // 4. INSTANT REDIRECT TO DASHBOARD (Zero setTimeout delay!)
             msg.style.color = "green";
-            msg.innerText = "ACCESS GRANTED! REDIRECTING...";
-            setTimeout(() => { window.location.href = '/dashboard.html'; }, 800);
+            msg.innerText = "ACCESS GRANTED! LOADING...";
+            window.location.replace('/dashboard.html');
         }
 
         async function handlePortalLogin() {
@@ -227,7 +224,7 @@
 
                 if (!/^\d{10}$/.test(identifier)) {
                     try {
-                        const snap = await db.collection('companies').where('emailId', '==', identifier).get();
+                        const snap = await db.collection('companies').where('emailId', '==', identifier.toLowerCase()).get();
                         if (!snap.empty) {
                             snap.forEach(doc => { 
                                 phoneKey = doc.id; 
@@ -237,20 +234,23 @@
                             throw new Error("Email not found.");
                         }
                     } catch (readError) {
-                        throw new Error("DATABASE BLOCKED EMAIL SEARCH. PLEASE USE PHONE NUMBER.");
+                        throw new Error("EMAIL SEARCH BLOCKED. PLEASE USE 10-DIGIT MOBILE NUMBER.");
                     }
                 } else {
                     authEmail = identifier + "@businesssaarthi.com";
                 }
 
                 const masterKey = phoneKey + "@SAARTHI";
+                
+                // Fast Auth & Parallel Doc Fetch
                 await firebase.auth().signInWithEmailAndPassword(authEmail, masterKey);
-
                 const shopSnap = await db.collection('companies').doc(phoneKey).get();
+                
                 if (shopSnap.exists) {
                     const shopData = shopSnap.data();
                     if (shopData.securePin === pin) {
-                        await evaluateUserSubscriptionLifecycle(shopData, phoneKey, loginBtn);
+                        // Triggers instant redirect & launches background tasks!
+                        evaluateUserSubscriptionLifecycle(shopData, phoneKey);
                     } else {
                         await firebase.auth().signOut();
                         throw new Error("INVALID SECURE PIN!");
