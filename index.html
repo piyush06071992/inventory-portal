@@ -93,7 +93,8 @@
                 <div id="registration-fields" style="display: none;">
                     <div class="form-group">
                         <label>Business Name *</label>
-                        <input type="text" id="biz-name" placeholder="e.g. SHARMA TRADERS" oninput="this.value = this.value.toUpperCase()">
+                        <!-- FIXED: Uses CSS text-transform and onblur to prevent Android IME composition conflicts -->
+                        <input type="text" id="biz-name" placeholder="e.g. SHARMA TRADERS" style="text-transform: uppercase;" onblur="this.value = this.value.toUpperCase()">
                     </div>
                     
                     <div class="form-group">
@@ -240,14 +241,23 @@
 
         let confirmationResultObj = null;
 
+        // FIXED: Pre-render ReCAPTCHA in the background on load to eliminate SMS dispatch delays
         window.onload = function() {
             window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
-                'size': 'invisible', 'callback': (response) => {}
+                'size': 'invisible', 
+                'callback': (response) => {}
+            });
+            
+            window.recaptchaVerifier.render().then((widgetId) => {
+                window.recaptchaWidgetId = widgetId;
+            }).catch((err) => {
+                console.warn("ReCAPTCHA background render failed:", err);
             });
         };
 
         async function handleRegistration() {
-            const bizName = document.getElementById('biz-name').value.trim();
+            // FIXED: Securely convert to uppercase in JS without mutating live typing
+            const bizName = document.getElementById('biz-name').value.trim().toUpperCase();
             const email = document.getElementById('email-id').value.trim();
             const phone = document.getElementById('phone-num').value.trim();
             const pin = document.getElementById('pin').value;
@@ -301,15 +311,22 @@
                 .catch((error) => {
                     console.error("SMS Delivery Failed:", error);
                     msg.style.color = "var(--accent)"; msg.innerText = "SMS ERROR: " + error.message;
+                    
+                    // Reset reCAPTCHA safely on failure
+                    if (window.recaptchaVerifier) {
+                        window.recaptchaVerifier.render().then(function(widgetId) {
+                            grecaptcha.reset(widgetId);
+                        });
+                    }
                 })
                 .finally(() => {
                     regBtn.innerText = "SUBMIT REQUEST"; 
-                    toggleSubmitButton(); // Restores appropriate button state
+                    toggleSubmitButton();
                 });
         }
 
         async function verifyOtpCode() {
-            const bizName = document.getElementById('biz-name').value.trim();
+            const bizName = document.getElementById('biz-name').value.trim().toUpperCase();
             const email = document.getElementById('email-id').value.trim();
             const phone = document.getElementById('phone-num').value.trim();
             const pin = document.getElementById('pin').value;
