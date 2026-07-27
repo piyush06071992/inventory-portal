@@ -856,7 +856,7 @@ function forceUppercase(inputElem) {
                     <div class="grid-card" onclick="openItemDetailsModal('${item.docId}')" style="${cardStyle}">
                         <div class="grid-card-top">
                             <span class="dept-badge"><i class="bi ${deptIcon}" style="color:var(--primary); font-size:14px;"></i> ${deptName}</span>
-                            <div class="grid-card-edit" title="Edit Item Blueprint"><i class="bi bi-pencil-fill" style="font-size:11px;"></i></div>
+                            <div class="grid-card-edit" title="Edit Item Blueprint" onclick="event.stopPropagation(); openBlueprintModal('${item.docId}')"><i class="bi bi-pencil-fill" style="font-size:11px;"></i></div>
                         </div>
                         <div class="grid-card-content">
                             <div class="grid-card-title" style="font-size:15px; margin-bottom:4px; color:var(--navy);">${cleanStr(item.name)}</div>
@@ -1191,19 +1191,25 @@ function forceUppercase(inputElem) {
         }
     };
 
-    function openBlueprintModal(docId = null) {
+function openBlueprintModal(docId = null) {
         editingBlueprintId = docId;
         const modal = document.getElementById('blueprint-modal');
         populateDeptDropdown();
 
         if (docId) {
-            document.getElementById('btn-save-as-new').style.display = 'block';
-            document.getElementById('btn-save-blueprint').innerText = "Update Item";
+            const saveAsNewBtn = document.getElementById('btn-save-as-new');
+            if (saveAsNewBtn) saveAsNewBtn.style.display = 'block';
+
+            const saveBlueprintBtn = document.getElementById('btn-save-blueprint');
+            if (saveBlueprintBtn) saveBlueprintBtn.innerText = "Update Item";
             
-            if (!activeStaffId || assignedBranch === "admin") {
-                document.getElementById('delete-btn-container').style.display = 'block';
-            } else {
-                document.getElementById('delete-btn-container').style.display = 'none';
+            const deleteContainer = document.getElementById('delete-btn-container');
+            if (deleteContainer) {
+                if (!activeStaffId || assignedBranch === "admin") {
+                    deleteContainer.style.display = 'block';
+                } else {
+                    deleteContainer.style.display = 'none';
+                }
             }
 
        const item = rawInventory.find(i => i.docId === docId);
