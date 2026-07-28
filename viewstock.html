@@ -284,6 +284,10 @@
             <i class="bi bi-pencil-square" style="color:var(--primary);"></i> Item Master Blueprint
         </h2>
         
+        <div id="open-db-status" style="display:none; background:#f0fdf4; border:1px solid #86efac; color:#166534; padding:8px 12px; border-radius:8px; font-size:11px; font-weight:800; margin-bottom:12px; align-items:center; gap:6px;">
+            <i class="bi bi-check-circle-fill" style="color:#16a34a;"></i> <span>Auto-loaded from Global Open DB! Just add price and tax.</span>
+        </div>
+
         <div class="modal-section-title"><i class="bi bi-tag-fill"></i> 1. Identity & Classification</div>
         <div class="resp-grid-2" style="margin-bottom: 12px;">
             <div>
@@ -1447,14 +1451,130 @@ window.addComboItemRow = function(selectedDocId = '', defaultQty = 1) {
         `;
         listEl.insertAdjacentHTML('beforeend', html);
     };
-    window.autoPullItemData = function() {
-        const barcode = document.getElementById('bp-barcode').value.trim();
+
+    // --- 100% FREE & LEGAL OPEN FOOD / COSMETICS API INTEGRATION ---
+    async function fetchFromOpenData(barcode) {
+        if (!barcode || barcode.startsWith("SYS-") || barcode.length < 8) return null;
+        
+        const statusEl = document.getElementById('open-db-status');
+        if(statusEl) {
+            statusEl.style.display = 'flex';
+            statusEl.style.background = '#fef9c3';
+            statusEl.style.borderColor = '#fde047';
+            statusEl.style.color = '#854d0e';
+            statusEl.innerHTML = `<i class="bi bi-cloud-download-fill bi-spin"></i> <span>Checking Global Open Food & Cosmetics DB...</span>`;
+        }
+
+        try {
+            // Check Open Food Facts first
+            let res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json`);
+            let data = await res.json();
+            
+            // If not found, check Open Beauty Facts (Cosmetics)
+            if (data.status !== 1) {
+                res = await fetch(`https://world.openbeautyfacts.org/api/v2/product/${barcode}.json`);
+                data = await res.json();
+            }
+
+            if (data.status === 1 && data.product) {
+                const p = data.product;
+                const name = p.product_name || p.product_name_en || p.generic_name || "";
+                const brand = p.brands || "";
+                const quantity = p.quantity || "";
+                const categories = p.categories ? p.categories.split(',') : [];
+                
+                if(statusEl) {
+                    statusEl.style.background = '#f0fdf4';
+                    statusEl.style.borderColor = '#86efac';
+                    statusEl.style.color = '#166534';
+                    statusEl.innerHTML = `<i class="bi bi-check-circle-fill" style="color:#16a34a;"></i> <span>Auto-loaded from Global Open DB! Just add price and tax.</span>`;
+                }
+                return { name, brand, quantity, categories };
+            }
+        } catch(e) { console.warn("Open DB Check error:", e); }
+        
+        if(statusEl) statusEl.style.display = 'none';
+        return null;
+    }
+
+    window.autoPullItemData = async function() {
+        const barcodeEl = document.getElementById('bp-barcode');
+        const barcode = barcodeEl.value.trim();
         if (!barcode) return;
         
+        // 1. Check local inventory first
         const item = rawInventory.find(i => i.barcode === barcode);
         if (item) {
             openBlueprintModal(item.docId);
             document.getElementById('bp-barcode').value = item.barcode; 
+            return;
+        }
+
+        // 2. If new barcode, check Open Food / Beauty Facts automatically!
+        const openData = await fetchFromOpenData(barcode);
+        if (openData && openData.name) {
+            const nameEl = document.getElementById('bp-name');
+            let fullName = openData.name.toUpperCase();
+            if (openData.brand && !fullName.includes(openData.brand.toUpperCase())) {
+                fullName = `${openData.brand.toUpperCase()} ${fullName}`;
+            }
+            nameEl.value = fullName.replace(/\s{2,}/g, ' ');
+            
+            // Auto-detect Department if GROCERY or COSMETICS
+            const deptEl = document.getElementById('bp-dept');
+            let matchedDept = "";
+            const catsStr = openData.categories.join(' ').toUpperCase();
+            if (catsStr.includes('BEAUTY') || catsStr.includes('COSMETIC') || catsStr.includes('SKIN') || catsStr.includes('HAIR') || catsStr.includes('SOAP')) {
+                matchedDept = "COSMETICS";
+            } else if (catsStr.includes('FOOD') || catsStr.includes('BEVERAGE') || catsStr.includes('SNACK') || catsStr.includes('BISCUIT') || catsStr.includes('GROCERY')) {
+                matchedDept = "GROCERY";
+            }
+            
+            if (matchedDept && deptEl) {
+                if(!Array.from(deptEl.options).some(o => o.value === matchedDept)) deptEl.add(new Option(matchedDept, matchedDept));
+                deptEl.value = matchedDept;
+                updateCatDropdown();
+            }
+
+            // Add Brand or Quantity as Custom Parameters automatically!
+            if (openData.brand || openData.quantity) {
+                const paramsContainer = document.getElementById('bp-dynamic-params');
+                if(paramsContainer && !document.getElementById('params-grid')) {
+                    paramsContainer.style.display = 'block';
+                    paramsContainer.innerHTML = '<div class="resp-grid-3" id="params-grid"></div>';
+                }
+                
+                if (openData.brand) {
+                    const bVal = openData.brand.split(',')[0].trim().toUpperCase();
+                    injectParamSelect("BRAND");
+                    const el = document.getElementById(`bp-param-BRAND`);
+                    if(el) {
+                        if(!Array.from(el.options).some(o => o.value === bVal)) el.add(new Option(bVal, bVal));
+                        el.value = bVal;
+                    }
+                }
+                if (openData.quantity) {
+                    const qVal = openData.quantity.toUpperCase().trim();
+                    injectParamSelect("QUANTITY");
+                    const el = document.getElementById(`bp-param-QUANTITY`);
+                    if(el) {
+                        if(!Array.from(el.options).some(o => o.value === qVal)) el.add(new Option(qVal, qVal));
+                        el.value = qVal;
+                    }
+                    
+                    // Auto-select unit if KG or LITRES detected
+                    const unitEl = document.getElementById('bp-unit');
+                    if (qVal.includes('KG') || qVal.includes('G') || qVal.includes('GRAM')) {
+                        unitEl.value = 'KG'; updateUnitLabels('KG');
+                    } else if (qVal.includes('L') || qVal.includes('ML') || qVal.includes('LITRE')) {
+                        unitEl.value = 'LITRES'; updateUnitLabels('LITRES');
+                    }
+                }
+            }
+            
+            barcodeEl.style.borderColor = "var(--emerald)";
+            barcodeEl.style.backgroundColor = "#f0fdf4";
+            checkIfItemChanged();
         }
     };
 
@@ -1526,6 +1646,8 @@ window.addComboItemRow = function(selectedDocId = '', defaultQty = 1) {
         const saveAsNewBtn = document.getElementById('btn-save-as-new');
         const saveBlueprintBtn = document.getElementById('btn-save-blueprint');
         const deleteContainer = document.getElementById('delete-btn-container');
+        const statusEl = document.getElementById('open-db-status');
+        if(statusEl) statusEl.style.display = 'none';
 
         if (docId) {
             if (saveAsNewBtn) saveAsNewBtn.style.display = 'none'; // Hidden until edit detected
@@ -1653,7 +1775,11 @@ window.addComboItemRow = function(selectedDocId = '', defaultQty = 1) {
                 }, 100);
                 
                 const barcodeEl = document.getElementById('bp-barcode');
-                if (barcodeEl) barcodeEl.disabled = true;
+                if (barcodeEl) {
+                    barcodeEl.disabled = true;
+                    barcodeEl.style.borderColor = "var(--border)";
+                    barcodeEl.style.backgroundColor = "#e2e8f0";
+                }
             }
         } else {
             originalItemSnapshot = null;
@@ -1662,7 +1788,12 @@ window.addComboItemRow = function(selectedDocId = '', defaultQty = 1) {
             if (saveBlueprintBtn) saveBlueprintBtn.innerText = "Save Blueprint";
 
             const barcodeEl = document.getElementById('bp-barcode');
-            if (barcodeEl) { barcodeEl.disabled = false; barcodeEl.value = ""; }
+            if (barcodeEl) { 
+                barcodeEl.disabled = false; 
+                barcodeEl.value = ""; 
+                barcodeEl.style.borderColor = "var(--border)";
+                barcodeEl.style.backgroundColor = "var(--bg)";
+            }
             
             const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
             const setChecked = (id, val) => { const el = document.getElementById(id); if(el) el.checked = val; };
