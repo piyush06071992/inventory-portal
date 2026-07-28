@@ -94,8 +94,8 @@
         <div class="warning-banner">
             <i class="bi bi-exclamation-triangle-fill"></i>
             <div>
-                <strong style="font-size: 15px; display: block; margin-bottom: 4px;">ACTIVE CONFIGURATION: 5-COLUMN SCHEMA</strong>
-                Configured headers: <strong>Department</strong>, <strong>Category</strong>, <strong>Sub-Category</strong>, <strong>Default Unit of Sale</strong>, and <strong>Barcode</strong>.
+                <strong style="font-size: 15px; display: block; margin-bottom: 4px;">EMPTY TAXONOMY SCHEMA</strong>
+                Configured columns: <strong>Department</strong>, <strong>Category</strong>, <strong>Sub-Category</strong>, <strong>Default Unit of Sale</strong>, and <strong>Barcode</strong>. Use the button below to add your entries.
             </div>
         </div>
 
@@ -149,10 +149,8 @@
             "FOOTWEAR": "जूते-चप्पल", "COSMETICS": "सौंदर्य प्रसाधन", "DAILY NEEDS": "रोजमर्रा की जरूरतें"
         };
 
-        let tableData = [
-            { id: "row_1", dept: "GROCERY (किराना)", cat: "RICE (चावल)", subcat: "BASMATI RICE (बासमती चावल)", unit: "KG", barcode: "" },
-            { id: "row_2", dept: "HARDWARE (हार्डवेयर)", cat: "PLUMBING (प्लंबिंग)", subcat: "TAPS (नल)", unit: "PIECES", barcode: "" }
-        ];
+        // Initialized empty as requested
+        let tableData = [];
 
         let hasDuplicates = false;
 
@@ -251,15 +249,12 @@
             renderTableSpreadsheet();
             setTimeout(() => {
                 const newInputs = document.querySelectorAll(`input[onchange*="${newRow.id}"]`);
-                if(newInputs && newInputs[2]) newInputs[2].focus();
+                if(newInputs && newInputs[1]) newInputs[1].focus();
             }, 50);
         }
 
         function executeRowDeletion(id) {
             tableData = tableData.filter(r => r.id !== id);
-            if(tableData.length === 0) {
-                tableData.push({ id: "row_" + Date.now(), dept: "", cat: "", subcat: "", unit: "", barcode: "" });
-            }
             checkForDuplicates();
             renderTableSpreadsheet();
         }
@@ -281,6 +276,19 @@
         function renderTableSpreadsheet() {
             const container = document.getElementById('table-body');
             container.innerHTML = "";
+
+            if (tableData.length === 0) {
+                container.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align:center; padding:30px; color:var(--text-light);">
+                            <p style="margin:0 0 10px 0; font-weight:700;">No taxonomy entries found. Click below to add your first row.</p>
+                            <button class="btn btn-primary" style="margin:0 auto;" onclick="insertInitialRow()"><i class="bi bi-plus-lg"></i> Add First Row</button>
+                        </td>
+                    </tr>
+                `;
+                document.getElementById('row-count').innerText = 0;
+                return;
+            }
 
             const searchTerm = document.getElementById('search-bar').value.toUpperCase();
             const filterDept = document.getElementById('filter-dept').value;
@@ -326,6 +334,14 @@
             document.getElementById('row-count').innerText = displayCount;
         }
 
+        function insertInitialRow() {
+            tableData.push({
+                id: "row_" + Date.now(),
+                dept: "", cat: "", subcat: "", unit: "", barcode: ""
+            });
+            renderTableSpreadsheet();
+        }
+
         async function saveToCloud() {
             if(hasDuplicates) return alert("Cannot save. Please fix duplicate entries marked in red.");
 
@@ -369,7 +385,9 @@
                     populateDeptFilter();
                     renderTableSpreadsheet();
                 } else {
-                    alert("No cloud runtime found. Using default template.");
+                    tableData = [];
+                    renderTableSpreadsheet();
+                    alert("No cloud runtime found. Table is empty.");
                 }
             } catch(err) {
                 alert("Firestore Load Error: " + err.message);
