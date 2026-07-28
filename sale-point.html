@@ -2132,7 +2132,7 @@
         finalSaleData.items = [...cart];
         finalSaleData.date = new Date().toLocaleString();
         
-        if (selectedCustomer) {
+       if (selectedCustomer) {
             finalSaleData.name = selectedCustomer.name;
             finalSaleData.phone = selectedCustomer.phone;
         } else if (mode === 'UDHAAR') {
@@ -2140,8 +2140,23 @@
             finalSaleData.phone = document.getElementById('new-cust-phone').value.trim();
         } else {
             const rawSearch = document.getElementById('customer-search').value.trim();
-            if (/^\d{10}$/.test(rawSearch)) { finalSaleData.phone = rawSearch; finalSaleData.name = ""; }
-            else { finalSaleData.name = ""; finalSaleData.phone = ""; }
+            if (/^\d{10}$/.test(rawSearch)) { 
+                finalSaleData.phone = rawSearch; 
+                finalSaleData.name = "CUSTOMER"; 
+            } else if (rawSearch) {
+                // Extracts name and optional phone if typed directly into the box
+                let phoneMatch = rawSearch.match(/\d{10}/);
+                if (phoneMatch) {
+                    finalSaleData.phone = phoneMatch[0];
+                    finalSaleData.name = rawSearch.replace(phoneMatch[0], '').replace(/[()-]/g, '').trim().toUpperCase() || "CUSTOMER";
+                } else {
+                    finalSaleData.name = rawSearch.toUpperCase();
+                    finalSaleData.phone = "";
+                }
+            } else { 
+                finalSaleData.name = ""; 
+                finalSaleData.phone = ""; 
+            }
         }
         
         const db = firebase.firestore(); const batch = db.batch(); let saleCost = 0;
