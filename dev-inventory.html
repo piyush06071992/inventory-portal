@@ -52,7 +52,7 @@
         .filter-input:focus { border-color: var(--primary); }
 
         .table-container { flex-grow: 1; overflow-x: auto; background: var(--bg); border-radius: 12px; border: 1px solid var(--border); }
-        table { width: 100%; border-collapse: collapse; min-width: 1100px; }
+        table { width: 100%; border-collapse: collapse; min-width: 1250px; }
         th { background: var(--navy); color: white; text-align: left; padding: 12px 10px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; position: sticky; top: 0; z-index: 10;}
         td { padding: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); background: white; position: relative;}
         td:last-child { border-right: none; }
@@ -94,8 +94,8 @@
         <div class="warning-banner">
             <i class="bi bi-exclamation-triangle-fill"></i>
             <div>
-                <strong style="font-size: 15px; display: block; margin-bottom: 4px;">EMPTY TAXONOMY SCHEMA</strong>
-                Configured columns: <strong>Department</strong>, <strong>Category</strong>, <strong>Sub-Category</strong>, <strong>Default Unit of Sale</strong>, and <strong>Barcode</strong>. Use the button below to add your entries.
+                <strong style="font-size: 15px; display: block; margin-bottom: 4px;">TAXONOMY SCHEMA CONFIGURATION</strong>
+                Configured columns: <strong>Department</strong>, <strong>Category</strong>, <strong>Sub-Category</strong>, <strong>Product Name</strong>, <strong>Default Unit</strong>, and <strong>Barcode</strong>.
             </div>
         </div>
 
@@ -118,13 +118,14 @@
             <table id="taxonomy-table">
                 <thead>
                     <tr>
-                        <th style="width: 6%;">S.No.</th>
-                        <th style="width: 22%;">Department</th>
-                        <th style="width: 22%;">Category</th>
-                        <th style="width: 20%;">Sub-Category</th>
-                        <th style="width: 12%;">Default Unit of Sale</th>
-                        <th style="width: 10%;">Barcode</th>
-                        <th style="width: 8%; text-align: center;">Actions</th>
+                        <th style="width: 5%;">S.No.</th>
+                        <th style="width: 18%;">Department</th>
+                        <th style="width: 18%;">Category</th>
+                        <th style="width: 18%;">Sub-Category</th>
+                        <th style="width: 16%;">Product Name</th>
+                        <th style="width: 11%;">Default Unit</th>
+                        <th style="width: 9%;">Barcode</th>
+                        <th style="width: 5%; text-align: center;">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="table-body">
@@ -149,9 +150,7 @@
             "FOOTWEAR": "जूते-चप्पल", "COSMETICS": "सौंदर्य प्रसाधन", "DAILY NEEDS": "रोजमर्रा की जरूरतें"
         };
 
-        // Initialized empty as requested
         let tableData = [];
-
         let hasDuplicates = false;
 
         function forceUpper(inputElem) {
@@ -240,7 +239,7 @@
 
             const newRow = {
                 id: "row_" + Date.now() + Math.floor(Math.random() * 1000),
-                dept: parentDept, cat: parentCat, subcat: "", unit: "", barcode: ""
+                dept: parentDept, cat: parentCat, subcat: "", productName: "", unit: "", barcode: ""
             };
             
             if (idx !== -1) tableData.splice(idx + 1, 0, newRow);
@@ -280,7 +279,7 @@
             if (tableData.length === 0) {
                 container.innerHTML = `
                     <tr>
-                        <td colspan="7" style="text-align:center; padding:30px; color:var(--text-light);">
+                        <td colspan="8" style="text-align:center; padding:30px; color:var(--text-light);">
                             <p style="margin:0 0 10px 0; font-weight:700;">No taxonomy entries found. Click below to add your first row.</p>
                             <button class="btn btn-primary" style="margin:0 auto;" onclick="insertInitialRow()"><i class="bi bi-plus-lg"></i> Add First Row</button>
                         </td>
@@ -307,7 +306,7 @@
                 if(cNum>0) serialNo += "." + cNum;
                 if(sNum>0) serialNo += "." + sNum;
 
-                let textMatch = (row.dept+row.cat+row.subcat+row.barcode).toUpperCase().includes(searchTerm);
+                let textMatch = (row.dept+row.cat+row.subcat+row.productName+row.barcode).toUpperCase().includes(searchTerm);
                 let deptMatch = (filterDept === "ALL" || row.dept === filterDept);
                 
                 if (!textMatch || !deptMatch) return;
@@ -321,6 +320,7 @@
                     <td><input type="text" placeholder="e.g. GROCERY" value="${row.dept || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'dept', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'dept')"></td>
                     <td><input type="text" placeholder="e.g. RICE" value="${row.cat || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'cat', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'cat')"></td>
                     <td><input type="text" placeholder="e.g. BASMATI" value="${row.subcat || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'subcat', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'subcat')"></td>
+                    <td><input type="text" placeholder="e.g. AASHIRVAAD ATTA" value="${row.productName || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'productName', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'productName')"></td>
                     <td><input type="text" placeholder="e.g. KG" value="${row.unit || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'unit', this.value)"></td>
                     <td><input type="text" placeholder="e.g. 8901058..." value="${row.barcode || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'barcode', this.value)"></td>
                     <td class="action-cell">
@@ -337,7 +337,7 @@
         function insertInitialRow() {
             tableData.push({
                 id: "row_" + Date.now(),
-                dept: "", cat: "", subcat: "", unit: "", barcode: ""
+                dept: "", cat: "", subcat: "", productName: "", unit: "", barcode: ""
             });
             renderTableSpreadsheet();
         }
@@ -348,7 +348,7 @@
             const db = firebase.firestore();
             const saveBtn = document.getElementById('save-btn');
             
-            const sanitizedData = tableData.filter(r => r.dept || r.cat || r.subcat || r.unit || r.barcode);
+            const sanitizedData = tableData.filter(r => r.dept || r.cat || r.subcat || r.productName || r.unit || r.barcode);
             
             saveBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> STORING...`;
             saveBtn.disabled = true;
