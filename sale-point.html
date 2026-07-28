@@ -850,16 +850,36 @@
             return;
         }
 
-        filtered.forEach(item => {
+    filtered.forEach(item => {
             const isOut = item.qty <= 0;
             const cleanName = item.name ? item.name.replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
+            
+            // Build parameter chips
+            let paramChips = '';
+            if (item.customParams) {
+                Object.entries(item.customParams).forEach(([pk, pval]) => {
+                    if (pval) paramChips += `<span style="background:#e2e8f0; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; color:#334155; margin-right:4px; display:inline-block;">${pk}: ${pval}</span>`;
+                });
+            }
+
+            // Build packaging badge
+            let packBadge = '';
+            if (item.isBulk || item.itemType === 'multi_unit') {
+                const mult = item.bulkMultiplier || 1;
+                packBadge = `<span style="background:#fef3c7; color:#d97706; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:900; border:1px solid #fde68a; display:inline-block; margin-top:4px;">📦 1 ${item.bulkUnitName || 'PACK'} = ${mult} ${item.unit || 'PCS'}</span>`;
+            } else if (item.isCombo || item.itemType === 'combo') {
+                packBadge = `<span style="background:#f3e8ff; color:#6b21a8; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:900; border:1px solid #d8b4fe; display:inline-block; margin-top:4px;">🎁 COMBO BOX (${item.comboItems?.length || 0} items)</span>`;
+            }
+
             dropdown.innerHTML += `
-                <div style="padding:15px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center; cursor:pointer; background:${isOut ? '#f9fafb' : 'white'}; opacity:${isOut ? '0.5' : '1'}" onclick="if(!${isOut}) { addToCart('${item.docId}'); document.getElementById('main-search').value=''; document.getElementById('main-search-dropdown').style.display='none'; }">
-                    <div>
-                        <div style="font-weight:900; font-size:15px; color:var(--navy);">${cleanName}</div>
-                        <div style="font-size:12px; font-weight:800; color:var(--text-light); margin-top:2px;">${item.qty} in stock</div>
+                <div style="padding:12px 14px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center; cursor:pointer; background:${isOut ? '#f9fafb' : 'white'}; opacity:${isOut ? '0.5' : '1'}" onclick="if(!${isOut}) { addToCart('${item.docId}'); document.getElementById('main-search').value=''; document.getElementById('main-search-dropdown').style.display='none'; }">
+                    <div style="flex:1; padding-right:10px;">
+                        <div style="font-weight:900; font-size:14px; color:var(--navy); line-height:1.2;">${cleanName}</div>
+                        <div style="margin-top:4px;">${paramChips}</div>
+                        ${packBadge}
+                        <div style="font-size:11px; font-weight:800; color:var(--text-light); margin-top:4px;">Stock Available: ${item.qty} ${item.unit || 'PCS'}</div>
                     </div>
-                    <div style="font-weight:900; font-size:18px; color:var(--primary);">₹${item.msp}</div>
+                    <div style="font-weight:900; font-size:16px; color:var(--primary); flex-shrink:0;">₹${parseFloat(item.msp || 0).toFixed(2)}</div>
                 </div>
             `;
         });
@@ -958,20 +978,21 @@ window.confirmLooseItem = function() {
         renderCart();
     }
 
-   function addToCart(docId) {
+ function addToCart(docId) {
         const item = liveInventory.find(i => i.docId === docId);
         if (!item || item.qty <= 0) return;
 
         const bulkUnits = ['KG', 'LITRES', 'METERS'];
-        if (item.unit && bulkUnits.includes(item.unit.toUpperCase())) {
+        if (item.unit && bulkUnits.includes(item.unit.toUpperCase()) && !item.isCombo && item.itemType !== 'combo') {
             openLooseModal(item);
             return;
         }
 
+        const isCombo = (item.isCombo || item.itemType === 'combo');
         const packSizeNum = parseFloat(item.bulkMultiplier || item.packSize || 0);
-        const hasSubUnits = packSizeNum > 1;
-        const outerUnitName = (item.bulkUnitName || item.packUnit || "STRIP").toUpperCase();
-        const innerUnitName = (item.unit || item.baseUnit || "TABLET").toUpperCase();
+        const hasSubUnits = (!isCombo && packSizeNum > 1);
+        const outerUnitName = (item.bulkUnitName || item.packUnit || "PACK").toUpperCase();
+        const innerUnitName = (item.unit || item.baseUnit || "PCS").toUpperCase();
 
         const exist = cart.find(c => !c.isLoose && c.isPackMode === true && ((c.docId && c.docId === docId) || (c.barcode && item.barcode && c.barcode === item.barcode) || c.name === item.name));
         if (exist) {
@@ -1003,12 +1024,15 @@ window.confirmLooseItem = function() {
                 customParams: item.customParams || null, 
                 cartQty: 1, 
                 isCustom: false, 
-                isLoose: false,
+                isLoose: false, 
+                isCombo: isCombo,
+                comboItems: item.comboItems || null,
                 hasSubUnits: hasSubUnits,
                 packSize: packSizeNum,
                 packUnit: outerUnitName,
                 baseUnit: innerUnitName,
-                isPackMode: true
+                isPackMode: true,
+                unit: isCombo ? "BOX" : (hasSubUnits ? outerUnitName : innerUnitName)
             });
         }
         renderCart();
@@ -1978,12 +2002,25 @@ window.confirmLooseItem = function() {
         
         const db = firebase.firestore(); const batch = db.batch(); let saleCost = 0;
         
-     cart.forEach(item => {
+    cart.forEach(item => {
             saleCost += (item.costPer * item.cartQty);
             if(!item.isCustom) {
-                const ref = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(item.docId);
-                let deductQty = (item.hasSubUnits && !item.isPackMode) ? (item.cartQty / item.packSize) : item.cartQty;
-                batch.update(ref, { qty: firebase.firestore.FieldValue.increment(-deductQty) });
+                // Check if this item is a COMBO BOX
+                if (item.isCombo && item.comboItems && Array.isArray(item.comboItems)) {
+                    // Loop through mapped items inside the box and deduct each one!
+                    item.comboItems.forEach(ci => {
+                        if (ci.docId) {
+                            const ciRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(ci.docId);
+                            const totalDeduct = (parseFloat(ci.qty) || 1) * item.cartQty;
+                            batch.update(ciRef, { qty: firebase.firestore.FieldValue.increment(-totalDeduct) });
+                        }
+                    });
+                } else {
+                    // Standard or Multi-Unit deduction
+                    const ref = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(item.docId);
+                    let deductQty = (item.hasSubUnits && !item.isPackMode) ? (item.cartQty / item.packSize) : item.cartQty;
+                    batch.update(ref, { qty: firebase.firestore.FieldValue.increment(-deductQty) });
+                }
             }
         });
 
