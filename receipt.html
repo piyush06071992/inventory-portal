@@ -313,6 +313,8 @@
                     let itemBase = itemTot - itemGst;
                     let hsnBadge = item.hsnCode ? `<span class="item-hsn">HSN: ${item.hsnCode}</span>` : '';
 
+                    let taxSplitHead = sale.isIgst ? `IGST (${gstRate}%)` : `GST (${gstRate}%)`;
+
                     html += `
                         <div class="item-card">
                             <div class="item-top">
@@ -321,7 +323,7 @@
                             </div>
                             <div class="item-tax-detail">
                                 <span>${item.cartQty} ${item.unit || 'PCS'} x ₹${item.msp.toFixed(2)}</span>
-                                <span>Base: ₹${itemBase.toFixed(2)} + GST (${gstRate}%): ₹${itemGst.toFixed(2)}</span>
+                                <span>Base: ₹${itemBase.toFixed(2)} + ${taxSplitHead}: ₹${itemGst.toFixed(2)}</span>
                             </div>
                         </div>
                     `;
