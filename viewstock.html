@@ -1404,27 +1404,49 @@
         }
     };
 
-    window.addComboItemRow = function(selectedDocId = '', defaultQty = 1) {
+window.addComboItemRow = function(selectedDocId = '', defaultQty = 1) {
         const listEl = document.getElementById('combo-items-list');
         const rowId = 'combo-row-' + Date.now() + Math.floor(Math.random()*1000);
         
-        let optionsHtml = '<option value="">Select inventory item...</option>';
+        let optionsHtml = '<option value="">-- Select an inventory item to map --</option>';
+        
         rawInventory.forEach(item => {
             if (item.docId !== editingBlueprintId) {
-                optionsHtml += `<option value="${item.docId}" ${item.docId === selectedDocId ? 'selected' : ''}>${item.name} (${item.barcode || 'NO SKU'})</option>`;
+                let paramString = "";
+                if (item.customParams && Object.keys(item.customParams).length > 0) {
+                    paramString = " [" + Object.entries(item.customParams).map(([k, v]) => `${k}: ${v}`).join(' | ') + "]";
+                }
+
+                let unitString = "";
+                if (item.isBulk || item.itemType === 'multi_unit') {
+                    unitString = ` (${item.bulkUnitName || 'PACK'} of ${item.bulkMultiplier} ${item.unit || 'PCS'})`;
+                } else {
+                    unitString = ` (${item.unit || 'PCS'})`;
+                }
+
+                const fullDisplayLabel = `${item.name}${paramString}${unitString} — SKU: ${item.barcode || 'NONE'}`;
+
+                optionsHtml += `<option value="${item.docId}" ${item.docId === selectedDocId ? 'selected' : ''}>${fullDisplayLabel}</option>`;
             }
         });
 
         const html = `
-            <div class="combo-row" id="${rowId}">
-                <select class="modal-input combo-select" style="margin-bottom:0; flex:3;" onchange="checkIfItemChanged()">${optionsHtml}</select>
-                <input type="number" class="modal-input combo-qty" placeholder="Qty" value="${defaultQty}" min="1" style="margin-bottom:0; flex:1;" title="Quantity inside box" oninput="checkIfItemChanged()">
-                <button type="button" onclick="document.getElementById('${rowId}').remove(); checkIfItemChanged();" style="background:#fee2e2; color:var(--danger); border:none; border-radius:6px; padding:10px; cursor:pointer;"><i class="bi bi-trash"></i></button>
+            <div class="combo-row" id="${rowId}" style="display:flex; flex-direction:column; align-items:stretch; gap:10px; background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #cbd5e1; margin-bottom:10px; box-shadow:0 2px 4px rgba(0,0,0,0.02);">
+                <div>
+                    <label style="font-size:10px; color:var(--navy); margin-bottom:4px; font-weight:800; text-transform:uppercase;">Select Item to Include in Box:</label>
+                    <select class="modal-input combo-select" style="margin-bottom:0; width:100%; font-weight:700; font-size:13px; border-color:#94a3b8; padding:12px;" onchange="checkIfItemChanged()">${optionsHtml}</select>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center; justify-content:space-between; padding-top:4px; border-top:1px dashed #e2e8f0;">
+                    <div style="display:flex; align-items:center; gap:8px; flex:1;">
+                        <label style="margin:0; font-size:11px; font-weight:800; color:var(--navy); white-space:nowrap;">Qty per Box:</label>
+                        <input type="number" class="modal-input combo-qty" placeholder="Qty" value="${defaultQty}" min="1" step="any" style="margin-bottom:0; width:110px; font-weight:900; color:var(--primary); padding:10px;" title="Quantity inside box" oninput="checkIfItemChanged()">
+                    </div>
+                    <button type="button" onclick="document.getElementById('${rowId}').remove(); checkIfItemChanged();" style="background:#fee2e2; color:var(--danger); border:1px solid #fca5a5; border-radius:8px; padding:8px 12px; cursor:pointer; font-weight:800; font-size:12px; display:flex; align-items:center; gap:6px; transition:0.2s;"><i class="bi bi-trash-fill"></i> Remove</button>
+                </div>
             </div>
         `;
         listEl.insertAdjacentHTML('beforeend', html);
     };
-
     window.autoPullItemData = function() {
         const barcode = document.getElementById('bp-barcode').value.trim();
         if (!barcode) return;
