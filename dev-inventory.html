@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Master Taxonomy DB - Developer Desk</title>
+    <title>Master Taxonomy & Crowdsource DB - Developer Desk</title>
     
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -35,32 +35,32 @@
         }
         body { font-family: 'Inter', sans-serif; background-color: var(--navy); margin: 0; padding: 20px; color: var(--navy); }
         
-        .dashboard-container { background: white; border-radius: 16px; padding: 20px; max-width: 1400px; margin: 0 auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); min-height: 85vh; display: flex; flex-direction: column; }
+        .dashboard-container { background: white; border-radius: 16px; padding: 20px; max-width: 1600px; margin: 0 auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); min-height: 88vh; display: flex; flex-direction: column; }
         
-        .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 15px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;}
-        .header-bar h1 { margin: 0; font-size: 24px; font-weight: 900; color: var(--navy); display: flex; align-items: center; gap: 10px; text-transform: uppercase;}
+        .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 15px; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;}
+        .header-bar h1 { margin: 0; font-size: 22px; font-weight: 900; color: var(--navy); display: flex; align-items: center; gap: 10px; text-transform: uppercase;}
         
-        .btn { padding: 10px 16px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px; text-transform: uppercase; transition: transform 0.1s; }
+        .btn { padding: 10px 16px; border: none; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; text-transform: uppercase; transition: transform 0.1s; }
         .btn:active { transform: scale(0.95); }
         .btn-primary { background: var(--primary); color: white; }
         .btn-success { background: var(--emerald); color: white; }
         .btn-warning { background: var(--warning); color: white; }
         .btn-exit { background: var(--border); color: var(--navy); }
 
-        .controls-row { display: flex; gap: 15px; margin-bottom: 15px; background: var(--bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border); flex-wrap: wrap; align-items: center;}
+        .controls-row { display: flex; gap: 12px; margin-bottom: 15px; background: var(--bg); padding: 12px; border-radius: 12px; border: 1px solid var(--border); flex-wrap: wrap; align-items: center;}
         .filter-input { padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--navy); outline: none; flex: 1; min-width: 200px;}
         .filter-input:focus { border-color: var(--primary); }
 
         .table-container { flex-grow: 1; overflow-x: auto; background: var(--bg); border-radius: 12px; border: 1px solid var(--border); }
-        table { width: 100%; border-collapse: collapse; min-width: 1250px; }
-        th { background: var(--navy); color: white; text-align: left; padding: 12px 10px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; position: sticky; top: 0; z-index: 10;}
+        table { width: 100%; border-collapse: collapse; min-width: 1450px; }
+        th { background: var(--navy); color: white; text-align: left; padding: 12px 10px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; position: sticky; top: 0; z-index: 10;}
         td { padding: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); background: white; position: relative;}
         td:last-child { border-right: none; }
         
-        td input { width: 100%; height: 100%; padding: 12px 10px; border: none; outline: none; box-sizing: border-box; font-size: 13px; font-weight: 700; color: var(--navy); background: transparent; font-family: 'Inter', sans-serif;}
+        td input { width: 100%; height: 100%; padding: 10px 8px; border: none; outline: none; box-sizing: border-box; font-size: 12px; font-weight: 700; color: var(--navy); background: transparent; font-family: 'Inter', sans-serif;}
         td input:focus { background: #e0f2fe; box-shadow: inset 0 0 0 2px var(--primary); }
         
-        .action-cell { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px; background: #f8fafc;}
+        .action-cell { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px; background: #f8fafc;}
         .btn-action { border: none; border-radius: 6px; padding: 8px; cursor: pointer; color: white; display: flex; align-items: center; justify-content: center; transition: 0.1s; }
         .btn-action:active { transform: scale(0.9); }
         .btn-add { background: var(--primary); }
@@ -72,45 +72,43 @@
         
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
 
-        .warning-banner { background: #fffbeb; border: 2px solid #fcd34d; padding: 15px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; font-weight: 700; color: #b45309; display: flex; align-items: flex-start; gap: 10px; }
-        .warning-banner i { font-size: 20px; color: #f59e0b; margin-top: -2px; }
-
-        .dupe-alert { display: none; background: #fee2e2; border: 2px solid #ef4444; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; font-weight: 800; color: #b91c1c; align-items: center; gap: 10px; }
+        .warning-banner { background: #fffbeb; border: 1px solid #fcd34d; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; font-weight: 700; color: #b45309; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .dupe-alert { display: none; background: #fee2e2; border: 2px solid #ef4444; padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; font-weight: 800; color: #b91c1c; align-items: center; gap: 10px; }
     </style>
 </head>
 <body>
 
     <div class="dashboard-container">
         <div class="header-bar">
-            <h1><i class="bi bi-diagram-3-fill"></i> Taxonomy Mapping Engine</h1>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <h1><i class="bi bi-cloud-check-fill" style="color:var(--primary);"></i> Master Taxonomy & Crowdsourced Hub</h1>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <button class="btn btn-exit" onclick="window.location.href='/developer.html'"><i class="bi bi-arrow-left"></i> Exit</button>
                 <button class="btn btn-primary" onclick="loadFromCloud()"><i class="bi bi-cloud-arrow-down-fill"></i> Load DB</button>
                 <button class="btn btn-warning" onclick="organizeData()"><i class="bi bi-sort-alpha-down"></i> Organize & Number</button>
-                <button class="btn btn-success" id="save-btn" onclick="saveToCloud()"><i class="bi bi-cloud-arrow-up-fill"></i> Save to Cloud</button>
+                <button class="btn btn-success" id="save-btn" onclick="saveToCloud()"><i class="bi bi-cloud-arrow-up-fill"></i> Deploy to Cloud</button>
             </div>
         </div>
 
         <div class="warning-banner">
-            <i class="bi bi-exclamation-triangle-fill"></i>
-            <div>
-                <strong style="font-size: 15px; display: block; margin-bottom: 4px;">TAXONOMY SCHEMA CONFIGURATION</strong>
-                Configured columns: <strong>Department</strong>, <strong>Category</strong>, <strong>Sub-Category</strong>, <strong>Product Name</strong>, <strong>Default Unit</strong>, and <strong>Barcode</strong>.
+            <div style="display:flex; align-items:center; gap:8px;">
+                <i class="bi bi-shield-check" style="font-size: 18px; color: #d97706;"></i>
+                <span><strong>Crowdsource Registry Active:</strong> Items scanned and saved by storekeepers automatically populate this global dictionary for verification and community auto-fill.</span>
             </div>
+            <span id="sync-status" style="font-size:11px; background:#fef3c7; padding:4px 8px; border-radius:6px; border:1px solid #fde68a;">Ready</span>
         </div>
 
         <div class="dupe-alert" id="dupe-alert">
             <i class="bi bi-shield-x" style="font-size: 18px;"></i>
-            DUPLICATE ENTRY DETECTED! You have multiple rows with the exact same structure. Please remove or fix the highlighted red rows before saving.
+            DUPLICATE BARCODE DETECTED! Multiple rows share the exact same physical barcode. Please remove or fix the highlighted red rows before saving.
         </div>
 
         <div class="controls-row">
-            <input type="text" id="search-bar" class="filter-input" placeholder="🔍 Search any keyword..." oninput="renderTableSpreadsheet()">
-            <select id="filter-dept" class="filter-input" onchange="renderTableSpreadsheet()">
+            <input type="text" id="search-bar" class="filter-input" placeholder="🔍 Search Name, Barcode, HSN, Brand, Size..." oninput="renderTableSpreadsheet()">
+            <select id="filter-dept" class="filter-input" onchange="renderTableSpreadsheet()" style="max-width:220px;">
                 <option value="ALL">All Departments</option>
             </select>
-            <div style="font-size: 12px; font-weight: 700; color: var(--text-light); text-align: right; flex: 1;">
-                Row Count: <span id="row-count">0</span>
+            <div style="font-size: 12px; font-weight: 800; color: var(--text-light); text-align: right; flex: 1;">
+                Total Registry Varieties: <span id="row-count" style="color:var(--primary); font-size:14px;">0</span>
             </div>
         </div>
 
@@ -118,18 +116,20 @@
             <table id="taxonomy-table">
                 <thead>
                     <tr>
-                        <th style="width: 5%;">S.No.</th>
-                        <th style="width: 18%;">Department</th>
-                        <th style="width: 18%;">Category</th>
-                        <th style="width: 18%;">Sub-Category</th>
-                        <th style="width: 16%;">Product Name</th>
-                        <th style="width: 11%;">Default Unit</th>
-                        <th style="width: 9%;">Barcode</th>
+                        <th style="width: 4%;">S.No.</th>
+                        <th style="width: 12%;">Department</th>
+                        <th style="width: 12%;">Category</th>
+                        <th style="width: 12%;">Sub-Category</th>
+                        <th style="width: 18%;">Product Name</th>
+                        <th style="width: 10%;">Barcode</th>
+                        <th style="width: 7%;">HSN Code</th>
+                        <th style="width: 5%;">GST %</th>
+                        <th style="width: 6%;">Unit</th>
+                        <th style="width: 9%;">Custom Params</th>
                         <th style="width: 5%; text-align: center;">Actions</th>
                     </tr>
                 </thead>
-                <tbody id="table-body">
-                </tbody>
+                <tbody id="table-body"></tbody>
             </table>
         </div>
     </div>
@@ -189,7 +189,19 @@
         function updateDataFields(id, field, value) {
             const idx = tableData.findIndex(r => r.id === id);
             if(idx !== -1) {
-                tableData[idx][field] = value.toUpperCase();
+                tableData[idx][field] = (field === 'gst' || field === 'hsn' || field === 'barcode' || field === 'customParamsStr') ? value : value.toUpperCase();
+                if (field === 'customParamsStr') {
+                    try {
+                        tableData[idx].customParams = JSON.parse(value);
+                    } catch(e) {
+                        let obj = {};
+                        value.split(',').forEach(pair => {
+                            let [k, v] = pair.split(':').map(str => (str || "").trim());
+                            if(k && v) obj[k.toUpperCase()] = v.toUpperCase();
+                        });
+                        tableData[idx].customParams = obj;
+                    }
+                }
                 checkForDuplicates();
             }
         }
@@ -200,13 +212,13 @@
             
             tableData.forEach(row => {
                 row.isDuplicate = false;
-                if(row.dept && row.cat && row.subcat) {
-                    let key = `${row.dept}|${row.cat}|${row.subcat}`;
-                    if(seen.has(key)) {
+                let bc = (row.barcode || "").trim();
+                if(bc && bc !== "" && !bc.startsWith("999")) {
+                    if(seen.has(bc)) {
                         row.isDuplicate = true;
                         hasDuplicates = true;
                     } else {
-                        seen.add(key);
+                        seen.add(bc);
                     }
                 }
             });
@@ -229,27 +241,23 @@
             checkForDuplicates();
             populateDeptFilter();
             renderTableSpreadsheet();
-            alert("Data Successfully Organized & Numbered!");
         }
 
         function insertRowBelow(id) {
             const idx = tableData.findIndex(r => r.id === id);
             const parentDept = idx !== -1 ? tableData[idx].dept : "";
             const parentCat = idx !== -1 ? tableData[idx].cat : "";
+            const parentSubcat = idx !== -1 ? tableData[idx].subcat : "";
 
             const newRow = {
                 id: "row_" + Date.now() + Math.floor(Math.random() * 1000),
-                dept: parentDept, cat: parentCat, subcat: "", productName: "", unit: "", barcode: ""
+                dept: parentDept, cat: parentCat, subcat: parentSubcat, productName: "", barcode: "", hsn: "", gst: "0", unit: "PIECES", customParams: {}, customParamsStr: ""
             };
             
             if (idx !== -1) tableData.splice(idx + 1, 0, newRow);
             else tableData.push(newRow);
             
             renderTableSpreadsheet();
-            setTimeout(() => {
-                const newInputs = document.querySelectorAll(`input[onchange*="${newRow.id}"]`);
-                if(newInputs && newInputs[1]) newInputs[1].focus();
-            }, 50);
         }
 
         function executeRowDeletion(id) {
@@ -279,9 +287,9 @@
             if (tableData.length === 0) {
                 container.innerHTML = `
                     <tr>
-                        <td colspan="8" style="text-align:center; padding:30px; color:var(--text-light);">
-                            <p style="margin:0 0 10px 0; font-weight:700;">No taxonomy entries found. Click below to add your first row.</p>
-                            <button class="btn btn-primary" style="margin:0 auto;" onclick="insertInitialRow()"><i class="bi bi-plus-lg"></i> Add First Row</button>
+                        <td colspan="11" style="text-align:center; padding:40px; color:var(--text-light);">
+                            <p style="margin:0 0 10px 0; font-weight:800; font-size:15px;">Global Master Dictionary is empty. Click below to add the first record.</p>
+                            <button class="btn btn-primary" style="margin:0 auto;" onclick="insertInitialRow()"><i class="bi bi-plus-lg"></i> Add First Record</button>
                         </td>
                     </tr>
                 `;
@@ -292,8 +300,7 @@
             const searchTerm = document.getElementById('search-bar').value.toUpperCase();
             const filterDept = document.getElementById('filter-dept').value;
 
-            let displayCount = 0;
-            let currDept = "", currCat = "";
+            let displayCount = 0; let currDept = "", currCat = "";
             let dNum = 0, cNum = 0, sNum = 0;
 
             tableData.forEach((row) => {
@@ -306,7 +313,14 @@
                 if(cNum>0) serialNo += "." + cNum;
                 if(sNum>0) serialNo += "." + sNum;
 
-                let textMatch = (row.dept+row.cat+row.subcat+row.productName+row.barcode).toUpperCase().includes(searchTerm);
+                let cpStr = "";
+                if(row.customParams && Object.keys(row.customParams).length > 0) {
+                    cpStr = Object.entries(row.customParams).map(([k, v]) => `${k}:${v}`).join(', ');
+                } else if(row.customParamsStr) {
+                    cpStr = row.customParamsStr;
+                }
+
+                let textMatch = (row.dept+row.cat+row.subcat+row.productName+row.barcode+row.hsn+cpStr).toUpperCase().includes(searchTerm);
                 let deptMatch = (filterDept === "ALL" || row.dept === filterDept);
                 
                 if (!textMatch || !deptMatch) return;
@@ -317,12 +331,15 @@
 
                 tr.innerHTML = `
                     <td style="text-align:center; font-weight:900; color:var(--primary); font-size:11px;">${serialNo}</td>
-                    <td><input type="text" placeholder="e.g. GROCERY" value="${row.dept || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'dept', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'dept')"></td>
-                    <td><input type="text" placeholder="e.g. RICE" value="${row.cat || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'cat', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'cat')"></td>
-                    <td><input type="text" placeholder="e.g. BASMATI" value="${row.subcat || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'subcat', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'subcat')"></td>
-                    <td><input type="text" placeholder="e.g. AASHIRVAAD ATTA" value="${row.productName || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'productName', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'productName')"></td>
-                    <td><input type="text" placeholder="e.g. KG" value="${row.unit || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'unit', this.value)"></td>
-                    <td><input type="text" placeholder="e.g. 8901058..." value="${row.barcode || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'barcode', this.value)"></td>
+                    <td><input type="text" placeholder="GROCERY" value="${row.dept || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'dept', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'dept')"></td>
+                    <td><input type="text" placeholder="SPICES" value="${row.cat || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'cat', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'cat')"></td>
+                    <td><input type="text" placeholder="JEERA" value="${row.subcat || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'subcat', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'subcat')"></td>
+                    <td><input type="text" placeholder="PRODUCT NAME" value="${row.productName || row.name || ''}" style="font-weight:800; color:var(--navy);" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'productName', this.value)"></td>
+                    <td><input type="text" placeholder="890..." value="${row.barcode || ''}" style="font-family:monospace; font-weight:800;" onchange="updateDataFields('${row.id}', 'barcode', this.value)"></td>
+                    <td><input type="text" placeholder="HSN" value="${row.hsn || ''}" style="text-align:center;" onchange="updateDataFields('${row.id}', 'hsn', this.value)"></td>
+                    <td><input type="text" placeholder="0" value="${row.gst || '0'}" style="text-align:center; font-weight:800;" onchange="updateDataFields('${row.id}', 'gst', this.value)"></td>
+                    <td><input type="text" placeholder="PCS" value="${row.unit || 'PIECES'}" style="text-align:center;" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'unit', this.value)"></td>
+                    <td><input type="text" placeholder="BRAND:MDH, SIZE:100G" value="${cpStr}" style="font-size:11px; color:#334155;" onchange="updateDataFields('${row.id}', 'customParamsStr', this.value)"></td>
                     <td class="action-cell">
                         <button class="btn-action btn-add" onclick="insertRowBelow('${row.id}')" title="Insert Row Below"><i class="bi bi-plus-lg"></i></button>
                         <button class="btn-action btn-delete" onclick="executeRowDeletion('${row.id}')" title="Delete Row"><i class="bi bi-trash3-fill"></i></button>
@@ -335,23 +352,33 @@
         }
 
         function insertInitialRow() {
-            tableData.push({
-                id: "row_" + Date.now(),
-                dept: "", cat: "", subcat: "", productName: "", unit: "", barcode: ""
-            });
+            tableData.push({ id: "row_" + Date.now(), dept: "GROCERY", cat: "GENERAL", subcat: "ITEM", productName: "", barcode: "", hsn: "", gst: "0", unit: "PIECES", customParams: {} });
             renderTableSpreadsheet();
         }
 
         async function saveToCloud() {
-            if(hasDuplicates) return alert("Cannot save. Please fix duplicate entries marked in red.");
+            if(hasDuplicates) return alert("Cannot save. Please fix duplicate barcodes marked in red.");
 
             const db = firebase.firestore();
             const saveBtn = document.getElementById('save-btn');
+            const statusEl = document.getElementById('sync-status');
             
-            const sanitizedData = tableData.filter(r => r.dept || r.cat || r.subcat || r.productName || r.unit || r.barcode);
+            const sanitizedData = tableData.filter(r => r.dept || r.cat || r.subcat || r.productName || r.name || r.barcode).map(r => ({
+                id: r.id || "row_" + Date.now() + Math.random(),
+                dept: r.dept || "GENERAL",
+                cat: r.cat || "GENERAL",
+                subcat: r.subcat || "GENERAL",
+                productName: r.productName || r.name || "",
+                name: r.productName || r.name || "",
+                barcode: r.barcode || "",
+                hsn: r.hsn || "",
+                gst: r.gst || "0",
+                unit: r.unit || "PIECES",
+                customParams: r.customParams || {}
+            }));
             
             saveBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> STORING...`;
-            saveBtn.disabled = true;
+            saveBtn.disabled = true; statusEl.innerText = "Deploying...";
 
             try {
                 await db.collection('admin_settings').doc('master_taxonomy').set({
@@ -360,12 +387,14 @@
                     lastCompiled: new Date().toISOString(),
                     devSecret: "9817138521Ps$"
                 });
-                alert("Master Database Registry deployed to Cloud successfully!");
+                statusEl.innerText = "Synced & Live";
+                statusEl.style.background = "#dcfce7"; statusEl.style.borderColor = "#86efac"; statusEl.style.color = "#166534";
+                alert("✅ Global Master Registry deployed to Cloud successfully!");
             } catch(err) {
                 console.error(err);
                 alert("Firestore Error: Permission Denied.");
             } finally {
-                saveBtn.innerHTML = `<i class="bi bi-cloud-arrow-up-fill"></i> Save to Cloud`;
+                saveBtn.innerHTML = `<i class="bi bi-cloud-arrow-up-fill"></i> Deploy to Cloud`;
                 saveBtn.disabled = false;
             }
         }
