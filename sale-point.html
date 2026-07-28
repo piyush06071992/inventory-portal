@@ -890,9 +890,9 @@
     // --- LOOSE WEIGHT ENGINE ---
     let currentLooseItem = null;
 
-    function openLooseModal(item) {
+   function openLooseModal(item) {
         currentLooseItem = item;
-        document.getElementById('loose-name').innerText = item.name.replace(/\s*\([^)]*\)/g, '').trim();
+        document.getElementById('loose-name').innerText = item.name.replace(/\s*\(/g, '').trim();
         document.getElementById('loose-rate').innerText = `₹${parseFloat(item.msp).toFixed(2)} / ${item.unit}`;
         document.getElementById('loose-unit-label').innerText = item.unit;
         document.getElementById('loose-qty').value = "";
@@ -901,7 +901,6 @@
         const dp = document.getElementById('main-search-dropdown');
         if(dp) dp.style.display = 'none';
 
-        // Check if item has a Bag/Pack configured (e.g., Atta 50 Kg Bag = Rs 2400)
         let packBox = document.getElementById('loose-pack-box');
         if (!packBox) {
             packBox = document.createElement('div');
@@ -910,17 +909,26 @@
         }
 
         const mult = parseFloat(item.bulkMultiplier || item.packSize || 0);
-        const outerUnit = (item.bulkUnitName || item.packUnit || "BAG").toUpperCase();
+        const outerUnit = (item.bulkUnitName || item.packUnit || "BAG").toUpperCase().replace(/^1\s*/, '');
         const packPrice = parseFloat(item.altMsp || (item.msp * mult) || 0);
 
-if ((item.isBulk || item.itemType === 'multi_unit' || mult > 1) && mult > 0) {
-            const cleanOuterUnit = outerUnit.replace(/^1\s*/, ''); // Prevents "1 1 BAG" glitch
+        let conversionBox = document.getElementById('loose-conversion-feedback');
+        if (!conversionBox) {
+            conversionBox = document.createElement('div');
+            conversionBox.id = 'loose-conversion-feedback';
+            conversionBox.style.cssText = "display:none; margin-bottom:12px; background:#eff6ff; border:1px solid #3b82f6; color:#1d4ed8; padding:10px; border-radius:8px; font-size:12px; font-weight:800; text-align:center;";
+            packBox.after(conversionBox);
+        } else {
+            conversionBox.style.display = 'none';
+        }
+
+        if ((item.isBulk || item.itemType === 'multi_unit' || mult > 1) && mult > 0) {
             packBox.innerHTML = `
                 <div style="background:#f0fdf4; border:2px solid #22c55e; padding:12px; border-radius:12px; margin-bottom:15px; text-align:center;">
                     <div style="font-size:11px; font-weight:800; color:#166534; text-transform:uppercase; margin-bottom:4px;">📦 Multi-Unit Pack Available</div>
-                    <div style="font-size:15px; font-weight:900; color:#15803d; margin-bottom:10px;">1 ${cleanOuterUnit} (${mult} ${item.unit}) = ₹${packPrice.toFixed(0)}</div>
+                    <div style="font-size:15px; font-weight:900; color:#15803d; margin-bottom:10px;">1 ${outerUnit} (${mult} ${item.unit}) = ₹${packPrice.toFixed(0)}</div>
                     <button type="button" onclick="addWholeBagFromLoose()" style="background:#15803d; color:white; border:none; padding:10px 16px; border-radius:8px; font-weight:900; font-size:13px; cursor:pointer; width:100%; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 2px 6px rgba(22,101,52,0.2);">
-                        <i class="bi bi-box-seam-fill"></i> Add 1 ${cleanOuterUnit} (₹${packPrice.toFixed(0)}) to Bill
+                        <i class="bi bi-box-seam-fill"></i> Add 1 ${outerUnit} (₹${packPrice.toFixed(0)}) to Bill
                     </button>
                 </div>
             `;
@@ -933,12 +941,11 @@ if ((item.isBulk || item.itemType === 'multi_unit' || mult > 1) && mult > 0) {
         setTimeout(() => document.getElementById('loose-qty').focus(), 100);
     }
 
-    // Quick-Add Whole Bag directly from Loose Modal
     window.addWholeBagFromLoose = function() {
         if (!currentLooseItem) return;
         const item = currentLooseItem;
         const mult = parseFloat(item.bulkMultiplier || item.packSize || 1);
-        const outerUnit = (item.bulkUnitName || item.packUnit || "BAG").toUpperCase();
+        const outerUnit = (item.bulkUnitName || item.packUnit || "BAG").toUpperCase().replace(/^1\s*/, '');
         const packPrice = parseFloat(item.altMsp || (item.msp * mult) || 0);
         const baseCost = parseFloat(item.costPer || 0);
 
@@ -992,13 +999,36 @@ if ((item.isBulk || item.itemType === 'multi_unit' || mult > 1) && mult > 0) {
 
         const qtyInput = document.getElementById('loose-qty');
         const priceInput = document.getElementById('loose-price');
+        const conversionBox = document.getElementById('loose-conversion-feedback');
+
+        const mult = parseFloat(currentLooseItem.bulkMultiplier || currentLooseItem.packSize || 0);
+        const outerUnit = (currentLooseItem.bulkUnitName || currentLooseItem.packUnit || "BAG").toUpperCase().replace(/^1\s*/, '');
+        const packPrice = parseFloat(currentLooseItem.altMsp || (rate * mult) || 0);
 
         if (source === 'qty') {
             let q = parseFloat(qtyInput.value) || 0;
-            priceInput.value = (q * rate).toFixed(2);
+            if (mult > 1 && q === mult && packPrice > 0) {
+                priceInput.value = packPrice.toFixed(2);
+                if (conversionBox) {
+                    conversionBox.style.display = 'block';
+                    conversionBox.innerHTML = `🔄 Auto-Converted: ${q} ${currentLooseItem.unit} matches 1 ${outerUnit}! Price adjusted to <strong>₹${packPrice.toFixed(0)}</strong> (Special Bundle Rate).`;
+                }
+            } else {
+                if (conversionBox) conversionBox.style.display = 'none';
+                priceInput.value = (q * rate).toFixed(2);
+            }
         } else if (source === 'price') {
             let p = parseFloat(priceInput.value) || 0;
-            qtyInput.value = (p / rate).toFixed(3);
+            if (mult > 1 && p === packPrice && packPrice > 0) {
+                qtyInput.value = mult;
+                if (conversionBox) {
+                    conversionBox.style.display = 'block';
+                    conversionBox.innerHTML = `🔄 Auto-Converted: ₹${p} matches 1 ${outerUnit} (${mult} ${currentLooseItem.unit})!`;
+                }
+            } else {
+                if (conversionBox) conversionBox.style.display = 'none';
+                qtyInput.value = (p / rate).toFixed(3);
+            }
         }
     }
 
@@ -1017,10 +1047,18 @@ if ((item.isBulk || item.itemType === 'multi_unit' || mult > 1) && mult > 0) {
             alert(`Only ${currentLooseItem.qty} ${currentLooseItem.unit} available in stock.`); return;
         }
 
+        const mult = parseFloat(currentLooseItem.bulkMultiplier || currentLooseItem.packSize || 0);
+        const outerUnit = (currentLooseItem.bulkUnitName || currentLooseItem.packUnit || "BAG").toUpperCase().replace(/^1\s*/, '');
+        const packPrice = parseFloat(currentLooseItem.altMsp || (currentLooseItem.msp * mult) || 0);
+
+        if (mult > 1 && finalQty === mult && Math.abs(finalPrice - packPrice) < 1) {
+            addWholeBagFromLoose();
+            return;
+        }
+
         let params = currentLooseItem.customParams ? {...currentLooseItem.customParams} : {};
         params['Weight'] = `${finalQty} ${currentLooseItem.unit}`;
         
-        const mult = parseFloat(currentLooseItem.bulkMultiplier || currentLooseItem.packSize || 0);
         const hasSubUnits = (mult > 1);
 
         cart.push({ 
@@ -1033,12 +1071,12 @@ if ((item.isBulk || item.itemType === 'multi_unit' || mult > 1) && mult > 0) {
             isWholesale: currentLooseItem.isWholesale || false,
             msp: finalPrice / finalQty, 
             costPer: currentLooseItem.costPer || 0, 
-            originalMsp: parseFloat(currentLooseItem.msp || 0),
-            originalAltMsp: parseFloat(currentLooseItem.altMsp || 0),
+            originalMsp: parseFloat(currentLooseItem.msp || 0), 
+            originalAltMsp: packPrice,
             originalCost: currentLooseItem.costPer || 0, 
             originalMrp: parseFloat(currentLooseItem.mrpPrint || currentLooseItem.msp || 0), 
             originalWs: parseFloat(currentLooseItem.wholesalePrice || 0),
-            altMsp: parseFloat(currentLooseItem.altMsp || 0),
+            altMsp: packPrice,
             gstRate: currentLooseItem.gstRate || 0, 
             maxQty: parseFloat(currentLooseItem.qty), 
             offer: null, 
@@ -1048,7 +1086,7 @@ if ((item.isBulk || item.itemType === 'multi_unit' || mult > 1) && mult > 0) {
             isLoose: !hasSubUnits,
             hasSubUnits: hasSubUnits,
             packSize: mult,
-            packUnit: (currentLooseItem.bulkUnitName || currentLooseItem.packUnit || "BAG").toUpperCase(),
+            packUnit: outerUnit,
             baseUnit: (currentLooseItem.unit || "KG").toUpperCase(),
             isPackMode: false,
             unit: currentLooseItem.unit
