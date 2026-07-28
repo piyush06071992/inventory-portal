@@ -913,13 +913,14 @@
         const outerUnit = (item.bulkUnitName || item.packUnit || "BAG").toUpperCase();
         const packPrice = parseFloat(item.altMsp || (item.msp * mult) || 0);
 
-        if ((item.isBulk || item.itemType === 'multi_unit' || mult > 1) && mult > 0) {
+if ((item.isBulk || item.itemType === 'multi_unit' || mult > 1) && mult > 0) {
+            const cleanOuterUnit = outerUnit.replace(/^1\s*/, ''); // Prevents "1 1 BAG" glitch
             packBox.innerHTML = `
                 <div style="background:#f0fdf4; border:2px solid #22c55e; padding:12px; border-radius:12px; margin-bottom:15px; text-align:center;">
                     <div style="font-size:11px; font-weight:800; color:#166534; text-transform:uppercase; margin-bottom:4px;">📦 Multi-Unit Pack Available</div>
-                    <div style="font-size:15px; font-weight:900; color:#15803d; margin-bottom:10px;">1 ${outerUnit} (${mult} ${item.unit}) = ₹${packPrice.toFixed(0)}</div>
+                    <div style="font-size:15px; font-weight:900; color:#15803d; margin-bottom:10px;">1 ${cleanOuterUnit} (${mult} ${item.unit}) = ₹${packPrice.toFixed(0)}</div>
                     <button type="button" onclick="addWholeBagFromLoose()" style="background:#15803d; color:white; border:none; padding:10px 16px; border-radius:8px; font-weight:900; font-size:13px; cursor:pointer; width:100%; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 2px 6px rgba(22,101,52,0.2);">
-                        <i class="bi bi-box-seam-fill"></i> Add 1 Whole ${outerUnit} (₹${packPrice.toFixed(0)}) to Bill
+                        <i class="bi bi-box-seam-fill"></i> Add 1 ${cleanOuterUnit} (₹${packPrice.toFixed(0)}) to Bill
                     </button>
                 </div>
             `;
@@ -1204,23 +1205,20 @@
             const liveItem = liveInventory.find(i => (i.docId && i.docId === item.docId) || (i.barcode && item.barcode && i.barcode === item.barcode) || i.name === item.name);
             if (liveItem) {
                 item.docId = liveItem.docId || item.docId;
-                const baseWs = parseFloat(liveItem.wholesalePrice || 0);
-                const baseRet = parseFloat(liveItem.msp || item.retailPrice || item.msp || 0);
-                item.isWholesale = liveItem.isWholesale || false;
-                
-                if (item.hasSubUnits && !item.isPackMode) {
-                    item.wholesalePrice = baseWs / item.packSize;
-                    item.retailPrice = baseRet / item.packSize;
-                } else {
-                    item.wholesalePrice = baseWs;
-                    item.retailPrice = baseRet;
-                }
-            }
+                const baseRet = parseFloat(liveItem.msp || 0); // e.g. ₹50
+                const packMult = parseFloat(liveItem.bulkMultiplier || liveItem.packSize || item.packSize || 1);
+                const packRet = parseFloat(liveItem.altMsp || (baseRet * packMult) || 0); // e.g. ₹2400
 
-            if (billingMode === 'B2B' && parseFloat(item.wholesalePrice || 0) > 0) {
-                item.msp = parseFloat(item.wholesalePrice);
-            } else {
-                item.msp = parseFloat(item.retailPrice || item.msp || 0);
+                item.originalMsp = baseRet;
+                item.originalAltMsp = packRet;
+                item.isWholesale = liveItem.isWholesale || false;
+
+                if (billingMode === 'B2B' && parseFloat(liveItem.wholesalePrice || 0) > 0) {
+                    item.wholesalePrice = liveItem.wholesalePrice;
+                    item.msp = item.isPackMode ? (liveItem.wholesalePrice * packMult) : liveItem.wholesalePrice;
+                } else {
+                    item.msp = item.isPackMode ? packRet : baseRet;
+                }
             }
 
             let base = item.msp * item.cartQty;
