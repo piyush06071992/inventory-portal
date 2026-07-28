@@ -10,7 +10,6 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     
     <script>
-        // Directly integrated project credentials to bypass standard auth.js gating
         const firebaseConfig = {
             apiKey: "AIzaSyBuYDgbmycHMjHGupeoZV2lvv_Z0n7WyoY",
             authDomain: "business-saarthi.firebaseapp.com",
@@ -48,19 +47,16 @@
         .btn-warning { background: var(--warning); color: white; }
         .btn-exit { background: var(--border); color: var(--navy); }
 
-        /* Controls Row */
         .controls-row { display: flex; gap: 15px; margin-bottom: 15px; background: var(--bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border); flex-wrap: wrap; align-items: center;}
         .filter-input { padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--navy); outline: none; flex: 1; min-width: 200px;}
         .filter-input:focus { border-color: var(--primary); }
 
-        /* Structural Grid Spreadsheet UI */
         .table-container { flex-grow: 1; overflow-x: auto; background: var(--bg); border-radius: 12px; border: 1px solid var(--border); }
-        table { width: 100%; border-collapse: collapse; min-width: 1200px; }
+        table { width: 100%; border-collapse: collapse; min-width: 1100px; }
         th { background: var(--navy); color: white; text-align: left; padding: 12px 10px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; position: sticky; top: 0; z-index: 10;}
         td { padding: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); background: white; position: relative;}
         td:last-child { border-right: none; }
         
-        /* Spread Sheet Inputs */
         td input { width: 100%; height: 100%; padding: 12px 10px; border: none; outline: none; box-sizing: border-box; font-size: 13px; font-weight: 700; color: var(--navy); background: transparent; font-family: 'Inter', sans-serif;}
         td input:focus { background: #e0f2fe; box-shadow: inset 0 0 0 2px var(--primary); }
         
@@ -70,7 +66,6 @@
         .btn-add { background: var(--primary); }
         .btn-delete { background: var(--danger); }
         
-        /* Dynamic States */
         .translating { animation: pulse 1s infinite; background: #fef3c7 !important; }
         .duplicate-row td input { background: #fee2e2 !important; color: #b91c1c; font-weight: 900;}
         .duplicate-row { border: 2px solid var(--danger); }
@@ -99,15 +94,14 @@
         <div class="warning-banner">
             <i class="bi bi-exclamation-triangle-fill"></i>
             <div>
-                <strong style="font-size: 15px; display: block; margin-bottom: 4px;">CRITICAL RULE: DO NOT ENTER BRANDS OR VARIANTS!</strong>
-                Define the <strong>Structure</strong>. The shopkeeper will type the Brand/Size themselves.<br>
-                <em>Example: CLOTHING ➔ MEN ➔ SHIRT ➔ (Params: BRAND, SIZE, COLOR) ➔ PIECES</em>
+                <strong style="font-size: 15px; display: block; margin-bottom: 4px;">ACTIVE CONFIGURATION: 5-COLUMN SCHEMA</strong>
+                Configured headers: <strong>Department</strong>, <strong>Category</strong>, <strong>Sub-Category</strong>, <strong>Default Unit of Sale</strong>, and <strong>Barcode</strong>.
             </div>
         </div>
 
         <div class="dupe-alert" id="dupe-alert">
             <i class="bi bi-shield-x" style="font-size: 18px;"></i>
-            DUPLICATE ENTRY DETECTED! You have multiple rows with the exact same Dept + Category + Sub-Category. Please remove or fix the highlighted red rows before saving.
+            DUPLICATE ENTRY DETECTED! You have multiple rows with the exact same structure. Please remove or fix the highlighted red rows before saving.
         </div>
 
         <div class="controls-row">
@@ -125,30 +119,25 @@
                 <thead>
                     <tr>
                         <th style="width: 6%;">S.No.</th>
-                        <th style="width: 18%;">Department (Parent)</th>
-                        <th style="width: 18%;">Category (Child)</th>
-                        <th style="width: 20%;">Sub-Category (Item Type)</th>
-                        <th style="width: 20%;">Smart Parameters (Comma Sep)</th>
-                        <th style="width: 10%;">Unit</th>
+                        <th style="width: 22%;">Department</th>
+                        <th style="width: 22%;">Category</th>
+                        <th style="width: 20%;">Sub-Category</th>
+                        <th style="width: 12%;">Default Unit of Sale</th>
+                        <th style="width: 10%;">Barcode</th>
                         <th style="width: 8%; text-align: center;">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="table-body">
-                    </tbody>
+                </tbody>
             </table>
         </div>
     </div>
 
     <script>
-        // Enforce Developer Session Guard
         if (sessionStorage.getItem("devAccessGranted") !== "true") {
             window.location.href = "/developer.html";
         }
 
-        // ==========================================
-        // SMART RETAIL TRANSLATION DICTIONARY
-        // Add exact meanings here. If a word isn't here, it falls back to API.
-        // ==========================================
         const retailDictionary = {
             "GROCERY": "किराना", "PULSES": "दालें", "DAL": "दाल", "RICE": "चावल",
             "SPICES": "मसाले", "FLOUR": "आटा", "SUGAR": "चीनी", "SALT": "नमक",
@@ -161,8 +150,8 @@
         };
 
         let tableData = [
-            { id: "row_1", dept: "GROCERY (किराना)", cat: "RICE (चावल)", subcat: "BASMATI RICE (बासमती चावल)", param: "BRAND", unit: "KG" },
-            { id: "row_2", dept: "HARDWARE (हार्डवेयर)", cat: "PLUMBING (प्लंबिंग)", subcat: "TAPS (नल)", param: "BRAND, MATERIAL", unit: "PIECES" }
+            { id: "row_1", dept: "GROCERY (किराना)", cat: "RICE (चावल)", subcat: "BASMATI RICE (बासमती चावल)", unit: "KG", barcode: "" },
+            { id: "row_2", dept: "HARDWARE (हार्डवेयर)", cat: "PLUMBING (प्लंबिंग)", subcat: "TAPS (नल)", unit: "PIECES", barcode: "" }
         ];
 
         let hasDuplicates = false;
@@ -173,19 +162,16 @@
             inputElem.setSelectionRange(start, start);
         }
 
-        // Advanced Transliteration with Dictionary Override
         async function runAutoTransliterate(inputElem, rowId, fieldKey) {
             let val = inputElem.value.trim().toUpperCase();
             if(!val || val.includes('(')) return; 
 
-            // 1. Check Hardcoded Dictionary for Exact Meaning First
             if(retailDictionary[val]) {
                 inputElem.value = `${val} (${retailDictionary[val]})`;
                 updateDataFields(rowId, fieldKey, inputElem.value);
                 return;
             }
 
-            // 2. Fallback to API for phonetic transliteration
             inputElem.classList.add('translating');
             try {
                 let response = await fetch(`https://inputtools.google.com/request?text=${val.toLowerCase()}&itc=hi-t-i0-und&num=1`);
@@ -207,11 +193,10 @@
             const idx = tableData.findIndex(r => r.id === id);
             if(idx !== -1) {
                 tableData[idx][field] = value.toUpperCase();
-                checkForDuplicates(); // Check for dupes silently
+                checkForDuplicates();
             }
         }
 
-        // Checks if Dept+Cat+SubCat combination exists multiple times
         function checkForDuplicates() {
             let seen = new Set();
             hasDuplicates = false;
@@ -234,9 +219,7 @@
             document.getElementById('save-btn').style.opacity = hasDuplicates ? '0.5' : '1';
         }
 
-        // Auto-groups identical rows together and calculates serial numbers
         function organizeData() {
-            // Sort by Dept -> Cat -> Subcat
             tableData.sort((a, b) => {
                 let dA = a.dept || "", dB = b.dept || "";
                 let cA = a.cat || "", cB = b.cat || "";
@@ -259,7 +242,7 @@
 
             const newRow = {
                 id: "row_" + Date.now() + Math.floor(Math.random() * 1000),
-                dept: parentDept, cat: parentCat, subcat: "", param: "", unit: ""
+                dept: parentDept, cat: parentCat, subcat: "", unit: "", barcode: ""
             };
             
             if (idx !== -1) tableData.splice(idx + 1, 0, newRow);
@@ -275,7 +258,7 @@
         function executeRowDeletion(id) {
             tableData = tableData.filter(r => r.id !== id);
             if(tableData.length === 0) {
-                tableData.push({ id: "row_" + Date.now(), dept: "", cat: "", subcat: "", param: "", unit: "" });
+                tableData.push({ id: "row_" + Date.now(), dept: "", cat: "", subcat: "", unit: "", barcode: "" });
             }
             checkForDuplicates();
             renderTableSpreadsheet();
@@ -303,13 +286,10 @@
             const filterDept = document.getElementById('filter-dept').value;
 
             let displayCount = 0;
-            
-            // Tracking vars for dynamic serial numbers (1.1.1)
             let currDept = "", currCat = "";
             let dNum = 0, cNum = 0, sNum = 0;
 
             tableData.forEach((row) => {
-                // Determine Serial Number structurally BEFORE filtering so IDs stay consistent
                 if(row.dept && row.dept !== currDept) { dNum++; cNum=0; sNum=0; currDept = row.dept; currCat = ""; }
                 if(row.cat && row.cat !== currCat) { cNum++; sNum=0; currCat = row.cat; }
                 if(row.subcat) { sNum++; }
@@ -319,8 +299,7 @@
                 if(cNum>0) serialNo += "." + cNum;
                 if(sNum>0) serialNo += "." + sNum;
 
-                // Apply Filters
-                let textMatch = (row.dept+row.cat+row.subcat+row.param).toUpperCase().includes(searchTerm);
+                let textMatch = (row.dept+row.cat+row.subcat+row.barcode).toUpperCase().includes(searchTerm);
                 let deptMatch = (filterDept === "ALL" || row.dept === filterDept);
                 
                 if (!textMatch || !deptMatch) return;
@@ -331,11 +310,11 @@
 
                 tr.innerHTML = `
                     <td style="text-align:center; font-weight:900; color:var(--primary); font-size:11px;">${serialNo}</td>
-                    <td><input type="text" placeholder="e.g. CLOTHING" value="${row.dept}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'dept', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'dept')"></td>
-                    <td><input type="text" placeholder="e.g. MEN" value="${row.cat}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'cat', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'cat')"></td>
-                    <td><input type="text" placeholder="e.g. SHIRT" value="${row.subcat}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'subcat', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'subcat')"></td>
-                    <td><input type="text" placeholder="e.g. BRAND, SIZE" value="${row.param}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'param', this.value)"></td>
-                    <td><input type="text" placeholder="e.g. PIECES" value="${row.unit}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'unit', this.value)"></td>
+                    <td><input type="text" placeholder="e.g. GROCERY" value="${row.dept || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'dept', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'dept')"></td>
+                    <td><input type="text" placeholder="e.g. RICE" value="${row.cat || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'cat', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'cat')"></td>
+                    <td><input type="text" placeholder="e.g. BASMATI" value="${row.subcat || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'subcat', this.value)" onblur="runAutoTransliterate(this, '${row.id}', 'subcat')"></td>
+                    <td><input type="text" placeholder="e.g. KG" value="${row.unit || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'unit', this.value)"></td>
+                    <td><input type="text" placeholder="e.g. 8901058..." value="${row.barcode || ''}" oninput="forceUpper(this)" onchange="updateDataFields('${row.id}', 'barcode', this.value)"></td>
                     <td class="action-cell">
                         <button class="btn-action btn-add" onclick="insertRowBelow('${row.id}')" title="Insert Row Below"><i class="bi bi-plus-lg"></i></button>
                         <button class="btn-action btn-delete" onclick="executeRowDeletion('${row.id}')" title="Delete Row"><i class="bi bi-trash3-fill"></i></button>
@@ -347,14 +326,13 @@
             document.getElementById('row-count').innerText = displayCount;
         }
 
-        // Firestore Synchronizations
-async function saveToCloud() {
+        async function saveToCloud() {
             if(hasDuplicates) return alert("Cannot save. Please fix duplicate entries marked in red.");
 
             const db = firebase.firestore();
             const saveBtn = document.getElementById('save-btn');
             
-            const sanitizedData = tableData.filter(r => r.dept || r.cat || r.subcat || r.param || r.unit);
+            const sanitizedData = tableData.filter(r => r.dept || r.cat || r.subcat || r.unit || r.barcode);
             
             saveBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> STORING...`;
             saveBtn.disabled = true;
@@ -364,7 +342,7 @@ async function saveToCloud() {
                     dictionary: sanitizedData,
                     totalCount: sanitizedData.length,
                     lastCompiled: new Date().toISOString(),
-                    devSecret: "9817138521Ps$" // This matches the database rule to unlock the save!
+                    devSecret: "9817138521Ps$"
                 });
                 alert("Master Database Registry deployed to Cloud successfully!");
             } catch(err) {
@@ -401,7 +379,7 @@ async function saveToCloud() {
             }
         }
 
-   window.onload = function() {
+        window.onload = function() {
             if (sessionStorage.getItem("devAccessGranted") === "true") {
                 populateDeptFilter();
                 renderTableSpreadsheet();
