@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>POS Checkout - Business Saarthi</title>
     
-   <script src="/libs/firebase-app-compat.js"></script>
+    <script src="/libs/firebase-app-compat.js"></script>
     <script src="/libs/firebase-firestore-compat.js"></script>
     <script src="/libs/firebase-auth-compat.js"></script>
     <script src="/auth.js"></script>
@@ -141,19 +141,19 @@
 
 <div class="pos-header">
     <h1><span id="top-shop-name">Store</span> <span style="font-size:12px; color:var(--text-light); font-weight:600;" id="active-branch-name"></span></h1>
-   <div class="header-actions">
-    <button class="btn-nav" onclick="clearEntireCart()" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5;"><i class="bi bi-trash3-fill"></i> Cancel Bill</button>
-    <button class="btn-nav btn-hold" onclick="holdCart()"><i class="bi bi-pause-circle-fill"></i> Hold</button>
-    <button class="btn-nav" onclick="showDrafts()"><i class="bi bi-list-ul"></i> Drafts</button>
-    <button class="btn-nav" onclick="showRecentSales()" style="background:#e0f2fe; color:#0284c7; border-color:#bae6fd;"><i class="bi bi-clock-history"></i> Sales & Returns</button>
-    <a href="javascript:history.back()" class="btn-nav"><i class="bi bi-x-lg"></i> Exit</a>
-</div>
+    <div class="header-actions">
+        <button class="btn-nav" onclick="clearEntireCart()" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5;"><i class="bi bi-trash3-fill"></i> Cancel Bill</button>
+        <button class="btn-nav btn-hold" onclick="holdCart()"><i class="bi bi-pause-circle-fill"></i> Hold</button>
+        <button class="btn-nav" onclick="showDrafts()"><i class="bi bi-list-ul"></i> Drafts</button>
+        <button class="btn-nav" onclick="showRecentSales()" style="background:#e0f2fe; color:#0284c7; border-color:#bae6fd;"><i class="bi bi-clock-history"></i> Sales & Returns</button>
+        <a href="javascript:history.back()" class="btn-nav"><i class="bi bi-x-lg"></i> Exit</a>
+    </div>
 </div>
 
 <div class="pos-layout">
     <div class="cart-panel" style="position: relative; background: white;">
         
-       <!-- LEFT COLUMN (60% ON PC / TOP ON MOBILE): CATALOG & CART ITEMS -->
+        <!-- LEFT COLUMN (60% ON PC / TOP ON MOBILE): CATALOG & CART ITEMS -->
         <div class="pos-left-col">
             <div id="pos-watermark" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.05; pointer-events: none; z-index: 1; text-align: center; width: 90%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
                 <i class="bi bi-shop" style="font-size: 100px; margin-bottom: 0px;"></i>
@@ -227,7 +227,6 @@
                 <div class="summary-details-box" id="summary-details-box">
                     <div class="summary-row"><span>Subtotal:</span> <span id="cart-subtotal">₹0.00</span></div>
                     
-                    <!-- NEW DEDICATED STORE DEAL ROW IN SUMMARY CONSOLE -->
                     <div class="summary-row" id="row-global-deal" style="display:none; color:var(--emerald); background:#f0fdf4; padding:4px 8px; border-radius:6px; border:1px dashed #bbf7d0; margin-top:4px; margin-bottom:4px;">
                         <span><i class="bi bi-gift-fill"></i> <span id="global-deal-name-disp">Store Deal</span>:</span> 
                         <span id="global-deal-val-disp" style="font-weight:900;">- ₹0.00</span>
@@ -416,7 +415,7 @@
 <div class="modal-overlay" id="udhaar-modal">
     <div class="modal-card">
         <button onclick="document.getElementById('udhaar-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
-       <h2 style="margin:0 0 5px 0; font-size:24px; font-weight:900; color:var(--warning);">Khata / Udhaar</h2>
+        <h2 style="margin:0 0 5px 0; font-size:24px; font-weight:900; color:var(--warning);">Khata / Udhaar</h2>
         <p style="margin:0 0 20px 0; font-size:16px; font-weight:800; color:var(--navy);" id="udhaar-customer-name">Customer Name</p>
         
         <div id="new-cust-fields" style="display:none; margin-bottom:20px; background:#f8fafc; padding:15px; border-radius:12px; border:2px dashed var(--primary); text-align:left;">
@@ -530,7 +529,7 @@
             <div style="flex:1; min-width:120px;"><label style="font-weight: 800; color: var(--text-light); font-size: 12px; margin-bottom: 4px; display: block;">Start Date</label><input type="date" id="filter-start-date" class="modal-input" style="font-size: 14px; margin-bottom:0;" onchange="fetchFilteredSales()"></div>
             <div style="flex:1; min-width:120px;"><label style="font-weight: 800; color: var(--text-light); font-size: 12px; margin-bottom: 4px; display: block;">End Date</label><input type="date" id="filter-end-date" class="modal-input" style="font-size: 14px; margin-bottom:0;" onchange="fetchFilteredSales()"></div>
         </div>
-       <div style="display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap;">
             <input type="text" id="filter-customer" class="modal-input" placeholder="🔍 Search Customer..." style="font-size: 13px; margin-bottom:0; flex:2; min-width:150px;" oninput="applyLocalSalesFilter()">
             <select id="filter-invoice-type" class="modal-input" style="font-size: 13px; margin-bottom:0; flex:1; min-width:110px; padding:10px; cursor:pointer; font-weight:800;" onchange="applyLocalSalesFilter()">
                 <option value="">All Types</option>
@@ -578,12 +577,12 @@
 
     let shopUpiId = ""; 
     let shopName = "Store"; 
-    let shopState = "Himachal Pradesh"; // Default shop state for CGST/SGST vs IGST routing
+    let shopState = "Himachal Pradesh";
     let shopGst = "";
     let shopAddress = "";
     let activeBranchName = "Main Branch";
 
-    let billingMode = 'B2C'; // 'B2C' or 'B2B'
+    let billingMode = 'B2C'; 
     let selectedB2BBuyer = null;
 
     let liveInventory = [];
@@ -596,12 +595,10 @@
     let heldDrafts = [];
     let finalSaleData = {}; 
     
-    // Custom Adjustments
     let cartDiscount = { type: 'none', val: 0 }; 
     let cartCharge = { name: '', val: 0 };
     let activeGlobalDeal = null;
 
-    // --- CONTINUOUS AUTO-SAVE ENGINE ---
     function saveCartState() {
         const state = { cart: cart, customer: selectedCustomer, discount: cartDiscount, charge: cartCharge };
         localStorage.setItem('pos_active_cart', JSON.stringify(state));
@@ -634,7 +631,6 @@
         } catch(e) { console.error("Auto-save load failed", e); }
     }
 
-    // --- CART ADJUSTMENT LOGIC ---
     function openCartDiscountModal() {
         document.getElementById('cd-type').value = cartDiscount.type === 'none' ? 'fixed' : cartDiscount.type;
         document.getElementById('cd-val').value = cartDiscount.val || '';
@@ -787,7 +783,6 @@
         document.getElementById('watermark-user').innerText = `${uRole} : ${uName}`;
     }
 
-    // ZERO READ INVENTORY SYNC
     function startLiveInventorySync() {
         firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory')
           .onSnapshot((snapshot) => {
@@ -797,7 +792,7 @@
           });
     }
 
-   // --- UNIVERSAL FAST SEARCH ENGINE ---
+    // --- UNIVERSAL FAST SEARCH ENGINE WITH PARAM & PACKAGING BADGES ---
     window.handleMainSearch = async function() {
         const rawQuery = document.getElementById('main-search').value.trim();
         const query = rawQuery.toLowerCase();
@@ -841,7 +836,8 @@
         const filtered = liveInventory.filter(item => {
             const n = item.name ? item.name.toLowerCase() : "";
             const b = item.barcode ? item.barcode.toLowerCase() : "";
-            return n.includes(query) || b.includes(query);
+            const paramValues = Object.values(item.customParams || {}).join(' ').toLowerCase();
+            return n.includes(query) || b.includes(query) || paramValues.includes(query);
         }).slice(0, 15);
 
         if(filtered.length === 0) {
@@ -850,11 +846,10 @@
             return;
         }
 
-    filtered.forEach(item => {
+        filtered.forEach(item => {
             const isOut = item.qty <= 0;
             const cleanName = item.name ? item.name.replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
             
-            // Build parameter chips
             let paramChips = '';
             if (item.customParams) {
                 Object.entries(item.customParams).forEach(([pk, pval]) => {
@@ -862,7 +857,6 @@
                 });
             }
 
-            // Build packaging badge
             let packBadge = '';
             if (item.isBulk || item.itemType === 'multi_unit') {
                 const mult = item.bulkMultiplier || 1;
@@ -893,9 +887,8 @@
         }
     });
 
-// --- CART ENGINE & SMART BULK LOGIC ---
-let currentLooseItem = null;
-let scannedPendingItem = null;
+    // --- LOOSE WEIGHT ENGINE ---
+    let currentLooseItem = null;
 
     function openLooseModal(item) {
         currentLooseItem = item;
@@ -959,7 +952,8 @@ let scannedPendingItem = null;
             isWholesale: item.isWholesale || false,
             msp: packPrice, 
             costPer: baseCost * mult, 
-            originalMsp: parseFloat(item.msp || 0), // Stores ₹50/Kg base price
+            originalMsp: parseFloat(item.msp || 0),
+            originalAltMsp: packPrice,
             originalCost: baseCost, 
             originalMrp: parseFloat(item.mrpPrint || item.msp || 0), 
             originalWs: parseFloat(item.wholesalePrice || 0), 
@@ -975,7 +969,8 @@ let scannedPendingItem = null;
             packUnit: outerUnit,
             baseUnit: (item.unit || "KG").toUpperCase(),
             isPackMode: true,
-            altMsp: packPrice
+            altMsp: packPrice,
+            unit: outerUnit
         });
 
         document.getElementById('main-search').value = "";
@@ -1037,18 +1032,19 @@ let scannedPendingItem = null;
             isWholesale: currentLooseItem.isWholesale || false,
             msp: finalPrice / finalQty, 
             costPer: currentLooseItem.costPer || 0, 
-            originalMsp: parseFloat(currentLooseItem.msp || 0), // ₹50/Kg
+            originalMsp: parseFloat(currentLooseItem.msp || 0),
+            originalAltMsp: parseFloat(currentLooseItem.altMsp || 0),
             originalCost: currentLooseItem.costPer || 0, 
             originalMrp: parseFloat(currentLooseItem.mrpPrint || currentLooseItem.msp || 0), 
             originalWs: parseFloat(currentLooseItem.wholesalePrice || 0),
-            altMsp: parseFloat(currentLooseItem.altMsp || 0), // ₹2400/Bag
+            altMsp: parseFloat(currentLooseItem.altMsp || 0),
             gstRate: currentLooseItem.gstRate || 0, 
             maxQty: parseFloat(currentLooseItem.qty), 
             offer: null, 
             customParams: params, 
             cartQty: finalQty, 
             isCustom: false,
-            isLoose: !hasSubUnits, // Allow unit toggling if Bag exists!
+            isLoose: !hasSubUnits,
             hasSubUnits: hasSubUnits,
             packSize: mult,
             packUnit: (currentLooseItem.bulkUnitName || currentLooseItem.packUnit || "BAG").toUpperCase(),
@@ -1062,6 +1058,7 @@ let scannedPendingItem = null;
         renderCart();
     }
 
+    // --- UPGRADED CART ADD WITH COMBO & PACKAGING SUPPORT ---
     function addToCart(docId) {
         const item = liveInventory.find(i => i.docId === docId);
         if (!item || item.qty <= 0) return;
@@ -1082,28 +1079,29 @@ let scannedPendingItem = null;
         if (exist) {
             if (exist.cartQty < item.qty) exist.cartQty++;
         } else {
-            const baseMsp = parseFloat(item.msp || 0);
+            const looseMsp = parseFloat(item.msp || 0);
+            const packMsp = parseFloat(item.altMsp || (looseMsp * packSizeNum) || 0);
+            
             const baseCost = parseFloat(item.costPer || 0);
-            const baseMrp = parseFloat(item.mrpPrint || item.msp || 0);
+            const baseMrp = parseFloat(item.mrpPrint || looseMsp || 0);
             const baseWs = parseFloat(item.wholesalePrice || 0);
-            const altMsp = parseFloat(item.altMsp || (baseMsp * packSizeNum) || 0);
 
             cart.push({ 
                 docId: item.docId, 
                 barcode: item.barcode || "",
                 name: item.name, 
                 hsnCode: item.hsnCode || "", 
-                mrpPrint: baseMrp,
-                retailPrice: baseMsp,
+                mrpPrint: packMsp,
+                retailPrice: packMsp,
                 wholesalePrice: baseWs,
                 isWholesale: item.isWholesale || false,
-                msp: baseMsp, 
-                costPer: baseCost, 
-                originalMsp: baseMsp, 
+                msp: packMsp, 
+                costPer: baseCost * (hasSubUnits ? packSizeNum : 1), 
+                originalMsp: looseMsp, 
+                originalAltMsp: packMsp, 
                 originalCost: baseCost, 
                 originalMrp: baseMrp, 
                 originalWs: baseWs, 
-                altMsp: altMsp,
                 gstRate: parseFloat(item.gstRate||0), 
                 maxQty: parseFloat(item.qty), 
                 offer: item.offer || null, 
@@ -1117,7 +1115,7 @@ let scannedPendingItem = null;
                 packSize: packSizeNum,
                 packUnit: outerUnitName,
                 baseUnit: innerUnitName,
-                isPackMode: true,
+                isPackMode: true, 
                 unit: isCombo ? "BOX" : (hasSubUnits ? outerUnitName : innerUnitName)
             });
         }
@@ -1147,30 +1145,26 @@ let scannedPendingItem = null;
 
     function removeCartItem(index) { cart.splice(index, 1); renderCart(); }
     
+    // --- ACCURATE UNIT TOGGLING MATH ---
     window.toggleItemUnitMode = function(index) {
         let item = cart[index];
         if (!item || !item.hasSubUnits) return;
 
         item.isPackMode = !item.isPackMode;
-        const mult = parseFloat(item.packSize || item.bulkMultiplier || 1);
-        const baseLoosePrice = parseFloat(item.originalMsp || item.msp || 0);
-        const packPrice = parseFloat(item.altMsp || (baseLoosePrice * mult));
+        const loosePrice = parseFloat(item.originalMsp || 0);
+        const packPrice = parseFloat(item.originalAltMsp || (loosePrice * item.packSize) || 0);
         
         if (item.isPackMode) {
-            // Toggled to BAG / PACK mode (₹2400)
             item.msp = packPrice;
             item.retailPrice = packPrice;
-            item.wholesalePrice = item.originalWs * mult;
-            item.mrpPrint = item.originalMrp * mult;
-            item.costPer = item.originalCost * mult;
+            item.costPer = item.originalCost * item.packSize;
+            item.unit = item.packUnit;
             item.cartQty = 1;
         } else {
-            // Toggled to LOOSE KG / PCS mode (₹50)
-            item.msp = baseLoosePrice;
-            item.retailPrice = baseLoosePrice;
-            item.wholesalePrice = item.originalWs;
-            item.mrpPrint = item.originalMrp;
+            item.msp = loosePrice;
+            item.retailPrice = loosePrice;
             item.costPer = item.originalCost;
+            item.unit = item.baseUnit;
             item.cartQty = 1;
         }
         renderCart();
@@ -1269,17 +1263,21 @@ let scannedPendingItem = null;
                 paramSubtitle = `<div style="font-size:10px; color:var(--text-light); font-weight:700; margin-top:2px;">${Object.values(item.customParams).join(' • ')}</div>`;
             }
 
+            // BIG HIGH-VISIBILITY MOBILE UNIT TOGGLE BUTTON
             let unitToggleBtn = '';
             let currentUnitLabel = item.unit || '';
             if (item.hasSubUnits) {
-                const activeLabel = item.isPackMode ? `📦 ${item.packUnit} (${item.packSize}s)` : `💊 ${item.baseUnit} (Loose)`;
-                const switchLabel = item.isPackMode ? `Switch to ${item.baseUnit}` : `Switch to ${item.packUnit}`;
-                const btnColor = item.isPackMode ? `background:#e0f2fe; color:#0284c7; border-color:#38bdf8;` : `background:#fef3c7; color:#d97706; border-color:#f59e0b;`;
+                const activeText = item.isPackMode ? `📦 PACK MODE: 1 ${item.packUnit} = ₹${item.msp.toFixed(0)}` : `⚖️ LOOSE MODE: 1 ${item.baseUnit} = ₹${item.msp.toFixed(0)}`;
+                const btnColor = item.isPackMode 
+                    ? `background:#dcfce3; color:#166534; border:2px solid #22c55e;` 
+                    : `background:#fef3c7; color:#92400e; border:2px solid #f59e0b;`;
                 
-                unitToggleBtn = `<button onclick="toggleItemUnitMode(${index})" title="${switchLabel}" style="${btnColor} font-size:11px; font-weight:900; padding:3px 8px; border-radius:6px; border:1px solid; cursor:pointer; margin-top:4px; display:inline-flex; align-items:center; gap:4px; transition:0.2s;">
-                    <span>${activeLabel}</span> <i class="bi bi-arrow-left-right"></i>
-                </button> `;
-                
+                unitToggleBtn = `
+                    <button onclick="toggleItemUnitMode(${index})" style="${btnColor} width:100%; padding:10px 14px; border-radius:10px; font-weight:900; font-size:13px; cursor:pointer; margin-top:8px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 4px rgba(0,0,0,0.04); transition:0.2s;">
+                        <span style="display:flex; align-items:center; gap:6px;">${activeText}</span>
+                        <span style="background:white; padding:4px 10px; border-radius:6px; font-size:11px; border:1px solid currentColor; font-weight:900;">SWITCH ⇄</span>
+                    </button>
+                `;
                 currentUnitLabel = item.isPackMode ? item.packUnit : item.baseUnit;
             }
 
@@ -1294,7 +1292,7 @@ let scannedPendingItem = null;
                             <p class="cart-item-name">${cleanName}</p>
                             ${paramSubtitle}
                             ${offerDescText ? `<span style="font-size:11px; color:var(--emerald); font-weight:800; display:block; margin-top:3px; background:#ecfdf5; padding:3px 8px; border-radius:6px; border:1px solid #a7f3d0; width:fit-content;">${offerDescText}</span>` : ''}
-                            <div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                            <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
                                 ${unitToggleBtn}
                                 ${taxBreakdownBadge}
                             </div>
@@ -1317,7 +1315,6 @@ let scannedPendingItem = null;
         
         let baseAfterItems = subtotal - totalItemDisc;
 
-        // --- EVALUATE GLOBAL STORE DEALS (Spend ₹1000+ Get X% Off) ---
         if (activeGlobalDeal && activeGlobalDeal.type === 'cart_min' && baseAfterItems >= (activeGlobalDeal.minSpend || 0)) {
             if (activeGlobalDeal.pctOff > 0) {
                 globalDealDiscount = baseAfterItems * (activeGlobalDeal.pctOff / 100);
@@ -1346,7 +1343,6 @@ let scannedPendingItem = null;
 
         document.getElementById('cart-subtotal').innerText = `₹${subtotal.toFixed(2)}`;
         
-        // --- UPDATE GLOBAL DEAL UI ROW ---
         const rowGlobalDeal = document.getElementById('row-global-deal');
         if (globalDealDiscount > 0 && rowGlobalDeal) {
             rowGlobalDeal.style.display = 'flex';
@@ -1611,7 +1607,7 @@ let scannedPendingItem = null;
             let refundTotal = 0;
             let refundCost = 0;
 
-           returningItems.forEach(item => {
+            returningItems.forEach(item => {
                 let itemRefund = item.returnQty * item.msp;
                 refundTotal += itemRefund;
                 refundCost += item.returnQty * item.costPer;
@@ -2071,7 +2067,7 @@ let scannedPendingItem = null;
     }
 
 
-    // --- CHECKOUT (ATOMIC SYNC) ---
+    // --- ATOMIC CHECKOUT WITH COMBO INVENTORY DEDUCTION ---
     async function processSale(mode) {
         document.getElementById('cash-modal').style.display = 'none'; document.getElementById('upi-modal').style.display = 'none';
         
@@ -2092,12 +2088,11 @@ let scannedPendingItem = null;
         
         const db = firebase.firestore(); const batch = db.batch(); let saleCost = 0;
         
-    cart.forEach(item => {
+        cart.forEach(item => {
             saleCost += (item.costPer * item.cartQty);
             if(!item.isCustom) {
-                // Check if this item is a COMBO BOX
+                // ATOMIC COMBO DEDUCTION: Loop through inside items if it's a combo box!
                 if (item.isCombo && item.comboItems && Array.isArray(item.comboItems)) {
-                    // Loop through mapped items inside the box and deduct each one!
                     item.comboItems.forEach(ci => {
                         if (ci.docId) {
                             const ciRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(ci.docId);
@@ -2106,7 +2101,6 @@ let scannedPendingItem = null;
                         }
                     });
                 } else {
-                    // Standard or Multi-Unit deduction
                     const ref = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(item.docId);
                     let deductQty = (item.hasSubUnits && !item.isPackMode) ? (item.cartQty / item.packSize) : item.cartQty;
                     batch.update(ref, { qty: firebase.firestore.FieldValue.increment(-deductQty) });
@@ -2131,7 +2125,7 @@ let scannedPendingItem = null;
             return;
         }
 
-let saleObj = {
+        let saleObj = {
             timestamp: firebase.firestore.FieldValue.serverTimestamp(),
             items: cart, totalAmount: finalSaleData.tot, totalCost: saleCost, totalGst: finalSaleData.gst, profit: finalSaleData.tot - saleCost,
             paymentMode: mode, 
@@ -2238,7 +2232,7 @@ let saleObj = {
         } catch(e) { alert("Checkout Failed: " + e.message); }
     }
 
- // --- LIVE PRINT ENGINE (THERMAL vs A4 ROUTER) ---
+    // --- LIVE PRINT ENGINE (THERMAL vs A4 ROUTER) ---
     window.printLiveReceipt = function(format = 'thermal') {
         const domain = window.location.origin; 
         const receiptLink = `${domain}/receipt.html?id=${finalSaleData.receiptId}&phone=${activeUserPhone}&branch=${activeBranchId}&format=${format}&autoprint=true`;
@@ -2247,7 +2241,7 @@ let saleObj = {
         document.getElementById('success-modal').style.display = 'none'; 
     }
 
-// --- WHATSAPP ENGINE (LIVE SALE) ---
+    // --- WHATSAPP ENGINE (LIVE SALE) ---
     function sendWhatsApp() {
         let text = `*${shopName.toUpperCase()}*\n`;
         text += `Dear ${finalSaleData.name || 'Customer'},\n`;
@@ -2293,6 +2287,7 @@ let saleObj = {
         const url = `https://wa.me/91${s.customerPhone}?text=${encodeURIComponent(text)}`;
         window.open(url, '_blank');
     };
+    
     document.addEventListener('keypress', function(e) {
         if (e.target.tagName !== 'INPUT' && e.key === 'Enter') document.getElementById('main-search').focus();
     });
@@ -2408,7 +2403,7 @@ let saleObj = {
         }
 
         const bulkUnits = ['KG', 'LITRES', 'METERS'];
-        if (itemMatch.unit && bulkUnits.includes(itemMatch.unit.toUpperCase())) {
+        if (itemMatch.unit && bulkUnits.includes(itemMatch.unit.toUpperCase()) && !itemMatch.isCombo && itemMatch.itemType !== 'combo') {
             closeCameraScanner();
             openLooseModal(itemMatch);
             return;
