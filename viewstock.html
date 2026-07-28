@@ -8,7 +8,6 @@
     <script src="/libs/firebase-app-compat.js"></script>
     <script src="/libs/firebase-firestore-compat.js"></script>
     <script src="/libs/firebase-auth-compat.js"></script>
-    <!-- Firebase Storage removed (No product images required) -->
     <script src="/auth.js"></script>
     
     <script src="/libs/html5-qrcode.min.js"></script>
@@ -41,7 +40,6 @@
         
         .filter-input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 600; background: white; flex: 1; min-width: 110px; outline: none;}
 
-        /* CLEAN 2-COLUMN MOBILE UI STYLES */
         #inventory-racks-container { min-height: 100vh; padding-bottom: 30px; }
         
         .grid-acc-header { 
@@ -81,13 +79,12 @@
         .qty-low { background: #fee2e2; color: #dc2626; }
         .qty-out { background: #e2e8f0; color: #475569; border: 1px solid #cbd5e1; }
         
-       .grid-card-edit { 
+        .grid-card-edit { 
             background: white; border-radius: 6px; width: 28px; height: 28px; display: flex; align-items: center; 
             justify-content: center; cursor: pointer; border: 1px solid #cbd5e1; color: var(--primary); transition: 0.2s;
         }
         .grid-card-edit:hover { background: var(--primary); color: white; border-color: var(--primary); }
 
-        /* FULL-FORM FINANCIAL BOXES FOR ITEM CARDS */
         .financial-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -115,14 +112,26 @@
             font-weight: 800;
         }
 
-        /* SIDEBAR MENU STYLES */
+        .pack-price-banner {
+            background: #fef3c7;
+            border: 1px solid #fde68a;
+            padding: 8px 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 11px;
+            font-weight: 800;
+            color: #92400e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
         #control-panel-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; backdrop-filter: blur(2px); }
         #control-panel { position: fixed; top: 0; left: -300px; width: 280px; height: 100%; background: white; z-index: 2001; transition: 0.3s; overflow-y: auto; padding: 20px; box-sizing: border-box; }
         #control-panel.open { left: 0; }
         
-        /* Modals */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.7); z-index: 3000; align-items: center; justify-content: center; padding: 15px; box-sizing: border-box; backdrop-filter: blur(4px); }
-        .modal-card { background: white; width: 100%; max-width: 550px; border-radius: 16px; padding: 20px; position: relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); max-height: 95vh; overflow-y: auto;}
+        .modal-card { background: white; width: 100%; max-width: 580px; border-radius: 16px; padding: 20px; position: relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); max-height: 95vh; overflow-y: auto;}
         .modal-input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--navy); outline: none; margin-bottom: 12px; box-sizing: border-box; background: var(--bg); transition: 0.2s;}
         .modal-input:focus { border-color: var(--primary); background: white; }
         .modal-input:disabled { background: #e2e8f0; cursor: not-allowed; opacity: 0.8; color: var(--text-light);}
@@ -146,11 +155,12 @@
         .action-btn span { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--navy);}
         .action-btn:hover { background: var(--primary); color: white; border-color: var(--primary); transform: translateY(-3px);}
         .action-btn:hover span { color: white; }
+
+        .combo-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; background: white; padding: 8px; border-radius: 6px; border: 1px solid var(--border); }
     </style>
 </head>
 <body>
 
-<!-- FIXED HEADER NAVBAR -->
 <div style="background: #ffffff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1000; color: var(--navy); box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-bottom: 1px solid #e2e8f0; width: 100%; box-sizing: border-box; gap: 10px;">
     <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
         <button onclick="toggleMenu()" style="background: transparent; border: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--primary); width: 36px !important; min-width: 36px; height: 36px; flex-shrink: 0; outline: none;" title="Open Menu" aria-label="Menu">
@@ -194,7 +204,6 @@
 </div>
 
 <div class="wrapper">
-    <!-- TOP FINANCIAL DASHBOARD BANNER -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 15px 10px 20px 10px;">
         <div style="background: white; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
             <span style="font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase;">Total Stock Varieties</span>
@@ -239,10 +248,12 @@
             </div>
         </div>
 
+        <div id="detail-pack-banner" style="display:none; margin-bottom: 12px;"></div>
+
         <div style="background: #f8fafc; padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid var(--border);">
             <div class="detail-row"><span>Classification</span><span id="detail-hierarchy">Dept / Cat / Subcat</span></div>
             <div class="detail-row"><span>Available Stock</span><span id="detail-stock" style="font-size: 16px;">0</span></div>
-          <div class="detail-row"><span>HSN Code</span><span id="detail-hsn">-</span></div>
+            <div class="detail-row"><span>HSN Code</span><span id="detail-hsn">-</span></div>
             <div class="detail-row"><span>Cost Price (CP)</span><span id="detail-cp">₹0.00</span></div>
             <div class="detail-row"><span>Sell Price (MRP)</span><span id="detail-mrp" style="color:var(--primary); font-size: 15px;">₹0.00</span></div>
             <div class="detail-row"><span>Margin / Profit</span><span id="detail-margins">0% / 0%</span></div>
@@ -307,6 +318,7 @@
             <div id="bp-dynamic-params" style="display:none; margin-bottom: 10px;"></div>
             <button class="btn-action" style="background: white; border: 1px solid var(--primary); color: var(--primary); font-size: 10px; padding: 4px 8px;" onclick="addNewParameterUI()"><i class="bi bi-plus"></i> Add Custom Parameter</button>
         </div>
+        
         <div class="grid-2">
             <div>
                 <label>HSN / SAC Code</label>
@@ -327,10 +339,10 @@
         <div class="grid-2" style="margin-bottom:10px;">
             <div>
                 <label>Base Selling Unit</label>
-                <select id="bp-unit" class="modal-input" onchange="document.getElementById('bulk-lbl-unit').innerText = this.value;" style="margin-bottom:0;">
-                    <option value="PIECES">Pieces/Pkt</option>
-                    <option value="KG">Kg/Gms</option>
-                    <option value="LITRES">Litres/Ml</option>
+                <select id="bp-unit" class="modal-input" onchange="updateUnitLabels(this.value);" style="margin-bottom:0;">
+                    <option value="PIECES">Pieces / Pkt</option>
+                    <option value="KG">Kg / Gms</option>
+                    <option value="LITRES">Litres / Ml</option>
                     <option value="METERS">Meters</option>
                     <option value="BOX">Box</option>
                 </select>
@@ -345,27 +357,41 @@
             </div>
         </div>
 
-   <!-- TALLY-STYLE ALTERNATE / COMPOUND UNITS TOOLKIT -->
-        <div id="standard-toolkit" style="background: #fffbeb; padding: 12px; border-radius: 8px; border: 1px dashed #fcd34d; margin-bottom: 10px;">
-            <label style="color: #d97706; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; cursor: pointer; text-transform: none; font-size: 12px; font-weight: 800;">
-                <input type="checkbox" id="bp-is-bulk" onchange="document.getElementById('bulk-fields').style.display = this.checked ? 'block' : 'none';" style="width:16px; height:16px; margin:0; accent-color: #d97706;"> 
-                Enable Tally-Style Alternate Units (e.g. 1 Bag = 50 Kg)
+        <!-- NEW RETAIL PACKAGING & BUNDLE TOOLKIT -->
+        <div id="packaging-toolkit" style="background: #fffbeb; padding: 12px; border-radius: 8px; border: 1px dashed #fcd34d; margin-bottom: 10px;">
+            <label style="color: #d97706; font-size: 11px; font-weight: 900; margin-bottom: 6px;">
+                <i class="bi bi-box-seam-fill"></i> Multi-Unit Packaging & Bundle Toolkit
             </label>
-            <div id="bulk-fields" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #fcd34d;">
+            <select id="bp-item-type" class="modal-input" style="margin-bottom:8px; border-color:#fcd34d; font-weight:800; color:#92400e;" onchange="onItemTypeChange()">
+                <option value="standard">Standard Single Item (Sell by basic unit only)</option>
+                <option value="multi_unit">Multi-Unit / Alternate Pack (e.g. 1 Bag = 50 Kg Atta, 1 Pack = 12 Pcs)</option>
+                <option value="combo">Combo Box / Bundle (Contains separate individual items inside)</option>
+            </select>
+
+            <!-- MULTI-UNIT PACK / BAG SECTION -->
+            <div id="multi-unit-section" style="display: none; padding-top: 6px; border-top: 1px dashed #fcd34d;">
                 <div class="grid-2" style="margin-bottom: 8px;">
                     <div>
-                        <label style="color: #d97706;">Alternate Unit Name</label>
-                        <input type="text" id="bp-bulk-unit" class="modal-input" placeholder="e.g. BAG, BOX, STRIP" style="margin-bottom:0; text-transform: uppercase;">
+                        <label style="color: #d97706;">Outer Unit Name</label>
+                        <input type="text" id="bp-bulk-unit" class="modal-input" placeholder="e.g. BAG, PACK, BOX, STRIP" style="margin-bottom:0; text-transform: uppercase;" oninput="updatePackPricePreview()">
                     </div>
                     <div>
-                        <label style="color: #d97706;">Conversion Multiplier</label>
-                        <input type="number" id="bp-bulk-qty" class="modal-input" placeholder="e.g. 50 (Kg in a Bag)" style="margin-bottom:0;" step="any">
+                        <label style="color: #d97706;">Contains How Many <span id="lbl-base-unit-multi">PIECES</span>?</label>
+                        <input type="number" id="bp-bulk-qty" class="modal-input" placeholder="e.g. 50 or 12" style="margin-bottom:0;" step="any" oninput="updatePackPricePreview()">
                     </div>
                 </div>
-                <div>
-                    <label style="color: #d97706;">Alternate Unit Selling Price (₹) <span style="font-weight:normal; text-transform:none; color:#78350f;">(Leave blank to auto-multiply base price)</span></label>
-                    <input type="number" id="bp-alt-msp" class="modal-input" placeholder="e.g. 2400 (Custom price per Bag)" style="margin-bottom:0;" step="any">
+                <div style="margin-bottom: 8px;">
+                    <label style="color: #d97706;">Outer Pack Custom Sell Price (₹) <span style="font-weight:normal; text-transform:none; color:#78350f;">(Leave blank to multiply base rate)</span></label>
+                    <input type="number" id="bp-alt-msp" class="modal-input" placeholder="e.g. 2400 (Custom discounted rate per Bag/Pack)" style="margin-bottom:0;" step="any" oninput="updatePackPricePreview()">
                 </div>
+                <div id="pack-price-preview" style="display:none; font-size:11px; font-weight:800; color:#92400e; background:#fef3c7; padding:6px 8px; border-radius:6px; border:1px solid #fde68a;"></div>
+            </div>
+
+            <!-- COMBO / BUNDLE BOX SECTION -->
+            <div id="combo-section" style="display: none; padding-top: 6px; border-top: 1px dashed #fcd34d;">
+                <p style="font-size:11px; color:#78350f; margin:0 0 8px 0; font-weight:600;">When this box is billed, stock will automatically be subtracted from the items mapped below:</p>
+                <div id="combo-items-list" style="margin-bottom: 8px;"></div>
+                <button type="button" class="btn-action" style="background:#fef3c7; border-color:#fde68a; color:#d97706; width:100%; justify-content:center;" onclick="addComboItemRow()"><i class="bi bi-plus-circle"></i> Map Another Item into this Combo Box</button>
             </div>
         </div>
 
@@ -411,23 +437,22 @@
                 </div>
             </div>
         </div>
-      <!-- 4-TIER PRICE HIERARCHY -->
+
         <div class="grid-3" style="margin-bottom: 10px;">
             <div>
                 <label>Cost Price (CP) <span style="color:var(--danger); text-transform:none;">(Read-Only)</span></label>
                 <input type="number" id="bp-cost" class="modal-input" disabled style="margin-bottom:0; background:#f1f5f9; font-weight:900;" title="Update CP via Enter Stock or Purchases">
             </div>
             <div>
-                <label>Printed MRP <span style="text-transform:none;">(Box Price)</span></label>
-                <input type="number" id="bp-mrp-print" class="modal-input" placeholder="0.00" style="margin-bottom:0;" oninput="syncMrpToMsp(); updateProfitCalculations();">
+                <label>Printed MRP <span style="text-transform:none;">(Box/Base)</span></label>
+                <input type="number" id="bp-mrp-print" class="modal-input" placeholder="0.00" style="margin-bottom:0;" oninput="syncMrpToMsp(); updateProfitCalculations(); updatePackPricePreview();">
             </div>
             <div>
-                <label>Retail Sell Price <span style="color:var(--primary); text-transform:none;">(B2C Counter)</span></label>
-                <input type="number" id="bp-msp" class="modal-input" placeholder="0.00" style="margin-bottom:0; font-weight:900; color:var(--primary);" oninput="updateProfitCalculations()">
+                <label>Retail Sell Price <span style="color:var(--primary); text-transform:none;">(1 <span id="lbl-unit-price">Unit</span>)</span></label>
+                <input type="number" id="bp-msp" class="modal-input" placeholder="0.00" style="margin-bottom:0; font-weight:900; color:var(--primary);" oninput="updateProfitCalculations(); updatePackPricePreview();">
             </div>
         </div>
 
-        <!-- WHOLESALE B2B PRICING TOGGLE -->
         <div style="background: #faf5ff; padding: 12px; border-radius: 8px; border: 1px solid #d8b4fe; margin-bottom: 12px;">
             <label style="color: #6b21a8; display: flex; align-items: center; gap: 6px; margin-bottom: 0; cursor: pointer; text-transform: none; font-size: 12px; font-weight: 800;">
                 <input type="checkbox" id="bp-is-wholesale" onchange="toggleWholesaleFields(this.checked)" style="width:16px; height:16px; margin:0; accent-color:#6b21a8;"> 
@@ -446,7 +471,6 @@
             </div>
         </div>
 
-        <!-- DUAL-MARGIN PROFIT PREVIEW BOX -->
         <div class="profit-preview-box" style="flex-direction: column; gap: 8px; align-items: stretch; background:#f8fafc;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div>
@@ -570,7 +594,6 @@
     </div>
 </div>
 
-<!-- NEW BARCODE PRINT CONFIGURATION MODAL -->
 <div class="modal-overlay" id="barcode-print-modal">
     <div class="modal-card" style="max-width: 400px;">
         <button onclick="closeBarcodePrintModal()" style="position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
@@ -597,7 +620,6 @@
 </div>
 
 <script>
-    // 1. ENABLE OFFLINE PERSISTENCE FIRST
     try {
         firebase.firestore().enablePersistence({ synchronizeTabs: true })
         .catch(function(err) {
@@ -635,11 +657,11 @@
         });
     });
 
-function forceUppercase(inputElem) {
-    if (inputElem && inputElem.value) {
-        inputElem.value = inputElem.value.toUpperCase().replace(/\s{2,}/g, ' ').trim();
+    function forceUppercase(inputElem) {
+        if (inputElem && inputElem.value) {
+            inputElem.value = inputElem.value.toUpperCase().replace(/\s{2,}/g, ' ').trim();
+        }
     }
-}
 
     async function loadMasterTaxonomy() {
         try {
@@ -693,7 +715,6 @@ function forceUppercase(inputElem) {
         } catch(e) { alert("Error: " + e.message); }
     }
 
-    // 2. ONSNAPSHOT FOR ZERO READS
     async function fetchInventory() {
         const branchId = document.getElementById('filter-branch').value;
         if (!branchId) return;
@@ -739,13 +760,16 @@ function forceUppercase(inputElem) {
         }
     };
 
-    // Helper: Converts decimal pack stock into human words
     function formatStockDisplay(qtyNum, item) {
         const packSize = parseFloat(item.bulkMultiplier || item.packSize || 0);
         const outerUnit = (item.bulkUnitName || item.packUnit || "").toUpperCase();
         const baseUnit = (item.unit || "PCS").toUpperCase();
 
-        if (!item.isBulk || packSize <= 1 || Number.isInteger(qtyNum)) {
+        if (item.isCombo || item.itemType === 'combo') {
+            return `${qtyNum} BOXES (${item.comboItems?.length || 0} items mapped)`;
+        }
+
+        if ((!item.isBulk && item.itemType !== 'multi_unit') || packSize <= 1 || Number.isInteger(qtyNum)) {
             return `${qtyNum} ${outerUnit || baseUnit}`;
         }
 
@@ -824,7 +848,7 @@ function forceUppercase(inputElem) {
                 const isOutOfStock = parseFloat(item.qty || 0) <= 0;
                 const isLow = !isOutOfStock && parseFloat(item.qty || 0) < parseFloat(item.minStock || 5);
                 
-               let badgeClass = 'qty-ok';
+                let badgeClass = 'qty-ok';
                 let formattedQty = formatStockDisplay(parseFloat(item.qty || 0), item);
                 let qtyText = `Qty: ${formattedQty}`;
                 
@@ -850,6 +874,43 @@ function forceUppercase(inputElem) {
                 const totalCpVal = itemQtyNum * unitCp;
                 const totalMspVal = itemQtyNum * unitMsp;
 
+                // RELATIONAL PRICE DISPLAY FOR ALTERNATE / COMBO UNITS
+                let packBannerHtml = '';
+                if (item.isBulk || item.itemType === 'multi_unit') {
+                    const mult = parseFloat(item.bulkMultiplier) || 1;
+                    const altMsp = parseFloat(item.altMsp) || 0;
+                    const calculatedPackPrice = unitMsp * mult;
+                    const outerName = item.bulkUnitName || "PACK";
+                    
+                    if (altMsp > 0 && altMsp < calculatedPackPrice) {
+                        const savings = calculatedPackPrice - altMsp;
+                        packBannerHtml = `
+                            <div class="pack-price-banner">
+                                <span>1 ${outerName} (${mult} ${item.unit || 'PCS'}):</span>
+                                <div>
+                                    <s style="color:#94a3b8; font-size:10px;">₹${calculatedPackPrice.toFixed(0)}</s>
+                                    <strong style="color:var(--emerald); font-size:13px; margin-left:4px;">₹${altMsp.toFixed(0)}</strong>
+                                </div>
+                            </div>
+                        `;
+                    } else if (altMsp > 0) {
+                        packBannerHtml = `
+                            <div class="pack-price-banner">
+                                <span>1 ${outerName} (${mult} ${item.unit || 'PCS'}):</span>
+                                <strong style="color:var(--primary); font-size:13px;">₹${altMsp.toFixed(0)}</strong>
+                            </div>
+                        `;
+                    }
+                } else if (item.isCombo || item.itemType === 'combo') {
+                    const itemCount = item.comboItems?.length || 0;
+                    packBannerHtml = `
+                        <div class="pack-price-banner" style="background:#f3e8ff; border-color:#d8b4fe; color:#6b21a8;">
+                            <span>📦 COMBO BOX (${itemCount} mapped items)</span>
+                            <strong style="color:#6b21a8; font-size:13px;">₹${unitMsp.toFixed(0)}</strong>
+                        </div>
+                    `;
+                }
+
                 html += `
                     <div class="grid-card" onclick="openItemDetailsModal('${item.docId}')" style="${cardStyle}">
                         <div class="grid-card-top">
@@ -860,9 +921,11 @@ function forceUppercase(inputElem) {
                             <div class="grid-card-title" style="font-size:15px; margin-bottom:4px; color:var(--navy);">${cleanStr(item.name)}</div>
                             <div class="grid-card-meta" style="margin-bottom:8px;">${paramString}</div>
                             
+                            ${packBannerHtml}
+
                             <div class="financial-grid">
                                 <div class="fin-box">
-                                    <span class="fin-label">Printed MRP (Box)</span>
+                                    <span class="fin-label">Printed MRP (1 Unit)</span>
                                     <span class="fin-val" style="color:#64748b; text-decoration: line-through;">₹${unitMrp.toFixed(2)}</span>
                                 </div>
                                 <div class="fin-box" style="text-align:right;">
@@ -923,7 +986,6 @@ function forceUppercase(inputElem) {
     window.setNavPath = function(){};
     window.drillDown = function(){};
 
-    // --- MODAL CONTROLLERS ---
     function openItemDetailsModal(docId) {
         const item = rawInventory.find(i => i.docId === docId); if(!item) return;
 
@@ -937,6 +999,42 @@ function forceUppercase(inputElem) {
             for(const [k, v] of Object.entries(item.customParams)) { paramsHtml += `<span style="background:#e2e8f0; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; color:var(--navy);">${k}: ${v}</span>`; }
         }
         document.getElementById('detail-params').innerHTML = paramsHtml;
+
+        // DISPLAY PACK / COMBO DETAILS IN HERO
+        const bannerEl = document.getElementById('detail-pack-banner');
+        bannerEl.style.display = 'none'; bannerEl.innerHTML = '';
+        if (item.isBulk || item.itemType === 'multi_unit') {
+            const mult = parseFloat(item.bulkMultiplier) || 1;
+            const altMsp = parseFloat(item.altMsp) || 0;
+            const unitMsp = parseFloat(item.msp) || 0;
+            const calc = unitMsp * mult;
+            bannerEl.style.display = 'block';
+            bannerEl.innerHTML = `
+                <div class="pack-price-banner" style="font-size:13px;">
+                    <span>1 ${item.bulkUnitName || 'PACK'} contains ${mult} ${item.unit || 'PCS'}</span>
+                    <div>
+                        ${altMsp > 0 && altMsp < calc ? `<s style="color:#94a3b8; font-size:11px;">₹${calc}</s>` : ''}
+                        <strong style="color:var(--emerald);">₹${altMsp || calc}</strong>
+                    </div>
+                </div>
+            `;
+        } else if (item.isCombo || item.itemType === 'combo') {
+            let listHtml = '';
+            (item.comboItems || []).forEach(ci => {
+                listHtml += `<div style="display:flex; justify-content:space-between; font-size:12px; margin-top:4px;"><span>• ${ci.name}</span><strong>x${ci.qty}</strong></div>`;
+            });
+            bannerEl.style.display = 'block';
+            bannerEl.innerHTML = `
+                <div class="pack-price-banner" style="background:#f3e8ff; border-color:#d8b4fe; color:#6b21a8; flex-direction:column; align-items:stretch;">
+                    <div style="display:flex; justify-content:space-between;">
+                        <strong>📦 COMBO BOX CONTENTS:</strong>
+                        <span>Auto-subtracted on sale</span>
+                    </div>
+                    <div style="margin-top:6px; padding-top:6px; border-top:1px dashed #d8b4fe;">${listHtml}</div>
+                </div>
+            `;
+        }
+
         document.getElementById('detail-hierarchy').innerText = `${item.department || '-'} / ${item.category || '-'} / ${item.subCategory || '-'}`;
         document.getElementById('detail-hsn').innerText = item.hsnCode || 'N/A';
         
@@ -1017,12 +1115,12 @@ function forceUppercase(inputElem) {
         
         if (level === 'dept') {
             if (selectEl.value === 'JEWELLERY') {
-                document.getElementById('standard-toolkit').style.display = 'none';
+                document.getElementById('packaging-toolkit').style.display = 'none';
                 document.getElementById('jewellery-toolkit').style.display = 'block';
                 document.getElementById('bp-unit').value = 'GRAMS';
                 document.getElementById('bp-gst').value = '3';
             } else {
-                document.getElementById('standard-toolkit').style.display = 'block';
+                document.getElementById('packaging-toolkit').style.display = 'block';
                 document.getElementById('jewellery-toolkit').style.display = 'none';
             }
         }
@@ -1098,7 +1196,7 @@ function forceUppercase(inputElem) {
         let params = [];
         const rule = getCombinedTaxonomy().find(i => i.dept === dept && i.cat === cat && i.subcat === subcat);
         if(rule) {
-            if(rule.unit) { document.getElementById('bp-unit').value = rule.unit.toUpperCase(); }
+            if(rule.unit) { document.getElementById('bp-unit').value = rule.unit.toUpperCase(); updateUnitLabels(rule.unit); }
             if(rule.param) { params = rule.param.split(',').map(p => p.trim()).filter(p => p); }
         }
         
@@ -1169,6 +1267,70 @@ function forceUppercase(inputElem) {
         }
     }
 
+    // PACKAGING & BUNDLE TOOLKIT JS HELPERS
+    window.updateUnitLabels = function(val) {
+        const el = document.getElementById('lbl-unit-price');
+        const elMulti = document.getElementById('lbl-base-unit-multi');
+        if (el) el.innerText = val;
+        if (elMulti) elMulti.innerText = val;
+        updatePackPricePreview();
+    };
+
+    window.onItemTypeChange = function() {
+        const val = document.getElementById('bp-item-type').value;
+        document.getElementById('multi-unit-section').style.display = val === 'multi_unit' ? 'block' : 'none';
+        document.getElementById('combo-section').style.display = val === 'combo' ? 'block' : 'none';
+        updatePackPricePreview();
+    };
+
+    window.updatePackPricePreview = function() {
+        const val = document.getElementById('bp-item-type').value;
+        const previewEl = document.getElementById('pack-price-preview');
+        if (val !== 'multi_unit' || !previewEl) { if(previewEl) previewEl.style.display = 'none'; return; }
+
+        const mult = parseFloat(document.getElementById('bp-bulk-qty').value) || 0;
+        const outerUnit = (document.getElementById('bp-bulk-unit').value || "PACK").toUpperCase();
+        const basePrice = parseFloat(document.getElementById('bp-msp').value) || 0;
+        const altPrice = parseFloat(document.getElementById('bp-alt-msp').value) || 0;
+
+        if (mult <= 0 || basePrice <= 0) { previewEl.style.display = 'none'; return; }
+
+        const calculated = basePrice * mult;
+        previewEl.style.display = 'flex';
+        previewEl.style.justifyContent = 'space-between';
+
+        if (altPrice > 0 && altPrice < calculated) {
+            const save = calculated - altPrice;
+            const pct = (save / calculated) * 100;
+            previewEl.innerHTML = `<span>1 ${outerUnit} (${mult} Units):</span><div><s style="color:#94a3b8; font-size:10px;">₹${calculated.toFixed(0)}</s> <strong style="color:var(--emerald); font-size:13px; margin-left:4px;">₹${altPrice.toFixed(0)}</strong> <span style="color:#15803d;">(Save ₹${save.toFixed(0)} / ${pct.toFixed(0)}% Off!)</span></div>`;
+        } else if (altPrice > 0) {
+            previewEl.innerHTML = `<span>1 ${outerUnit} (${mult} Units):</span><strong style="color:var(--primary); font-size:13px;">₹${altPrice.toFixed(0)}</strong>`;
+        } else {
+            previewEl.innerHTML = `<span>1 ${outerUnit} (${mult} Units Auto-Multiplied):</span><strong style="color:var(--navy); font-size:13px;">₹${calculated.toFixed(0)}</strong>`;
+        }
+    };
+
+    window.addComboItemRow = function(selectedDocId = '', defaultQty = 1) {
+        const listEl = document.getElementById('combo-items-list');
+        const rowId = 'combo-row-' + Date.now() + Math.floor(Math.random()*1000);
+        
+        let optionsHtml = '<option value="">Select inventory item...</option>';
+        rawInventory.forEach(item => {
+            if (item.docId !== editingBlueprintId) {
+                optionsHtml += `<option value="${item.docId}" ${item.docId === selectedDocId ? 'selected' : ''}>${item.name} (${item.barcode || 'NO SKU'})</option>`;
+            }
+        });
+
+        const html = `
+            <div class="combo-row" id="${rowId}">
+                <select class="modal-input combo-select" style="margin-bottom:0; flex:3;">${optionsHtml}</select>
+                <input type="number" class="modal-input combo-qty" placeholder="Qty" value="${defaultQty}" min="1" style="margin-bottom:0; flex:1;" title="Quantity inside box">
+                <button type="button" onclick="document.getElementById('${rowId}').remove()" style="background:#fee2e2; color:var(--danger); border:none; border-radius:6px; padding:8px 10px; cursor:pointer;"><i class="bi bi-trash"></i></button>
+            </div>
+        `;
+        listEl.insertAdjacentHTML('beforeend', html);
+    };
+
     window.autoPullItemData = function() {
         const barcode = document.getElementById('bp-barcode').value.trim();
         if (!barcode) return;
@@ -1229,14 +1391,23 @@ function forceUppercase(inputElem) {
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
                 setChecked('bp-has-expiry', item.hasExpiry || false);
                 
-                setChecked('bp-is-bulk', item.isBulk || false);
-                const bulkFields = document.getElementById('bulk-fields');
-                if (bulkFields) bulkFields.style.display = item.isBulk ? 'block' : 'none';
-                setVal('bp-bulk-unit', item.bulkUnitName || "");
-                setVal('bp-bulk-qty', item.bulkMultiplier || "");
-                setVal('bp-alt-msp', item.altMsp || "");
+                // POPULATE ITEM TYPE (STANDARD / MULTI-UNIT / COMBO)
+                const typeEl = document.getElementById('bp-item-type');
+                if (item.isCombo || item.itemType === 'combo') {
+                    typeEl.value = 'combo';
+                    document.getElementById('combo-items-list').innerHTML = '';
+                    (item.comboItems || []).forEach(ci => addComboItemRow(ci.docId, ci.qty));
+                } else if (item.isBulk || item.itemType === 'multi_unit') {
+                    typeEl.value = 'multi_unit';
+                    setVal('bp-bulk-unit', item.bulkUnitName || "");
+                    setVal('bp-bulk-qty', item.bulkMultiplier || "");
+                    setVal('bp-alt-msp', item.altMsp || "");
+                } else {
+                    typeEl.value = 'standard';
+                }
+                onItemTypeChange();
 
-                const stdToolkit = document.getElementById('standard-toolkit');
+                const stdToolkit = document.getElementById('packaging-toolkit');
                 const jewToolkit = document.getElementById('jewellery-toolkit');
                 if (item.department === 'JEWELLERY') {
                     if (stdToolkit) stdToolkit.style.display = 'none';
@@ -1300,7 +1471,7 @@ function forceUppercase(inputElem) {
                         }
                     }
                 }
-                setTimeout(() => { setVal('bp-unit', item.unit || "PIECES"); }, 50);
+                setTimeout(() => { setVal('bp-unit', item.unit || "PIECES"); updateUnitLabels(item.unit || "PIECES"); }, 50);
                 const barcodeEl = document.getElementById('bp-barcode');
                 if (barcodeEl) barcodeEl.disabled = true;
             }
@@ -1329,18 +1500,15 @@ function forceUppercase(inputElem) {
             const dynParams = document.getElementById('bp-dynamic-params');
             if (dynParams) dynParams.style.display = 'none';
             
-            setChecked('bp-is-bulk', false);
-            const bulkFields = document.getElementById('bulk-fields');
-            if (bulkFields) bulkFields.style.display = 'none';
+            setVal('bp-item-type', 'standard');
             setVal('bp-bulk-unit', "");
             setVal('bp-bulk-qty', "");
             setVal('bp-alt-msp', "");
+            document.getElementById('combo-items-list').innerHTML = '';
+            onItemTypeChange();
         }
         
-        const bulkLblUnit = document.getElementById('bulk-lbl-unit');
-        const unitEl = document.getElementById('bp-unit');
-        if (bulkLblUnit && unitEl) bulkLblUnit.innerText = unitEl.value;
-        
+        updateUnitLabels(document.getElementById('bp-unit').value);
         updateProfitCalculations(); 
         if (modal) modal.style.display = 'flex';
     }
@@ -1381,10 +1549,35 @@ function forceUppercase(inputElem) {
         const minStock = parseFloat(document.getElementById('bp-min').value) || 0; const branchId = document.getElementById('filter-branch').value;
         const hasExpiry = document.getElementById('bp-has-expiry').checked;
 
-        const isBulk = document.getElementById('bp-is-bulk').checked;
-        const bulkUnitName = document.getElementById('bp-bulk-unit').value.trim().toUpperCase();
-        const bulkMultiplier = parseFloat(document.getElementById('bp-bulk-qty').value) || 0;
-        const altMsp = parseFloat(document.getElementById('bp-alt-msp').value) || 0;
+        // READ NEW ITEM TYPE (MULTI-UNIT / COMBO / STANDARD)
+        const itemType = document.getElementById('bp-item-type').value;
+        const isBulk = (itemType === 'multi_unit');
+        const isCombo = (itemType === 'combo');
+        
+        const bulkUnitName = isBulk ? document.getElementById('bp-bulk-unit').value.trim().toUpperCase() : null;
+        const bulkMultiplier = isBulk ? (parseFloat(document.getElementById('bp-bulk-qty').value) || 0) : null;
+        const altMsp = isBulk ? (parseFloat(document.getElementById('bp-alt-msp').value) || 0) : null;
+
+        let comboItems = [];
+        if (isCombo) {
+            const rows = document.querySelectorAll('.combo-row');
+            rows.forEach(r => {
+                const sel = r.querySelector('.combo-select');
+                const qInput = r.querySelector('.combo-qty');
+                if (sel && sel.value) {
+                    const mappedItem = rawInventory.find(i => i.docId === sel.value);
+                    if (mappedItem) {
+                        comboItems.push({
+                            docId: mappedItem.docId,
+                            barcode: mappedItem.barcode || '',
+                            name: mappedItem.name,
+                            qty: parseFloat(qInput.value) || 1
+                        });
+                    }
+                }
+            });
+            if (comboItems.length === 0) return alert("Please select at least one stock item for this Combo Box!");
+        }
 
         const isJewellery = department === 'JEWELLERY';
         const purity = isJewellery ? document.getElementById('bp-purity').value : null;
@@ -1394,8 +1587,8 @@ function forceUppercase(inputElem) {
         const makingCharge = isJewellery ? (parseFloat(document.getElementById('bp-making-charge').value) || 0) : null;
         const makingType = isJewellery ? document.getElementById('bp-making-type').value : null;
         
-       if(!name || !category || !subCategory) return alert("Name, Category, and Sub-Category are mandatory!");
-        if(isBulk && (!bulkUnitName || bulkMultiplier <= 0)) return alert("Alternate Unit must have a Unit Name and Multiplier greater than 0.");
+        if(!name || !category || !subCategory) return alert("Name, Category, and Sub-Category are mandatory!");
+        if(isBulk && (!bulkUnitName || bulkMultiplier <= 0)) return alert("Alternate Unit must have an Outer Unit Name and Multiplier greater than 0.");
 
         let customParams = {}; let needToUpdateGlobalParams = false;
         const paramSelects = document.querySelectorAll('#bp-dynamic-params select');
@@ -1415,7 +1608,7 @@ function forceUppercase(inputElem) {
                 const isPhysicallySame = 
                     orig.name === name && orig.department === department && 
                     orig.category === category && orig.subCategory === subCategory && 
-                    orig.unit === unit && orig.isBulk === isBulk &&
+                    orig.unit === unit && orig.itemType === itemType &&
                     (orig.purity || null) === purity && (orig.grossWt || null) === grossWt && 
                     (orig.stoneWt || null) === stoneWt && paramsMatch;
 
@@ -1434,7 +1627,8 @@ function forceUppercase(inputElem) {
                 gstRate, unit, minStock, costPer, msp, mrpPrint, 
                 isWholesale, wholesalePrice: isWholesale ? wholesalePrice : null, wholesaleMinQty: isWholesale ? wholesaleMinQty : null,
                 customParams, hasExpiry,
-                isBulk, bulkUnitName, bulkMultiplier, altMsp: isBulk ? altMsp : null,
+                itemType, isBulk, bulkUnitName, bulkMultiplier, altMsp: isBulk ? altMsp : null,
+                isCombo, comboItems: isCombo ? comboItems : null,
                 purity, grossWt, stoneWt, netWt, makingCharge, makingType,
                 isSystemBarcode, imageUrl: null, lastUpdated: new Date().toISOString() 
             };
