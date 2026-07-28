@@ -1287,11 +1287,22 @@
             totalItemDisc += disc;
             let finalPrice = base - disc;
             
-            let gstRate = item.gstRate || 0;
+           let gstRate = item.gstRate || 0;
             let itemGst = finalPrice - (finalPrice / (1 + (gstRate / 100)));
             let preTaxBase = finalPrice - itemGst;
             totalGst += itemGst;
 
+            // Determine if IGST applies (Interstate) vs CGST+SGST (Intrastate)
+            let isInterstate = false;
+            if (billingMode === 'B2B' && selectedB2BBuyer && selectedB2BBuyer.state) {
+                if (selectedB2BBuyer.state.trim().toLowerCase() !== shopState.trim().toLowerCase()) {
+                    isInterstate = true;
+                }
+            } else if (selectedCustomer && selectedCustomer.state) {
+                if (selectedCustomer.state.trim().toLowerCase() !== shopState.trim().toLowerCase()) {
+                    isInterstate = true;
+                }
+            }
             const cleanName = item.name ? item.name.replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
             
             let paramSubtitle = '';
@@ -1317,8 +1328,19 @@
                 currentUnitLabel = item.isPackMode ? item.packUnit : item.baseUnit;
             }
 
+         let taxSplitLabel = `${gstRate}% GST`;
+            if (gstRate > 0) {
+                if (isInterstate) {
+                    taxSplitLabel = `IGST ${gstRate}%: ₹${itemGst.toFixed(2)}`;
+                } else {
+                    let halfGst = (itemGst / 2).toFixed(2);
+                    let halfRate = (gstRate / 2);
+                    taxSplitLabel = `CGST ${halfRate}% (₹${halfKey = halfGst}) + SGST ${halfRate}% (₹${halfGst})`;
+                }
+            }
+
             let taxBreakdownBadge = `<div style="font-size:11px; color:#334155; font-weight:800; margin-top:4px; background:#f1f5f9; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; display:inline-block;">
-                <span>₹${preTaxBase.toFixed(2)}</span> <span style="color:#94a3b8;">+</span> <span style="color:#059669;">₹${itemGst.toFixed(2)} (${gstRate}% GST)</span> <span style="color:#94a3b8;">=</span> <strong style="color:var(--navy);">₹${finalPrice.toFixed(2)}</strong>
+                <span>₹${preTaxBase.toFixed(2)}</span> <span style="color:#94a3b8;">+</span> <span style="color:#059669;">₹${itemGst.toFixed(2)} (${taxSplitLabel})</span> <span style="color:#94a3b8;">=</span> <strong style="color:var(--navy);">₹${finalPrice.toFixed(2)}</strong>
             </div>`;
 
             container.innerHTML += `
@@ -2161,6 +2183,18 @@
             return;
         }
 
+let isFinalInterstate = false;
+        let targetCustomerState = shopState;
+        if (billingMode === 'B2B' && selectedB2BBuyer && selectedB2BBuyer.state) {
+            targetCustomerState = selectedB2BBuyer.state;
+        } else if (selectedCustomer && selectedCustomer.state) {
+            targetCustomerState = selectedCustomer.state;
+        }
+
+        if (targetCustomerState.trim().toLowerCase() !== shopState.trim().toLowerCase()) {
+            isFinalInterstate = true;
+        }
+
         let saleObj = {
             timestamp: firebase.firestore.FieldValue.serverTimestamp(),
             items: cart, totalAmount: finalSaleData.tot, totalCost: saleCost, totalGst: finalSaleData.gst, profit: finalSaleData.tot - saleCost,
@@ -2172,7 +2206,8 @@
             cartCharge: cartCharge,
             invoiceType: billingMode,
             b2bBuyerDetails: billingMode === 'B2B' ? selectedB2BBuyer : null,
-            isIgst: billingMode === 'B2B' && selectedB2BBuyer.state !== shopState,
+            isIgst: isFinalInterstate,
+            customerState: targetCustomerState,
             shopName: shopName,
             shopGst: shopGst,
             shopAddress: shopAddress,
