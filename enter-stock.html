@@ -10,7 +10,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://unpkg.com/html5-qrcode"></script> 
-   <script src="/auth.js"></script>
+    <script src="/auth.js"></script>
     
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -42,11 +42,15 @@
         /* Search Suggestions */
         .search-box-container { position: relative; margin-bottom: 15px; }
         .search-input-lg { font-size: 16px; padding: 16px; border-color: var(--navy); border-width: 2px; }
-        #search-suggestions { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: white; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15); max-height: 250px; overflow-y: auto; z-index: 50; padding: 5px; box-sizing: border-box;}
-        .suggestion-item { padding: 12px 15px; border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: 0.1s;}
+        #search-suggestions { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: white; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15); max-height: 280px; overflow-y: auto; z-index: 50; padding: 6px; box-sizing: border-box;}
+        .suggestion-item { padding: 10px 14px; border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: 0.1s; border-bottom: 1px solid #f1f5f9;}
+        .suggestion-item:last-child { border-bottom: none; }
         .suggestion-item:hover { background: #f8fafc; }
         .sugg-name { font-size: 14px; font-weight: 800; color: var(--navy); }
         .sugg-meta { font-size: 11px; font-weight: 600; color: #64748b; font-family: monospace;}
+        .sugg-params { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+        .sugg-chip { background: #e2e8f0; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; color: #334155; }
+        .sugg-pack-badge { background: #fef3c7; color: #d97706; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 900; border: 1px solid #fde68a; }
         
         /* Dynamic Entry Block */
         #active-entry-block { display: none; margin-top: 15px; padding-top: 20px; border-top: 2px dashed var(--border); animation: fadeIn 0.3s ease; }
@@ -57,6 +61,9 @@
         .sic-info { flex: 1; }
         .sic-info h3 { margin: 0 0 4px 0; font-size: 16px; color: #166534; font-weight: 900; line-height: 1.2;}
         .sic-info p { margin: 0 0 6px 0; font-size: 11px; color: #15803d; font-weight: 700; text-transform: uppercase;}
+        
+        /* Packaging Stock Prompt Banner */
+        #packaging-entry-prompt { display:none; background: #fffbeb; border: 1px solid #fde68a; padding: 12px; border-radius: 12px; margin-bottom: 15px; }
         
         /* Cart List */
         .cart-item { background: #f8fafc; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;}
@@ -98,7 +105,7 @@
                 </select>
             </div>
         </div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 5px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 5px;">
             <div><label>Bill Number</label><input type="text" id="bill-num" placeholder="e.g. INV-204" style="margin-bottom:0;" onchange="autoSaveDraft()"></div>
             <div><label>Printed Bill Date *</label><input type="date" id="bill-date" style="margin-bottom:0; color:#0f172a;" onchange="autoSaveDraft()"></div>
             <div><label>Bill Photo</label><input type="file" id="bill-image" accept="image/*" style="padding: 8px; margin-bottom:0;"></div>
@@ -109,7 +116,7 @@
         <h2><i class="bi bi-upc-scan text-primary"></i> 2. Select Product</h2>
         
         <div class="search-box-container">
-            <input type="text" id="search-input" class="search-input-lg" placeholder="🔍 Search Name or Scan Barcode..." oninput="handleSmartSearch()" autocomplete="off">
+            <input type="text" id="search-input" class="search-input-lg" placeholder="🔍 Search Name, Barcode, Brand, Size..." oninput="handleSmartSearch()" autocomplete="off">
             <div id="search-suggestions"></div>
         </div>
 
@@ -128,7 +135,7 @@
         <div id="active-entry-block">
             <div class="selected-item-card">
                 <div class="sic-avatar" id="sel-avatar"></div>
-               <div class="sic-info">
+                <div class="sic-info">
                     <h3 id="sel-name">Product Name</h3>
                     <p id="sel-hierarchy">Dept > Category</p>
                     <div id="sel-barcode-disp" style="font-family: monospace; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 6px; background: #e2e8f0; padding: 2px 8px; border-radius: 4px; display: inline-block; border: 1px solid #cbd5e1;"></div>
@@ -137,23 +144,37 @@
                 <button onclick="clearSelection()" style="background:transparent; border:none; color:#dc2626; font-size:24px; cursor:pointer; padding:0; margin-top:-5px;"><i class="bi bi-x-circle-fill"></i></button>
             </div>
 
-          <input type="hidden" id="sel-barcode">
+            <!-- DYNAMIC PACKAGING / MULTI-UNIT SELECTION PROMPT -->
+            <div id="packaging-entry-prompt">
+                <label style="color: #d97706; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                    <i class="bi bi-boxes"></i> Multi-Unit Packaging Stock Mode
+                </label>
+                <div style="font-size: 12px; color: #78350f; font-weight: 700; margin-bottom: 8px;" id="pack-prompt-text">
+                    This item is configured as an alternate unit pack. How are you entering incoming stock?
+                </div>
+                <select id="pack-entry-mode" class="modal-input" style="margin-bottom:0; border-color:#fcd34d; font-weight:800; color:#92400e;" onchange="onPackModeChange()">
+                    <option value="pack">Outer Packs (e.g. Enter Number of BAGS / BOXES / PACKS)</option>
+                    <option value="loose">Loose Base Units (e.g. Enter Number of Loose PCS / KG)</option>
+                </select>
+            </div>
+
+            <input type="hidden" id="sel-barcode">
             <input type="hidden" id="sel-unit">
             <input type="hidden" id="sel-hsn">
             
             <div class="grid-2">
                 <div>
-                    <label>Qty <span id="lbl-unit" style="color:var(--primary); text-transform:none;"></span></label>
-                    <input type="number" id="qty" placeholder="0">
+                    <label id="lbl-qty-main">Qty <span id="lbl-unit" style="color:var(--primary); text-transform:none;"></span></label>
+                    <input type="number" id="qty" placeholder="0" step="any">
                 </div>
                 <div>
-                    <label>Cost / Unit (₹)</label>
-                    <input type="number" id="cost-per" placeholder="0.00">
+                    <label id="lbl-cost-main">Cost / Unit (₹)</label>
+                    <input type="number" id="cost-per" placeholder="0.00" step="any">
                 </div>
             </div>
             
             <div class="grid-2">
-                <div><label>Total Cost (₹)</label><input type="number" id="total-cost" placeholder="0.00"></div>
+                <div><label>Total Cost (₹)</label><input type="number" id="total-cost" placeholder="0.00" step="any"></div>
                 <div>
                     <label id="lbl-expiry">Expiry Date (Optional)</label>
                     <input type="date" id="expiry-date" style="color: #475569; margin-bottom: 0;">
@@ -171,7 +192,7 @@
                         </select>
                     </div>
                 </div>
-                <div><label style="color:var(--emerald);">Sell Price (MRP)</label><input type="number" id="msp" placeholder="0.00" style="margin-bottom: 0;"></div>
+                <div><label style="color:var(--emerald);">Sell Price (MRP / 1 Unit)</label><input type="number" id="msp" placeholder="0.00" style="margin-bottom: 0;" step="any"></div>
             </div>
 
             <button class="btn-main btn-outline" onclick="addItemToBill()" style="border-style: dashed;">
@@ -222,7 +243,6 @@
 </div>
 
 <script>
-    // 1. ENABLE OFFLINE PERSISTENCE FOR ZERO READS
     try {
         firebase.firestore().enablePersistence({ synchronizeTabs: true })
         .catch(function(err) {
@@ -241,8 +261,8 @@
     let pendingBarcodeSearch = "";
     let currentItemRequiresExpiry = false; 
     let unsubscribeCatalog = null;
+    let currentActiveCatalogItem = null; // Stores full data of currently selected item
 
-    // --- GET LOGGED IN OPERATOR IDENTITY ---
     function getOperatorName() {
         const storedStaffName = localStorage.getItem("activeStaffName");
         if (storedStaffName) return storedStaffName;
@@ -343,7 +363,6 @@
         if (currentSelection && currentSelection !== "QUICK_ADD") select.value = currentSelection;
     }
 
-    // 2. ONSNAPSHOT FOR ZERO READS
     async function loadProductCatalog() {
         const branchId = document.getElementById('branch-select').value;
         if (!branchId) return;
@@ -361,19 +380,18 @@
         } catch(e) { console.error("Error loading catalog", e); }
     }
 
-    // --- SMART SEARCH & MASTER CATALOG TYPEAHEAD ---
+    // --- SMART SEARCH WITH PARAMS & PACKAGING BADGES ---
     window.handleSmartSearch = async function() {
         const branchId = document.getElementById('branch-select').value;
         const query = document.getElementById('search-input').value.trim().toLowerCase();
         const suggestionsBox = document.getElementById('search-suggestions');
         
-      if (!branchId && query.length > 0) {
+        if (!branchId && query.length > 0) {
             alert("Please select a Branch first so the system knows which inventory to search.");
             document.getElementById('search-input').value = "";
             return;
         }
 
-        // Pass 'false' so it hides the product card BUT keeps the text you are typing!
         clearSelection(false); 
         
         if (query.length < 2) { suggestionsBox.style.display = 'none'; return; }
@@ -385,17 +403,19 @@
             return; 
         }
 
-        const matches = globalProductCatalog.filter(p => 
-            (p.name && String(p.name).toLowerCase().includes(query)) || 
-            (p.barcode && String(p.barcode).toLowerCase().includes(query))
-        ).slice(0, 10);
+        const matches = globalProductCatalog.filter(p => {
+            const n = (p.name || "").toLowerCase();
+            const b = (p.barcode || "").toLowerCase();
+            const paramValues = Object.values(p.customParams || {}).join(' ').toLowerCase();
+            return n.includes(query) || b.includes(query) || paramValues.includes(query);
+        }).slice(0, 10);
         
         if (matches.length === 0) { 
             try {
                 document.getElementById('search-input').placeholder = "Checking Master Catalog...";
                 const masterDoc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('products_master').doc(query.toUpperCase()).get();
                 if (masterDoc.exists) {
-                    document.getElementById('search-input').placeholder = "🔍 Search Name or Scan Barcode...";
+                    document.getElementById('search-input').placeholder = "🔍 Search Name, Barcode, Brand, Size...";
                     document.getElementById('search-input').value = "";
                     suggestionsBox.style.display = 'none';
                     selectItemForEntry(masterDoc.data());
@@ -403,7 +423,7 @@
                 }
             } catch(e) { console.error(e); }
 
-            document.getElementById('search-input').placeholder = "🔍 Search Name or Scan Barcode...";
+            document.getElementById('search-input').placeholder = "🔍 Search Name, Barcode, Brand, Size...";
             suggestionsBox.innerHTML = `
                 <div class="suggestion-item" onclick="showMissingModal('${query}')">
                     <span class="sugg-name" style="color:var(--warning);"><i class="bi bi-plus-circle"></i> Item not found. Click to Add New.</span>
@@ -416,7 +436,31 @@
         matches.forEach(match => {
             const div = document.createElement('div');
             div.className = 'suggestion-item';
-            div.innerHTML = `<span class="sugg-name">${match.name}</span><span class="sugg-meta">Barcode: ${match.barcode} | Unit: ${match.unit}</span>`;
+            
+            // BUILD CHIPS & PACKAGING BADGES IN SUGGESTION
+            let paramChips = '';
+            if (match.customParams) {
+                Object.entries(match.customParams).forEach(([pk, pval]) => {
+                    if (pval) paramChips += `<span class="sugg-chip">${pk}: ${pval}</span>`;
+                });
+            }
+
+            let packBadge = '';
+            if (match.isBulk || match.itemType === 'multi_unit') {
+                const mult = match.bulkMultiplier || 1;
+                packBadge = `<span class="sugg-pack-badge">📦 1 ${match.bulkUnitName || 'PACK'} = ${mult} ${match.unit || 'PCS'}</span>`;
+            } else if (match.isCombo || match.itemType === 'combo') {
+                packBadge = `<span class="sugg-pack-badge" style="background:#f3e8ff; color:#6b21a8; border-color:#d8b4fe;">🎁 COMBO BOX (${match.comboItems?.length || 0} items)</span>`;
+            }
+
+            div.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <span class="sugg-name">${match.name}</span>
+                    ${packBadge}
+                </div>
+                <span class="sugg-meta">Barcode: ${match.barcode} | Unit: ${match.unit}</span>
+                <div class="sugg-params">${paramChips}</div>
+            `;
             div.onclick = () => { selectItemForEntry(match); suggestionsBox.style.display = 'none'; };
             suggestionsBox.appendChild(div);
         });
@@ -425,8 +469,9 @@
 
     document.addEventListener('click', (e) => { if (e.target.id !== 'search-input') document.getElementById('search-suggestions').style.display = 'none'; });
 
-    // --- UI ACTIVATION (The Magic Reveal) ---
+    // --- UI ACTIVATION & PACKAGING PROMPTS ---
     function selectItemForEntry(item) {
+        currentActiveCatalogItem = item;
         document.getElementById('active-entry-block').style.display = 'block';
         
         if (item.imageUrl) {
@@ -435,7 +480,7 @@
             document.getElementById('sel-avatar').innerHTML = item.name ? item.name.charAt(0).toUpperCase() : 'B';
         }
 
-   document.getElementById('sel-name').innerText = item.name;
+        document.getElementById('sel-name').innerText = item.name;
         document.getElementById('sel-hierarchy').innerText = `${item.department || ''} > ${item.category || ''}`;
         
         if (document.getElementById('sel-barcode-disp')) {
@@ -450,11 +495,42 @@
         }
         document.getElementById('sel-params').innerHTML = paramsHtml;
 
-       document.getElementById('sel-barcode').value = item.barcode;
+        document.getElementById('sel-barcode').value = item.barcode;
         document.getElementById('sel-unit').value = item.unit || "PCS";
         document.getElementById('sel-hsn').value = item.hsnCode || "";
-        document.getElementById('lbl-unit').innerText = `(in ${item.unit || "PCS"})`;
         
+        // CONFIGURE MULTI-UNIT / COMBO PROMPT BOX
+        const packPrompt = document.getElementById('packaging-entry-prompt');
+        const packSelect = document.getElementById('pack-entry-mode');
+        const promptText = document.getElementById('pack-prompt-text');
+
+        if (item.isBulk || item.itemType === 'multi_unit') {
+            const mult = item.bulkMultiplier || 1;
+            const outerUnit = item.bulkUnitName || "PACK";
+            const baseUnit = item.unit || "PCS";
+            
+            packPrompt.style.display = 'block';
+            promptText.innerHTML = `📦 <strong>Packaging Configured:</strong> 1 ${outerUnit} contains <strong>${mult} ${baseUnit}</strong>. How do you want to enter incoming stock?`;
+            packSelect.innerHTML = `
+                <option value="pack">Outer Packs (Enter Number of ${outerUnit}S)</option>
+                <option value="loose">Loose Base Units (Enter Number of Loose ${baseUnit})</option>
+            `;
+            packSelect.value = 'pack';
+        } else if (item.isCombo || item.itemType === 'combo') {
+            packPrompt.style.display = 'block';
+            packPrompt.style.background = '#f3e8ff';
+            packPrompt.style.borderColor = '#d8b4fe';
+            
+            let itemsMappedText = (item.comboItems || []).map(ci => `${ci.qty}x ${ci.name}`).join(', ');
+            promptText.innerHTML = `🎁 <strong>Combo Box Billed as Unit:</strong> Contains: [${itemsMappedText}]. Enter the number of assembled boxes.`;
+            packSelect.innerHTML = `<option value="loose">Combo Boxes (Enter Number of Assembled Boxes)</option>`;
+            packSelect.value = 'loose';
+        } else {
+            packPrompt.style.display = 'none';
+        }
+
+        onPackModeChange(); // Sets correct labels and math mode
+
         document.getElementById('qty').value = "";
         document.getElementById('cost-per').value = item.costPer || "";
         document.getElementById('total-cost').value = "";
@@ -482,10 +558,30 @@
         document.getElementById('qty').focus();
     }
 
-    // --- CLEAR SELECTION (WITH OPTION TO KEEP SEARCH TEXT) ---
+    // PACKAGING STOCK MODE CHANGED
+    window.onPackModeChange = function() {
+        if (!currentActiveCatalogItem) return;
+        const mode = document.getElementById('pack-entry-mode').value;
+        const item = currentActiveCatalogItem;
+
+        if (mode === 'pack' && (item.isBulk || item.itemType === 'multi_unit')) {
+            const outerUnit = item.bulkUnitName || "PACK";
+            document.getElementById('lbl-qty-main').innerHTML = `Qty <span style="color:var(--emerald);">(in ${outerUnit}S)</span>`;
+            document.getElementById('lbl-cost-main').innerText = `Cost / ${outerUnit} (₹)`;
+        } else if (item.isCombo || item.itemType === 'combo') {
+            document.getElementById('lbl-qty-main').innerHTML = `Qty <span style="color:#6b21a8;">(in COMBO BOXES)</span>`;
+            document.getElementById('lbl-cost-main').innerText = `Cost / BOX (₹)`;
+        } else {
+            const baseUnit = item.unit || "PCS";
+            document.getElementById('lbl-qty-main').innerHTML = `Qty <span style="color:var(--primary);">(in ${baseUnit})</span>`;
+            document.getElementById('lbl-cost-main').innerText = `Cost / ${baseUnit} (₹)`;
+        }
+    };
+
     function clearSelection(clearInput = true) {
         document.getElementById('active-entry-block').style.display = 'none';
         document.getElementById('sel-barcode').value = "";
+        currentActiveCatalogItem = null;
         if (clearInput) {
             document.getElementById('search-input').value = ""; 
         }
@@ -494,21 +590,21 @@
     // --- CALCULATORS ---
     function setupCalculators() {
         const qty = document.getElementById('qty'), costPer = document.getElementById('cost-per'), 
-              total = document.getElementById('total-cost'), msp = document.getElementById('msp');
+              total = document.getElementById('total-cost');
 
         costPer.addEventListener('input', () => { if(qty.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
         total.addEventListener('input', () => { if(qty.value && qty.value > 0) costPer.value = (parseFloat(total.value) / parseFloat(qty.value)).toFixed(2); });
         qty.addEventListener('input', () => { if(costPer.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
     }
 
-    // --- CART ENGINE ---
+    // --- CART ENGINE WITH MULTI-UNIT CONVERSIONS ---
     function addItemToBill() {
         const barcode = document.getElementById('sel-barcode').value;
         const name = document.getElementById('sel-name').innerText;
-        const qty = parseFloat(document.getElementById('qty').value);
+        const inputQty = parseFloat(document.getElementById('qty').value);
         const total = parseFloat(document.getElementById('total-cost').value);
         
-        if (!barcode || isNaN(qty) || qty <= 0 || isNaN(total) || total <= 0) {
+        if (!barcode || isNaN(inputQty) || inputQty <= 0 || isNaN(total) || total <= 0) {
             return alert("Quantity and Total Cost are mandatory.");
         }
 
@@ -517,19 +613,40 @@
             return alert("🚨 Expiry Date is MANDATORY for this specific item! Please check the packaging and enter the date.");
         }
 
-      const item = {
+        let finalQty = inputQty;
+        let finalCostPer = parseFloat(document.getElementById('cost-per').value) || 0;
+        let entryTypeTag = "";
+        let packDetails = null;
+
+        // CALCULATE CONVERSION IF ENTERED IN OUTER PACKS
+        if (currentActiveCatalogItem && (currentActiveCatalogItem.isBulk || currentActiveCatalogItem.itemType === 'multi_unit')) {
+            const mode = document.getElementById('pack-entry-mode').value;
+            if (mode === 'pack') {
+                const mult = parseFloat(currentActiveCatalogItem.bulkMultiplier) || 1;
+                const outerUnit = currentActiveCatalogItem.bulkUnitName || "PACK";
+                finalQty = inputQty * mult; // Convert bags to base units
+                finalCostPer = total / finalQty; // Cost per base unit
+                entryTypeTag = ` (${inputQty} ${outerUnit}S entered)`;
+                packDetails = { mode: 'pack', enteredPacks: inputQty, outerUnit: outerUnit, mult: mult };
+            }
+        } else if (currentActiveCatalogItem && (currentActiveCatalogItem.isCombo || currentActiveCatalogItem.itemType === 'combo')) {
+            entryTypeTag = ` [COMBO BOX]`;
+        }
+
+        const item = {
             id: Date.now().toString(), 
             barcode: barcode,
-            name: name,
+            name: name + entryTypeTag,
             hsnCode: document.getElementById('sel-hsn').value,
             unit: document.getElementById('sel-unit').value,
-            qty: qty,
-            costPer: parseFloat(document.getElementById('cost-per').value) || 0, 
+            qty: finalQty, // Always save total base units for accurate stock math
+            costPer: finalCostPer, 
             totalCost: total,
             gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, 
             gstType: document.getElementById('gst-type').value,
             msp: parseFloat(document.getElementById('msp').value) || 0,
-            expiryDate: expiryDate
+            expiryDate: expiryDate,
+            packDetails: packDetails
         };
 
         currentBillItems.push(item); 
@@ -544,11 +661,17 @@
         
         currentBillItems.forEach(item => {
             grandTotal += item.totalCost;
+            let packBadgeDisplay = "";
+            if (item.packDetails) {
+                packBadgeDisplay = `<span style="background:#fef3c7; color:#d97706; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:800;">📦 Entered: ${item.packDetails.enteredPacks} ${item.packDetails.outerUnit}S</span><br>`;
+            }
+
             list.innerHTML += `
                 <div class="cart-item">
                     <div>
                         <h4>${item.name}</h4>
-                        <p>Qty: ${item.qty} ${item.unit} | Cost: ₹${item.costPer.toFixed(2)}/u ${item.expiryDate ? `<br><span style="color:#ef4444; font-weight:700;">Exp: ${new Date(item.expiryDate).toLocaleDateString('en-IN', {month:'short', year:'numeric'})}</span>` : ''}</p>
+                        ${packBadgeDisplay}
+                        <p>Total Stock: <strong>${item.qty} ${item.unit}</strong> | Base Cost: ₹${item.costPer.toFixed(2)}/u ${item.expiryDate ? `<br><span style="color:#ef4444; font-weight:700;">Exp: ${new Date(item.expiryDate).toLocaleDateString('en-IN', {month:'short', year:'numeric'})}</span>` : ''}</p>
                     </div>
                     <div style="text-align:right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
                         <span style="font-weight: 800; color: var(--navy); display:block; font-size:16px;">₹${item.totalCost.toFixed(2)}</span>
@@ -574,9 +697,20 @@
         const catalogItem = globalProductCatalog.find(p => p.barcode === cartItem.barcode) || cartItem;
         selectItemForEntry(catalogItem);
         
-       document.getElementById('sel-hsn').value = cartItem.hsnCode || "";
-        document.getElementById('qty').value = cartItem.qty;
-        document.getElementById('cost-per').value = cartItem.costPer;
+        document.getElementById('sel-hsn').value = cartItem.hsnCode || "";
+        
+        if (cartItem.packDetails && cartItem.packDetails.mode === 'pack') {
+            document.getElementById('pack-entry-mode').value = 'pack';
+            onPackModeChange();
+            document.getElementById('qty').value = cartItem.packDetails.enteredPacks;
+            document.getElementById('cost-per').value = (cartItem.totalCost / cartItem.packDetails.enteredPacks).toFixed(2);
+        } else {
+            if (document.getElementById('pack-entry-mode')) document.getElementById('pack-entry-mode').value = 'loose';
+            onPackModeChange();
+            document.getElementById('qty').value = cartItem.qty;
+            document.getElementById('cost-per').value = cartItem.costPer;
+        }
+
         document.getElementById('total-cost').value = cartItem.totalCost;
         document.getElementById('gst-rate').value = cartItem.gstRate;
         if(cartItem.gstType) document.getElementById('gst-type').value = cartItem.gstType;
@@ -658,26 +792,23 @@
             btn.innerHTML = "SAVING DATABASE...";
             const grandTotal = currentBillItems.reduce((sum, item) => sum + item.totalCost, 0);
 
-            // --- CAPTURE BILL DATE & OPERATOR IDENTITY ---
             const printedBillDate = document.getElementById('bill-date').value || new Date().toISOString().split('T')[0];
             const systemEntryDate = new Date().toISOString();
             const operatorName = getOperatorName();
 
-           // --- SAVE UNPAID BILL TO SUPPLIER LEDGER ---
             await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({
                 billNum: billNum || "N/A", 
                 amount: grandTotal, 
                 type: 'Purchase', 
                 billImageUrl: imageUrl || null, 
-                billDate: printedBillDate,        // Printed date on the physical invoice (e.g., 2026-07-24)
-                entryDate: systemEntryDate,       // Exact time staff entered it
-                date: systemEntryDate,            // Full timestamp prevents alphabetical sorting from pushing new bills down!
+                billDate: printedBillDate,        
+                entryDate: systemEntryDate,       
+                date: systemEntryDate,            
                 timestamp: systemEntryDate,
                 enteredBy: operatorName,          
                 status: 'UNPAID'                  
             });
 
-            // AUTO-PUSH TO EXPENSES
             const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
             const expenseRef = db.collection('companies').doc(activeUserPhone).collection('expenses').doc();
             const batch = db.batch();
@@ -687,17 +818,16 @@
                 method: "UNPAID", status: "APPROVED", receiptUrl: imageUrl || null, date: new Date().toISOString(), submittedBy: activeStaffId || 'Owner', isAuto: true 
             });
             
-            // INVENTORY LOOP WITH MASTER CATALOG SYNC
             for (const item of currentBillItems) {
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
                 
                 const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
                 let masterData = {
-                    barcode: item.barcode, name: item.name, hsnCode: item.hsnCode || "",
-                    department: item.department || "General", 
-                    category: item.category || "", subCategory: item.subCategory || "",
+                    barcode: item.barcode, name: item.name.replace(/ \([^)]*\)| \[COMBO BOX\]/g, ''), hsnCode: item.hsnCode || "",
+                    department: existingItem?.department || "General", 
+                    category: existingItem?.category || "", subCategory: existingItem?.subCategory || "",
                     unit: item.unit, costPer: item.costPer, msp: item.msp, gstRate: item.gstRate, 
-                    customParams: item.customParams || null, hasExpiry: item.hasExpiry || false, 
+                    customParams: existingItem?.customParams || null, hasExpiry: existingItem?.hasExpiry || false, 
                     lastUpdated: new Date().toISOString()
                 };
                 batch.set(masterRef, masterData, { merge: true });
@@ -713,7 +843,7 @@
                 } else {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
                     let isSystemBarcode = item.barcode.startsWith("SYS-");
-                    batch.set(invRef, { ...item, supplierId, billNum: billNum || "N/A", isSystemBarcode: isSystemBarcode, lastUpdated: new Date().toISOString() });
+                    batch.set(invRef, { ...item, name: masterData.name, supplierId, billNum: billNum || "N/A", isSystemBarcode: isSystemBarcode, lastUpdated: new Date().toISOString() });
                 }
             }
             
