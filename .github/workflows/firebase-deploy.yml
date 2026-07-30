@@ -15,11 +15,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: '24'
+          node-version: '22'
 
-      - name: Install Functions Dependencies
+      - name: Clean and Install Functions Dependencies
         working-directory: ./functions
-        run: npm install
+        run: |
+          rm -f package-lock.json
+          npm install
 
       - name: Deploy to Firebase
         env:
