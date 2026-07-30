@@ -1,4 +1,4 @@
-name: Deploy to Firebase Hosting
+name: Deploy to Firebase Hosting and Functions
 
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
           
           for i in {1..3}; do
             echo "Attempt $i: Deploying..."
-            firebase deploy --only hosting --project business-saarthi && break
+            firebase deploy --project business-saarthi && break
             
             if [ $i -lt 3 ]; then
               echo "Deploy failed, retrying in 10s..."
