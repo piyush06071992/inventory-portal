@@ -1,5 +1,4 @@
-const { onRequest } = require("firebase-functions/v2/https");
-const functions = require("firebase-functions");
+const { onRequest, onCall } = require("firebase-functions/v2/https");
 const Razorpay = require("razorpay");
 
 // Corrected keys from your spreadsheet (No spaces or newlines)
@@ -8,7 +7,7 @@ const razorpay = new Razorpay({
   key_secret: "EuCW7n3LIpgs7ZS6hrPjeCAp",
 });
 
-// 1. Existing Razorpay Rent Order Function
+// 1. Existing Razorpay Rent Order Function (v2)
 exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
   // Respond to Preflight (handshake)
   if (req.method === "OPTIONS") {
@@ -38,19 +37,20 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
   }
 });
 
-// 2. New Secure AI Bill Scanner Function (Gemini 1.5 Flash)
-exports.extractBill = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).https.onCall(async (data, context) => {
-    // Security Check: Only logged-in users can trigger the AI
-    if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'Only logged-in staff can scan bills.');
+// 2. Secure AI Bill Scanner Function (Gemini 1.5 Flash - Updated to v2 onCall syntax with secret)
+exports.extractBill = onCall({ secrets: ["GEMINI_API_KEY"] }, async (request) => {
+    // Security Check: Only logged-in users can trigger the AI (v2 uses request.auth)
+    if (!request.auth) {
+        throw new Error('Only logged-in staff can scan bills.');
     }
 
+    const data = request.data;
     const base64Image = data.image;
     const mimeType = data.mimeType;
     const apiKey = process.env.GEMINI_API_KEY; // Safely pulled from Secret Manager
 
     if (!base64Image || !mimeType) {
-        throw new functions.https.HttpsError('invalid-argument', 'Image data is missing.');
+        throw new Error('Image data is missing.');
     }
 
     const aiPrompt = `You are an expert OCR and retail accounting AI. Analyze this supplier invoice image.
@@ -89,6 +89,6 @@ Calculate costPer if it is missing but total and qty are present.
 
     } catch (error) {
         console.error("Extraction error:", error);
-        throw new functions.https.HttpsError('internal', error.message);
+        throw new Error(error.message);
     }
 });
