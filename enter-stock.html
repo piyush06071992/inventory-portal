@@ -89,9 +89,24 @@
             <h1 style="font-size: 20px; color: var(--navy); margin: 0; font-weight: 900;"><i class="bi bi-box-arrow-in-down"></i> Enter Stock</h1>
             <span id="draft-indicator" class="draft-badge" style="display: none;"><i class="bi bi-save2-fill"></i> Draft Saved</span>
         </div>
-        <button onclick="history.back()" style="background: white; border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 800; color: #475569; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+        <button onclick="history.back()" style="background: white; border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 800; color: #475569; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
             <i class="bi bi-x-lg"></i> Exit
         </button>
+    </div>
+
+    <div class="card" style="background: linear-gradient(135deg, #f8fafc, #eff6ff); border-color: #bfdbfe;">
+        <h2><i class="bi bi-magic" style="color: #8b5cf6;"></i> AI Smart Bill Reader</h2>
+        <p style="font-size: 12px; color: #475569; font-weight: 600; margin-bottom: 15px;">Upload a PDF or Photo. The AI will instantly read items, Cost, GST, and auto-detect the Supplier & Bill Details directly from the paper.</p>
+        <div class="grid-2">
+            <button class="btn-main btn-purple" onclick="document.getElementById('ai-bill-upload').click()">
+                <i class="bi bi-file-earmark-pdf-fill"></i> Upload PDF / Photo
+            </button>
+            <button class="btn-main btn-outline" style="border-color:#8b5cf6; color:#8b5cf6;" onclick="document.getElementById('ai-bill-upload-cam').click()">
+                <i class="bi bi-camera-fill"></i> Snap Bill Photo
+            </button>
+        </div>
+        <input type="file" id="ai-bill-upload" accept="image/*,application/pdf" style="display:none;" onchange="processAIBill(this)">
+        <input type="file" id="ai-bill-upload-cam" accept="image/*" capture="environment" style="display:none;" onchange="processAIBill(this)">
     </div>
 
     <div class="card">
@@ -115,23 +130,8 @@
         </div>
     </div>
 
-    <div class="card" style="background: linear-gradient(135deg, #f8fafc, #eff6ff); border-color: #bfdbfe;">
-        <h2><i class="bi bi-magic" style="color: #8b5cf6;"></i> 2. Auto-Extract via Bill (AI)</h2>
-        <p style="font-size: 12px; color: #475569; font-weight: 600; margin-bottom: 15px;">Upload a PDF or Photo of the supplier bill. The AI will instantly read the exact item names, Cost, and GST directly from the paper.</p>
-        <div class="grid-2">
-            <button class="btn-main btn-purple" onclick="document.getElementById('ai-bill-upload').click()">
-                <i class="bi bi-file-earmark-pdf-fill"></i> Upload PDF / Photo
-            </button>
-            <button class="btn-main btn-outline" style="border-color:#8b5cf6; color:#8b5cf6;" onclick="document.getElementById('ai-bill-upload-cam').click()">
-                <i class="bi bi-camera-fill"></i> Snap Bill Photo
-            </button>
-        </div>
-        <input type="file" id="ai-bill-upload" accept="image/*,application/pdf" style="display:none;" onchange="processAIBill(this)">
-        <input type="file" id="ai-bill-upload-cam" accept="image/*" capture="environment" style="display:none;" onchange="processAIBill(this)">
-    </div>
-
     <div class="card">
-        <h2><i class="bi bi-keyboard text-primary"></i> OR Manual Search / Scan</h2>
+        <h2><i class="bi bi-keyboard text-primary"></i> 2. Manual Search / Scan</h2>
         
         <div class="search-box-container">
             <input type="text" id="search-input" class="search-input-lg" placeholder="🔍 Search Name, Barcode..." oninput="handleSmartSearch()" autocomplete="off">
@@ -231,6 +231,7 @@
     </div>
 </div>
 
+<!-- AI Extraction Modal -->
 <div class="modal-overlay" id="ai-table-modal">
     <div class="modal-card lg">
         <button class="modal-close" onclick="document.getElementById('ai-table-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
@@ -263,6 +264,7 @@
     </div>
 </div>
 
+<!-- Quick Supplier Modal -->
 <div class="modal-overlay" id="quick-supplier-modal">
     <div class="modal-card">
         <button class="modal-close" onclick="closeQuickSupplier()"><i class="bi bi-x-lg"></i></button>
@@ -270,7 +272,9 @@
         <div style="text-align: left;">
             <label>Business Name *</label>
             <input type="text" id="quick-sup-name" placeholder="e.g., Local Farms" oninput="this.value = this.value.toUpperCase()">
-            <label>Mobile Number *</label>
+            <label>GSTIN</label>
+            <input type="text" id="quick-sup-gst" placeholder="15-digit GSTIN" oninput="this.value = this.value.toUpperCase()">
+            <label>Mobile Number</label>
             <input type="number" id="quick-sup-phone" placeholder="10-Digit Mobile" inputmode="numeric">
         </div>
         <button class="btn-main btn-navy" onclick="saveQuickSupplier()" id="btn-quick-sup" style="margin-bottom: 0;">Save & Select</button>
@@ -286,6 +290,7 @@
     
     let currentBillItems = [];
     let globalProductCatalog = []; 
+    let globalSuppliers = []; // Cached suppliers for AI matching
     let html5QrCode;
     let currentFacingMode = "environment"; 
     let currentItemRequiresExpiry = false; 
@@ -370,9 +375,15 @@
         const db = firebase.firestore();
         const select = document.getElementById('supplier-select');
         const currentSelection = select.value;
+        globalSuppliers = [];
+        
         select.innerHTML = '<option value="">Select Supplier</option><option value="QUICK_ADD" style="color:var(--emerald); font-weight:bold;">+ Quick Add New</option>';
         const snap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').get();
-        snap.forEach(doc => { select.innerHTML += `<option value="${doc.data().id}">${doc.data().businessName}</option>`; });
+        snap.forEach(doc => { 
+            const data = doc.data();
+            globalSuppliers.push(data);
+            select.innerHTML += `<option value="${data.id}">${data.businessName}</option>`; 
+        });
         if (currentSelection && currentSelection !== "QUICK_ADD") select.value = currentSelection;
     }
 
@@ -389,6 +400,7 @@
         } catch(e) { console.error("Error loading catalog", e); }
     }
 
+    // --- AI BILL READER ENGINE (WITH SMART SUPPLIER MATCHING) ---
     function processAIBill(input) {
         if (!input.files || !input.files[0]) return;
         aiImageFile = input.files[0];
@@ -403,11 +415,42 @@
         setTimeout(() => {
             btn.innerHTML = originalHtml;
             input.value = ""; 
-            const mockResponse = [
-                { name: "AASH ATTA 5KG", qty: 10, costPer: 210.00, gstRate: 5, hsn: "1101", total: 2100.00 },
-                { name: "CINTHOL ORIGINAL 100G", qty: 24, costPer: 32.50, gstRate: 18, hsn: "3401", total: 780.00 }
-            ];
-            renderAiTable(mockResponse);
+            
+            // MOCK AI RESPONSE (Includes Supplier & Bill Meta)
+            const mockAiResponse = {
+                supplier: { name: "SHARMA DISTRIBUTORS", phone: "9876543210", gst: "02ABCDE1234F1Z5" },
+                billInfo: { billNum: "INV-9988", billDate: "2026-07-30" },
+                items: [
+                    { name: "AASH ATTA 5KG", qty: 10, costPer: 210.00, gstRate: 5, hsn: "1101", total: 2100.00 },
+                    { name: "CINTHOL ORIGINAL 100G", qty: 24, costPer: 32.50, gstRate: 18, hsn: "3401", total: 780.00 }
+                ]
+            };
+
+            // 1. Auto-Fill Bill Info
+            if (mockAiResponse.billInfo.billNum) document.getElementById('bill-num').value = mockAiResponse.billInfo.billNum;
+            if (mockAiResponse.billInfo.billDate) document.getElementById('bill-date').value = mockAiResponse.billInfo.billDate;
+
+            // 2. Smart Supplier Match
+            let matchedSupplier = null;
+            if (mockAiResponse.supplier.gst) {
+                matchedSupplier = globalSuppliers.find(s => s.gstin === mockAiResponse.supplier.gst);
+            }
+            if (!matchedSupplier && mockAiResponse.supplier.phone) {
+                matchedSupplier = globalSuppliers.find(s => s.phoneNumbers && s.phoneNumbers.includes(mockAiResponse.supplier.phone));
+            }
+
+            if (matchedSupplier) {
+                document.getElementById('supplier-select').value = matchedSupplier.id;
+            } else {
+                // Open Quick Add Modal pre-filled
+                document.getElementById('quick-sup-name').value = mockAiResponse.supplier.name || "";
+                document.getElementById('quick-sup-gst').value = mockAiResponse.supplier.gst || "";
+                document.getElementById('quick-sup-phone').value = mockAiResponse.supplier.phone || "";
+                document.getElementById('quick-supplier-modal').style.display = 'flex';
+            }
+
+            renderAiTable(mockAiResponse.items);
+            autoSaveDraft();
         }, 1500);
     }
 
@@ -733,11 +776,32 @@
     }
 
     function handleSupplierDropdown() { const select = document.getElementById('supplier-select'); if (select.value === 'QUICK_ADD') { document.getElementById('quick-supplier-modal').style.display = 'flex'; select.selectedIndex = 0; } }
-    function closeQuickSupplier() { document.getElementById('quick-supplier-modal').style.display = 'none'; document.getElementById('quick-sup-name').value = ''; document.getElementById('quick-sup-phone').value = ''; }
+    
+    function closeQuickSupplier() { 
+        document.getElementById('quick-supplier-modal').style.display = 'none'; 
+        document.getElementById('quick-sup-name').value = ''; 
+        document.getElementById('quick-sup-gst').value = ''; 
+        document.getElementById('quick-sup-phone').value = ''; 
+    }
+    
     async function saveQuickSupplier() {
-        const name = document.getElementById('quick-sup-name').value.trim(); const phone = document.getElementById('quick-sup-phone').value.trim(); if (!name || phone.length !== 10) return alert("Business Name and a 10-Digit Mobile are mandatory.");
+        const name = document.getElementById('quick-sup-name').value.trim(); 
+        const gst = document.getElementById('quick-sup-gst').value.trim(); 
+        const phone = document.getElementById('quick-sup-phone').value.trim(); 
+        
+        if (!name) return alert("Business Name is mandatory.");
+        
         const btn = document.getElementById('btn-quick-sup'); btn.innerText = "SAVING..."; btn.disabled = true;
-        try { const supplierId = 'sup_' + Date.now(); await firebase.firestore().collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).set({ id: supplierId, businessName: name, phoneNumbers: [phone], addedAt: new Date().toISOString() }); await loadSuppliers(); document.getElementById('supplier-select').value = supplierId; autoSaveDraft(); closeQuickSupplier(); } catch (e) { alert("Error: " + e.message); } finally { btn.innerText = "Save & Select"; btn.disabled = false; }
+        try { 
+            const supplierId = 'sup_' + Date.now(); 
+            await firebase.firestore().collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).set({ 
+                id: supplierId, businessName: name, gstin: gst, phoneNumbers: phone ? [phone] : [], addedAt: new Date().toISOString() 
+            }); 
+            await loadSuppliers(); 
+            document.getElementById('supplier-select').value = supplierId; 
+            autoSaveDraft(); 
+            closeQuickSupplier(); 
+        } catch (e) { alert("Error: " + e.message); } finally { btn.innerText = "Save & Select"; btn.disabled = false; }
     }
 
     function startScanner() {
