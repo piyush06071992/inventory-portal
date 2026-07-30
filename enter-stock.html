@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
     <style>
-        :root { --navy: #1e3a8a; --emerald: #10b981; --slate: #f8fafc; --text: #0f172a; --border: #e2e8f0; }
+        :root { --navy: #1e3a8a; --emerald: #10b981; --slate: #f8fafc; --text: #0f172a; --border: #e2e8f0; --primary: #3b82f6; }
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--text); }
         .wrapper { padding: 16px; max-width: 700px; margin: auto; padding-bottom: 80px; }
         
@@ -35,6 +35,7 @@
         .btn-emerald { background: var(--emerald); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2); }
         .btn-navy { background: var(--navy); box-shadow: 0 4px 12px rgba(30, 58, 138, 0.2); }
         .btn-outline { background: white; color: var(--navy); border: 2px solid var(--navy); }
+        .btn-purple { background: #8b5cf6; color: white; box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2); }
         
         #scanner-container { display: none; margin-bottom: 15px; }
         #reader { width: 100%; border-radius: 12px; overflow: hidden; border: 3px solid var(--navy); }
@@ -48,9 +49,6 @@
         .suggestion-item:hover { background: #f8fafc; }
         .sugg-name { font-size: 14px; font-weight: 800; color: var(--navy); }
         .sugg-meta { font-size: 11px; font-weight: 600; color: #64748b; font-family: monospace;}
-        .sugg-params { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
-        .sugg-chip { background: #e2e8f0; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; color: #334155; }
-        .sugg-pack-badge { background: #fef3c7; color: #d97706; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 900; border: 1px solid #fde68a; }
         
         /* Dynamic Entry Block */
         #active-entry-block { display: none; margin-top: 15px; padding-top: 20px; border-top: 2px dashed var(--border); animation: fadeIn 0.3s ease; }
@@ -62,9 +60,6 @@
         .sic-info h3 { margin: 0 0 4px 0; font-size: 16px; color: #166534; font-weight: 900; line-height: 1.2;}
         .sic-info p { margin: 0 0 6px 0; font-size: 11px; color: #15803d; font-weight: 700; text-transform: uppercase;}
         
-        /* Packaging Stock Prompt Banner */
-        #packaging-entry-prompt { display:none; background: #fffbeb; border: 1px solid #fde68a; padding: 12px; border-radius: 12px; margin-bottom: 15px; }
-        
         /* Cart List */
         .cart-item { background: #f8fafc; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;}
         .cart-item h4 { margin: 0 0 6px 0; font-size: 15px; font-weight: 800; color: var(--navy); }
@@ -73,9 +68,17 @@
         /* Modals */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
         .modal-card { background: white; width: 100%; max-width: 400px; border-radius: 20px; padding: 25px; position: relative; text-align: center;}
+        .modal-card.lg { max-width: 800px; text-align: left; max-height: 90vh; overflow-y: auto;}
         .modal-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; color: #475569;}
         
         .draft-badge { background: #fef08a; color: #854d0e; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; border: 1px solid #fde047;}
+
+        /* AI Table */
+        .ai-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 12px;}
+        .ai-table th { background: var(--navy); color: white; padding: 10px; text-align: left; font-weight: 800;}
+        .ai-table td { padding: 8px; border: 1px solid var(--border); }
+        .ai-table input { padding: 6px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 12px; width: 100%; box-sizing: border-box;}
+        .ai-table input:focus { border: 1px solid var(--primary); background: white; }
     </style>
 </head>
 <body>
@@ -108,15 +111,30 @@
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 5px;">
             <div><label>Bill Number</label><input type="text" id="bill-num" placeholder="e.g. INV-204" style="margin-bottom:0;" onchange="autoSaveDraft()"></div>
             <div><label>Printed Bill Date *</label><input type="date" id="bill-date" style="margin-bottom:0; color:#0f172a;" onchange="autoSaveDraft()"></div>
-            <div><label>Bill Photo</label><input type="file" id="bill-image" accept="image/*" style="padding: 8px; margin-bottom:0;"></div>
         </div>
     </div>
 
+    <div class="card" style="background: linear-gradient(135deg, #f8fafc, #eff6ff); border-color: #bfdbfe;">
+        <h2><i class="bi bi-magic" style="color: #8b5cf6;"></i> 2. Auto-Extract via Bill</h2>
+        <p style="font-size: 12px; color: #475569; font-weight: 600; margin-bottom: 15px;">Upload a PDF or Photo of the supplier bill. The AI will instantly read the exact item names, HSN, Cost, and GST directly from the paper.</p>
+        
+        <div class="grid-2">
+            <button class="btn-main btn-purple" onclick="document.getElementById('ai-bill-upload').click()">
+                <i class="bi bi-file-earmark-pdf-fill"></i> Upload PDF / Photo
+            </button>
+            <button class="btn-main btn-outline" style="border-color:#8b5cf6; color:#8b5cf6;" onclick="document.getElementById('ai-bill-upload-cam').click()">
+                <i class="bi bi-camera-fill"></i> Snap Bill Photo
+            </button>
+        </div>
+        <input type="file" id="ai-bill-upload" accept="image/*,application/pdf" style="display:none;" onchange="processAIBill(this)">
+        <input type="file" id="ai-bill-upload-cam" accept="image/*" capture="environment" style="display:none;" onchange="processAIBill(this)">
+    </div>
+
     <div class="card">
-        <h2><i class="bi bi-upc-scan text-primary"></i> 2. Select Product</h2>
+        <h2><i class="bi bi-keyboard text-primary"></i> OR Manual Search / Scan</h2>
         
         <div class="search-box-container">
-            <input type="text" id="search-input" class="search-input-lg" placeholder="🔍 Search Name, Barcode, Brand, Size..." oninput="handleSmartSearch()" autocomplete="off">
+            <input type="text" id="search-input" class="search-input-lg" placeholder="🔍 Search Name, Barcode..." oninput="handleSmartSearch()" autocomplete="off">
             <div id="search-suggestions"></div>
         </div>
 
@@ -139,23 +157,8 @@
                     <h3 id="sel-name">Product Name</h3>
                     <p id="sel-hierarchy">Dept > Category</p>
                     <div id="sel-barcode-disp" style="font-family: monospace; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 6px; background: #e2e8f0; padding: 2px 8px; border-radius: 4px; display: inline-block; border: 1px solid #cbd5e1;"></div>
-                    <div id="sel-params" style="display: flex; flex-wrap: wrap; gap: 4px;"></div>
                 </div>
                 <button onclick="clearSelection()" style="background:transparent; border:none; color:#dc2626; font-size:24px; cursor:pointer; padding:0; margin-top:-5px;"><i class="bi bi-x-circle-fill"></i></button>
-            </div>
-
-            <!-- DYNAMIC PACKAGING / MULTI-UNIT SELECTION PROMPT -->
-            <div id="packaging-entry-prompt">
-                <label style="color: #d97706; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-                    <i class="bi bi-boxes"></i> Multi-Unit Packaging Stock Mode
-                </label>
-                <div style="font-size: 12px; color: #78350f; font-weight: 700; margin-bottom: 8px;" id="pack-prompt-text">
-                    This item is configured as an alternate unit pack. How are you entering incoming stock?
-                </div>
-                <select id="pack-entry-mode" class="modal-input" style="margin-bottom:0; border-color:#fcd34d; font-weight:800; color:#92400e;" onchange="onPackModeChange()">
-                    <option value="pack">Outer Packs (e.g. Enter Number of BAGS / BOXES / PACKS)</option>
-                    <option value="loose">Loose Base Units (e.g. Enter Number of Loose PCS / KG)</option>
-                </select>
             </div>
 
             <input type="hidden" id="sel-barcode">
@@ -184,15 +187,9 @@
             <div class="grid-2" style="background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 15px;">
                 <div>
                     <label>GST Rate</label>
-                    <div style="display:flex; gap:5px;">
-                        <input type="number" id="gst-rate" placeholder="0%" style="width: 50%; margin-bottom: 0;">
-                        <select id="gst-type" style="width: 50%; padding: 12px; margin-bottom: 0;">
-                            <option value="split">C+S</option>
-                            <option value="single">IGST</option>
-                        </select>
-                    </div>
+                    <input type="number" id="gst-rate" placeholder="0%" style="margin-bottom: 0;">
                 </div>
-                <div><label style="color:var(--emerald);">Sell Price (MRP / 1 Unit)</label><input type="number" id="msp" placeholder="0.00" style="margin-bottom: 0;" step="any"></div>
+                <div><label style="color:var(--emerald);">Sell Price (MRP) - Optional</label><input type="number" id="msp" placeholder="0.00" style="margin-bottom: 0;" step="any"></div>
             </div>
 
             <button class="btn-main btn-outline" onclick="addItemToBill()" style="border-style: dashed;">
@@ -214,17 +211,38 @@
     </div>
 </div>
 
-<div class="modal-overlay" id="missing-item-modal">
-    <div class="modal-card">
-        <i class="bi bi-database-fill-x" style="font-size: 50px; color: #f59e0b; display: block; margin-bottom: 10px;"></i>
-        <h2 style="font-size: 20px; color: var(--navy); margin: 0 0 10px 0;">Item Not Found</h2>
-        <p style="font-size: 13px; color: #64748b; font-weight: 600; line-height: 1.5; margin-bottom: 20px;">
-            This barcode or item does not exist in your master catalog. You need to create its blueprint first.
-        </p>
-        <button class="btn-main btn-navy" onclick="goToViewStock()">
-            <i class="bi bi-save-fill"></i> Save Draft & Create Item
-        </button>
-        <button class="btn-main btn-outline" onclick="closeMissingModal()" style="margin-bottom: 0;">Cancel</button>
+<!-- AI Extraction Modal -->
+<div class="modal-overlay" id="ai-table-modal">
+    <div class="modal-card lg">
+        <button class="modal-close" onclick="document.getElementById('ai-table-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
+        <h2 style="font-size: 18px; color: #8b5cf6; margin-top: 0;"><i class="bi bi-magic"></i> Extracted Bill Data</h2>
+        <p style="font-size:12px; color:#64748b; margin-bottom:15px; font-weight:600;">Please verify the AI-extracted data. Fix any mistakes below before adding to the bill.</p>
+        
+        <div style="overflow-x: auto;">
+            <table class="ai-table" id="ai-extracted-table">
+                <thead>
+                    <tr>
+                        <th>Product Name (As on Bill)</th>
+                        <th width="70">Qty</th>
+                        <th width="80">Cost/U</th>
+                        <th width="60">GST%</th>
+                        <th width="80">HSN</th>
+                        <th width="80">Total</th>
+                        <th width="40"></th>
+                    </tr>
+                </thead>
+                <tbody id="ai-table-body">
+                    <!-- Rows will be injected here -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:15px; border-top:2px dashed #e2e8f0; padding-top:15px;">
+            <h3 style="margin:0; color:var(--navy); font-size:18px; font-weight:900;">Bill Total: <span id="ai-grand-total">₹0.00</span></h3>
+            <button class="btn-main btn-purple" style="width: auto; padding: 12px 24px;" onclick="approveAiBill()">
+                <i class="bi bi-check-circle-fill"></i> Approve & Add to Bill
+            </button>
+        </div>
     </div>
 </div>
 
@@ -258,10 +276,9 @@
     let globalProductCatalog = []; 
     let html5QrCode;
     let currentFacingMode = "environment"; 
-    let pendingBarcodeSearch = "";
-    let currentItemRequiresExpiry = false; 
     let unsubscribeCatalog = null;
-    let currentActiveCatalogItem = null; // Stores full data of currently selected item
+    let currentActiveCatalogItem = null;
+    let aiImageFile = null;
 
     function getOperatorName() {
         const storedStaffName = localStorage.getItem("activeStaffName");
@@ -380,14 +397,137 @@
         } catch(e) { console.error("Error loading catalog", e); }
     }
 
-    // --- SMART SEARCH WITH PARAMS & PACKAGING BADGES ---
+    // --- AI BILL READER (MOCK/UI) ---
+    function processAIBill(input) {
+        if (!input.files || !input.files[0]) return;
+        aiImageFile = input.files[0];
+        
+        // Populate the actual bill-image input so it saves with the transaction later
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(aiImageFile);
+        document.getElementById('bill-image').files = dataTransfer.files;
+
+        // Show Processing
+        const btn = input.previousElementSibling;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Processing...`;
+        
+        // TODO: This is where you call your backend API (e.g. Google Document AI / Gemini Vision)
+        // passing the `aiImageFile` and getting back a JSON array of items.
+        
+        // Simulating network delay and response
+        setTimeout(() => {
+            btn.innerHTML = originalHtml;
+            input.value = ""; // reset
+            
+            // Mock Response from AI
+            const mockResponse = [
+                { name: "AASH ATTA 5KG", qty: 10, costPer: 210.00, gstRate: 5, hsn: "1101", total: 2100.00 },
+                { name: "CINTHOL ORIGINAL 100G", qty: 24, costPer: 32.50, gstRate: 18, hsn: "3401", total: 780.00 },
+                { name: "TATA SALT 1KG POUCH", qty: 50, costPer: 21.00, gstRate: 0, hsn: "2501", total: 1050.00 }
+            ];
+            
+            renderAiTable(mockResponse);
+        }, 1500);
+    }
+
+    function renderAiTable(dataArray) {
+        const tbody = document.getElementById('ai-table-body');
+        tbody.innerHTML = "";
+        let grandTotal = 0;
+        
+        dataArray.forEach((item, index) => {
+            grandTotal += item.total;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input type="text" class="ai-name" value="${item.name}" style="font-weight:800;"></td>
+                <td><input type="number" class="ai-qty" value="${item.qty}" oninput="calcAiRow(this)"></td>
+                <td><input type="number" class="ai-cost" value="${item.costPer}" oninput="calcAiRow(this)"></td>
+                <td><input type="number" class="ai-gst" value="${item.gstRate}"></td>
+                <td><input type="text" class="ai-hsn" value="${item.hsn}"></td>
+                <td><input type="number" class="ai-total" value="${item.total}" oninput="calcAiRowTotal(this)"></td>
+                <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal();" style="background:transparent; border:none; color:var(--danger); cursor:pointer;"><i class="bi bi-trash"></i></button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+        
+        document.getElementById('ai-grand-total').innerText = `₹${grandTotal.toFixed(2)}`;
+        document.getElementById('ai-table-modal').style.display = 'flex';
+    }
+
+    window.calcAiRow = function(input) {
+        const tr = input.closest('tr');
+        const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
+        const cost = parseFloat(tr.querySelector('.ai-cost').value) || 0;
+        tr.querySelector('.ai-total').value = (qty * cost).toFixed(2);
+        updateAiGrandTotal();
+    };
+
+    window.calcAiRowTotal = function(input) {
+        const tr = input.closest('tr');
+        const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
+        const total = parseFloat(tr.querySelector('.ai-total').value) || 0;
+        if(qty > 0) tr.querySelector('.ai-cost').value = (total / qty).toFixed(2);
+        updateAiGrandTotal();
+    };
+
+    window.updateAiGrandTotal = function() {
+        let gt = 0;
+        document.querySelectorAll('.ai-total').forEach(inp => gt += (parseFloat(inp.value) || 0));
+        document.getElementById('ai-grand-total').innerText = `₹${gt.toFixed(2)}`;
+    };
+
+    window.approveAiBill = function() {
+        const rows = document.querySelectorAll('#ai-table-body tr');
+        let addedCount = 0;
+        rows.forEach(tr => {
+            const name = tr.querySelector('.ai-name').value.trim();
+            const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
+            const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0;
+            const total = parseFloat(tr.querySelector('.ai-total').value) || 0;
+            const gst = parseFloat(tr.querySelector('.ai-gst').value) || 0;
+            const hsn = tr.querySelector('.ai-hsn').value.trim();
+            
+            if(name && qty > 0) {
+                // Check if this name already exists in master to pull barcode
+                const existing = globalProductCatalog.find(p => p.name === name);
+                const barcode = existing ? existing.barcode : `PENDING_${Date.now()}_${Math.floor(Math.random()*1000)}`;
+                
+                currentBillItems.push({
+                    id: Date.now().toString() + addedCount, 
+                    barcode: barcode,
+                    name: name,
+                    hsnCode: hsn,
+                    unit: existing ? existing.unit : "PCS",
+                    qty: qty,
+                    costPer: costPer, 
+                    totalCost: total,
+                    gstRate: gst, 
+                    msp: existing ? existing.msp : 0, // 0 implies needs pricing
+                    expiryDate: ""
+                });
+                addedCount++;
+            }
+        });
+        
+        if(addedCount > 0) {
+            renderCart();
+            autoSaveDraft();
+            document.getElementById('ai-table-modal').style.display = 'none';
+        } else {
+            alert("No valid items to add.");
+        }
+    };
+
+
+    // --- SMART SEARCH (LOCAL ONLY) ---
     window.handleSmartSearch = async function() {
         const branchId = document.getElementById('branch-select').value;
         const query = document.getElementById('search-input').value.trim().toLowerCase();
         const suggestionsBox = document.getElementById('search-suggestions');
         
         if (!branchId && query.length > 0) {
-            alert("Please select a Branch first so the system knows which inventory to search.");
+            alert("Please select a Branch first.");
             document.getElementById('search-input').value = "";
             return;
         }
@@ -406,27 +546,24 @@
         const matches = globalProductCatalog.filter(p => {
             const n = (p.name || "").toLowerCase();
             const b = (p.barcode || "").toLowerCase();
-            const paramValues = Object.values(p.customParams || {}).join(' ').toLowerCase();
-            return n.includes(query) || b.includes(query) || paramValues.includes(query);
+            return n.includes(query) || b.includes(query);
         }).slice(0, 10);
         
         if (matches.length === 0) { 
+            // Check master catalog
             try {
-                document.getElementById('search-input').placeholder = "Checking Master Catalog...";
                 const masterDoc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('products_master').doc(query.toUpperCase()).get();
                 if (masterDoc.exists) {
-                    document.getElementById('search-input').placeholder = "🔍 Search Name, Barcode, Brand, Size...";
                     document.getElementById('search-input').value = "";
                     suggestionsBox.style.display = 'none';
                     selectItemForEntry(masterDoc.data());
                     return; 
                 }
-            } catch(e) { console.error(e); }
+            } catch(e) {}
 
-            document.getElementById('search-input').placeholder = "🔍 Search Name, Barcode, Brand, Size...";
             suggestionsBox.innerHTML = `
-                <div class="suggestion-item" onclick="showMissingModal('${query}')">
-                    <span class="sugg-name" style="color:var(--warning);"><i class="bi bi-plus-circle"></i> Item not found. Click to Add New.</span>
+                <div class="suggestion-item" onclick="createNewManualItem('${query}')">
+                    <span class="sugg-name" style="color:var(--primary);"><i class="bi bi-plus-circle"></i> "${query}" not found. Click to Add Manually.</span>
                 </div>`;
             suggestionsBox.style.display = 'block';
             return; 
@@ -436,30 +573,11 @@
         matches.forEach(match => {
             const div = document.createElement('div');
             div.className = 'suggestion-item';
-            
-            // BUILD CHIPS & PACKAGING BADGES IN SUGGESTION
-            let paramChips = '';
-            if (match.customParams) {
-                Object.entries(match.customParams).forEach(([pk, pval]) => {
-                    if (pval) paramChips += `<span class="sugg-chip">${pk}: ${pval}</span>`;
-                });
-            }
-
-            let packBadge = '';
-            if (match.isBulk || match.itemType === 'multi_unit') {
-                const mult = match.bulkMultiplier || 1;
-                packBadge = `<span class="sugg-pack-badge">📦 1 ${match.bulkUnitName || 'PACK'} = ${mult} ${match.unit || 'PCS'}</span>`;
-            } else if (match.isCombo || match.itemType === 'combo') {
-                packBadge = `<span class="sugg-pack-badge" style="background:#f3e8ff; color:#6b21a8; border-color:#d8b4fe;">🎁 COMBO BOX (${match.comboItems?.length || 0} items)</span>`;
-            }
-
             div.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                     <span class="sugg-name">${match.name}</span>
-                    ${packBadge}
                 </div>
-                <span class="sugg-meta">Barcode: ${match.barcode} | Unit: ${match.unit}</span>
-                <div class="sugg-params">${paramChips}</div>
+                <span class="sugg-meta">Barcode: ${match.barcode} | Unit: ${match.unit || 'PCS'}</span>
             `;
             div.onclick = () => { selectItemForEntry(match); suggestionsBox.style.display = 'none'; };
             suggestionsBox.appendChild(div);
@@ -469,114 +587,48 @@
 
     document.addEventListener('click', (e) => { if (e.target.id !== 'search-input') document.getElementById('search-suggestions').style.display = 'none'; });
 
-    // --- UI ACTIVATION & PACKAGING PROMPTS ---
+    window.createNewManualItem = function(nameStr) {
+        document.getElementById('search-suggestions').style.display = 'none';
+        document.getElementById('search-input').value = "";
+        
+        const newItem = {
+            barcode: `PENDING_${Date.now()}`,
+            name: nameStr.toUpperCase(),
+            unit: 'PCS',
+            hsnCode: '',
+            costPer: '',
+            msp: '',
+            gstRate: 0
+        };
+        selectItemForEntry(newItem);
+    };
+
+    // --- UI ACTIVATION ---
     function selectItemForEntry(item) {
         currentActiveCatalogItem = item;
         document.getElementById('active-entry-block').style.display = 'block';
         
-        if (item.imageUrl) {
-            document.getElementById('sel-avatar').innerHTML = `<img src="${item.imageUrl}" style="width:100%; height:100%; object-fit:contain; background:white;">`;
-        } else {
-            document.getElementById('sel-avatar').innerHTML = item.name ? item.name.charAt(0).toUpperCase() : 'B';
-        }
-
+        document.getElementById('sel-avatar').innerHTML = item.name ? item.name.charAt(0).toUpperCase() : 'B';
         document.getElementById('sel-name').innerText = item.name;
-        document.getElementById('sel-hierarchy').innerText = `${item.department || ''} > ${item.category || ''}`;
+        document.getElementById('sel-hierarchy').innerText = `${item.department || 'General'} > ${item.category || '-'}`;
         
-        if (document.getElementById('sel-barcode-disp')) {
-            document.getElementById('sel-barcode-disp').innerHTML = `<i class="bi bi-upc-scan" style="color:var(--navy);"></i> ${item.barcode || 'NO BARCODE'}`;
-        }
-        
-        let paramsHtml = '';
-        if(item.customParams) {
-            for(const [k, v] of Object.entries(item.customParams)) { 
-                paramsHtml += `<span style="background:#e2e8f0; padding:4px 8px; border-radius:6px; font-size:10px; font-weight:800; color:var(--navy); text-transform:uppercase;">${k}: ${v}</span>`; 
-            }
-        }
-        document.getElementById('sel-params').innerHTML = paramsHtml;
+        let displayCode = item.barcode;
+        if(displayCode.startsWith('PENDING')) displayCode = "BARCODE PENDING (Scan later in Aisle)";
+        document.getElementById('sel-barcode-disp').innerHTML = `<i class="bi bi-upc-scan" style="color:var(--navy);"></i> ${displayCode}`;
 
         document.getElementById('sel-barcode').value = item.barcode;
         document.getElementById('sel-unit').value = item.unit || "PCS";
         document.getElementById('sel-hsn').value = item.hsnCode || "";
         
-        // CONFIGURE MULTI-UNIT / COMBO PROMPT BOX
-        const packPrompt = document.getElementById('packaging-entry-prompt');
-        const packSelect = document.getElementById('pack-entry-mode');
-        const promptText = document.getElementById('pack-prompt-text');
-
-        if (item.isBulk || item.itemType === 'multi_unit') {
-            const mult = item.bulkMultiplier || 1;
-            const outerUnit = item.bulkUnitName || "PACK";
-            const baseUnit = item.unit || "PCS";
-            
-            packPrompt.style.display = 'block';
-            promptText.innerHTML = `📦 <strong>Packaging Configured:</strong> 1 ${outerUnit} contains <strong>${mult} ${baseUnit}</strong>. How do you want to enter incoming stock?`;
-            packSelect.innerHTML = `
-                <option value="pack">Outer Packs (Enter Number of ${outerUnit}S)</option>
-                <option value="loose">Loose Base Units (Enter Number of Loose ${baseUnit})</option>
-            `;
-            packSelect.value = 'pack';
-        } else if (item.isCombo || item.itemType === 'combo') {
-            packPrompt.style.display = 'block';
-            packPrompt.style.background = '#f3e8ff';
-            packPrompt.style.borderColor = '#d8b4fe';
-            
-            let itemsMappedText = (item.comboItems || []).map(ci => `${ci.qty}x ${ci.name}`).join(', ');
-            promptText.innerHTML = `🎁 <strong>Combo Box Billed as Unit:</strong> Contains: [${itemsMappedText}]. Enter the number of assembled boxes.`;
-            packSelect.innerHTML = `<option value="loose">Combo Boxes (Enter Number of Assembled Boxes)</option>`;
-            packSelect.value = 'loose';
-        } else {
-            packPrompt.style.display = 'none';
-        }
-
-        onPackModeChange(); // Sets correct labels and math mode
-
         document.getElementById('qty').value = "";
         document.getElementById('cost-per').value = item.costPer || "";
         document.getElementById('total-cost').value = "";
         document.getElementById('msp').value = item.msp || "";
         document.getElementById('gst-rate').value = item.gstRate || "0";
         document.getElementById('expiry-date').value = ""; 
-
-        currentItemRequiresExpiry = item.hasExpiry || false;
-        if (currentItemRequiresExpiry) {
-            document.getElementById('lbl-expiry').innerHTML = 'Expiry Date <span style="color:var(--danger);">*Mandatory</span>';
-            document.getElementById('expiry-date').style.borderColor = "var(--danger)";
-        } else {
-            document.getElementById('lbl-expiry').innerText = 'Expiry Date (Optional)';
-            document.getElementById('expiry-date').style.borderColor = "var(--border)";
-        }
-
-        if (item.supplierId) {
-            const supSelect = document.getElementById('supplier-select');
-            if ([...supSelect.options].some(o => o.value === item.supplierId)) {
-                supSelect.value = item.supplierId;
-                autoSaveDraft();
-            }
-        }
         
         document.getElementById('qty').focus();
     }
-
-    // PACKAGING STOCK MODE CHANGED
-    window.onPackModeChange = function() {
-        if (!currentActiveCatalogItem) return;
-        const mode = document.getElementById('pack-entry-mode').value;
-        const item = currentActiveCatalogItem;
-
-        if (mode === 'pack' && (item.isBulk || item.itemType === 'multi_unit')) {
-            const outerUnit = item.bulkUnitName || "PACK";
-            document.getElementById('lbl-qty-main').innerHTML = `Qty <span style="color:var(--emerald);">(in ${outerUnit}S)</span>`;
-            document.getElementById('lbl-cost-main').innerText = `Cost / ${outerUnit} (₹)`;
-        } else if (item.isCombo || item.itemType === 'combo') {
-            document.getElementById('lbl-qty-main').innerHTML = `Qty <span style="color:#6b21a8;">(in COMBO BOXES)</span>`;
-            document.getElementById('lbl-cost-main').innerText = `Cost / BOX (₹)`;
-        } else {
-            const baseUnit = item.unit || "PCS";
-            document.getElementById('lbl-qty-main').innerHTML = `Qty <span style="color:var(--primary);">(in ${baseUnit})</span>`;
-            document.getElementById('lbl-cost-main').innerText = `Cost / ${baseUnit} (₹)`;
-        }
-    };
 
     function clearSelection(clearInput = true) {
         document.getElementById('active-entry-block').style.display = 'none';
@@ -597,7 +649,7 @@
         qty.addEventListener('input', () => { if(costPer.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
     }
 
-    // --- CART ENGINE WITH MULTI-UNIT CONVERSIONS ---
+    // --- CART ENGINE ---
     function addItemToBill() {
         const barcode = document.getElementById('sel-barcode').value;
         const name = document.getElementById('sel-name').innerText;
@@ -608,45 +660,18 @@
             return alert("Quantity and Total Cost are mandatory.");
         }
 
-        const expiryDate = document.getElementById('expiry-date').value;
-        if (currentItemRequiresExpiry && !expiryDate) {
-            return alert("🚨 Expiry Date is MANDATORY for this specific item! Please check the packaging and enter the date.");
-        }
-
-        let finalQty = inputQty;
-        let finalCostPer = parseFloat(document.getElementById('cost-per').value) || 0;
-        let entryTypeTag = "";
-        let packDetails = null;
-
-        // CALCULATE CONVERSION IF ENTERED IN OUTER PACKS
-        if (currentActiveCatalogItem && (currentActiveCatalogItem.isBulk || currentActiveCatalogItem.itemType === 'multi_unit')) {
-            const mode = document.getElementById('pack-entry-mode').value;
-            if (mode === 'pack') {
-                const mult = parseFloat(currentActiveCatalogItem.bulkMultiplier) || 1;
-                const outerUnit = currentActiveCatalogItem.bulkUnitName || "PACK";
-                finalQty = inputQty * mult; // Convert bags to base units
-                finalCostPer = total / finalQty; // Cost per base unit
-                entryTypeTag = ` (${inputQty} ${outerUnit}S entered)`;
-                packDetails = { mode: 'pack', enteredPacks: inputQty, outerUnit: outerUnit, mult: mult };
-            }
-        } else if (currentActiveCatalogItem && (currentActiveCatalogItem.isCombo || currentActiveCatalogItem.itemType === 'combo')) {
-            entryTypeTag = ` [COMBO BOX]`;
-        }
-
         const item = {
             id: Date.now().toString(), 
             barcode: barcode,
-            name: name + entryTypeTag,
+            name: name,
             hsnCode: document.getElementById('sel-hsn').value,
             unit: document.getElementById('sel-unit').value,
-            qty: finalQty, // Always save total base units for accurate stock math
-            costPer: finalCostPer, 
+            qty: inputQty, 
+            costPer: parseFloat(document.getElementById('cost-per').value) || 0, 
             totalCost: total,
             gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, 
-            gstType: document.getElementById('gst-type').value,
             msp: parseFloat(document.getElementById('msp').value) || 0,
-            expiryDate: expiryDate,
-            packDetails: packDetails
+            expiryDate: document.getElementById('expiry-date').value
         };
 
         currentBillItems.push(item); 
@@ -661,23 +686,23 @@
         
         currentBillItems.forEach(item => {
             grandTotal += item.totalCost;
-            let packBadgeDisplay = "";
-            if (item.packDetails) {
-                packBadgeDisplay = `<span style="background:#fef3c7; color:#d97706; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:800;">📦 Entered: ${item.packDetails.enteredPacks} ${item.packDetails.outerUnit}S</span><br>`;
+            let warningBadge = "";
+            if(item.barcode.startsWith('PENDING') || !item.msp) {
+                warningBadge = `<span style="color:#dc2626; font-size:10px; font-weight:800; background:#fee2e2; padding:2px 6px; border-radius:4px; margin-top:4px; display:inline-block;">⚠️ Needs Barcode/Price Link via Unpack Mode</span>`;
             }
 
             list.innerHTML += `
                 <div class="cart-item">
                     <div>
                         <h4>${item.name}</h4>
-                        ${packBadgeDisplay}
-                        <p>Total Stock: <strong>${item.qty} ${item.unit}</strong> | Base Cost: ₹${item.costPer.toFixed(2)}/u ${item.expiryDate ? `<br><span style="color:#ef4444; font-weight:700;">Exp: ${new Date(item.expiryDate).toLocaleDateString('en-IN', {month:'short', year:'numeric'})}</span>` : ''}</p>
+                        <p>Total Stock: <strong>${item.qty} ${item.unit}</strong> | Base Cost: ₹${item.costPer.toFixed(2)}/u</p>
+                        ${warningBadge}
                     </div>
                     <div style="text-align:right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
                         <span style="font-weight: 800; color: var(--navy); display:block; font-size:16px;">₹${item.totalCost.toFixed(2)}</span>
                         <div style="display: flex; gap: 6px;">
-                            <button onclick="editCartItem('${item.id}')" style="background: #e0f2fe; color: #0284c7; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight:700;"><i class="bi bi-pencil-square"></i> Edit</button>
-                            <button onclick="removeItem('${item.id}')" style="background: #fee2e2; color: #ef4444; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 14px;"><i class="bi bi-trash"></i></button>
+                            <button onclick="editCartItem('${item.id}')" style="background: #e0f2fe; color: #0284c7; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-weight:700;"><i class="bi bi-pencil-square"></i></button>
+                            <button onclick="removeItem('${item.id}')" style="background: #fee2e2; color: #ef4444; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="bi bi-trash"></i></button>
                         </div>
                     </div>
                 </div>`;
@@ -691,64 +716,20 @@
     function editCartItem(id) {
         const cartItem = currentBillItems.find(i => i.id === id);
         if (!cartItem) return;
-        
         removeItem(id);
         
         const catalogItem = globalProductCatalog.find(p => p.barcode === cartItem.barcode) || cartItem;
         selectItemForEntry(catalogItem);
         
         document.getElementById('sel-hsn').value = cartItem.hsnCode || "";
-        
-        if (cartItem.packDetails && cartItem.packDetails.mode === 'pack') {
-            document.getElementById('pack-entry-mode').value = 'pack';
-            onPackModeChange();
-            document.getElementById('qty').value = cartItem.packDetails.enteredPacks;
-            document.getElementById('cost-per').value = (cartItem.totalCost / cartItem.packDetails.enteredPacks).toFixed(2);
-        } else {
-            if (document.getElementById('pack-entry-mode')) document.getElementById('pack-entry-mode').value = 'loose';
-            onPackModeChange();
-            document.getElementById('qty').value = cartItem.qty;
-            document.getElementById('cost-per').value = cartItem.costPer;
-        }
-
+        document.getElementById('qty').value = cartItem.qty;
+        document.getElementById('cost-per').value = cartItem.costPer;
         document.getElementById('total-cost').value = cartItem.totalCost;
         document.getElementById('gst-rate').value = cartItem.gstRate;
-        if(cartItem.gstType) document.getElementById('gst-type').value = cartItem.gstType;
         document.getElementById('msp').value = cartItem.msp;
         document.getElementById('expiry-date').value = cartItem.expiryDate || "";
         
         window.scrollTo({ top: document.getElementById('active-entry-block').offsetTop - 50, behavior: 'smooth' });
-    }
-
-    // --- AUTO IMAGE COMPRESSION ENGINE ---
-    function compressImage(file, maxWidth, maxHeight, quality) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.readAsDataURL(file);
-            reader.onload = event => {
-                const img = new Image();
-                img.src = event.target.result;
-                img.onload = () => {
-                    let width = img.width;
-                    let height = img.height;
-                    
-                    if (width > height) {
-                        if (width > maxWidth) { height = Math.round(height *= maxWidth / width); width = maxWidth; }
-                    } else {
-                        if (height > maxHeight) { width = Math.round(width *= maxHeight / height); height = maxHeight; }
-                    }
-
-                    const canvas = document.createElement('canvas');
-                    canvas.width = width; canvas.height = height;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, width, height);
-
-                    canvas.toBlob(blob => { resolve(blob); }, 'image/jpeg', quality);
-                };
-                img.onerror = error => reject(error);
-            };
-            reader.onerror = error => reject(error);
-        });
     }
 
     // --- SAVE WHOLE BILL ---
@@ -761,14 +742,9 @@
         const fileInput = document.getElementById('bill-image').files[0];
         
         if (!branchId || !supplierId) return alert("Branch and Supplier are mandatory!");
-        
-        if (!billNum || !fileInput) {
-            const proceed = confirm("Warning: You are saving this stock entry without attaching a Bill Number or a Bill Image.\n\nPress OK to proceed anyway.");
-            if (!proceed) return;
-        }
 
         const btn = document.getElementById('save-bill-btn'); 
-        btn.innerHTML = "PREPARING BILL..."; btn.disabled = true;
+        btn.innerHTML = "SAVING DATABASE..."; btn.disabled = true;
 
         try {
             const db = firebase.firestore();
@@ -776,25 +752,18 @@
 
             if (fileInput) {
                 try {
-                    btn.innerHTML = "COMPRESSING IMAGE...";
                     const compressedBlob = await compressImage(fileInput, 1200, 1200, 0.7); 
-                    
-                    btn.innerHTML = "UPLOADING...";
                     const storageRef = firebase.storage().ref(`bills/${activeUserPhone}/${Date.now()}_bill.jpg`);
                     await storageRef.put(compressedBlob);
                     imageUrl = await storageRef.getDownloadURL();
-                } catch (imgErr) {
-                    console.error("Image upload failed:", imgErr);
-                    alert("Image upload failed, saving text data only.");
-                }
+                } catch (imgErr) {}
             }
 
-            btn.innerHTML = "SAVING DATABASE...";
             const grandTotal = currentBillItems.reduce((sum, item) => sum + item.totalCost, 0);
-
             const printedBillDate = document.getElementById('bill-date').value || new Date().toISOString().split('T')[0];
             const systemEntryDate = new Date().toISOString();
             const operatorName = getOperatorName();
+            const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
 
             await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({
                 billNum: billNum || "N/A", 
@@ -802,14 +771,13 @@
                 type: 'Purchase', 
                 billImageUrl: imageUrl || null, 
                 billDate: printedBillDate,        
-                entryDate: systemEntryDate,       
+                entryDate: systemEntryDate,        
                 date: systemEntryDate,            
                 timestamp: systemEntryDate,
                 enteredBy: operatorName,          
                 status: 'UNPAID'                  
             });
 
-            const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
             const expenseRef = db.collection('companies').doc(activeUserPhone).collection('expenses').doc();
             const batch = db.batch();
             
@@ -823,11 +791,11 @@
                 
                 const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
                 let masterData = {
-                    barcode: item.barcode, name: item.name.replace(/ \([^)]*\)| \[COMBO BOX\]/g, ''), hsnCode: item.hsnCode || "",
+                    barcode: item.barcode, name: item.name, hsnCode: item.hsnCode || "",
                     department: existingItem?.department || "General", 
                     category: existingItem?.category || "", subCategory: existingItem?.subCategory || "",
                     unit: item.unit, costPer: item.costPer, msp: item.msp, gstRate: item.gstRate, 
-                    customParams: existingItem?.customParams || null, hasExpiry: existingItem?.hasExpiry || false, 
+                    hasExpiry: existingItem?.hasExpiry || false, 
                     lastUpdated: new Date().toISOString()
                 };
                 batch.set(masterRef, masterData, { merge: true });
@@ -836,14 +804,15 @@
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
                     let updateData = { 
                         qty: firebase.firestore.FieldValue.increment(item.qty),
-                        costPer: item.costPer, msp: item.msp, gstRate: item.gstRate, lastUpdated: new Date().toISOString()
+                        costPer: item.costPer, gstRate: item.gstRate, lastUpdated: new Date().toISOString()
                     };
+                    if(item.msp > 0) updateData.msp = item.msp; // only update msp if provided
                     if (item.expiryDate) updateData.expiryDate = item.expiryDate;
                     batch.update(invRef, updateData);
                 } else {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
-                    let isSystemBarcode = item.barcode.startsWith("SYS-");
-                    batch.set(invRef, { ...item, name: masterData.name, supplierId, billNum: billNum || "N/A", isSystemBarcode: isSystemBarcode, lastUpdated: new Date().toISOString() });
+                    let isSystemBarcode = item.barcode.startsWith("SYS-") || item.barcode.startsWith("PENDING_");
+                    batch.set(invRef, { ...item, supplierId, billNum: billNum || "N/A", isSystemBarcode: isSystemBarcode, lastUpdated: new Date().toISOString(), department: "General" });
                 }
             }
             
@@ -865,9 +834,7 @@
             select.selectedIndex = 0; 
         }
     }
-
     function closeQuickSupplier() { document.getElementById('quick-supplier-modal').style.display = 'none'; document.getElementById('quick-sup-name').value = ''; document.getElementById('quick-sup-phone').value = ''; }
-
     async function saveQuickSupplier() {
         const name = document.getElementById('quick-sup-name').value.trim();
         const phone = document.getElementById('quick-sup-phone').value.trim();
@@ -875,35 +842,16 @@
         
         const btn = document.getElementById('btn-quick-sup');
         btn.innerText = "SAVING..."; btn.disabled = true;
-
         try {
             const supplierId = 'sup_' + Date.now();
             await firebase.firestore().collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).set({
                 id: supplierId, businessName: name, phoneNumbers: [phone], addedAt: new Date().toISOString()
             });
-
             await loadSuppliers();
             document.getElementById('supplier-select').value = supplierId;
             autoSaveDraft();
             closeQuickSupplier();
         } catch (e) { alert("Error: " + e.message); } finally { btn.innerText = "Save & Select"; btn.disabled = false; }
-    }
-
-    // --- MISSING ITEM / REDIRECT LOGIC ---
-    function showMissingModal(barcode) {
-        pendingBarcodeSearch = barcode;
-        document.getElementById('search-suggestions').style.display = 'none';
-        document.getElementById('missing-item-modal').style.display = 'flex';
-    }
-    
-    function closeMissingModal() {
-        document.getElementById('missing-item-modal').style.display = 'none';
-        document.getElementById('search-input').value = "";
-    }
-
-    function goToViewStock() {
-        autoSaveDraft(); 
-        window.location.href = '/viewstock.html'; 
     }
 
     // --- SCANNER ENGINE ---
@@ -920,11 +868,9 @@
             (errorMessage) => { }
         ).catch(err => { alert("Camera Error: Check permissions."); stopScanner(); });
     }
-
     function stopScanner() {
         if (html5QrCode && html5QrCode.isScanning) { html5QrCode.stop().then(() => { document.getElementById('scanner-container').style.display = 'none'; document.getElementById('start-scan-btn').style.display = 'flex'; }); }
     }
-
     function switchCamera() {
         if (html5QrCode && html5QrCode.isScanning) { html5QrCode.stop().then(() => { currentFacingMode = (currentFacingMode === "environment") ? "user" : "environment"; startScanner(); }); }
     }
