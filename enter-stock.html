@@ -69,16 +69,38 @@
         
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
         .modal-card { background: white; width: 100%; max-width: 400px; border-radius: 20px; padding: 25px; position: relative; text-align: center;}
-        .modal-card.lg { max-width: 800px; text-align: left; max-height: 90vh; overflow-y: auto;}
-        .modal-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; color: #475569;}
+        .modal-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; color: #475569; z-index: 10;}
         
         .draft-badge { background: #fef08a; color: #854d0e; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; border: 1px solid #fde047;}
 
-        .ai-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 12px;}
-        .ai-table th { background: var(--navy); color: white; padding: 10px; text-align: left; font-weight: 800;}
-        .ai-table td { padding: 8px; border: 1px solid var(--border); }
-        .ai-table input { padding: 6px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 12px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy);}
-        .ai-table input:focus { border: 1px solid var(--primary); background: white; }
+        /* FULL SCREEN AI TABLE STYLES */
+        .modal-card.fullscreen {
+            width: 100vw;
+            max-width: 100vw;
+            height: 100vh;
+            max-height: 100vh;
+            margin: 0;
+            border-radius: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+        .fs-table-wrap {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: white;
+        }
+        .ai-table { width: 100%; border-collapse: collapse; font-size: 13px;}
+        .ai-table th { background: var(--navy); color: white; padding: 12px 10px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5;}
+        .ai-table td { padding: 4px 8px; border: 1px solid var(--border); }
+        .ai-table input { padding: 10px 8px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 13px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy); border-radius:4px;}
+        .ai-table input:focus { border: 1px solid var(--primary); background: #f0f9ff; }
+        
+        .tax-alert-bar { background: #e0f2fe; border: 1px solid #bae6fd; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
     </style>
 </head>
 <body>
@@ -231,34 +253,61 @@
     </div>
 </div>
 
-<!-- AI Extraction Modal -->
-<div class="modal-overlay" id="ai-table-modal">
-    <div class="modal-card lg">
+<!-- FULL SCREEN AI Extraction Modal -->
+<div class="modal-overlay" id="ai-table-modal" style="padding: 0;">
+    <div class="modal-card fullscreen">
         <button class="modal-close" onclick="document.getElementById('ai-table-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
-        <h2 style="font-size: 18px; color: #8b5cf6; margin-top: 0;"><i class="bi bi-magic"></i> Extracted Bill Data</h2>
-        <p style="font-size:12px; color:#64748b; margin-bottom:15px; font-weight:600;">Please verify the AI-extracted data. Fix any mistakes below before adding to the bill.</p>
         
-        <div style="overflow-x: auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; padding-right:40px;">
+            <div>
+                <h2 style="font-size: 22px; color: #8b5cf6; margin: 0;"><i class="bi bi-magic"></i> Verify Extracted Bill</h2>
+                <p style="font-size:13px; color:#64748b; margin:4px 0 0 0; font-weight:600;">Cross-check the table below. You can edit any value directly.</p>
+            </div>
+            
+            <div style="text-align:right;">
+                <h3 style="margin:0; color:var(--navy); font-size:24px; font-weight:900;">Bill Total: <span id="ai-grand-total">₹0.00</span></h3>
+            </div>
+        </div>
+
+        <div class="tax-alert-bar">
+            <div>
+                <strong style="color:#0284c7; font-size:14px;"><i class="bi bi-geo-alt-fill"></i> Tax Applicability Check</strong><br>
+                <span style="font-size:12px; color:#0369a1;" id="ai-tax-msg">Detecting Supplier State...</span>
+            </div>
+            <div>
+                <select id="ai-global-tax-type" class="modal-input" style="margin:0; width:auto; border-color:#bae6fd; font-weight:800; color:#0284c7;">
+                    <option value="split">Intra-State (CGST + SGST)</option>
+                    <option value="single">Inter-State (IGST)</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="fs-table-wrap">
             <table class="ai-table" id="ai-extracted-table">
                 <thead>
                     <tr>
                         <th>Product Name (As on Bill)</th>
-                        <th width="70">Qty</th>
-                        <th width="80">Cost/U</th>
-                        <th width="60">GST%</th>
-                        <th width="80">HSN</th>
-                        <th width="80">Total</th>
+                        <th width="80">Qty</th>
+                        <th width="100">Cost/U (₹)</th>
+                        <th width="80">GST%</th>
+                        <th width="100">HSN</th>
+                        <th width="120">Total (₹)</th>
                         <th width="40"></th>
                     </tr>
                 </thead>
                 <tbody id="ai-table-body"></tbody>
             </table>
+            <div style="padding: 10px;">
+                <button class="btn-main btn-outline" style="width: auto; padding: 8px 16px; border-style:dashed;" onclick="addAiRow()">
+                    <i class="bi bi-plus-circle"></i> Add Row
+                </button>
+            </div>
         </div>
         
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:15px; border-top:2px dashed #e2e8f0; padding-top:15px;">
-            <h3 style="margin:0; color:var(--navy); font-size:18px; font-weight:900;">Bill Total: <span id="ai-grand-total">₹0.00</span></h3>
-            <button class="btn-main btn-purple" style="width: auto; padding: 12px 24px;" onclick="approveAiBill()">
-                <i class="bi bi-check-circle-fill"></i> Approve & Add to Bill
+        <div style="display:flex; justify-content:flex-end; gap:15px; margin-top:10px;">
+            <button class="btn-main btn-outline" style="width: auto; padding: 14px 24px;" onclick="document.getElementById('ai-table-modal').style.display='none'">Cancel</button>
+            <button class="btn-main btn-purple" style="width: auto; padding: 14px 40px; font-size:16px;" onclick="approveAiBill()">
+                <i class="bi bi-check-circle-fill"></i> Approve & Add Items to Bill
             </button>
         </div>
     </div>
@@ -400,7 +449,7 @@
         } catch(e) { console.error("Error loading catalog", e); }
     }
 
-    // --- AI BILL READER ENGINE (WITH SMART SUPPLIER MATCHING) ---
+    // --- AI BILL READER ENGINE (WITH SMART SUPPLIER & ALL 10 ITEMS) ---
     function processAIBill(input) {
         if (!input.files || !input.files[0]) return;
         aiImageFile = input.files[0];
@@ -416,13 +465,21 @@
             btn.innerHTML = originalHtml;
             input.value = ""; 
             
-            // MOCK AI RESPONSE (Includes Supplier & Bill Meta)
+            // MOCK AI RESPONSE (Includes Supplier, Bill Meta & All 10 Items from PDF)
             const mockAiResponse = {
-                supplier: { name: "SHARMA DISTRIBUTORS", phone: "9876543210", gst: "02ABCDE1234F1Z5" },
+                supplier: { name: "SHARMA DISTRIBUTORS", phone: "9876543210", gst: "02ABCDE1234F1Z5", state: "Himachal Pradesh" },
                 billInfo: { billNum: "INV-9988", billDate: "2026-07-30" },
                 items: [
                     { name: "AASH ATTA 5KG", qty: 10, costPer: 210.00, gstRate: 5, hsn: "1101", total: 2100.00 },
-                    { name: "CINTHOL ORIGINAL 100G", qty: 24, costPer: 32.50, gstRate: 18, hsn: "3401", total: 780.00 }
+                    { name: "CINTHOL ORIGINAL 100G", qty: 24, costPer: 32.50, gstRate: 18, hsn: "3401", total: 780.00 },
+                    { name: "TATA SALT 1KG POUCH", qty: 50, costPer: 21.00, gstRate: 0, hsn: "2501", total: 1050.00 },
+                    { name: "CLASSMATE LONG BOOK 140PG", qty: 60, costPer: 45.00, gstRate: 12, hsn: "4820", total: 2700.00 },
+                    { name: "REYNOLDS TRIMAX BLUE", qty: 100, costPer: 35.00, gstRate: 18, hsn: "9608", total: 3500.00 },
+                    { name: "MAGGI MASALA NOODLES 70G", qty: 48, costPer: 11.50, gstRate: 18, hsn: "1902", total: 552.00 },
+                    { name: "COLGATE MAXFRESH 150G", qty: 30, costPer: 85.00, gstRate: 18, hsn: "3306", total: 2550.00 },
+                    { name: "PARLE G BISCUIT 800G", qty: 20, costPer: 65.00, gstRate: 5, hsn: "1905", total: 1300.00 },
+                    { name: "CAMLIN GEOMETRY BOX", qty: 15, costPer: 120.00, gstRate: 12, hsn: "9017", total: 1800.00 },
+                    { name: "FEVICOL MR 100G", qty: 20, costPer: 42.00, gstRate: 18, hsn: "3506", total: 840.00 }
                 ]
             };
 
@@ -442,11 +499,21 @@
             if (matchedSupplier) {
                 document.getElementById('supplier-select').value = matchedSupplier.id;
             } else {
-                // Open Quick Add Modal pre-filled
                 document.getElementById('quick-sup-name').value = mockAiResponse.supplier.name || "";
                 document.getElementById('quick-sup-gst').value = mockAiResponse.supplier.gst || "";
                 document.getElementById('quick-sup-phone').value = mockAiResponse.supplier.phone || "";
                 document.getElementById('quick-supplier-modal').style.display = 'flex';
+            }
+
+            // 3. Tax Check (Mock Logic for HP vs Outside)
+            const taxMsgEl = document.getElementById('ai-tax-msg');
+            const taxSelect = document.getElementById('ai-global-tax-type');
+            if(mockAiResponse.supplier.state === "Himachal Pradesh" || (mockAiResponse.supplier.gst && mockAiResponse.supplier.gst.startsWith('02'))) {
+                taxMsgEl.innerHTML = "Supplier detected in <strong>Himachal Pradesh</strong>. Applied Intra-State Tax.";
+                taxSelect.value = "split"; // CGST + SGST
+            } else {
+                taxMsgEl.innerHTML = "Supplier detected outside your state. Applied Inter-State Tax.";
+                taxSelect.value = "single"; // IGST
             }
 
             renderAiTable(mockAiResponse.items);
@@ -467,13 +534,28 @@
                 <td><input type="number" class="ai-gst" value="${item.gstRate}"></td>
                 <td><input type="text" class="ai-hsn" value="${item.hsn}"></td>
                 <td><input type="number" class="ai-total" value="${item.total}" oninput="calcAiRowTotal(this)"></td>
-                <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal();" style="background:transparent; border:none; color:var(--danger); cursor:pointer;"><i class="bi bi-trash"></i></button></td>
+                <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
             `;
             tbody.appendChild(tr);
         });
         document.getElementById('ai-grand-total').innerText = `₹${grandTotal.toFixed(2)}`;
         document.getElementById('ai-table-modal').style.display = 'flex';
     }
+
+    window.addAiRow = function() {
+        const tbody = document.getElementById('ai-table-body');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><input type="text" class="ai-name" value="" style="font-weight:800;" placeholder="Item Name"></td>
+            <td><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)"></td>
+            <td><input type="number" class="ai-cost" value="0" oninput="calcAiRow(this)"></td>
+            <td><input type="number" class="ai-gst" value="0"></td>
+            <td><input type="text" class="ai-hsn" value=""></td>
+            <td><input type="number" class="ai-total" value="0" oninput="calcAiRowTotal(this)"></td>
+            <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
+        `;
+        tbody.appendChild(tr);
+    };
 
     window.calcAiRow = function(input) {
         const tr = input.closest('tr');
@@ -499,7 +581,9 @@
 
     window.approveAiBill = function() {
         const rows = document.querySelectorAll('#ai-table-body tr');
+        const globalGstType = document.getElementById('ai-global-tax-type').value;
         let addedCount = 0;
+
         rows.forEach(tr => {
             const name = tr.querySelector('.ai-name').value.trim();
             const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
@@ -517,7 +601,7 @@
                     barcode: barcode, name: name, hsnCode: hsn,
                     unit: existing ? existing.unit : "PCS",
                     qty: qty, costPer: costPer, totalCost: total,
-                    gstRate: gst, msp: existing ? existing.msp : 0, expiryDate: ""
+                    gstRate: gst, gstType: globalGstType, msp: existing ? existing.msp : 0, expiryDate: ""
                 });
                 addedCount++;
             }
