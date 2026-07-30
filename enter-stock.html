@@ -116,8 +116,9 @@
         </button>
     </div>
 
+    <!-- 1. AI BILL READER MODULE -->
     <div class="card" style="background: linear-gradient(135deg, #f8fafc, #eff6ff); border-color: #bfdbfe;">
-        <h2><i class="bi bi-magic" style="color: #8b5cf6;"></i> AI Smart Bill Reader</h2>
+        <h2><i class="bi bi-magic" style="color: #8b5cf6;"></i> Auto-Extract via Bill (AI)</h2>
         <p style="font-size: 12px; color: #475569; font-weight: 600; margin-bottom: 15px;">Upload a PDF or Photo. The AI will instantly read items, Cost, GST, and auto-detect the Supplier & Bill Details directly from the paper.</p>
         <div class="grid-2">
             <button class="btn-main btn-purple" onclick="document.getElementById('ai-bill-upload').click()">
@@ -131,6 +132,7 @@
         <input type="file" id="ai-bill-upload-cam" accept="image/*" capture="environment" style="display:none;" onchange="processAIBill(this)">
     </div>
 
+    <!-- 2. BILL META DETAILS -->
     <div class="card">
         <h2><i class="bi bi-receipt text-primary"></i> 1. Bill Details</h2>
         <div class="grid-2">
@@ -148,10 +150,11 @@
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 5px;">
             <div><label>Bill Number</label><input type="text" id="bill-num" placeholder="e.g. INV-204" style="margin-bottom:0;" onchange="autoSaveDraft()"></div>
             <div><label>Printed Bill Date *</label><input type="date" id="bill-date" style="margin-bottom:0; color:#0f172a;" onchange="autoSaveDraft()"></div>
-            <div><label>Bill Photo</label><input type="file" id="bill-image" accept="image/*" style="padding: 8px; margin-bottom:0;"></div>
+            <div><label>Bill Photo (Archived)</label><input type="file" id="bill-image" accept="image/*" style="padding: 8px; margin-bottom:0;"></div>
         </div>
     </div>
 
+    <!-- 3. MANUAL ENTRY / SCANNING -->
     <div class="card">
         <h2><i class="bi bi-keyboard text-primary"></i> 2. Manual Search / Scan</h2>
         
@@ -240,6 +243,7 @@
         </div>
     </div>
 
+    <!-- 4. CART SUMMARY -->
     <div class="card">
         <h2><i class="bi bi-cart-check text-primary"></i> 3. Bill Summary</h2>
         <div id="item-list" style="margin-bottom: 15px;">
@@ -253,6 +257,8 @@
     </div>
 </div>
 
+<!-- ================= MODALS ================= -->
+
 <!-- FULL SCREEN AI Extraction Modal -->
 <div class="modal-overlay" id="ai-table-modal" style="padding: 0;">
     <div class="modal-card fullscreen">
@@ -261,11 +267,21 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; padding-right:40px;">
             <div>
                 <h2 style="font-size: 22px; color: #8b5cf6; margin: 0;"><i class="bi bi-magic"></i> Verify Extracted Bill</h2>
-                <p style="font-size:13px; color:#64748b; margin:4px 0 0 0; font-weight:600;">Cross-check the table below. You can edit any value directly.</p>
+                <p style="font-size:13px; color:#64748b; margin:4px 0 0 0; font-weight:600;">Cross-check the extracted supplier details and items below.</p>
             </div>
-            
             <div style="text-align:right;">
                 <h3 style="margin:0; color:var(--navy); font-size:24px; font-weight:900;">Bill Total: <span id="ai-grand-total">₹0.00</span></h3>
+            </div>
+        </div>
+
+        <div style="background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 15px;">
+            <label style="color:#8b5cf6; font-size:12px; margin-bottom:10px;"><i class="bi bi-shop"></i> Extracted Invoice Details</label>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+                <div><label>Supplier Name</label><input type="text" id="ai-sup-name" class="modal-input" style="margin:0; font-weight:800;"></div>
+                <div><label>GSTIN</label><input type="text" id="ai-sup-gst" class="modal-input" style="margin:0; font-family:monospace;"></div>
+                <div><label>Phone / Details</label><input type="text" id="ai-sup-phone" class="modal-input" style="margin:0;"></div>
+                <div><label>Invoice Number</label><input type="text" id="ai-bill-num" class="modal-input" style="margin:0; color:var(--primary); font-weight:900;"></div>
+                <div><label>Invoice Date</label><input type="date" id="ai-bill-date" class="modal-input" style="margin:0;"></div>
             </div>
         </div>
 
@@ -307,7 +323,7 @@
         <div style="display:flex; justify-content:flex-end; gap:15px; margin-top:10px;">
             <button class="btn-main btn-outline" style="width: auto; padding: 14px 24px;" onclick="document.getElementById('ai-table-modal').style.display='none'">Cancel</button>
             <button class="btn-main btn-purple" style="width: auto; padding: 14px 40px; font-size:16px;" onclick="approveAiBill()">
-                <i class="bi bi-check-circle-fill"></i> Approve & Add Items to Bill
+                <i class="bi bi-check-circle-fill"></i> Approve & Add to Bill
             </button>
         </div>
     </div>
@@ -330,6 +346,7 @@
     </div>
 </div>
 
+<!-- ================= JAVASCRIPT ================= -->
 <script>
     try { firebase.firestore().enablePersistence({ synchronizeTabs: true }); } catch(e) {}
 
@@ -339,7 +356,7 @@
     
     let currentBillItems = [];
     let globalProductCatalog = []; 
-    let globalSuppliers = []; // Cached suppliers for AI matching
+    let globalSuppliers = []; 
     let html5QrCode;
     let currentFacingMode = "environment"; 
     let currentItemRequiresExpiry = false; 
@@ -449,7 +466,7 @@
         } catch(e) { console.error("Error loading catalog", e); }
     }
 
-    // --- AI BILL READER ENGINE (WITH SMART SUPPLIER & ALL 10 ITEMS) ---
+    // --- AI BILL READER ENGINE (WITH SMART SUPPLIER MATCHING) ---
     function processAIBill(input) {
         if (!input.files || !input.files[0]) return;
         aiImageFile = input.files[0];
@@ -465,55 +482,37 @@
             btn.innerHTML = originalHtml;
             input.value = ""; 
             
-            // MOCK AI RESPONSE (Includes Supplier, Bill Meta & All 10 Items from PDF)
             const mockAiResponse = {
-                supplier: { name: "SHARMA DISTRIBUTORS", phone: "9876543210", gst: "02ABCDE1234F1Z5", state: "Himachal Pradesh" },
-                billInfo: { billNum: "INV-9988", billDate: "2026-07-30" },
+                supplier: { name: "HIMALAYAN TRADERS", phone: "9812345670", gst: "02XYZPD9876Q1Z2", state: "Himachal Pradesh" },
+                billInfo: { billNum: "HT-2026/089", billDate: "2026-07-29" },
                 items: [
-                    { name: "AASH ATTA 5KG", qty: 10, costPer: 210.00, gstRate: 5, hsn: "1101", total: 2100.00 },
-                    { name: "CINTHOL ORIGINAL 100G", qty: 24, costPer: 32.50, gstRate: 18, hsn: "3401", total: 780.00 },
-                    { name: "TATA SALT 1KG POUCH", qty: 50, costPer: 21.00, gstRate: 0, hsn: "2501", total: 1050.00 },
-                    { name: "CLASSMATE LONG BOOK 140PG", qty: 60, costPer: 45.00, gstRate: 12, hsn: "4820", total: 2700.00 },
-                    { name: "REYNOLDS TRIMAX BLUE", qty: 100, costPer: 35.00, gstRate: 18, hsn: "9608", total: 3500.00 },
-                    { name: "MAGGI MASALA NOODLES 70G", qty: 48, costPer: 11.50, gstRate: 18, hsn: "1902", total: 552.00 },
-                    { name: "COLGATE MAXFRESH 150G", qty: 30, costPer: 85.00, gstRate: 18, hsn: "3306", total: 2550.00 },
-                    { name: "PARLE G BISCUIT 800G", qty: 20, costPer: 65.00, gstRate: 5, hsn: "1905", total: 1300.00 },
-                    { name: "CAMLIN GEOMETRY BOX", qty: 15, costPer: 120.00, gstRate: 12, hsn: "9017", total: 1800.00 },
-                    { name: "FEVICOL MR 100G", qty: 20, costPer: 42.00, gstRate: 18, hsn: "3506", total: 840.00 }
+                    { name: "DETTOL SOAP ORIGINAL 125G", qty: 30, costPer: 35.00, gstRate: 18, hsn: "3401", total: 1050.00 },
+                    { name: "AMUL TAZA MILK 1L (TETRA)", qty: 24, costPer: 68.00, gstRate: 0, hsn: "0401", total: 1632.00 },
+                    { name: "SURF EXCEL EASY WASH 1KG", qty: 20, costPer: 135.00, gstRate: 18, hsn: "3402", total: 2700.00 },
+                    { name: "DAAWAT ROZANA BASMATI 5KG", qty: 5, costPer: 390.00, gstRate: 5, hsn: "1006", total: 1950.00 },
+                    { name: "DOMS COLOR PENCILS 12 SH", qty: 15, costPer: 55.00, gstRate: 12, hsn: "9609", total: 825.00 },
+                    { name: "BRITANNIA MARIE GOLD 250G", qty: 40, costPer: 25.00, gstRate: 5, hsn: "1905", total: 1000.00 },
+                    { name: "SUNSILK SHAMPOO BLACK 340", qty: 12, costPer: 180.00, gstRate: 18, hsn: "3305", total: 2160.00 },
+                    { name: "RED LABEL TEA 500G", qty: 20, costPer: 260.00, gstRate: 5, hsn: "0902", total: 5200.00 },
+                    { name: "NATARAJ GEL PEN RED (20)", qty: 10, costPer: 100.00, gstRate: 18, hsn: "9608", total: 1000.00 },
+                    { name: "FORTUNE SUNFLOWER OIL 1L", qty: 15, costPer: 140.00, gstRate: 5, hsn: "1512", total: 2100.00 }
                 ]
             };
 
-            // 1. Auto-Fill Bill Info
-            if (mockAiResponse.billInfo.billNum) document.getElementById('bill-num').value = mockAiResponse.billInfo.billNum;
-            if (mockAiResponse.billInfo.billDate) document.getElementById('bill-date').value = mockAiResponse.billInfo.billDate;
+            document.getElementById('ai-sup-name').value = mockAiResponse.supplier.name || "";
+            document.getElementById('ai-sup-gst').value = mockAiResponse.supplier.gst || "";
+            document.getElementById('ai-sup-phone').value = mockAiResponse.supplier.phone || "";
+            document.getElementById('ai-bill-num').value = mockAiResponse.billInfo.billNum || "";
+            if(mockAiResponse.billInfo.billDate) document.getElementById('ai-bill-date').value = mockAiResponse.billInfo.billDate;
 
-            // 2. Smart Supplier Match
-            let matchedSupplier = null;
-            if (mockAiResponse.supplier.gst) {
-                matchedSupplier = globalSuppliers.find(s => s.gstin === mockAiResponse.supplier.gst);
-            }
-            if (!matchedSupplier && mockAiResponse.supplier.phone) {
-                matchedSupplier = globalSuppliers.find(s => s.phoneNumbers && s.phoneNumbers.includes(mockAiResponse.supplier.phone));
-            }
-
-            if (matchedSupplier) {
-                document.getElementById('supplier-select').value = matchedSupplier.id;
-            } else {
-                document.getElementById('quick-sup-name').value = mockAiResponse.supplier.name || "";
-                document.getElementById('quick-sup-gst').value = mockAiResponse.supplier.gst || "";
-                document.getElementById('quick-sup-phone').value = mockAiResponse.supplier.phone || "";
-                document.getElementById('quick-supplier-modal').style.display = 'flex';
-            }
-
-            // 3. Tax Check (Mock Logic for HP vs Outside)
             const taxMsgEl = document.getElementById('ai-tax-msg');
             const taxSelect = document.getElementById('ai-global-tax-type');
             if(mockAiResponse.supplier.state === "Himachal Pradesh" || (mockAiResponse.supplier.gst && mockAiResponse.supplier.gst.startsWith('02'))) {
                 taxMsgEl.innerHTML = "Supplier detected in <strong>Himachal Pradesh</strong>. Applied Intra-State Tax.";
-                taxSelect.value = "split"; // CGST + SGST
+                taxSelect.value = "split"; 
             } else {
                 taxMsgEl.innerHTML = "Supplier detected outside your state. Applied Inter-State Tax.";
-                taxSelect.value = "single"; // IGST
+                taxSelect.value = "single"; 
             }
 
             renderAiTable(mockAiResponse.items);
@@ -580,6 +579,28 @@
     };
 
     window.approveAiBill = function() {
+        const verifiedSupName = document.getElementById('ai-sup-name').value.trim();
+        const verifiedSupGst = document.getElementById('ai-sup-gst').value.trim();
+        const verifiedSupPhone = document.getElementById('ai-sup-phone').value.trim();
+        const verifiedBillNum = document.getElementById('ai-bill-num').value.trim();
+        const verifiedBillDate = document.getElementById('ai-bill-date').value;
+
+        document.getElementById('bill-num').value = verifiedBillNum;
+        if (verifiedBillDate) document.getElementById('bill-date').value = verifiedBillDate;
+
+        let matchedSupplier = null;
+        if (verifiedSupGst) matchedSupplier = globalSuppliers.find(s => s.gstin === verifiedSupGst);
+        if (!matchedSupplier && verifiedSupPhone) matchedSupplier = globalSuppliers.find(s => s.phoneNumbers && s.phoneNumbers.includes(verifiedSupPhone));
+
+        if (matchedSupplier) {
+            document.getElementById('supplier-select').value = matchedSupplier.id;
+        } else {
+            document.getElementById('quick-sup-name').value = verifiedSupName;
+            document.getElementById('quick-sup-gst').value = verifiedSupGst;
+            document.getElementById('quick-sup-phone').value = verifiedSupPhone;
+            document.getElementById('quick-supplier-modal').style.display = 'flex';
+        }
+
         const rows = document.querySelectorAll('#ai-table-body tr');
         const globalGstType = document.getElementById('ai-global-tax-type').value;
         let addedCount = 0;
@@ -606,9 +627,17 @@
                 addedCount++;
             }
         });
-        if(addedCount > 0) { renderCart(); autoSaveDraft(); document.getElementById('ai-table-modal').style.display = 'none'; } else { alert("No valid items to add."); }
+
+        if(addedCount > 0) { 
+            renderCart(); 
+            autoSaveDraft(); 
+            document.getElementById('ai-table-modal').style.display = 'none'; 
+        } else { 
+            alert("No valid items to add."); 
+        }
     };
 
+    // --- SMART SEARCH (LOCAL ONLY) ---
     window.handleSmartSearch = async function() {
         const branchId = document.getElementById('branch-select').value;
         const query = document.getElementById('search-input').value.trim().toLowerCase();
