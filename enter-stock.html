@@ -9,6 +9,8 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <!-- ADDED: Firebase Functions SDK for secure backend calling -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
     <script src="https://unpkg.com/html5-qrcode"></script> 
     <script src="/auth.js"></script>
     
@@ -466,48 +468,49 @@
         } catch(e) { console.error("Error loading catalog", e); }
     }
 
-    // --- AI BILL READER ENGINE (WITH SMART SUPPLIER MATCHING) ---
-    function processAIBill(input) {
+    // --- LIVE SECURE AI BILL READER ENGINE ---
+    async function processAIBill(input) {
         if (!input.files || !input.files[0]) return;
         aiImageFile = input.files[0];
+        
         const dataTransfer = new DataTransfer();
         dataTransfer.items.add(aiImageFile);
         document.getElementById('bill-image').files = dataTransfer.files;
 
         const btn = input.previousElementSibling;
         const originalHtml = btn.innerHTML;
-        btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Processing...`;
-        
-        setTimeout(() => {
-            btn.innerHTML = originalHtml;
-            input.value = ""; 
-            
-            const mockAiResponse = {
-                supplier: { name: "HIMALAYAN TRADERS", phone: "9812345670", gst: "02XYZPD9876Q1Z2", state: "Himachal Pradesh" },
-                billInfo: { billNum: "HT-2026/089", billDate: "2026-07-29" },
-                items: [
-                    { name: "DETTOL SOAP ORIGINAL 125G", qty: 30, costPer: 35.00, gstRate: 18, hsn: "3401", total: 1050.00 },
-                    { name: "AMUL TAZA MILK 1L (TETRA)", qty: 24, costPer: 68.00, gstRate: 0, hsn: "0401", total: 1632.00 },
-                    { name: "SURF EXCEL EASY WASH 1KG", qty: 20, costPer: 135.00, gstRate: 18, hsn: "3402", total: 2700.00 },
-                    { name: "DAAWAT ROZANA BASMATI 5KG", qty: 5, costPer: 390.00, gstRate: 5, hsn: "1006", total: 1950.00 },
-                    { name: "DOMS COLOR PENCILS 12 SH", qty: 15, costPer: 55.00, gstRate: 12, hsn: "9609", total: 825.00 },
-                    { name: "BRITANNIA MARIE GOLD 250G", qty: 40, costPer: 25.00, gstRate: 5, hsn: "1905", total: 1000.00 },
-                    { name: "SUNSILK SHAMPOO BLACK 340", qty: 12, costPer: 180.00, gstRate: 18, hsn: "3305", total: 2160.00 },
-                    { name: "RED LABEL TEA 500G", qty: 20, costPer: 260.00, gstRate: 5, hsn: "0902", total: 5200.00 },
-                    { name: "NATARAJ GEL PEN RED (20)", qty: 10, costPer: 100.00, gstRate: 18, hsn: "9608", total: 1000.00 },
-                    { name: "FORTUNE SUNFLOWER OIL 1L", qty: 15, costPer: 140.00, gstRate: 5, hsn: "1512", total: 2100.00 }
-                ]
-            };
+        btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Reading Image via AI...`;
+        btn.disabled = true;
 
-            document.getElementById('ai-sup-name').value = mockAiResponse.supplier.name || "";
-            document.getElementById('ai-sup-gst').value = mockAiResponse.supplier.gst || "";
-            document.getElementById('ai-sup-phone').value = mockAiResponse.supplier.phone || "";
-            document.getElementById('ai-bill-num').value = mockAiResponse.billInfo.billNum || "";
-            if(mockAiResponse.billInfo.billDate) document.getElementById('ai-bill-date').value = mockAiResponse.billInfo.billDate;
+        try {
+            // 1. Convert image to Base64
+            const base64Image = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(aiImageFile);
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = error => reject(error);
+            });
 
+            // 2. Call the secure Firebase Cloud Function
+            const extractBill = firebase.functions().httpsCallable('extractBill');
+            const result = await extractBill({ 
+                image: base64Image, 
+                mimeType: aiImageFile.type 
+            });
+
+            const extractedData = result.data;
+
+            // 3. Populate the UI with extracted data
+            document.getElementById('ai-sup-name').value = extractedData.supplier?.name || "";
+            document.getElementById('ai-sup-gst').value = extractedData.supplier?.gst || "";
+            document.getElementById('ai-sup-phone').value = extractedData.supplier?.phone || "";
+            document.getElementById('ai-bill-num').value = extractedData.billInfo?.billNum || "";
+            if (extractedData.billInfo?.billDate) document.getElementById('ai-bill-date').value = extractedData.billInfo.billDate;
+
+            // Tax Check Logic
             const taxMsgEl = document.getElementById('ai-tax-msg');
             const taxSelect = document.getElementById('ai-global-tax-type');
-            if(mockAiResponse.supplier.state === "Himachal Pradesh" || (mockAiResponse.supplier.gst && mockAiResponse.supplier.gst.startsWith('02'))) {
+            if(extractedData.supplier?.state?.toUpperCase().includes("HIMACHAL") || (extractedData.supplier?.gst && extractedData.supplier.gst.startsWith('02'))) {
                 taxMsgEl.innerHTML = "Supplier detected in <strong>Himachal Pradesh</strong>. Applied Intra-State Tax.";
                 taxSelect.value = "split"; 
             } else {
@@ -515,9 +518,17 @@
                 taxSelect.value = "single"; 
             }
 
-            renderAiTable(mockAiResponse.items);
+            renderAiTable(extractedData.items || []);
             autoSaveDraft();
-        }, 1500);
+
+        } catch (error) {
+            console.error("AI Error:", error);
+            alert("AI Extraction Failed: Please ensure the image is clear and try again.\n\nError: " + error.message);
+        } finally {
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+            input.value = ""; 
+        }
     }
 
     function renderAiTable(dataArray) {
