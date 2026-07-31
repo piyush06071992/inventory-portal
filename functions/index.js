@@ -43,27 +43,29 @@ exports.extractBill = onCall(async (request) => {
         const base64Image = data.image;
         const mimeType = data.mimeType;
         
-        // REPLACE THIS with your actual Gemini API Key
         const apiKey = "AIzaSyDISD49PETgSqatyTQ8fS2DdMoDfc5kH4Y"; 
 
         if (!base64Image || !mimeType) {
             throw new Error('Image data is missing from the request.');
         }
 
-        const aiPrompt = `You are an expert OCR and retail accounting AI. Analyze this supplier invoice image.
+        const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image. Different wholesalers use completely different layouts, column headers, and abbreviations.
+
+Dynamically locate the table headers and parse the rows accurately regardless of layout differences.
+
 Extract the details into this exact JSON structure. Do NOT include any markdown, backticks, or extra text. Return ONLY the JSON object.
-Ignore "Shipped Qty" or "Alt Qty" if present, strictly use "Billed Qty". 
-Calculate costPer if it is missing but total and qty are present.
+- Strictly use "Billed Qty" (ignore Shipped or Alt Qty).
+- For the "unit", look for a unit specification in a "per" column, next to the rate, or embedded inside the item description (e.g., kg, gm, PCS, TIN, BOX, BAG, PKT). If no unit text or abbreviation can be found anywhere for that item, leave the unit field as an empty string "". Never blindly assume PCS for items like spices or loose goods.
+- Calculate costPer if it is missing but total and qty are present.
 
 {
     "supplier": { "name": "Extract business name", "gst": "Extract 15-digit GSTIN if present", "phone": "Extract phone if present", "state": "Extract state name" },
     "billInfo": { "billNum": "Extract invoice number", "billDate": "YYYY-MM-DD" },
     "items": [
-        { "name": "Exact item name", "qty": number, "costPer": number, "gstRate": number, "hsn": "string", "total": number }
+        { "name": "Exact item name", "qty": number, "unit": "Extract unit or abbreviation if present, else empty string", "costPer": number, "gstRate": number, "hsn": "string", "total": number }
     ]
 }`;
 
-        // UPDATED: Now uses the current gemini-3.6-flash model
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -87,7 +89,6 @@ Calculate costPer if it is missing but total and qty are present.
 
         let jsonText = aiResult.candidates[0].content.parts[0].text;
         
-        // Safety cleanup: Strip out markdown backticks if Gemini ignored the prompt
         jsonText = jsonText.replace(/```json/g, '').replace(/```/g, '').trim();
 
         return JSON.parse(jsonText);
