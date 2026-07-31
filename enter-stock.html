@@ -75,7 +75,7 @@
         
         .draft-badge { background: #fef08a; color: #854d0e; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; border: 1px solid #fde047;}
 
-        /* FULL SCREEN AI TABLE STYLES */
+        /* FULL SCREEN AI TABLE STYLES (MOBILE OPTIMIZED) */
         .modal-card.fullscreen {
             width: 100vw;
             max-width: 100vw;
@@ -83,26 +83,33 @@
             max-height: 100vh;
             margin: 0;
             border-radius: 0;
-            padding: 20px;
+            padding: 12px;
             display: flex;
             flex-direction: column;
             box-sizing: border-box;
         }
         .fs-table-wrap {
             flex-grow: 1;
+            overflow-x: auto; /* Enables horizontal scroll on small screens */
             overflow-y: auto;
             margin-bottom: 15px;
             border: 1px solid var(--border);
             border-radius: 8px;
             background: white;
+            -webkit-overflow-scrolling: touch;
         }
-        .ai-table { width: 100%; border-collapse: collapse; font-size: 13px;}
+        .ai-table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 13px;}
         .ai-table th { background: var(--navy); color: white; padding: 12px 10px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5;}
-        .ai-table td { padding: 4px 8px; border: 1px solid var(--border); }
+        .ai-table td { padding: 6px 8px; border: 1px solid var(--border); vertical-align: middle; }
         .ai-table input { padding: 10px 8px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 13px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy); border-radius:4px;}
         .ai-table input:focus { border: 1px solid var(--primary); background: #f0f9ff; }
         
-        .tax-alert-bar { background: #e0f2fe; border: 1px solid #bae6fd; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .tax-alert-bar { background: #e0f2fe; border: 1px solid #bae6fd; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;}
+
+        @media(max-width: 768px) {
+            .modal-card.fullscreen { padding: 8px; }
+            .grid-2 { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
@@ -266,19 +273,19 @@
     <div class="modal-card fullscreen">
         <button class="modal-close" onclick="document.getElementById('ai-table-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
         
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; padding-right:40px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-right:40px; flex-wrap:wrap; gap:8px;">
             <div>
-                <h2 style="font-size: 22px; color: #8b5cf6; margin: 0;"><i class="bi bi-magic"></i> Verify Extracted Bill</h2>
-                <p style="font-size:13px; color:#64748b; margin:4px 0 0 0; font-weight:600;">Cross-check the extracted supplier details and items below.</p>
+                <h2 style="font-size: 18px; color: #8b5cf6; margin: 0;"><i class="bi bi-magic"></i> Verify Extracted Bill</h2>
+                <p style="font-size:12px; color:#64748b; margin:4px 0 0 0; font-weight:600;">Cross-check details and items below.</p>
             </div>
             <div style="text-align:right;">
-                <h3 style="margin:0; color:var(--navy); font-size:24px; font-weight:900;">Bill Total: <span id="ai-grand-total">₹0.00</span></h3>
+                <h3 style="margin:0; color:var(--navy); font-size:20px; font-weight:900;">Total: <span id="ai-grand-total">₹0.00</span></h3>
             </div>
         </div>
 
-        <div style="background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 15px;">
-            <label style="color:#8b5cf6; font-size:12px; margin-bottom:10px;"><i class="bi bi-shop"></i> Extracted Invoice Details</label>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+        <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 12px;">
+            <label style="color:#8b5cf6; font-size:11px; margin-bottom:8px;"><i class="bi bi-shop"></i> Extracted Invoice Details</label>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;">
                 <div><label>Supplier Name</label><input type="text" id="ai-sup-name" class="modal-input" style="margin:0; font-weight:800;"></div>
                 <div><label>GSTIN</label><input type="text" id="ai-sup-gst" class="modal-input" style="margin:0; font-family:monospace;"></div>
                 <div><label>Phone / Details</label><input type="text" id="ai-sup-phone" class="modal-input" style="margin:0;"></div>
@@ -289,11 +296,11 @@
 
         <div class="tax-alert-bar">
             <div>
-                <strong style="color:#0284c7; font-size:14px;"><i class="bi bi-geo-alt-fill"></i> Tax Applicability Check</strong><br>
-                <span style="font-size:12px; color:#0369a1;" id="ai-tax-msg">Detecting Supplier State...</span>
+                <strong style="color:#0284c7; font-size:13px;"><i class="bi bi-geo-alt-fill"></i> Tax Check</strong><br>
+                <span style="font-size:11px; color:#0369a1;" id="ai-tax-msg">Detecting Supplier State...</span>
             </div>
             <div>
-                <select id="ai-global-tax-type" class="modal-input" style="margin:0; width:auto; border-color:#bae6fd; font-weight:800; color:#0284c7;">
+                <select id="ai-global-tax-type" class="modal-input" style="margin:0; width:auto; border-color:#bae6fd; font-weight:800; color:#0284c7; padding: 10px;">
                     <option value="split">Intra-State (CGST + SGST)</option>
                     <option value="single">Inter-State (IGST)</option>
                 </select>
@@ -305,28 +312,27 @@
                 <thead>
                     <tr>
                         <th>Product Name (As on Bill)</th>
-                        <th width="80">Qty</th>
-                        <th width="100">Cost/U (₹)</th>
-                        <th width="80">GST%</th>
-                        <th width="100">HSN</th>
-                        <th width="120">Total (₹)</th>
+                        <th width="75">Qty</th>
+                        <th width="95">Cost/U (₹)</th>
+                        <th width="70">GST%</th>
+                        <th width="90">HSN</th>
+                        <th width="105">Total (₹)</th>
                         <th width="40"></th>
                     </tr>
                 </thead>
                 <tbody id="ai-table-body"></tbody>
             </table>
-            <div style="padding: 10px;">
-                <button class="btn-main btn-outline" style="width: auto; padding: 8px 16px; border-style:dashed;" onclick="addAiRow()">
-                    <i class="bi bi-plus-circle"></i> Add Row
+        </div>
+        <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <button class="btn-main btn-outline" style="width: auto; padding: 8px 16px; border-style:dashed;" onclick="addAiRow()">
+                <i class="bi bi-plus-circle"></i> Add Row
+            </button>
+            <div style="display:flex; gap:10px;">
+                <button class="btn-main btn-outline" style="width: auto; padding: 12px 20px;" onclick="document.getElementById('ai-table-modal').style.display='none'">Cancel</button>
+                <button class="btn-main btn-purple" style="width: auto; padding: 12px 25px; font-size:15px;" onclick="approveAiBill()">
+                    <i class="bi bi-check-circle-fill"></i> Approve & Add
                 </button>
             </div>
-        </div>
-        
-        <div style="display:flex; justify-content:flex-end; gap:15px; margin-top:10px;">
-            <button class="btn-main btn-outline" style="width: auto; padding: 14px 24px;" onclick="document.getElementById('ai-table-modal').style.display='none'">Cancel</button>
-            <button class="btn-main btn-purple" style="width: auto; padding: 14px 40px; font-size:16px;" onclick="approveAiBill()">
-                <i class="bi bi-check-circle-fill"></i> Approve & Add to Bill
-            </button>
         </div>
     </div>
 </div>
