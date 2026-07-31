@@ -43,7 +43,7 @@ exports.extractBill = onCall(async (request) => {
     const mimeType = data.mimeType;
     
     // REPLACE THIS with your actual Gemini API Key
-    const apiKey = "AQ.Ab8RN6KxPU-zcHs3W8FSiQA_DioyOViZGOdeX6ML-4vuY9rf2g"; 
+    const apiKey = "AIzaSyDISD49PETgSqatyTQ8fS2DdMoDfc5kH4Y"; 
 
     if (!base64Image || !mimeType) {
         throw new Error('Image data is missing.');
