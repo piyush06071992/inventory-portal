@@ -97,7 +97,7 @@
             background: white;
             -webkit-overflow-scrolling: touch;
         }
-        .ai-table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 13px;}
+        .ai-table { width: 100%; min-width: 650px; border-collapse: collapse; font-size: 13px;}
         .ai-table th { background: var(--navy); color: white; padding: 10px 8px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5;}
         .ai-table td { padding: 4px 6px; border: 1px solid var(--border); vertical-align: middle; }
         .ai-table input { padding: 8px 6px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 13px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy); border-radius:4px;}
@@ -338,11 +338,12 @@
                 <thead>
                     <tr>
                         <th>Product Name (As on Bill)</th>
-                        <th width="70">Qty</th>
-                        <th width="90">Cost/U (₹)</th>
-                        <th width="65">GST%</th>
-                        <th width="85">HSN</th>
-                        <th width="100">Total (₹)</th>
+                        <th width="65">Qty</th>
+                        <th width="60">Unit</th>
+                        <th width="85">Cost/U (₹)</th>
+                        <th width="55">GST%</th>
+                        <th width="75">HSN</th>
+                        <th width="90">Total (₹)</th>
                         <th width="35"></th>
                     </tr>
                 </thead>
@@ -565,18 +566,25 @@
         tbody.innerHTML = ""; let grandTotal = 0;
         dataArray.forEach((item) => {
             grandTotal += item.total;
+            
+            // Database-First Smart Matching Rule:
+            // Check if this item exists in catalog. If found, inherit database unit.
+            // If new, use extracted unit from AI or leave blank if none found.
+            const existingMatch = globalProductCatalog.find(p => p.name.toUpperCase().trim() === item.name.toUpperCase().trim());
+            const resolvedUnit = existingMatch ? (existingMatch.unit || "PCS") : (item.unit ? item.unit.toUpperCase().trim() : "");
+
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td><textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)">${item.name}</textarea></td>
-                <td><input type="number" class="ai-qty" value="${item.qty}" oninput="calcAiRow(this)"></td>
-                <td><input type="number" class="ai-cost" value="${item.costPer}" oninput="calcAiRow(this)"></td>
+                <td><input type="number" class="ai-qty" value="${item.qty}" oninput="calcAiRow(this)" step="any"></td>
+                <td><input type="text" class="ai-unit" value="${resolvedUnit}" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
+                <td><input type="number" class="ai-cost" value="${item.costPer}" oninput="calcAiRow(this)" step="any"></td>
                 <td><input type="number" class="ai-gst" value="${item.gstRate}"></td>
                 <td><input type="text" class="ai-hsn" value="${item.hsn}"></td>
-                <td><input type="number" class="ai-total" value="${item.total}" oninput="calcAiRowTotal(this)"></td>
+                <td><input type="number" class="ai-total" value="${item.total}" oninput="calcAiRowTotal(this)" step="any"></td>
                 <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
             `;
             tbody.appendChild(tr);
-            // Initialize textarea height
             setTimeout(() => {
                 const ta = tr.querySelector('textarea.ai-name');
                 if(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight) + 'px'; }
@@ -596,11 +604,12 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td><textarea class="ai-name" rows="1" placeholder="Item Name" oninput="autoGrowTextarea(this)"></textarea></td>
-            <td><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)"></td>
-            <td><input type="number" class="ai-cost" value="0" oninput="calcAiRow(this)"></td>
+            <td><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)" step="any"></td>
+            <td><input type="text" class="ai-unit" value="" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
+            <td><input type="number" class="ai-cost" value="0" oninput="calcAiRow(this)" step="any"></td>
             <td><input type="number" class="ai-gst" value="0"></td>
             <td><input type="text" class="ai-hsn" value=""></td>
-            <td><input type="number" class="ai-total" value="0" oninput="calcAiRowTotal(this)"></td>
+            <td><input type="number" class="ai-total" value="0" oninput="calcAiRowTotal(this)" step="any"></td>
             <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
         `;
         tbody.appendChild(tr);
@@ -658,19 +667,20 @@
         rows.forEach(tr => {
             const name = tr.querySelector('.ai-name').value.trim();
             const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
+            const unit = tr.querySelector('.ai-unit').value.trim().toUpperCase() || "PCS";
             const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0;
             const total = parseFloat(tr.querySelector('.ai-total').value) || 0;
             const gst = parseFloat(tr.querySelector('.ai-gst').value) || 0;
             const hsn = tr.querySelector('.ai-hsn').value.trim();
             
             if(name && qty > 0) {
-                const existing = globalProductCatalog.find(p => p.name === name);
+                const existing = globalProductCatalog.find(p => p.name.toUpperCase().trim() === name.toUpperCase().trim());
                 const barcode = existing ? existing.barcode : `PENDING_${Date.now()}_${Math.floor(Math.random()*1000)}`;
                 
                 currentBillItems.push({
                     id: Date.now().toString() + addedCount, 
                     barcode: barcode, name: name, hsnCode: hsn,
-                    unit: existing ? existing.unit : "PCS",
+                    unit: existing ? (existing.unit || "PCS") : (unit || "PCS"),
                     qty: qty, costPer: costPer, totalCost: total,
                     gstRate: gst, gstType: globalGstType, msp: existing ? existing.msp : 0, expiryDate: ""
                 });
