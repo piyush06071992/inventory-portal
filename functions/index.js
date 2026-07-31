@@ -63,8 +63,8 @@ Calculate costPer if it is missing but total and qty are present.
     ]
 }`;
 
-        // UPDATED: Now uses gemini-2.5-flash
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        // UPDATED: Now uses the current gemini-3.6-flash model
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -94,7 +94,6 @@ Calculate costPer if it is missing but total and qty are present.
 
     } catch (error) {
         console.error("Backend Extraction error:", error);
-        // This tells Firebase to send the ACTUAL error string to your website
         throw new HttpsError('internal', "Failed: " + error.message);
     }
 });
