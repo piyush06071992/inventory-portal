@@ -97,7 +97,7 @@
             background: white;
             -webkit-overflow-scrolling: touch;
         }
-        .ai-table { width: 100%; min-width: 650px; border-collapse: collapse; font-size: 13px;}
+        .ai-table { width: 100%; min-width: 700px; border-collapse: collapse; font-size: 13px;}
         .ai-table th { background: var(--navy); color: white; padding: 10px 8px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5;}
         .ai-table td { padding: 4px 6px; border: 1px solid var(--border); vertical-align: middle; }
         .ai-table input { padding: 8px 6px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 13px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy); border-radius:4px;}
@@ -339,7 +339,7 @@
                     <tr>
                         <th>Product Name (As on Bill)</th>
                         <th width="65">Qty</th>
-                        <th width="60">Unit</th>
+                        <th width="75">Unit</th>
                         <th width="85">Cost/U (₹)</th>
                         <th width="55">GST%</th>
                         <th width="75">HSN</th>
@@ -571,7 +571,7 @@
             // Check if this item exists in catalog. If found, inherit database unit.
             // If new, use extracted unit from AI or leave blank if none found.
             const existingMatch = globalProductCatalog.find(p => p.name.toUpperCase().trim() === item.name.toUpperCase().trim());
-            const resolvedUnit = existingMatch ? (existingMatch.unit || "PCS") : (item.unit ? item.unit.toUpperCase().trim() : "");
+            const resolvedUnit = existingMatch ? (existingMatch.unit || "") : (item.unit ? item.unit.toUpperCase().trim() : "");
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
