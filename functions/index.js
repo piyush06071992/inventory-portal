@@ -1,4 +1,4 @@
-const { onRequest, onCall } = require("firebase-functions/v2/https");
+const { onRequest, onCall, HttpsError } = require("firebase-functions/v2/https");
 const Razorpay = require("razorpay");
 
 // --- RAZORPAY CONFIG ---
@@ -38,18 +38,19 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
 
 // --- 2. AI BILL EXTRACT FUNCTION ---
 exports.extractBill = onCall(async (request) => {
-    const data = request.data;
-    const base64Image = data.image;
-    const mimeType = data.mimeType;
-    
-    // REPLACE THIS with your actual Gemini API Key
-    const apiKey = "AIzaSyDISD49PETgSqatyTQ8fS2DdMoDfc5kH4Y"; 
+    try {
+        const data = request.data;
+        const base64Image = data.image;
+        const mimeType = data.mimeType;
+        
+        // REPLACE THIS with your actual Gemini API Key
+        const apiKey = "AIzaSyDISD49PETgSqatyTQ8fS2DdMoDfc5kH4Y"; 
 
-    if (!base64Image || !mimeType) {
-        throw new Error('Image data is missing.');
-    }
+        if (!base64Image || !mimeType) {
+            throw new Error('Image data is missing from the request.');
+        }
 
-    const aiPrompt = `You are an expert OCR and retail accounting AI. Analyze this supplier invoice image.
+        const aiPrompt = `You are an expert OCR and retail accounting AI. Analyze this supplier invoice image.
 Extract the details into this exact JSON structure. Do NOT include any markdown, backticks, or extra text. Return ONLY the JSON object.
 Ignore "Shipped Qty" or "Alt Qty" if present, strictly use "Billed Qty". 
 Calculate costPer if it is missing but total and qty are present.
@@ -62,8 +63,8 @@ Calculate costPer if it is missing but total and qty are present.
     ]
 }`;
 
-    try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+        // UPDATED: Now uses gemini-2.5-flash
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -78,13 +79,22 @@ Calculate costPer if it is missing but total and qty are present.
         });
 
         const aiResult = await response.json();
-        if (!response.ok) throw new Error(aiResult.error?.message || "AI Extraction Failed");
+        
+        if (!response.ok) {
+            console.error("Gemini API Rejected:", aiResult);
+            throw new Error(aiResult.error?.message || "Gemini API rejected the request.");
+        }
 
-        const jsonText = aiResult.candidates[0].content.parts[0].text;
+        let jsonText = aiResult.candidates[0].content.parts[0].text;
+        
+        // Safety cleanup: Strip out markdown backticks if Gemini ignored the prompt
+        jsonText = jsonText.replace(/```json/g, '').replace(/```/g, '').trim();
+
         return JSON.parse(jsonText);
 
     } catch (error) {
-        console.error("Extraction error:", error);
-        throw new Error(error.message);
+        console.error("Backend Extraction error:", error);
+        // This tells Firebase to send the ACTUAL error string to your website
+        throw new HttpsError('internal', "Failed: " + error.message);
     }
 });
