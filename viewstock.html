@@ -33,7 +33,7 @@
 
         #inventory-racks-container { min-height: 100vh; padding: 0 10px 30px 10px; }
         
-   /* --- LEDGER LIST VIEW (NO HORIZONTAL SCROLL) --- */
+        /* --- LEDGER LIST VIEW (NO HORIZONTAL SCROLL) --- */
         .ledger-container { display: flex; flex-direction: column; gap: 8px; }
         .ledger-row { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: 0.2s; position: relative; }
         .ledger-row:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(59,130,246,0.08); }
@@ -93,18 +93,6 @@
     </style>
 </head>
 <body>
-
-<datalist id="unit-options">
-    <option value="PCS">
-    <option value="KG">
-    <option value="GM">
-    <option value="LTR">
-    <option value="ML">
-    <option value="BOX">
-    <option value="PKT">
-    <option value="JAR">
-    <option value="BTL">
-</datalist>
 
 <div style="background: #ffffff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1000; color: var(--navy); box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-bottom: 1px solid #e2e8f0; width: 100%; box-sizing: border-box; gap: 10px;">
     <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
@@ -365,7 +353,6 @@
         <div class="resp-grid-2" style="margin-bottom: 14px;">
             <div>
                 <label>Base Selling Unit</label>
-                <!-- Point 7: Dynamic Datalist Input -->
                 <input type="text" id="bp-unit" class="modal-input" list="unit-options" onchange="updateUnitLabels(this.value); checkIfItemChanged();" style="margin-bottom:0; font-weight:800; text-transform: uppercase;" placeholder="e.g. PCS, KG, BTL">
             </div>
             <div>
@@ -709,21 +696,7 @@
             return;
         }
 
-        let html = `
-            <div class="table-wrapper">
-                <table class="inv-table">
-                    <thead>
-                        <tr>
-                            <th style="width:30%;">Item Details</th>
-                            <th style="width:15%;">Classification</th>
-                            <th style="width:20%;">Pricing (CP / MRP / SP)</th>
-                            <th style="width:10%;">Margin</th>
-                            <th style="width:10%;">Available Stock</th>
-                            <th style="width:15%;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-        `;
+        let html = `<div class="ledger-container">`;
 
         filtered.forEach(item => {
             totalItems++; const q = Math.max(0, parseFloat(item.qty || 0)); if(q < parseFloat(item.minStock || 5)) lowStock++;
@@ -735,66 +708,72 @@
             let formattedQty = formatStockDisplay(q, item);
             let qtyText = isOutOfStock ? `OUT OF STOCK` : formattedQty;
 
-            const unitCp = parseFloat(item.costPer) || 0; const unitMsp = parseFloat(item.msp || item.retailPrice || 0); const unitMrp = parseFloat(item.mrpPrint || unitMsp) || 0;
+            const unitCp = parseFloat(item.costPer) || 0; const unitMsp = parseFloat(item.msp || item.retailPrice || 0); 
             const preTaxMsp = unitMsp / (1 + ((parseFloat(item.gstRate)||0)/100)); 
             const profit = preTaxMsp - unitCp; const marginPct = preTaxMsp > 0 ? (profit / preTaxMsp) * 100 : 0;
             let marginColor = profit >= 0 ? 'var(--emerald)' : 'var(--danger)';
 
-            let chipHtml = ''; if (item.customParams) { Object.entries(item.customParams).forEach(([pk, pval]) => { if (pval) chipHtml += `<span class="param-chip">${pk}: ${pval}</span>`; }); }
-            
-            let warningBadge = "";
-            if(item.barcode?.startsWith('PENDING')) warningBadge += `<div class="missing-badge">NO BARCODE</div>`;
-            if(!item.msp || parseFloat(item.msp) === 0) warningBadge += `<div class="missing-badge" style="color:#d97706; background:#fffbeb; border-color:#fde68a;">NO SELL PRICE</div>`;
+            // Tiny Data Tags for Dependent Data
+            let tagsHtml = '';
+            if (item.isWholesale && item.wholesalePrice > 0) tagsHtml += `<span class="ledger-tag ledger-tag-wholesale">[B2B Wholesale: ₹${item.wholesalePrice}]</span>`;
+            if (item.hasExpiry) tagsHtml += `<span class="ledger-tag ledger-tag-expiry">[⏳ Tracks Expiry]</span>`;
+            if (item.isBulk || item.itemType === 'multi_unit') tagsHtml += `<span class="ledger-tag">[📦 1 ${item.bulkUnitName || 'PACK'} = ${item.bulkMultiplier} ${item.unit || 'PCS'}]</span>`;
+            if (item.isCombo) tagsHtml += `<span class="ledger-tag">[🎁 COMBO Box]</span>`;
+            if (item.customParams) { Object.entries(item.customParams).forEach(([pk, pval]) => { if (pval) tagsHtml += `<span class="ledger-tag">${pk}: ${pval}</span>`; }); }
 
-            let packBannerHtml = '';
-            if (item.isBulk || item.itemType === 'multi_unit') {
-                const mult = parseFloat(item.bulkMultiplier) || 1; const altMsp = parseFloat(item.altMsp) || 0; const calculatedPackPrice = unitMsp * mult; const outerName = item.bulkUnitName || "PACK";
-                if (altMsp > 0) { packBannerHtml = `<div style="font-size:10px; color:#d97706; font-weight:800; margin-top:4px;">📦 1 ${outerName} (${mult} ${item.unit || 'PCS'}) = ₹${altMsp.toFixed(0)}</div>`; }
-            } else if (item.isCombo || item.itemType === 'combo') {
-                packBannerHtml = `<div style="font-size:10px; color:#6b21a8; font-weight:800; margin-top:4px;">🎁 COMBO BOX (${item.comboItems?.length || 0} mapped)</div>`;
-            }
+            let warningBadge = "";
+            if(item.barcode?.startsWith('PENDING')) warningBadge += `<span class="missing-badge" style="margin-right:6px;">NO BARCODE</span>`;
+            if(!item.msp || parseFloat(item.msp) === 0) warningBadge += `<span class="missing-badge" style="color:#d97706; background:#fffbeb; border-color:#fde68a;">NO SELL PRICE</span>`;
 
             html += `
-                <tr class="${rowClass}">
-                    <td>
-                        <span class="item-name-col">${cleanStr(item.name)}</span>
-                        <span class="item-meta-col">SKU: ${item.barcode?.startsWith('PENDING') ? 'Pending' : item.barcode} | HSN: ${item.hsnCode || '-'}</span>
-                        ${warningBadge}
-                        ${packBannerHtml}
-                        <div class="param-chip-container">${chipHtml}</div>
-                    </td>
-                    <td>
-                        <div class="dept-cat-badge">${cleanStr(item.department || "General")}</div><br>
-                        <span style="font-size:11px; color:var(--text-light); font-weight:700;">${cleanStr(item.category || "-")}</span>
-                    </td>
-                    <td>
-                        <div class="price-grid">
-                            <span class="price-label">Cost/U:</span> <span class="price-val" style="color:var(--text-light);">₹${unitCp.toFixed(2)}</span>
-                            <span class="price-label">MRP:</span> <span class="price-val" style="color:var(--text-light); text-decoration:line-through;">₹${unitMrp.toFixed(2)}</span>
-                            <span class="price-label" style="color:var(--primary);">Sell:</span> <span class="price-val" style="color:var(--primary);">₹${unitMsp.toFixed(2)}</span>
+                <div class="ledger-row ${rowClass}">
+                    <!-- Line 1: Identity & Selling Price -->
+                    <div class="ledger-line-1">
+                        <div>
+                            ${warningBadge}
+                            <span style="font-size:15px; text-transform:uppercase;">${cleanStr(item.name)}</span>
                         </div>
-                    </td>
-                    <td>
-                        <strong style="color:${marginColor}; display:block; font-size:13px;">₹${profit.toFixed(2)}</strong>
-                        <span style="color:${marginColor}; font-size:10px; font-weight:800;">${marginPct.toFixed(1)}%</span>
-                    </td>
-                    <td>
+                        <span style="color:var(--primary); font-size:16px;">Sell: ₹${unitMsp.toFixed(2)}</span>
+                    </div>
+
+                    <!-- Line 2: SKU, Cost & Stock Badge -->
+                    <div class="ledger-line-2">
+                        <div>
+                            <span>SKU: ${item.barcode?.startsWith('PENDING') ? 'Pending' : item.barcode}</span> | 
+                            <span>Cost: ₹${unitCp.toFixed(2)}</span>
+                        </div>
                         <div class="stock-badge ${stockBadgeClass}">${qtyText}</div>
-                    </td>
-                    <td>
-                        <div class="action-cell" style="gap: 4px;">
-                            <button class="action-btn-text" onclick="openBlueprintModal('${item.docId}')" style="background: #e0e7ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 4px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; cursor: pointer;"><i class="bi bi-pencil-fill"></i> Edit</button>
-                            <button class="action-btn-text" onclick="openPromoModal('${item.docId}')" style="background: #fef3c7; color: #d97706; border: 1px solid #fde68a; padding: 4px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; cursor: pointer;"><i class="bi bi-gift-fill"></i> Offer</button>
-                            <button class="action-btn-text" onclick="openMoveModal('${item.docId}')" style="background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; padding: 4px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; cursor: pointer;"><i class="bi bi-truck"></i> Move</button>
-                            <button class="action-btn-text" onclick="openWastageModal('${item.docId}')" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 4px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; cursor: pointer;"><i class="bi bi-trash-fill"></i> Waste</button>
-                            <button class="action-btn-text" onclick="printBarcode('${item.docId}')" style="background: #dcfce3; color: #16a34a; border: 1px solid #bbf7d0; padding: 4px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; cursor: pointer;"><i class="bi bi-printer-fill"></i> Tag</button>
+                    </div>
+
+                    <!-- Line 3: Department, Tags & Manage Menu -->
+                    <div class="ledger-line-3">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span style="color:var(--primary); font-size:11px; background:#e0f2fe; padding:2px 6px; border-radius:4px; border:1px solid #bae6fd;">${cleanStr(item.department || "General")} > ${cleanStr(item.category || "General")}</span>
+                            <div class="ledger-tags">${tagsHtml}</div>
                         </div>
-                    </td>
-                </tr>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span style="color:${marginColor}; font-size:12px;">Profit: ₹${profit.toFixed(2)} (${marginPct.toFixed(1)}%)</span>
+                            
+                            <!-- Action Dropdown Menu -->
+                            <div class="action-dropdown">
+                                <button class="action-menu-btn" onclick="toggleActionMenu(event, '${item.docId}')">
+                                    ⚙️ Manage <i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="action-menu-content" id="action-menu-${item.docId}">
+                                    <div class="action-menu-item" onclick="openBlueprintModal('${item.docId}')"><i class="bi bi-pencil-fill" style="color:#4f46e5;"></i> Edit Blueprint</div>
+                                    <div class="action-menu-item" onclick="openPromoModal('${item.docId}')"><i class="bi bi-gift-fill" style="color:#d97706;"></i> Apply Discount Offer</div>
+                                    <div class="action-menu-item" onclick="openMoveModal('${item.docId}')"><i class="bi bi-truck" style="color:#0284c7;"></i> Transfer to Branch</div>
+                                    <div class="action-menu-item" onclick="openWastageModal('${item.docId}')"><i class="bi bi-trash-fill" style="color:#dc2626;"></i> Mark Wastage</div>
+                                    <div class="action-menu-item" onclick="printBarcode('${item.docId}')"><i class="bi bi-printer-fill" style="color:#16a34a;"></i> Print Barcode Tag</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             `;
         });
         
-        html += `</tbody></table></div>`;
+        html += `</div>`;
         container.innerHTML = html;
         
         document.getElementById('dash-total').innerText = totalItems; document.getElementById('dash-low').innerText = lowStock;
@@ -943,6 +922,29 @@
         document.getElementById('mapping-modal').style.display = 'flex';
     };
 
+    function populateDeptDropdown() {
+        const select = document.getElementById('bp-dept'); 
+        if (!select) return;
+        select.innerHTML = '<option value="">Select Department...</option>';
+        if (activeShopDepartments.length > 0) { 
+            activeShopDepartments.sort().forEach(d => { select.innerHTML += `<option value="${d}">${d}</option>`; }); 
+        } else { 
+            const uniqueDepts = [...new Set(getCombinedTaxonomy().map(i => i.dept).filter(Boolean))]; 
+            uniqueDepts.sort().forEach(d => { select.innerHTML += `<option value="${d}">${d}</option>`; }); 
+        }
+    }
+
+    function updateCatDropdown() {
+        const dept = document.getElementById('bp-dept').value; 
+        const catSelect = document.getElementById('bp-cat'); 
+        if (!catSelect) return;
+        catSelect.innerHTML = '<option value="">Select Category...</option><option value="ADD_NEW" style="color:var(--primary); font-weight:bold;">+ Add New Category</option>';
+        if(!dept || dept === 'ADD_NEW') { catSelect.disabled = true; return; }
+        catSelect.disabled = false;
+        const uniqueCats = [...new Set(getCombinedTaxonomy().filter(i => i.dept === dept).map(i => i.cat).filter(Boolean))]; 
+        uniqueCats.sort().forEach(c => { catSelect.innerHTML += `<option value="${c}">${c}</option>`; });
+    }
+
     // --- BLUEPRINT / DETAILS LOGICS ---
     function generateStrictNumericSku() { return Math.floor(1000000000000 + Math.random() * 9000000000000).toString(); }
 
@@ -976,7 +978,6 @@
                         const catEl = document.getElementById('bp-cat'); 
                         if(catEl) { if(!Array.from(catEl.options).some(o => o.value === item.category)) catEl.add(new Option(item.category, item.category)); catEl.disabled = false; catEl.value = item.category; } 
                         
-                        // Regex AI Combo
                         if (!item.customParams || Object.keys(item.customParams).length === 0) {
                             const detectedVol = extractVolumeFromName(item.name);
                             if (detectedVol) {
