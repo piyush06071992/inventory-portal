@@ -142,6 +142,8 @@
 <div class="pos-header">
     <h1><span id="top-shop-name">Store</span> <span style="font-size:12px; color:var(--text-light); font-weight:600;" id="active-branch-name"></span></h1>
     <div class="header-actions">
+        <button class="btn-nav" onclick="openOrderLinkModal()" style="background:#fef3c7; color:#d97706; border-color:#fde68a;"><i class="bi bi-link-45deg"></i> Order Link</button>
+        <button class="btn-nav" onclick="showIncomingOrders()" style="background:#ede9fe; color:#7e22ce; border-color:#d8b4fe;"><i class="bi bi-inbox-fill"></i> Incoming <span id="incoming-badge-count" style="background:#7e22ce; color:white; padding:1px 6px; border-radius:10px; font-size:10px; display:none;">0</span></button>
         <button class="btn-nav" onclick="clearEntireCart()" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5;"><i class="bi bi-trash3-fill"></i> Cancel Bill</button>
         <button class="btn-nav btn-hold" onclick="holdCart()"><i class="bi bi-pause-circle-fill"></i> Hold</button>
         <button class="btn-nav" onclick="showDrafts()"><i class="bi bi-list-ul"></i> Drafts</button>
@@ -562,7 +564,42 @@
         </div>
     </div>
 </div>
+<!-- ORDER LINK GENERATOR MODAL -->
+<div class="modal-overlay" id="order-link-modal">
+    <div class="modal-card" style="max-width: 450px; text-align: left;">
+        <button onclick="document.getElementById('order-link-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 5px 0; font-size:22px; font-weight:900; color:#d97706;"><i class="bi bi-link-45deg"></i> Generate Customer Order Link</h2>
+        <p style="margin:0 0 15px 0; font-size:12px; color:var(--text-light); font-weight:600;">Package current cart items into a live link for the customer to review and submit.</p>
+        
+        <label style="font-size:11px; font-weight:800; color:var(--text-light); margin-bottom:4px; display:block;">Customer WhatsApp Number (Optional)</label>
+        <input type="tel" id="ol-phone" class="modal-input" placeholder="10-Digit Mobile Number" style="font-size:14px; margin-bottom:12px; text-align:left;">
 
+        <div id="ol-result-box" style="display:none; background:#f8fafc; padding:12px; border-radius:10px; border:1px solid var(--border); margin-bottom:15px;">
+            <label style="font-size:10px; font-weight:900; color:var(--primary); margin-bottom:4px; display:block;">SHAREABLE ORDER URL</label>
+            <input type="text" id="ol-generated-url" readonly class="modal-input" style="font-size:12px; font-family:monospace; margin-bottom:8px; text-align:left; background:white;" onclick="this.select()">
+            <div style="display:flex; gap:8px;">
+                <button class="btn-modal-action" style="background:var(--primary); margin:0; font-size:12px; padding:10px;" onclick="copyOrderLink()"><i class="bi bi-clipboard"></i> Copy Link</button>
+                <button class="btn-modal-action" style="background:#25D366; margin:0; font-size:12px; padding:10px;" onclick="shareOrderWhatsApp()"><i class="bi bi-whatsapp"></i> WhatsApp</button>
+            </div>
+        </div>
+
+        <button class="btn-modal-action" id="btn-generate-link" style="background:#d97706; margin-bottom:0;" onclick="createCustomerOrderLink()"><i class="bi bi-cloud-upload-fill"></i> Create & Get Link</button>
+    </div>
+</div>
+
+<!-- INCOMING CUSTOMER ORDERS MODAL -->
+<div class="modal-overlay" id="incoming-orders-modal">
+    <div class="modal-card" style="max-width: 600px; text-align: left;">
+        <button onclick="document.getElementById('incoming-orders-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 5px 0; font-size:22px; font-weight:900; color:#7e22ce;"><i class="bi bi-inbox-fill"></i> Customer Submitted Orders</h2>
+        <p style="margin:0 0 15px 0; font-size:12px; color:var(--text-light); font-weight:600;">Orders submitted by customers via their link appear here instantly.</p>
+        
+        <div id="incoming-orders-list" style="max-height: 380px; overflow-y: auto; margin-bottom: 15px; padding-right: 4px;">
+            <p style="text-align:center; color:var(--text-light); font-weight:700;">Loading incoming orders...</p>
+        </div>
+        <button class="btn-modal-action" style="background:var(--border); color:var(--navy); margin:0;" onclick="document.getElementById('incoming-orders-modal').style.display='none'">Close</button>
+    </div>
+</div>
 
 <script>
     // --- ENABLE ZERO-READ OFFLINE PERSISTENCE ---
@@ -673,7 +710,7 @@
         renderCart();
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+   document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async (user) => {
             if (!user || !activeUserPhone) return;
             try { if(assignedBranch && assignedBranch.startsWith('[')) assignedBranch = JSON.parse(assignedBranch); } catch(e){}
@@ -681,7 +718,10 @@
             await determineBranch(); 
             await loadBusinessDetails(); 
             await loadStoreDeals();
-            if(activeBranchId) startLiveInventorySync();
+            if(activeBranchId) {
+                startLiveInventorySync();
+                initIncomingOrdersListener();
+            }
             
             setWatermarkDetails(); 
 
@@ -2615,6 +2655,163 @@ let isFinalInterstate = false;
 
     function onScanFailure(error) {
         // Ignore background scan frames
+    }
+    // --- ORDER LINK & CLOUD DRAFT ENGINE (OPTION B) ---
+    let activeGeneratedLink = "";
+    let incomingOrdersCache = [];
+
+    function openOrderLinkModal() {
+        if (cart.length === 0) {
+            alert("Cart is empty! Add items to the cart first before generating a customer order link.");
+            return;
+        }
+        document.getElementById('ol-phone').value = selectedCustomer ? selectedCustomer.phone : "";
+        document.getElementById('ol-result-box').style.display = 'none';
+        document.getElementById('btn-generate-link').style.display = 'block';
+        document.getElementById('order-link-modal').style.display = 'flex';
+    }
+
+    async function createCustomerOrderLink() {
+        const phone = document.getElementById('ol-phone').value.trim();
+        const btn = document.getElementById('btn-generate-link');
+        btn.innerText = "GENERATING LINK...";
+        btn.disabled = true;
+
+        try {
+            const db = firebase.firestore();
+            const sessionPayload = {
+                timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                status: 'PENDING_SUBMISSION',
+                billingMode: billingMode,
+                customerPhone: phone,
+                customerName: selectedCustomer ? selectedCustomer.name : "CUSTOMER",
+                items: cart,
+                subtotal: finalSaleData.sub,
+                totalAmount: finalSaleData.tot,
+                cartDiscount: cartDiscount,
+                cartCharge: cartCharge
+            };
+
+            const docRef = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('order_sessions').add(sessionPayload);
+            
+            const domain = window.location.origin;
+            activeGeneratedLink = `${domain}/order.html?id=${docRef.id}&branch=${activeBranchId}&phone=${activeUserPhone}`;
+            
+            document.getElementById('ol-generated-url').value = activeGeneratedLink;
+            document.getElementById('ol-result-box').style.display = 'block';
+            btn.style.display = 'none';
+        } catch(e) {
+            alert("Error generating link: " + e.message);
+        }
+        btn.innerText = "Create & Get Link";
+        btn.disabled = false;
+    }
+
+    function copyOrderLink() {
+        const input = document.getElementById('ol-generated-url');
+        input.select();
+        input.setSelectionRange(0, 99999);
+        navigator.clipboard.writeText(input.value);
+        alert("✅ Order link copied to clipboard!");
+    }
+
+    function shareOrderWhatsApp() {
+        const phone = document.getElementById('ol-phone').value.trim();
+        const text = `🛍️ *${shopName}* - Order Review Link\n\nPlease review your items, adjust quantities, and submit your order here:\n${activeGeneratedLink}\n\nThank you!`;
+        const url = `https://wa.me/91${phone}?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+    }
+
+    // --- REALTIME INCOMING ORDERS LISTENER ---
+    function initIncomingOrdersListener() {
+        if (!activeBranchId) return;
+        const db = firebase.firestore();
+        db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('order_sessions')
+          .where('status', '==', 'SUBMITTED')
+          .onSnapshot(snap => {
+              incomingOrdersCache = [];
+              snap.forEach(doc => incomingOrdersCache.push({ id: doc.id, ...doc.data() }));
+              
+              const badge = document.getElementById('incoming-badge-count');
+              if (incomingOrdersCache.length > 0) {
+                  badge.innerText = incomingOrdersCache.length;
+                  badge.style.display = 'inline-block';
+              } else {
+                  badge.style.display = 'none';
+              }
+          }, err => console.warn("Incoming orders sync error:", err));
+    }
+
+    async function showIncomingOrders() {
+        document.getElementById('incoming-orders-modal').style.display = 'flex';
+        const listContainer = document.getElementById('incoming-orders-list');
+        
+        if (incomingOrdersCache.length === 0) {
+            listContainer.innerHTML = `<p style="text-align:center; color:var(--text-light); font-weight:700; padding:20px 0;">No pending customer submissions right now.</p>`;
+            return;
+        }
+
+        let html = '';
+        incomingOrdersCache.forEach(order => {
+            const timeStr = order.submittedAt ? order.submittedAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent';
+            const itemsSummary = (order.items || []).map(i => `${i.cartQty}x ${i.name}`).join(', ');
+            
+            html += `
+                <div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:15px; margin-bottom:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <strong style="font-size:15px; color:var(--navy);">👤 ${order.customerName || 'Customer'} (${order.customerPhone || 'No Phone'})</strong>
+                        <span style="font-size:13px; font-weight:900; color:var(--primary);">₹${(order.totalAmount || 0).toFixed(2)}</span>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-light); font-weight:700; margin-bottom:8px;">${itemsSummary}</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px dashed var(--border); padding-top:8px;">
+                        <span style="font-size:11px; color:#94a3b8; font-weight:800;">Submitted at ${timeStr}</span>
+                        <div style="display:flex; gap:6px;">
+                            <button onclick="loadIncomingOrderIntoCart('${order.id}')" style="background:#7e22ce; color:white; border:none; padding:8px 14px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;"><i class="bi bi-cart-check-fill"></i> Load into POS</button>
+                            <button onclick="deleteIncomingOrder('${order.id}')" style="background:#fee2e2; color:var(--danger); border:none; padding:8px 10px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;"><i class="bi bi-trash3-fill"></i></button>
+                        </div>
+                    </div>
+                </div>`;
+        });
+        listContainer.innerHTML = html;
+    }
+
+    async function loadIncomingOrderIntoCart(orderId) {
+        const order = incomingOrdersCache.find(o => o.id === orderId);
+        if (!order) return;
+
+        if (cart.length > 0) {
+            if (!confirm("⚠️ Current POS cart is not empty. Loading this customer order will overwrite your active cart. Proceed?")) return;
+        }
+
+        cart = [...order.items];
+        if (order.cartDiscount) cartDiscount = order.cartDiscount;
+        if (order.cartCharge) cartCharge = order.cartCharge;
+        
+        if (order.customerPhone) {
+            selectCustomer(order.customerName, order.customerPhone, 0, null);
+        }
+
+        renderCart();
+        document.getElementById('incoming-orders-modal').style.display = 'none';
+
+        // Archive or delete from pending session collection
+        try {
+            const db = firebase.firestore();
+            await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('order_sessions').doc(orderId).delete();
+        } catch(e) { console.error("Error clearing loaded order session", e); }
+        
+        alert("✅ Customer order successfully loaded into your register!");
+    }
+
+    async function deleteIncomingOrder(orderId) {
+        if (!confirm("Discard this customer order?")) return;
+        try {
+            const db = firebase.firestore();
+            await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('order_sessions').doc(orderId).delete();
+            showIncomingOrders();
+        } catch(e) {
+            alert("Error deleting order: " + e.message);
+        }
     }
 </script>
 </body>
