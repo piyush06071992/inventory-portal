@@ -513,9 +513,11 @@
 </div>
 
 <div class="modal-overlay" id="drafts-modal">
-    <div class="modal-card">
-        <h2 style="margin:0 0 15px 0; font-size:24px; font-weight:900;">Held Bills</h2>
-        <div id="draft-list" style="text-align:left; max-height:300px; overflow-y:auto; margin-bottom:20px;"></div>
+    <div class="modal-card" style="max-width: 500px;">
+        <button onclick="document.getElementById('drafts-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 12px 0; font-size:24px; font-weight:900;">Held Bills (Drafts)</h2>
+        <input type="text" id="draft-search-input" class="modal-input" placeholder="🔍 Search by Note or Customer Name..." style="font-size: 13px; margin-bottom: 12px; text-align: left;" oninput="renderDraftsList()">
+        <div id="draft-list" style="text-align:left; max-height:320px; overflow-y:auto; margin-bottom:15px; padding-right:5px;"></div>
         <button class="btn-modal-action" onclick="document.getElementById('drafts-modal').style.display='none'">Close</button>
     </div>
 </div>
@@ -1472,35 +1474,135 @@
         localStorage.removeItem('pos_active_cart');
     };
 
-    function holdCart() {
-        if(cart.length === 0) return;
-        heldDrafts.push({ id: new Date().toLocaleTimeString(), items: [...cart], tot: finalSaleData.tot, cartDiscount: {...cartDiscount}, cartCharge: {...cartCharge} });
-        cart = []; 
-        cartDiscount = { type: 'none', val: 0 };
-        cartCharge = { name: '', val: 0 };
-        renderCart(); alert("Cart put on hold.");
-        localStorage.removeItem('pos_active_cart'); 
+let cloudDrafts = [];
+
+    async function holdCart() {
+        if (cart.length === 0) return;
+        
+        let defaultNote = selectedCustomer ? selectedCustomer.name : `Table / Bill ${new Date().toLocaleTimeString()}`;
+        let userNote = prompt("Enter a note or customer name for this held bill:", defaultNote);
+        if (userNote === null) return; // User cancelled
+        userNote = userNote.trim() || `Draft ${new Date().toLocaleTimeString()}`;
+
+        document.getElementById('loading-overlay').style.display = 'flex';
+        try {
+            const db = firebase.firestore();
+            const draftData = {
+                note: userNote,
+                customerName: selectedCustomer ? selectedCustomer.name : (userNote),
+                customerPhone: selectedCustomer ? selectedCustomer.phone : "",
+                items: cart,
+                totalAmount: finalSaleData.tot,
+                cartDiscount: cartDiscount,
+                cartCharge: cartCharge,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('drafts').add(draftData);
+
+            cart = [];
+            clearCustomerSelection(true);
+            cartDiscount = { type: 'none', val: 0 };
+            cartCharge = { name: '', val: 0 };
+            renderCart();
+            localStorage.removeItem('pos_active_cart');
+            alert("✅ Bill successfully held and saved to cloud!");
+        } catch(e) {
+            alert("Error holding bill: " + e.message);
+        }
+        document.getElementById('loading-overlay').style.display = 'none';
     }
 
-    function showDrafts() {
-        const list = document.getElementById('draft-list'); list.innerHTML = "";
-        if(heldDrafts.length === 0) list.innerHTML = "<p style='font-size:15px; color:gray; font-weight:800;'>No held bills.</p>";
-        heldDrafts.forEach((d, i) => {
-            list.innerHTML += `<div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; padding:15px; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:12px;">
-                <div><strong style="font-size:16px;">Draft ${d.id}</strong><br><span style="font-size:13px; color:var(--text-light); font-weight:800;">${d.items.length} items - ₹${d.tot.toFixed(0)}</span></div>
-                <button onclick="restoreDraft(${i})" style="background:var(--primary); color:white; border:none; padding:10px 16px; border-radius:8px; cursor:pointer; font-weight:900;">Resume</button>
-            </div>`;
-        });
+    async function showDrafts() {
+        document.getElementById('sales-history-modal').style.display = 'none';
         document.getElementById('drafts-modal').style.display = 'flex';
+        document.getElementById('draft-search-input').value = "";
+        await fetchCloudDrafts();
     }
 
-    function restoreDraft(i) { 
-        cart = [...heldDrafts[i].items]; 
-        if(heldDrafts[i].cartDiscount) cartDiscount = heldDrafts[i].cartDiscount;
-        if(heldDrafts[i].cartCharge) cartCharge = heldDrafts[i].cartCharge;
-        heldDrafts.splice(i, 1); 
-        renderCart(); 
-        document.getElementById('drafts-modal').style.display = 'none'; 
+    async function fetchCloudDrafts() {
+        const list = document.getElementById('draft-list');
+        list.innerHTML = "<p style='text-align:center; color:var(--text-light); font-weight:700;'>Loading held bills...</p>";
+        try {
+            const db = firebase.firestore();
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('drafts').orderBy('timestamp', 'desc').get();
+            cloudDrafts = [];
+            snap.forEach(doc => cloudDrafts.push({ id: doc.id, ...doc.data() }));
+            renderDraftsList();
+        } catch(e) {
+            console.error("Error fetching drafts:", e);
+            list.innerHTML = "<p style='color:red; text-align:center;'>Failed to load drafts.</p>";
+        }
+    }
+
+    function renderDraftsList() {
+        const list = document.getElementById('draft-list');
+        const query = document.getElementById('draft-search-input').value.trim().toLowerCase();
+        
+        const filtered = cloudDrafts.filter(d => {
+            const noteStr = (d.note || "").toLowerCase();
+            const nameStr = (d.customerName || "").toLowerCase();
+            return noteStr.includes(query) || nameStr.includes(query);
+        });
+
+        if (filtered.length === 0) {
+            list.innerHTML = "<p style='font-size:14px; color:gray; font-weight:800; text-align:center;'>No matching held bills found.</p>";
+            return;
+        }
+
+        list.innerHTML = "";
+        filtered.forEach(d => {
+            const dateStr = d.timestamp ? d.timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now';
+            list.innerHTML += `
+                <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; padding:12px 15px; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:10px;">
+                    <div>
+                        <strong style="font-size:15px; color:var(--navy);">${d.note}</strong><br>
+                        <span style="font-size:12px; color:var(--text-light); font-weight:800;">${d.items.length} items • ₹${(d.totalAmount || 0).toFixed(2)} • <span style="color:var(--primary);">${dateStr}</span></span>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button onclick="resumeCloudDraft('${d.id}')" style="background:var(--primary); color:white; border:none; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:900; font-size:13px;">Resume</button>
+                        <button onclick="deleteCloudDraft('${d.id}')" style="background:#fee2e2; color:var(--danger); border:none; padding:8px 10px; border-radius:8px; cursor:pointer; font-weight:900; font-size:13px;"><i class="bi bi-trash3-fill"></i></button>
+                    </div>
+                </div>`;
+        });
+    }
+
+    async function resumeCloudDraft(draftId) {
+        const draft = cloudDrafts.find(d => d.id === draftId);
+        if (!draft) return;
+
+        if (cart.length > 0) {
+            if (!confirm("⚠️ Your current cart is not empty. Resuming this draft will overwrite your active cart. Proceed?")) return;
+        }
+
+        cart = [...draft.items];
+        if (draft.cartDiscount) cartDiscount = draft.cartDiscount;
+        if (draft.cartCharge) cartCharge = draft.cartCharge;
+
+        if (draft.customerPhone) {
+            selectCustomer(draft.customerName, draft.customerPhone, 0, null);
+        }
+
+        renderCart();
+        document.getElementById('drafts-modal').style.display = 'none';
+
+        // Delete from cloud after resuming
+        try {
+            const db = firebase.firestore();
+            await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('drafts').doc(draftId).delete();
+        } catch(e) { console.error("Error clearing resumed draft from cloud", e); }
+    }
+
+    async function deleteCloudDraft(draftId) {
+        if (!confirm("Delete this held bill permanently?")) return;
+        try {
+            const db = firebase.firestore();
+            await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('drafts').doc(draftId).delete();
+            cloudDrafts = cloudDrafts.filter(d => d.id !== draftId);
+            renderDraftsList();
+        } catch(e) {
+            alert("Error deleting draft: " + e.message);
+        }
     }
 
     let loadedSales = [];
