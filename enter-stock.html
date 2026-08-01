@@ -1199,9 +1199,20 @@
         document.getElementById('unpack-list-container').style.display = 'block';
     };
 
-    window.closeUnpackMode = function() { 
-        if (html5QrCodeUnpack && html5QrCodeUnpack.isScanning) html5QrCodeUnpack.stop(); 
-        document.getElementById('unpack-modal').style.display = 'none'; 
+ window.closeUnpackMode = function() { 
+        try {
+            if (html5QrCodeUnpack && html5QrCodeUnpack.isScanning) {
+                html5QrCodeUnpack.stop().then(() => {
+                    document.getElementById('unpack-modal').style.display = 'none'; 
+                }).catch(() => {
+                    document.getElementById('unpack-modal').style.display = 'none'; 
+                });
+            } else {
+                document.getElementById('unpack-modal').style.display = 'none'; 
+            }
+        } catch (e) {
+            document.getElementById('unpack-modal').style.display = 'none'; 
+        }
     };
 
     window.handleUnpackScanSuccess = function(barcode) {
