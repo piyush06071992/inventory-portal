@@ -42,7 +42,6 @@ exports.extractBill = onCall(async (request) => {
         const data = request.data;
         const base64Image = data.image;
         const mimeType = data.mimeType;
-        // NEW: Accept taxonomy context from frontend
         const taxonomyContext = data.taxonomyContext || "No taxonomy provided.";
         
         const apiKey = "AIzaSyDISD49PETgSqatyTQ8fS2DdMoDfc5kH4Y"; 
@@ -51,17 +50,17 @@ exports.extractBill = onCall(async (request) => {
             throw new Error('Image data is missing from the request.');
         }
 
-        // UPGRADED PROMPT: Enforcing Categories, Units, and MRP
-        const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image. Different wholesalers use completely different layouts, column headers, and abbreviations.
-
-Dynamically locate the table headers and parse the rows accurately regardless of layout differences.
+        // UPGRADED PROMPT: Addressing GST Math, No Sub-categories, and Null Categories
+        const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image or handwritten stock intake form. Different wholesalers use completely different layouts, column headers, and abbreviations.
 
 CRITICAL RULES:
 1. Strictly use "Billed Qty" (ignore Shipped or Alt Qty).
-2. For the "unit", look for unit abbreviations or packaging text in a "per" column, next to the rate, or embedded directly inside the item description (e.g., kg, gm, pcs, pkt, box, tin, bag). If an item is sold by weight or packet, extract that exact unit text. Never blindly assume PCS.
-3. Calculate costPer if it is missing but total and qty are present.
+2. For the "unit", look for unit abbreviations (e.g., kg, gm, pcs, pkt, box, tin, bag, btl, jar). If an item is sold by weight or packet, extract that exact unit text. Never blindly assume PCS.
+3. COST PRICE EXCLUDING TAX: Check if the printed rate includes GST. Always output "costPer" as the BASE COST (Excluding GST). If the rate on the bill includes GST, you must mathematically remove the tax component to calculate the base costPer.
 4. Extract the "MRP" (Maximum Retail Price) if it is printed anywhere on the row. If not found, output 0.
-5. I am providing you with my store's existing Taxonomy Dictionary. You MUST categorize each item by picking the best matching Department, Category, and Sub-Category from this list. If nothing matches, leave them blank. Do not invent new categories.
+5. TAXONOMY MATCHING: I am providing you with my store's existing Taxonomy Dictionary. You MUST categorize each item by picking the best matching Department and Category from this list. 
+   - If nothing matches perfectly, you MUST output "" (an empty string). 
+   - DO NOT use "General" and DO NOT invent new categories.
 
 EXISTING STORE TAXONOMY:
 ${taxonomyContext}
@@ -81,9 +80,8 @@ Extract the details into this exact JSON structure. Do NOT include any markdown,
             "gstRate": number, 
             "hsn": "string", 
             "total": number,
-            "department": "Matched from Taxonomy or blank",
-            "category": "Matched from Taxonomy or blank",
-            "subCategory": "Matched from Taxonomy or blank"
+            "department": "Matched from Taxonomy or empty string",
+            "category": "Matched from Taxonomy or empty string"
         }
     ]
 }`;
