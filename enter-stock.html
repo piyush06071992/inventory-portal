@@ -399,6 +399,7 @@
     let unsubscribeCatalog = null;
     let currentActiveCatalogItem = null;
     let aiImageFile = null;
+    let aiTaxonomyContext = ""; // Used to inject our taxonomy dict to Gemini
 
     function getOperatorName() {
         const storedStaffName = localStorage.getItem("activeStaffName");
@@ -412,6 +413,7 @@
             if (!user) return window.location.replace('/login.html');
             if (activeUserPhone) {
                 if(document.getElementById('bill-date')) document.getElementById('bill-date').valueAsDate = new Date();
+                await loadTaxonomyForAI();
                 await loadBranches(); 
                 await loadSuppliers(); 
                 setupCalculators(); 
@@ -419,6 +421,25 @@
             }
         });
     });
+
+    async function loadTaxonomyForAI() {
+        try {
+            const masterDoc = await firebase.firestore().collection('admin_settings').doc('master_taxonomy').get();
+            const localDoc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('settings').doc('local_taxonomy').get();
+            
+            let combined = [];
+            if(masterDoc.exists && masterDoc.data().dictionary) combined.push(...masterDoc.data().dictionary);
+            if(localDoc.exists && localDoc.data().dictionary) combined.push(...localDoc.data().dictionary);
+            
+            const paths = new Set();
+            combined.forEach(item => {
+                if(item.dept && item.cat) {
+                    paths.add(`${item.dept} > ${item.cat} > ${item.subcat || 'GENERAL'}`);
+                }
+            });
+            aiTaxonomyContext = Array.from(paths).join('\n');
+        } catch(e) { console.error("Error loading taxonomy for AI", e); }
+    }
 
     function autoSaveDraft() {
         const draft = {
@@ -527,7 +548,8 @@
             const extractBill = firebase.functions().httpsCallable('extractBill');
             const result = await extractBill({ 
                 image: base64Image, 
-                mimeType: aiImageFile.type 
+                mimeType: aiImageFile.type,
+                taxonomyContext: aiTaxonomyContext
             });
 
             const extractedData = result.data;
@@ -574,6 +596,13 @@
             const resolvedUnit = existingMatch ? (existingMatch.unit || "") : (item.unit ? item.unit.toUpperCase().trim() : "");
 
             const tr = document.createElement('tr');
+            
+            // Attach AI extracted Taxonomy & Pricing for Day 0 Initialization
+            tr.dataset.aiMrp = item.mrp || 0;
+            tr.dataset.aiDept = item.department || "";
+            tr.dataset.aiCat = item.category || "";
+            tr.dataset.aiSubcat = item.subCategory || "";
+
             tr.innerHTML = `
                 <td><textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)">${item.name}</textarea></td>
                 <td><input type="number" class="ai-qty" value="${item.qty}" oninput="calcAiRow(this)" step="any"></td>
@@ -602,6 +631,12 @@
     window.addAiRow = function() {
         const tbody = document.getElementById('ai-table-body');
         const tr = document.createElement('tr');
+        
+        tr.dataset.aiMrp = 0;
+        tr.dataset.aiDept = "GENERAL";
+        tr.dataset.aiCat = "";
+        tr.dataset.aiSubcat = "";
+
         tr.innerHTML = `
             <td><textarea class="ai-name" rows="1" placeholder="Item Name" oninput="autoGrowTextarea(this)"></textarea></td>
             <td><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)" step="any"></td>
@@ -673,6 +708,11 @@
             const gst = parseFloat(tr.querySelector('.ai-gst').value) || 0;
             const hsn = tr.querySelector('.ai-hsn').value.trim();
             
+            const aiMrp = parseFloat(tr.dataset.aiMrp) || 0;
+            const aiDept = tr.dataset.aiDept || "General";
+            const aiCat = tr.dataset.aiCat || "";
+            const aiSubcat = tr.dataset.aiSubcat || "";
+            
             if(name && qty > 0) {
                 const existing = globalProductCatalog.find(p => p.name.toUpperCase().trim() === name.toUpperCase().trim());
                 const barcode = existing ? existing.barcode : `PENDING_${Date.now()}_${Math.floor(Math.random()*1000)}`;
@@ -682,7 +722,12 @@
                     barcode: barcode, name: name, hsnCode: hsn,
                     unit: existing ? (existing.unit || "PCS") : (unit || "PCS"),
                     qty: qty, costPer: costPer, totalCost: total,
-                    gstRate: gst, gstType: globalGstType, msp: existing ? existing.msp : 0, expiryDate: ""
+                    gstRate: gst, gstType: globalGstType, 
+                    msp: existing ? existing.msp : aiMrp,
+                    department: existing ? existing.department : aiDept,
+                    category: existing ? existing.category : aiCat,
+                    subCategory: existing ? existing.subCategory : aiSubcat,
+                    expiryDate: ""
                 });
                 addedCount++;
             }
@@ -929,18 +974,59 @@
             for (const item of currentBillItems) {
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
                 const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
-                let masterData = { barcode: item.barcode, name: item.name, hsnCode: item.hsnCode || "", department: existingItem?.department || "General", category: existingItem?.category || "", subCategory: existingItem?.subCategory || "", unit: item.unit, costPer: item.costPer, msp: item.msp, gstRate: item.gstRate, hasExpiry: existingItem?.hasExpiry || false, lastUpdated: new Date().toISOString() };
+                
+                // Inherit existing values OR the ones AI predicted on Day 0
+                let masterData = { 
+                    barcode: item.barcode, 
+                    name: item.name, 
+                    hsnCode: item.hsnCode || "", 
+                    department: existingItem?.department || item.department || "General", 
+                    category: existingItem?.category || item.category || "", 
+                    subCategory: existingItem?.subCategory || item.subCategory || "", 
+                    unit: item.unit, 
+                    costPer: item.costPer, 
+                    msp: item.msp, 
+                    gstRate: item.gstRate, 
+                    hasExpiry: existingItem?.hasExpiry || false, 
+                    lastUpdated: new Date().toISOString() 
+                };
                 batch.set(masterRef, masterData, { merge: true });
 
                 if (existingItem) {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
-                    let updateData = { qty: firebase.firestore.FieldValue.increment(item.qty), costPer: item.costPer, gstRate: item.gstRate, lastUpdated: new Date().toISOString() };
+                    
+                    // Implementing MAC (Moving Average Cost)
+                    const oldQty = parseFloat(existingItem.qty) || 0;
+                    const oldCp = parseFloat(existingItem.costPer) || 0;
+                    const newQty = parseFloat(item.qty);
+                    const newCp = parseFloat(item.costPer);
+                    let macCp = newCp;
+                    if(oldQty > 0 && oldCp > 0) {
+                        macCp = ((oldQty * oldCp) + (newQty * newCp)) / (oldQty + newQty);
+                    }
+
+                    let updateData = { 
+                        qty: firebase.firestore.FieldValue.increment(newQty), 
+                        costPer: macCp, 
+                        gstRate: item.gstRate, 
+                        lastUpdated: new Date().toISOString() 
+                    };
                     if(item.msp > 0) updateData.msp = item.msp; if (item.expiryDate) updateData.expiryDate = item.expiryDate;
                     batch.update(invRef, updateData);
                 } else {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
                     let isSystemBarcode = item.barcode.startsWith("SYS-") || item.barcode.startsWith("PENDING_");
-                    batch.set(invRef, { ...item, supplierId, billNum: billNum || "N/A", isSystemBarcode: isSystemBarcode, lastUpdated: new Date().toISOString(), department: "General" });
+                    
+                    batch.set(invRef, { 
+                        ...item, 
+                        department: item.department || "General", 
+                        category: item.category || "", 
+                        subCategory: item.subCategory || "",
+                        supplierId, 
+                        billNum: billNum || "N/A", 
+                        isSystemBarcode: isSystemBarcode, 
+                        lastUpdated: new Date().toISOString() 
+                    });
                 }
             }
             await batch.commit(); clearDraft(); alert("Success! Bill Saved & Inventory Updated."); window.location.reload();
