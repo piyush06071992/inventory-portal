@@ -568,8 +568,8 @@
 <div class="modal-overlay" id="order-link-modal">
     <div class="modal-card" style="max-width: 450px; text-align: left;">
         <button onclick="document.getElementById('order-link-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
-        <h2 style="margin:0 0 5px 0; font-size:22px; font-weight:900; color:#d97706;"><i class="bi bi-link-45deg"></i> Generate Customer Order Link</h2>
-        <p style="margin:0 0 15px 0; font-size:12px; color:var(--text-light); font-weight:600;">Package current cart items into a live link for the customer to review and submit.</p>
+        <h2 style="margin:0 0 5px 0; font-size:22px; font-weight:900; color:#d97706;"><i class="bi bi-link-45deg"></i> Storefront Catalog Link</h2>
+        <p style="margin:0 0 15px 0; font-size:12px; color:var(--text-light); font-weight:600;">Share your live store link. Customers can browse all items, build their own cart, and send orders directly to your POS.</p>
         
         <label style="font-size:11px; font-weight:800; color:var(--text-light); margin-bottom:4px; display:block;">Customer WhatsApp Number (Optional)</label>
         <input type="tel" id="ol-phone" class="modal-input" placeholder="10-Digit Mobile Number" style="font-size:14px; margin-bottom:12px; text-align:left;">
@@ -2656,55 +2656,25 @@ let isFinalInterstate = false;
     function onScanFailure(error) {
         // Ignore background scan frames
     }
-    // --- ORDER LINK & CLOUD DRAFT ENGINE (OPTION B) ---
+  // --- UNIVERSAL STOREFRONT CATALOG LINK ENGINE ---
     let activeGeneratedLink = "";
     let incomingOrdersCache = [];
 
     function openOrderLinkModal() {
-        if (cart.length === 0) {
-            alert("Cart is empty! Add items to the cart first before generating a customer order link.");
-            return;
-        }
         document.getElementById('ol-phone').value = selectedCustomer ? selectedCustomer.phone : "";
-        document.getElementById('ol-result-box').style.display = 'none';
-        document.getElementById('btn-generate-link').style.display = 'block';
+        
+        // Automatically generate the universal store link right when the modal opens (Zero database writes!)
+        const domain = window.location.origin;
+        activeGeneratedLink = `${domain}/order.html?branch=${activeBranchId}&phone=${activeUserPhone}`;
+        
+        document.getElementById('ol-generated-url').value = activeGeneratedLink;
+        document.getElementById('ol-result-box').style.display = 'block';
+        document.getElementById('btn-generate-link').style.display = 'none';
         document.getElementById('order-link-modal').style.display = 'flex';
     }
 
-    async function createCustomerOrderLink() {
-        const phone = document.getElementById('ol-phone').value.trim();
-        const btn = document.getElementById('btn-generate-link');
-        btn.innerText = "GENERATING LINK...";
-        btn.disabled = true;
-
-        try {
-            const db = firebase.firestore();
-            const sessionPayload = {
-                timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-                status: 'PENDING_SUBMISSION',
-                billingMode: billingMode,
-                customerPhone: phone,
-                customerName: selectedCustomer ? selectedCustomer.name : "CUSTOMER",
-                items: cart,
-                subtotal: finalSaleData.sub,
-                totalAmount: finalSaleData.tot,
-                cartDiscount: cartDiscount,
-                cartCharge: cartCharge
-            };
-
-            const docRef = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('order_sessions').add(sessionPayload);
-            
-            const domain = window.location.origin;
-            activeGeneratedLink = `${domain}/order.html?id=${docRef.id}&branch=${activeBranchId}&phone=${activeUserPhone}`;
-            
-            document.getElementById('ol-generated-url').value = activeGeneratedLink;
-            document.getElementById('ol-result-box').style.display = 'block';
-            btn.style.display = 'none';
-        } catch(e) {
-            alert("Error generating link: " + e.message);
-        }
-        btn.innerText = "Create & Get Link";
-        btn.disabled = false;
+    function createCustomerOrderLink() {
+        openOrderLinkModal();
     }
 
     function copyOrderLink() {
