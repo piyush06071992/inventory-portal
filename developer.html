@@ -105,8 +105,8 @@
     <div class="card" id="dev-dashboard-section" style="display: none; border-color: var(--primary);">
       <div class="crm-header">
             <div>
-                <h2><i class="bi bi-briefcase-fill text-primary"></i> Client CRM, Fee & P/L Desk</h2>
-                <p class="subtitle" style="margin:0;">Manage Subscriptions, Custom Pricing, Firebase P/L & UTR Proofs</p>
+                <h2><i class="bi bi-briefcase-fill text-primary"></i> Client CRM & Revenue Desk</h2>
+                <p class="subtitle" style="margin:0;">Manage Subscriptions, Dynamic Fees, Daily Revenue Breakdown & UTR Proofs</p>
             </div>
             <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                 <button class="btn-action" style="background: var(--primary); color: white; border: none; padding: 10px 16px;" onclick="window.location.href='/dev-inventory.html'">
@@ -125,7 +125,7 @@
                         <th>Business Details & Contact</th>
                         <th>Status & Payment Proof</th>
                         <th>License Period</th>
-                        <th>Financials & Firebase P/L</th>
+                        <th>Dynamic Fee & Daily Rate</th>
                         <th>Management Actions</th>
                     </tr>
                 </thead>
@@ -178,10 +178,10 @@
             </p>
 
             <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Subscription Tier / Plan Name</label>
-            <input type="text" id="fee-tier-input" class="modal-input" placeholder="e.g., Pro Wholesale, Basic Retail">
+            <input type="text" id="fee-tier-input" class="modal-input" placeholder="e.g., Pro Annual, Monthly Retail">
 
-            <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Agreed Fee Amount (₹)</label>
-            <input type="number" id="fee-amount-input" class="modal-input" placeholder="e.g., 1499">
+            <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Agreed Total Fee Amount (₹)</label>
+            <input type="number" id="fee-amount-input" class="modal-input" placeholder="e.g., 10000">
 
             <div style="display:flex; gap:10px; margin-top:10px;">
                 <button class="btn-action btn-fee" style="flex:2; padding:12px; font-size:12px;" onclick="saveCustomFeeSettings()">
@@ -283,8 +283,11 @@
                         statusBadge = `<span class="badge badge-expired" style="background:#fee2e2; color:#991b1b;">🔒 LOCKED</span>`;
                     }
 
-                    let startStr = data.licenseStartsAt ? new Date(data.licenseStartsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Immediate";
-                    let endStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Unset";
+                    let startDateObj = data.licenseStartsAt ? new Date(data.licenseStartsAt) : null;
+                    let endDateObj = data.licenseEndsAt ? new Date(data.licenseEndsAt) : null;
+
+                    let startStr = startDateObj ? startDateObj.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Immediate";
+                    let endStr = endDateObj ? endDateObj.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Unset";
 
                     let utrInfo = data.pendingUtr ? `<div style="font-size:11px; font-weight:800; color:#0f172a; margin-top:4px;">UTR: <code>${data.pendingUtr}</code></div>` : '';
                     let reasonInfo = data.lockReason ? `<div style="font-size:11px; font-weight:700; color:#dc2626; margin-top:4px;">Reason: ${data.lockReason}</div>` : '';
@@ -306,27 +309,25 @@
                         </div>
                     `;
 
-                    // --- FINANCIALS & FIREBASE P/L CALCULATION ---
+                    // --- AUTOMATED DYNAMIC FEE & PER-DAY CALCULATION ---
                     const tier = data.subscriptionTier || "Standard";
-                    const fee = parseFloat(data.customFeeAmount || 1499); // Default annual fee if unset
+                    const fee = parseFloat(data.customFeeAmount || 10000); // Default fee if unset
                     
-                    // Simulated or metric-based Firebase infrastructure cost calculation
-                    // Public pricing estimate: Reads ($0.06/100k), Writes ($0.18/100k), Storage ($0.026/GB)
-                    const usage = data.usageStats || { totalReads: 10000, totalWrites: 2500, selfiesStored: 30 };
-                    const estFirebaseCost = ((usage.totalReads / 100000) * 0.06) + ((usage.totalWrites / 100000) * 0.18) + (usage.selfiesStored * 0.00001); // in USD
-                    const estFirebaseCostInr = estFirebaseCost * 83; // approx conversion rate
-                    const netProfit = fee - estFirebaseCostInr;
+                    // Calculate total active days based on license period
+                    let totalDays = 365; // default fallback
+                    if (startDateObj && endDateObj) {
+                        const diffTime = Math.abs(endDateObj - startDateObj);
+                        totalDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) || 1;
+                    }
 
-                    let profitBadge = netProfit >= 0 ? 
-                        `<span style="color:#166534; font-weight:900;">+₹${netProfit.toFixed(2)} (Profit)</span>` : 
-                        `<span style="color:#991b1b; font-weight:900;">-₹${Math.abs(netProfit).toFixed(2)} (Loss)</span>`;
+                    const dailyRate = fee / totalDays;
 
                     let financialsColumn = `
                         <div style="font-size:11px; line-height:1.4;">
                             <div><strong>Plan:</strong> ${tier}</div>
-                            <div><strong>Fee:</strong> ₹${fee.toFixed(2)}</div>
-                            <div style="color:var(--text-light);"><strong>Est. Cloud Cost:</strong> ₹${estFirebaseCostInr.toFixed(2)}</div>
-                            <div style="margin-top:2px;"><strong>P/L:</strong> ${profitBadge}</div>
+                            <div><strong>Total Fee:</strong> ₹${fee.toFixed(2)}</div>
+                            <div style="color:var(--text-light); margin-top:2px;"><strong>Period Duration:</strong> ${totalDays} Days</div>
+                            <div style="color:var(--emerald); font-weight:900; margin-top:2px;"><strong>Rate:</strong> ₹${dailyRate.toFixed(2)} / day</div>
                         </div>
                     `;
 
@@ -386,7 +387,7 @@
             activeTargetPhone = phone;
             document.getElementById('modal-fee-shop-title').innerText = shopName;
             document.getElementById('fee-tier-input').value = currentTier || "Standard";
-            document.getElementById('fee-amount-input').value = currentFee || 1499;
+            document.getElementById('fee-amount-input').value = currentFee || 10000;
             document.getElementById('fee-modal').style.display = 'flex';
         }
 
@@ -411,7 +412,7 @@
                     subscriptionTier: newTier,
                     customFeeAmount: newFee
                 });
-                alert("✅ Shop pricing and tier updated successfully!");
+                alert("✅ Shop pricing updated! Daily rate recalculated automatically.");
                 closeFeeModal();
             } catch (e) {
                 alert("Error updating pricing: " + e.message);
@@ -475,7 +476,7 @@
                     trialEndsAt: endDate.toISOString()
                 });
 
-                alert("Success! Custom access dates set successfully.");
+                alert("Success! Custom dates set and daily rate updated automatically.");
                 closeCustomDateModal();
             } catch (e) {
                 alert("Error setting custom dates: " + e.message);
