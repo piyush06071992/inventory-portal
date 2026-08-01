@@ -743,12 +743,21 @@
                 if (data.gstNumber) {
                     shopGst = data.gstNumber;
                 }
-                if (data.address) {
+              if (data.address) {
                     shopAddress = data.address;
+                }
+                // NEW: Grab the extra compliance numbers if they exist
+                window.shopFssai = data.fssaiNumber || null;
+                window.shopDrugLicense = data.drugLicenseNumber || null;
+                // NEW: Grab the real owner's name
+                if (data.owners && data.owners.length > 0) {
+                    window.shopOwnerName = data.owners[0];
+                } else {
+                    window.shopOwnerName = "Authorized Signatory";
                 }
             }
         } catch(e) { console.error("Error fetching business details:", e); }
-        let uName = "OWNER";
+        let uName = window.shopOwnerName || "OWNER";
         let uRole = "ADMIN";
         if (activeStaffId && activeStaffId !== 'admin') {
             try {
