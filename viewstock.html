@@ -1245,6 +1245,20 @@
     function startBlueprintScanner() { document.getElementById('bp-scanner-container').style.display = 'block'; if (!html5QrCodeBlueprint) html5QrCodeBlueprint = new Html5Qrcode("bp-reader"); html5QrCodeBlueprint.start( { facingMode: currentFacingModeBlueprint }, { fps: 10, qrbox: { width: 250, height: 150 } }, (decodedText) => { document.getElementById('bp-barcode').value = decodedText; stopBlueprintScanner(); autoPullItemData(); checkIfItemChanged(); }, (errorMessage) => { } ).catch(err => { if (currentFacingModeBlueprint === "environment") { currentFacingModeBlueprint = "user"; startBlueprintScanner(); } else { alert("Camera Error."); stopBlueprintScanner(); } }); }
     function stopBlueprintScanner() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { document.getElementById('bp-scanner-container').style.display = 'none'; }).catch(err => console.error(err)); } else { document.getElementById('bp-scanner-container').style.display = 'none'; } }
     function switchBlueprintCamera() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { currentFacingModeBlueprint = (currentFacingModeBlueprint === "environment") ? "user" : "environment"; startBlueprintScanner(); }); } }
+    window.toggleActionMenu = function(event, docId) {
+        event.stopPropagation();
+        // Close all other open menus first
+        document.querySelectorAll('.action-menu-content').forEach(el => {
+            if (el.id !== `action-menu-${docId}`) el.classList.remove('show');
+        });
+        const menu = document.getElementById(`action-menu-${docId}`);
+        if (menu) menu.classList.toggle('show');
+    };
+
+    // Close action menus when clicking anywhere else on the screen
+    window.addEventListener('click', () => {
+        document.querySelectorAll('.action-menu-content').forEach(el => el.classList.remove('show'));
+    });
 </script>
 </body>
 </html>
