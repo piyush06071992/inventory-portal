@@ -1031,9 +1031,9 @@
                     <div><h4>${item.name}</h4>${packBadgeDisplay}<p>Total Stock: <strong>${item.qty} ${item.unit}</strong> | Base Cost: ₹${item.costPer.toFixed(2)}/u</p>${warningBadge}</div>
                     <div style="text-align:right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
                         <span style="font-weight: 800; color: var(--navy); display:block; font-size:16px;">₹${item.totalCost.toFixed(2)}</span>
-                        <div style="display: flex; gap: 6px;">
-                            <button onclick="editCartItem('${item.id}')" style="background: #e0f2fe; color: #0284c7; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-weight:700;"><i class="bi bi-pencil-square"></i></button>
-                            <button onclick="removeItem('${item.id}')" style="background: #fee2e2; color: #ef4444; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="bi bi-trash"></i></button>
+                      <div style="display: flex; gap: 6px;">
+                            <button onclick="editCartItem('${item.id}')" style="background: #e0f2fe; color: #0284c7; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight:800; font-size: 12px; display:flex; align-items:center; gap:4px;"><i class="bi bi-pencil-square"></i> Edit</button>
+                            <button onclick="removeItem('${item.id}')" style="background: #fee2e2; color: #ef4444; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight:800; font-size: 12px; display:flex; align-items:center; gap:4px;"><i class="bi bi-trash"></i> Remove</button>
                         </div>
                     </div>
                 </div>`;
@@ -1063,10 +1063,23 @@
         window.scrollTo({ top: document.getElementById('active-entry-block').offsetTop - 50, behavior: 'smooth' });
     }
 
-    async function saveWholeBill() {
+  async function saveWholeBill(forceSave = false) {
         if (currentBillItems.length === 0) return alert("Add items to the bill first.");
         const branchId = document.getElementById('branch-select').value; const supplierId = document.getElementById('supplier-select').value; const billNum = document.getElementById('bill-num').value.trim(); const fileInput = document.getElementById('bill-image').files[0];
         if (!branchId || !supplierId) return alert("Branch and Supplier are mandatory!");
+
+        const db = firebase.firestore();
+
+        // --- DUPLICATE BILL CHECKER ---
+        if (!forceSave && billNum) {
+            try {
+                const dupCheck = await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').where('billNum', '==', billNum).get();
+                if (!dupCheck.empty) {
+                    const confirmDup = confirm(`⚠️ DUPLICATE BILL WARNING!\n\nA bill with invoice number "${billNum}" has already been entered for this supplier.\n\nDo you want to FORCE SAVE and double-count this stock anyway?`);
+                    if (!confirmDup) return;
+                }
+            } catch(e) { console.warn("Duplicate check failed", e); }
+        }
 
         const btn = document.getElementById('save-bill-btn'); btn.innerHTML = "SAVING DATABASE..."; btn.disabled = true;
 
