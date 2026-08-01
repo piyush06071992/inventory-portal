@@ -103,32 +103,17 @@
         .ai-table input { padding: 8px 6px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 13px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy); border-radius:4px;}
         .ai-table input:focus { border: 1px solid var(--primary); background: #f0f9ff; }
         
-        /* Auto-wrapping textarea for long item names */
         .ai-table textarea.ai-name {
-            width: 100%;
-            min-height: 36px;
-            max-height: 90px;
-            padding: 6px;
-            margin: 0;
-            border: 1px solid transparent;
-            background: transparent;
-            font-size: 13px;
-            font-family: 'Inter', sans-serif;
-            font-weight: 800;
-            color: var(--navy);
-            border-radius: 4px;
-            box-sizing: border-box;
-            resize: none;
-            overflow-y: hidden;
-            line-height: 1.3;
+            width: 100%; min-height: 36px; max-height: 90px; padding: 6px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 13px; font-family: 'Inter', sans-serif; font-weight: 800; color: var(--navy); border-radius: 4px; box-sizing: border-box; resize: none; overflow-y: hidden; line-height: 1.3;
         }
-        .ai-table textarea.ai-name:focus {
-            border: 1px solid var(--primary);
-            background: #f0f9ff;
-            outline: none;
-        }
+        .ai-table textarea.ai-name:focus { border: 1px solid var(--primary); background: #f0f9ff; outline: none; }
         
         .tax-alert-bar { background: #e0f2fe; border: 1px solid #bae6fd; padding: 10px 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;}
+
+        /* Unpacking Mode Styles */
+        .unpack-alert-bar { background: #fee2e2; border: 1px solid #fca5a5; padding: 10px 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin: 10px 0 15px 0; box-shadow: 0 2px 4px rgba(239,68,68,0.1); cursor: pointer;}
+        .unpack-list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid var(--border); background: #fff;}
+        .unpack-list-item:hover { background: #f8fafc; }
 
         @media(max-width: 768px) {
             .modal-card.fullscreen { padding: 6px; }
@@ -137,6 +122,19 @@
     </style>
 </head>
 <body>
+
+<!-- DYNAMIC DATALIST FOR UNITS -->
+<datalist id="unit-options">
+    <option value="PCS">
+    <option value="KG">
+    <option value="GM">
+    <option value="LTR">
+    <option value="ML">
+    <option value="BOX">
+    <option value="PKT">
+    <option value="JAR">
+    <option value="BTL">
+</datalist>
 
 <div class="wrapper">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
@@ -147,6 +145,15 @@
         <button onclick="history.back()" style="background: white; border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 800; color: #475569; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
             <i class="bi bi-x-lg"></i> Exit
         </button>
+    </div>
+
+    <!-- UNPACK ALERT BAR -->
+    <div id="unpack-alert" class="unpack-alert-bar" style="display: none;" onclick="openUnpackMode()">
+        <div>
+            <strong style="color: #991b1b; font-size: 14px; display: block;"><i class="bi bi-box-seam-fill"></i> Pending Action Queue</strong>
+            <span style="color: #b91c1c; font-size: 11px; font-weight: 600;"><span id="unpack-count">0</span> items from recent bills need physical barcodes or retail prices.</span>
+        </div>
+        <i class="bi bi-chevron-right" style="color: #991b1b; font-size: 20px;"></i>
     </div>
 
     <!-- 1. AI BILL READER MODULE -->
@@ -234,13 +241,16 @@
             </div>
 
             <input type="hidden" id="sel-barcode">
-            <input type="hidden" id="sel-unit">
             <input type="hidden" id="sel-hsn">
             
             <div class="grid-2">
                 <div>
-                    <label id="lbl-qty-main">Qty <span id="lbl-unit" style="color:var(--primary); text-transform:none;"></span></label>
-                    <input type="number" id="qty" placeholder="0" step="any">
+                    <label id="lbl-qty-main">Qty</label>
+                    <div style="display:flex; gap:5px;">
+                        <input type="number" id="qty" placeholder="0" step="any" style="width: 60%; margin-bottom: 0;">
+                        <!-- Point 7: Dynamic Datalist Input -->
+                        <input type="text" id="sel-unit" list="unit-options" placeholder="Unit" style="width: 40%; margin-bottom: 0; text-transform: uppercase;">
+                    </div>
                 </div>
                 <div>
                     <label id="lbl-cost-main">Cost / Unit (₹)</label>
@@ -306,7 +316,6 @@
             </div>
         </div>
 
-        <!-- COLLAPSIBLE SUPPLIER DETAILS TO MAXIMIZE STOCK LIST VIEW ON MOBILE -->
         <div style="background: #f8fafc; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 8px;">
             <div onclick="const body=document.getElementById('sup-meta-body'); const icon=this.querySelector('.collapse-icon'); const isHidden = body.style.display==='none'; body.style.display = isHidden ? 'grid' : 'none'; icon.className = isHidden ? 'bi bi-chevron-up collapse-icon' : 'bi bi-chevron-down collapse-icon';" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; user-select:none;">
                 <label style="color:#8b5cf6; font-size:10px; margin:0; font-weight:800;"><i class="bi bi-shop"></i> Supplier & Invoice Meta (Tap to Expand/Collapse)</label>
@@ -322,9 +331,7 @@
         </div>
 
         <div class="tax-alert-bar" style="padding: 6px 10px; margin-bottom: 8px;">
-            <div>
-                <span style="font-size:11px; color:#0369a1;" id="ai-tax-msg">Detecting Supplier State...</span>
-            </div>
+            <div><span style="font-size:11px; color:#0369a1;" id="ai-tax-msg">Detecting Supplier State...</span></div>
             <div>
                 <select id="ai-global-tax-type" class="modal-input" style="margin:0; width:auto; border-color:#bae6fd; font-weight:800; color:#0284c7; padding: 6px; font-size:11px;">
                     <option value="split">Intra-State (CGST + SGST)</option>
@@ -365,6 +372,54 @@
     </div>
 </div>
 
+<!-- Point 6: Unpack Mode Modal Reversed Flow -->
+<div class="modal-overlay" id="unpack-modal">
+    <div class="modal-card lg" style="max-width: 600px; padding:0; overflow:hidden;">
+        <div style="background: var(--navy); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="margin:0; color:white; font-size:18px;"><i class="bi bi-upc-scan"></i> Aisle Unpacking Mode</h2>
+            <button style="background:transparent; border:none; color:white; font-size:20px; cursor:pointer;" onclick="closeUnpackMode()"><i class="bi bi-x-circle-fill"></i></button>
+        </div>
+        
+        <div id="unpack-list-container" style="padding: 15px; max-height: 60vh; overflow-y: auto; background: #f1f5f9;">
+            <!-- Content populated dynamically -->
+        </div>
+
+        <!-- Scanner hidden until item selected -->
+        <div id="unpack-scanner-box" style="display: none; background:#0f172a; padding:15px; text-align:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <button onclick="cancelUnpackScan()" style="background:#334155; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:800;"><i class="bi bi-arrow-left"></i> Back to List</button>
+                <div style="color:var(--emerald); font-weight:900; font-size:14px;" id="unpack-scanning-item-name"></div>
+            </div>
+            <div id="reader-unpack" style="width: 100%; border-radius: 8px; overflow: hidden; max-height: 250px;"></div>
+            <p style="color:#94a3b8; font-size:11px; margin:8px 0 0 0;">Point camera at the physical barcode for this item.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Mapping / Pricing Sub-Modal -->
+<div class="modal-overlay" id="mapping-modal" style="z-index: 3001;">
+    <div class="modal-card">
+        <h2 style="margin:0 0 15px 0; color:var(--primary);"><i class="bi bi-link-45deg"></i> Link Item</h2>
+        <p style="font-size:12px; color:#64748b; font-weight:600; margin-bottom:15px;">You scanned Barcode: <strong id="map-scanned-code" style="color:var(--navy); font-family:monospace; font-size:14px;"></strong></p>
+        
+        <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 15px; text-align:left;">
+            <strong id="map-item-name" style="color:var(--navy); font-size:15px; display:block; margin-bottom:4px;"></strong>
+            <span id="map-item-cost" style="color:var(--text-light); font-size:12px; font-weight:700;"></span>
+        </div>
+
+        <div style="text-align:left;">
+            <label>Retail Selling Price (SP) *</label>
+            <input type="number" id="map-sp" class="modal-input" placeholder="₹0.00">
+            
+            <label>Physical Quantity on Shelf <br><span style="font-weight:normal; text-transform:none; color:var(--primary);">(Update only if mapping existing Day-1 stock)</span></label>
+            <input type="number" id="map-qty" class="modal-input" placeholder="Total Qty">
+        </div>
+
+        <button class="btn-main btn-navy" onclick="confirmMapping()" style="margin-bottom:8px;">Save & Link to Shelf</button>
+        <button class="btn-main btn-outline" style="border:1px solid var(--border); color:var(--text-light);" onclick="document.getElementById('mapping-modal').style.display='none'">Cancel</button>
+    </div>
+</div>
+
 <!-- Quick Supplier Modal -->
 <div class="modal-overlay" id="quick-supplier-modal">
     <div class="modal-card">
@@ -399,7 +454,16 @@
     let unsubscribeCatalog = null;
     let currentActiveCatalogItem = null;
     let aiImageFile = null;
-    let aiTaxonomyContext = ""; // Used to inject our taxonomy dict to Gemini
+    let aiTaxonomyContext = "";
+    
+    // Point 1: Accidental Refresh Protection
+    let isExtracting = false;
+    window.addEventListener('beforeunload', function (e) {
+        if (isExtracting) {
+            e.preventDefault();
+            e.returnValue = 'AI Extraction is in progress. Are you sure you want to leave?';
+        }
+    });
 
     function getOperatorName() {
         const storedStaffName = localStorage.getItem("activeStaffName");
@@ -418,9 +482,22 @@
                 await loadSuppliers(); 
                 setupCalculators(); 
                 restoreDraftState(); 
+                checkPendingExtractions();
             }
         });
     });
+
+    // Handle resumed AI state if page crashed
+    function checkPendingExtractions() {
+        const pendingB64 = localStorage.getItem('pendingAIBill');
+        if (pendingB64) {
+            if (confirm("You have a pending AI bill extraction that didn't finish. Resume?")) {
+                callGeminiAPI(pendingB64, "image/jpeg");
+            } else {
+                localStorage.removeItem('pendingAIBill');
+            }
+        }
+    }
 
     async function loadTaxonomyForAI() {
         try {
@@ -434,7 +511,7 @@
             const paths = new Set();
             combined.forEach(item => {
                 if(item.dept && item.cat) {
-                    paths.add(`${item.dept} > ${item.cat} > ${item.subcat || 'GENERAL'}`);
+                    paths.add(`${item.dept} > ${item.cat}`); // Point 4: Removed subcat
                 }
             });
             aiTaxonomyContext = Array.from(paths).join('\n');
@@ -450,6 +527,7 @@
         };
         localStorage.setItem(`enterStockDraft_${activeUserPhone}`, JSON.stringify(draft));
         document.getElementById('draft-indicator').style.display = 'inline-flex';
+        checkUnpackAlert();
     }
 
     function restoreDraftState() {
@@ -462,6 +540,7 @@
             if (draft.items && draft.items.length > 0) { currentBillItems = draft.items; renderCart(); }
             if(draft.branchId || currentBillItems.length > 0) document.getElementById('draft-indicator').style.display = 'inline-flex';
         }
+        checkUnpackAlert();
     }
 
     function clearDraft() { localStorage.removeItem(`enterStockDraft_${activeUserPhone}`); document.getElementById('draft-indicator').style.display = 'none'; }
@@ -519,39 +598,87 @@
             unsubscribeCatalog = invRef.onSnapshot((snap) => {
                 globalProductCatalog = [];
                 snap.forEach(doc => { globalProductCatalog.push({ docId: doc.id, ...doc.data() }); });
+                checkUnpackAlert(); // Recheck if any pending items hit
             });
         } catch(e) { console.error("Error loading catalog", e); }
+    }
+
+    // Point 3: Client-side Image Compression BEFORE AI Call
+    function compressImage(file, maxWidth, maxHeight, quality) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader(); reader.readAsDataURL(file);
+            reader.onload = event => {
+                const img = new Image(); img.src = event.target.result;
+                img.onload = () => {
+                    let width = img.width; let height = img.height;
+                    if (width > height) { if (width > maxWidth) { height = Math.round(height *= maxWidth / width); width = maxWidth; } } else { if (height > maxHeight) { width = Math.round(width *= maxHeight / height); height = maxHeight; } }
+                    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+                    const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    
+                    // Convert Data URL to Blob for storage later
+                    var byteString = atob(dataUrl.split(',')[1]);
+                    var mimeString = dataUrl.split(',')[0].split(':')[1].split(';')[0];
+                    var ab = new ArrayBuffer(byteString.length);
+                    var ia = new Uint8Array(ab);
+                    for (var i = 0; i < byteString.length; i++) { ia[i] = byteString.charCodeAt(i); }
+                    const blob = new Blob([ab], {type: mimeString});
+                    
+                    resolve({ blob: blob, base64: dataUrl.split(',')[1] });
+                }; img.onerror = error => reject(error);
+            }; reader.onerror = error => reject(error);
+        });
     }
 
     // --- LIVE SECURE AI BILL READER ENGINE ---
     async function processAIBill(input) {
         if (!input.files || !input.files[0]) return;
         aiImageFile = input.files[0];
-        
-        const dataTransfer = new DataTransfer();
-        dataTransfer.items.add(aiImageFile);
-        document.getElementById('bill-image').files = dataTransfer.files;
 
         const btn = input.previousElementSibling;
         const originalHtml = btn.innerHTML;
-        btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Reading Image via AI...`;
+        btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Compressing & Reading...`;
         btn.disabled = true;
+        isExtracting = true; // Block refreshes
 
         try {
-            const base64Image = await new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.readAsDataURL(aiImageFile);
-                reader.onload = () => resolve(reader.result.split(',')[1]);
-                reader.onerror = error => reject(error);
-            });
+            // Compress Image Heavy Lifting BEFORE API call
+            const { blob, base64 } = await compressImage(aiImageFile, 1200, 1200, 0.7);
+            
+            // Set the compressed file into the archived input
+            const dataTransfer = new DataTransfer();
+            const compressedFile = new File([blob], "bill.jpg", { type: "image/jpeg" });
+            dataTransfer.items.add(compressedFile);
+            document.getElementById('bill-image').files = dataTransfer.files;
 
+            // Backup base64 to local storage in case of crash
+            localStorage.setItem('pendingAIBill', base64);
+            
+            await callGeminiAPI(base64, "image/jpeg");
+
+        } catch (error) {
+            console.error("Compression/AI Error:", error);
+            alert("Process Failed. Please ensure the image is clear and try again.\n\nError: " + error.message);
+        } finally {
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+            input.value = ""; 
+            isExtracting = false;
+        }
+    }
+
+    async function callGeminiAPI(base64Image, mimeType) {
+        try {
             const extractBill = firebase.functions().httpsCallable('extractBill');
             const result = await extractBill({ 
                 image: base64Image, 
-                mimeType: aiImageFile.type,
+                mimeType: mimeType,
                 taxonomyContext: aiTaxonomyContext
             });
 
+            // Clear backup storage on success
+            localStorage.removeItem('pendingAIBill');
+            
             const extractedData = result.data;
 
             document.getElementById('ai-sup-name').value = extractedData.supplier?.name || "";
@@ -572,14 +699,9 @@
 
             renderAiTable(extractedData.items || []);
             autoSaveDraft();
-
+            
         } catch (error) {
-            console.error("AI Error:", error);
-            alert("AI Extraction Failed: Please ensure the image is clear and try again.\n\nError: " + error.message);
-        } finally {
-            btn.innerHTML = originalHtml;
-            btn.disabled = false;
-            input.value = ""; 
+            throw error;
         }
     }
 
@@ -590,23 +712,19 @@
             grandTotal += item.total;
             
             // Database-First Smart Matching Rule:
-            // Check if this item exists in catalog. If found, inherit database unit.
-            // If new, use extracted unit from AI or leave blank if none found.
             const existingMatch = globalProductCatalog.find(p => p.name.toUpperCase().trim() === item.name.toUpperCase().trim());
             const resolvedUnit = existingMatch ? (existingMatch.unit || "") : (item.unit ? item.unit.toUpperCase().trim() : "");
 
             const tr = document.createElement('tr');
             
-            // Attach AI extracted Taxonomy & Pricing for Day 0 Initialization
             tr.dataset.aiMrp = item.mrp || 0;
-            tr.dataset.aiDept = item.department || "";
+            tr.dataset.aiDept = item.department || "General";
             tr.dataset.aiCat = item.category || "";
-            tr.dataset.aiSubcat = item.subCategory || "";
 
             tr.innerHTML = `
                 <td><textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)">${item.name}</textarea></td>
                 <td><input type="number" class="ai-qty" value="${item.qty}" oninput="calcAiRow(this)" step="any"></td>
-                <td><input type="text" class="ai-unit" value="${resolvedUnit}" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
+                <td><input type="text" class="ai-unit" list="unit-options" value="${resolvedUnit}" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
                 <td><input type="number" class="ai-cost" value="${item.costPer}" oninput="calcAiRow(this)" step="any"></td>
                 <td><input type="number" class="ai-gst" value="${item.gstRate}"></td>
                 <td><input type="text" class="ai-hsn" value="${item.hsn}"></td>
@@ -623,24 +741,18 @@
         document.getElementById('ai-table-modal').style.display = 'flex';
     }
 
-    window.autoGrowTextarea = function(el) {
-        el.style.height = 'auto';
-        el.style.height = (el.scrollHeight) + 'px';
-    };
-
     window.addAiRow = function() {
         const tbody = document.getElementById('ai-table-body');
         const tr = document.createElement('tr');
         
         tr.dataset.aiMrp = 0;
-        tr.dataset.aiDept = "GENERAL";
+        tr.dataset.aiDept = "General";
         tr.dataset.aiCat = "";
-        tr.dataset.aiSubcat = "";
 
         tr.innerHTML = `
             <td><textarea class="ai-name" rows="1" placeholder="Item Name" oninput="autoGrowTextarea(this)"></textarea></td>
             <td><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)" step="any"></td>
-            <td><input type="text" class="ai-unit" value="" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
+            <td><input type="text" class="ai-unit" list="unit-options" value="" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
             <td><input type="number" class="ai-cost" value="0" oninput="calcAiRow(this)" step="any"></td>
             <td><input type="number" class="ai-gst" value="0"></td>
             <td><input type="text" class="ai-hsn" value=""></td>
@@ -711,7 +823,6 @@
             const aiMrp = parseFloat(tr.dataset.aiMrp) || 0;
             const aiDept = tr.dataset.aiDept || "General";
             const aiCat = tr.dataset.aiCat || "";
-            const aiSubcat = tr.dataset.aiSubcat || "";
             
             if(name && qty > 0) {
                 const existing = globalProductCatalog.find(p => p.name.toUpperCase().trim() === name.toUpperCase().trim());
@@ -726,7 +837,6 @@
                     msp: existing ? existing.msp : aiMrp,
                     department: existing ? existing.department : aiDept,
                     category: existing ? existing.category : aiCat,
-                    subCategory: existing ? existing.subCategory : aiSubcat,
                     expiryDate: ""
                 });
                 addedCount++;
@@ -896,6 +1006,20 @@
         currentBillItems.push(item); renderCart(); clearSelection(); autoSaveDraft();
     }
 
+    function checkUnpackAlert() {
+        // Point 6: Only check local catalog and pending items in current cart
+        const pendingInCart = currentBillItems.filter(i => i.barcode?.startsWith('PENDING') || !i.msp || parseFloat(i.msp) === 0);
+        const pendingInCatalog = globalProductCatalog.filter(i => i.barcode?.startsWith('PENDING') || !i.msp || parseFloat(i.msp) === 0);
+        const totalPending = pendingInCart.length + pendingInCatalog.length;
+        const alertBar = document.getElementById('unpack-alert');
+        if(totalPending > 0) { 
+            alertBar.style.display = 'flex'; 
+            document.getElementById('unpack-count').innerText = totalPending; 
+        } else { 
+            alertBar.style.display = 'none'; 
+        }
+    }
+
     function renderCart() {
         const list = document.getElementById('item-list'); list.innerHTML = ""; let grandTotal = 0;
         currentBillItems.forEach(item => {
@@ -916,6 +1040,7 @@
         });
         document.getElementById('grand-total').innerText = `Total: ₹${grandTotal.toFixed(2)}`;
         if(currentBillItems.length === 0) list.innerHTML = '<p style="text-align: center; color: #94a3b8; font-size: 14px; font-weight:600; padding:20px 0;">No items added yet.</p>';
+        checkUnpackAlert();
     }
 
     function removeItem(id) { currentBillItems = currentBillItems.filter(i => i.id !== id); renderCart(); autoSaveDraft(); }
@@ -938,22 +1063,6 @@
         window.scrollTo({ top: document.getElementById('active-entry-block').offsetTop - 50, behavior: 'smooth' });
     }
 
-    function compressImage(file, maxWidth, maxHeight, quality) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader(); reader.readAsDataURL(file);
-            reader.onload = event => {
-                const img = new Image(); img.src = event.target.result;
-                img.onload = () => {
-                    let width = img.width; let height = img.height;
-                    if (width > height) { if (width > maxWidth) { height = Math.round(height *= maxWidth / width); width = maxWidth; } } else { if (height > maxHeight) { width = Math.round(width *= maxHeight / height); height = maxHeight; } }
-                    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
-                    const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
-                    canvas.toBlob(blob => { resolve(blob); }, 'image/jpeg', quality);
-                }; img.onerror = error => reject(error);
-            }; reader.onerror = error => reject(error);
-        });
-    }
-
     async function saveWholeBill() {
         if (currentBillItems.length === 0) return alert("Add items to the bill first.");
         const branchId = document.getElementById('branch-select').value; const supplierId = document.getElementById('supplier-select').value; const billNum = document.getElementById('bill-num').value.trim(); const fileInput = document.getElementById('bill-image').files[0];
@@ -963,7 +1072,8 @@
 
         try {
             const db = firebase.firestore(); let imageUrl = "";
-            if (fileInput) { try { const compressedBlob = await compressImage(fileInput, 1200, 1200, 0.7); const storageRef = firebase.storage().ref(`bills/${activeUserPhone}/${Date.now()}_bill.jpg`); await storageRef.put(compressedBlob); imageUrl = await storageRef.getDownloadURL(); } catch (imgErr) {} }
+            // Already compressed earlier via processAIBill. If manual upload, upload raw. 
+            if (fileInput) { try { const storageRef = firebase.storage().ref(`bills/${activeUserPhone}/${Date.now()}_bill.jpg`); await storageRef.put(fileInput); imageUrl = await storageRef.getDownloadURL(); } catch (imgErr) {} }
 
             const grandTotal = currentBillItems.reduce((sum, item) => sum + item.totalCost, 0); const printedBillDate = document.getElementById('bill-date').value || new Date().toISOString().split('T')[0]; const systemEntryDate = new Date().toISOString(); const operatorName = getOperatorName(); const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
 
@@ -975,14 +1085,12 @@
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
                 const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
                 
-                // Inherit existing values OR the ones AI predicted on Day 0
                 let masterData = { 
                     barcode: item.barcode, 
                     name: item.name, 
                     hsnCode: item.hsnCode || "", 
                     department: existingItem?.department || item.department || "General", 
                     category: existingItem?.category || item.category || "", 
-                    subCategory: existingItem?.subCategory || item.subCategory || "", 
                     unit: item.unit, 
                     costPer: item.costPer, 
                     msp: item.msp, 
@@ -995,7 +1103,6 @@
                 if (existingItem) {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
                     
-                    // Implementing MAC (Moving Average Cost)
                     const oldQty = parseFloat(existingItem.qty) || 0;
                     const oldCp = parseFloat(existingItem.costPer) || 0;
                     const newQty = parseFloat(item.qty);
@@ -1021,7 +1128,6 @@
                         ...item, 
                         department: item.department || "General", 
                         category: item.category || "", 
-                        subCategory: item.subCategory || "",
                         supplierId, 
                         billNum: billNum || "N/A", 
                         isSystemBarcode: isSystemBarcode, 
@@ -1033,6 +1139,126 @@
         } catch (e) { console.error(e); alert("Database Error: " + e.message); btn.innerHTML = "SAVE COMPLETE BILL"; btn.disabled = false; }
     }
 
+    // --- POINT 6: REVERSED UNPACK FLOW ---
+    window.openUnpackMode = function() {
+        const modal = document.getElementById('unpack-modal');
+        const listContainer = document.getElementById('unpack-list-container');
+        document.getElementById('unpack-scanner-box').style.display = 'none';
+        
+        let pendingInCart = currentBillItems.filter(i => i.barcode?.startsWith('PENDING') || !i.msp || parseFloat(i.msp) === 0);
+        let pendingInCatalog = globalProductCatalog.filter(i => i.barcode?.startsWith('PENDING') || !i.msp || parseFloat(i.msp) === 0);
+        let allPending = [...pendingInCart, ...pendingInCatalog];
+        
+        if(allPending.length === 0) { alert("No pending items found. Your shelf is fully mapped!"); return; }
+
+        let html = '';
+        allPending.forEach(item => {
+            html += `
+                <div class="unpack-list-item">
+                    <div>
+                        <strong style="color:var(--navy); font-size:14px;">${item.name}</strong><br>
+                        <span style="font-size:11px; color:#64748b;">Qty: ${item.qty} | CP: ₹${item.costPer}</span>
+                    </div>
+                    <button onclick="activateScannerForItem('${item.docId || item.id}')" style="background:var(--navy); border:none; color:white; padding:8px 12px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer;" title="Scan Barcode"><i class="bi bi-upc-scan"></i> Scan</button>
+                </div>`;
+        });
+        listContainer.innerHTML = `<h3 style="margin:0 0 10px 0; font-size:14px; color:var(--navy);">Select Item to Scan</h3>` + html;
+        listContainer.style.display = 'block';
+        modal.style.display = 'flex';
+    };
+
+    window.activateScannerForItem = function(id) {
+        let item = currentBillItems.find(i => i.id === id) || globalProductCatalog.find(i => i.docId === id);
+        if(!item) return;
+        
+        unpackingItemObj = item;
+        document.getElementById('unpack-list-container').style.display = 'none';
+        document.getElementById('unpack-scanner-box').style.display = 'block';
+        document.getElementById('unpack-scanning-item-name').innerText = item.name;
+
+        if (!html5QrCodeUnpack) html5QrCodeUnpack = new Html5Qrcode("reader-unpack");
+        html5QrCodeUnpack.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 100 } }, (decodedText) => { handleUnpackScanSuccess(decodedText); }, (errorMessage) => { }).catch(err => { console.warn(err); });
+    };
+
+    window.cancelUnpackScan = function() {
+        if (html5QrCodeUnpack && html5QrCodeUnpack.isScanning) html5QrCodeUnpack.stop();
+        document.getElementById('unpack-scanner-box').style.display = 'none';
+        document.getElementById('unpack-list-container').style.display = 'block';
+    };
+
+    window.closeUnpackMode = function() { 
+        if (html5QrCodeUnpack && html5QrCodeUnpack.isScanning) html5QrCodeUnpack.stop(); 
+        document.getElementById('unpack-modal').style.display = 'none'; 
+    };
+
+    window.handleUnpackScanSuccess = function(barcode) {
+        if (html5QrCodeUnpack && html5QrCodeUnpack.isScanning) html5QrCodeUnpack.stop(); 
+        
+        const existing = globalProductCatalog.find(i => i.barcode === barcode && !i.barcode.startsWith('PENDING'));
+        if(existing && existing.msp > 0) { alert("This item is already mapped and priced: " + existing.name); return; }
+
+        document.getElementById('map-scanned-code').innerText = barcode;
+        document.getElementById('map-item-name').innerText = unpackingItemObj.name;
+        document.getElementById('map-item-cost').innerText = `Purchase Cost: ₹${unpackingItemObj.costPer} | Qty: ${unpackingItemObj.qty}`;
+        document.getElementById('map-sp').value = unpackingItemObj.msp || ""; 
+        document.getElementById('map-qty').value = unpackingItemObj.qty || 0; 
+        
+        document.getElementById('unpack-modal').style.display = 'none';
+        document.getElementById('mapping-modal').style.display = 'flex';
+    };
+
+    window.confirmMapping = async function() {
+        const barcode = document.getElementById('map-scanned-code').innerText; 
+        const sp = parseFloat(document.getElementById('map-sp').value); 
+        const qty = parseFloat(document.getElementById('map-qty').value); 
+        
+        if(isNaN(sp) || sp <= 0) return alert("Valid Selling Price is mandatory.");
+        
+        // If it's a cart item, update cart directly instead of Firestore
+        const cartIndex = currentBillItems.findIndex(i => i.id === (unpackingItemObj.id || unpackingItemObj.docId));
+        if (cartIndex !== -1) {
+            currentBillItems[cartIndex].barcode = barcode;
+            currentBillItems[cartIndex].msp = sp;
+            document.getElementById('mapping-modal').style.display = 'none';
+            renderCart();
+            autoSaveDraft();
+            setTimeout(() => { openUnpackMode(); }, 300);
+            return;
+        }
+
+        // If it's a catalog item, update Firestore
+        try {
+            const branchId = document.getElementById('filter-branch').value; const db = firebase.firestore(); const batch = db.batch();
+            const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(unpackingItemObj.docId);
+            
+            batch.update(invRef, { 
+                barcode: barcode, 
+                msp: sp, 
+                qty: isNaN(qty) ? unpackingItemObj.qty : qty, 
+                lastUpdated: new Date().toISOString() 
+            });
+            
+            const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(barcode);
+            batch.set(masterRef, { 
+                barcode: barcode, 
+                name: unpackingItemObj.name, 
+                costPer: unpackingItemObj.costPer, 
+                msp: sp, 
+                department: unpackingItemObj.department || "General",
+                category: unpackingItemObj.category || "",
+                unit: unpackingItemObj.unit || 'PCS', 
+                lastUpdated: new Date().toISOString() 
+            }, {merge: true});
+            
+            if(unpackingItemObj.barcode.startsWith('PENDING')) { const oldMasterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(unpackingItemObj.barcode); batch.delete(oldMasterRef); }
+
+            await batch.commit();
+            document.getElementById('mapping-modal').style.display = 'none';
+            setTimeout(() => { openUnpackMode(); }, 300);
+        } catch(e) { alert("Error mapping: " + e.message); }
+    };
+
+    // ... (Keep existing Quick Supplier, StartScanner, etc.)
     function handleSupplierDropdown() { const select = document.getElementById('supplier-select'); if (select.value === 'QUICK_ADD') { document.getElementById('quick-supplier-modal').style.display = 'flex'; select.selectedIndex = 0; } }
     
     function closeQuickSupplier() { 
@@ -1046,7 +1272,6 @@
         const name = document.getElementById('quick-sup-name').value.trim(); 
         const gst = document.getElementById('quick-sup-gst').value.trim(); 
         const phone = document.getElementById('quick-sup-phone').value.trim(); 
-        
         if (!name) return alert("Business Name is mandatory.");
         
         const btn = document.getElementById('btn-quick-sup'); btn.innerText = "SAVING..."; btn.disabled = true;
