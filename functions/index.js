@@ -42,6 +42,8 @@ exports.extractBill = onCall(async (request) => {
         const data = request.data;
         const base64Image = data.image;
         const mimeType = data.mimeType;
+        // NEW: Accept taxonomy context from frontend
+        const taxonomyContext = data.taxonomyContext || "No taxonomy provided.";
         
         const apiKey = "AIzaSyDISD49PETgSqatyTQ8fS2DdMoDfc5kH4Y"; 
 
@@ -49,20 +51,40 @@ exports.extractBill = onCall(async (request) => {
             throw new Error('Image data is missing from the request.');
         }
 
+        // UPGRADED PROMPT: Enforcing Categories, Units, and MRP
         const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image. Different wholesalers use completely different layouts, column headers, and abbreviations.
 
 Dynamically locate the table headers and parse the rows accurately regardless of layout differences.
 
+CRITICAL RULES:
+1. Strictly use "Billed Qty" (ignore Shipped or Alt Qty).
+2. For the "unit", look for unit abbreviations or packaging text in a "per" column, next to the rate, or embedded directly inside the item description (e.g., kg, gm, pcs, pkt, box, tin, bag). If an item is sold by weight or packet, extract that exact unit text. Never blindly assume PCS.
+3. Calculate costPer if it is missing but total and qty are present.
+4. Extract the "MRP" (Maximum Retail Price) if it is printed anywhere on the row. If not found, output 0.
+5. I am providing you with my store's existing Taxonomy Dictionary. You MUST categorize each item by picking the best matching Department, Category, and Sub-Category from this list. If nothing matches, leave them blank. Do not invent new categories.
+
+EXISTING STORE TAXONOMY:
+${taxonomyContext}
+
 Extract the details into this exact JSON structure. Do NOT include any markdown, backticks, or extra text. Return ONLY the JSON object.
-- Strictly use "Billed Qty" (ignore Shipped or Alt Qty).
-- For the "unit", look for unit abbreviations or packaging text in a "per" column, next to the rate, or embedded directly inside the item description (e.g., kg, gm, pcs, pkt, box, tin, bag). If an item is sold by weight or packet, extract that exact unit text. Never blindly assume PCS for items like spices, flour, or loose goods.
-- Calculate costPer if it is missing but total and qty are present.
 
 {
     "supplier": { "name": "Extract business name", "gst": "Extract 15-digit GSTIN if present", "phone": "Extract phone if present", "state": "Extract state name" },
     "billInfo": { "billNum": "Extract invoice number", "billDate": "YYYY-MM-DD" },
     "items": [
-        { "name": "Exact item name", "qty": number, "unit": "Extract unit or packaging text from bill (e.g. kg, pkt, pcs, box, gm)", "costPer": number, "gstRate": number, "hsn": "string", "total": number }
+        { 
+            "name": "Exact item name", 
+            "qty": number, 
+            "unit": "Extract unit or packaging text", 
+            "costPer": number, 
+            "mrp": number,
+            "gstRate": number, 
+            "hsn": "string", 
+            "total": number,
+            "department": "Matched from Taxonomy or blank",
+            "category": "Matched from Taxonomy or blank",
+            "subCategory": "Matched from Taxonomy or blank"
+        }
     ]
 }`;
 
