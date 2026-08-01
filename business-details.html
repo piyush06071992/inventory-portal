@@ -177,6 +177,11 @@
                 <input type="text" id="tax-tan" class="form-control-custom" maxlength="10" placeholder="10-Char TAN" oninput="cleanAlphanumeric(this, 10)" style="text-transform: uppercase; font-family: monospace; font-weight: 700;">
             </div>
         </div>
+        
+        <div class="form-group">
+            <label>FSSAI License Number <span style="color: #64748b; font-weight: 600; text-transform: none;">(Optional)</span></label>
+            <input type="text" id="tax-fssai" class="form-control-custom" maxlength="14" placeholder="14-Digit FSSAI" inputmode="numeric" oninput="cleanNumeric(this, 14)" style="font-family: monospace; font-weight: 700;">
+        </div>
 
         <div class="form-group">
             <label>Registered Billing UPI IDs</label>
@@ -373,6 +378,7 @@
                             document.getElementById('biz-pin').value = profile.pinCode || '';
                             document.getElementById('tax-gst').value = profile.gstNumber || '';
                             document.getElementById('tax-tan').value = profile.tanNumber || '';
+                            document.getElementById('tax-fssai').value = profile.fssaiNumber || '';
                             
                             if (profile.owners && profile.owners.length > 0) {
                                 profile.owners.forEach(owner => addOwnerField(owner));
@@ -467,6 +473,7 @@
         const drugLicenseVal = document.getElementById('drug-license-num').value.trim().toUpperCase();
         const gstVal = document.getElementById('tax-gst').value.trim().toUpperCase();
         const tanVal = document.getElementById('tax-tan').value.trim().toUpperCase();
+        const fssaiVal = document.getElementById('tax-fssai').value.trim();
         const pinVal = document.getElementById('biz-pin').value.trim();
 
         const updatedProfileData = {
@@ -479,6 +486,7 @@
             pinCode: pinVal,
             gstNumber: gstVal,
             tanNumber: tanVal,
+            fssaiNumber: fssaiVal,
             drugLicenseNumber: drugLicenseVal,
             upiIds: upiArray,
             invoiceTerms: termsArray,
@@ -513,6 +521,12 @@
         if (tanVal && tanVal.length !== 10) {
             alert("ERROR: Invalid TAN Number! As per Income Tax Department rules, a TAN must be exactly 10 alphanumeric characters.");
             document.getElementById('tax-tan').focus();
+            return;
+        }
+
+        if (fssaiVal && fssaiVal.length !== 14) {
+            alert("ERROR: Invalid FSSAI Number! An FSSAI license number must be exactly 14 numeric digits.");
+            document.getElementById('tax-fssai').focus();
             return;
         }
 
