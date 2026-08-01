@@ -605,6 +605,13 @@
 
     function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem.value = inputElem.value.toUpperCase().replace(/\s{2,}/g, ' ').trim(); }
 
+    window.extractVolumeFromName = function(name) {
+        if (!name) return null;
+        const regex = /(\d+(?:\.\d+)?\s*(?:KG|GMS|GM|L|LITRE|ML|PCS))/i;
+        const match = name.match(regex);
+        return match ? match[1].toUpperCase() : null;
+    };
+
     async function loadMasterTaxonomy() {
         try {
             const masterDoc = await firebase.firestore().collection('admin_settings').doc('master_taxonomy').get();
@@ -804,9 +811,13 @@
 
         let html = '';
         pendingItems.forEach(item => {
+            let taxonomyMeta = "";
+            if (item.department || item.category) {
+                taxonomyMeta = ` | <i class="bi bi-robot" style="color:var(--primary);"></i> ${item.department||''} > ${item.category||''}`;
+            }
             html += `
                 <div class="unpack-list-item">
-                    <div><strong style="color:var(--navy); font-size:14px;">${item.name}</strong><br><span style="font-size:11px; color:#64748b;">DB Qty: ${item.qty} | CP: ₹${item.costPer}</span></div>
+                    <div><strong style="color:var(--navy); font-size:14px;">${item.name}</strong><br><span style="font-size:11px; color:#64748b;">DB Qty: ${item.qty} | CP: ₹${item.costPer}${taxonomyMeta}</span></div>
                     <div><button onclick="assignAutoBarcode('${item.docId}')" style="background:#fef3c7; border:1px solid #fde68a; color:#d97706; padding:6px 10px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer;" title="If item has no physical barcode">Auto-Code</button></div>
                 </div>`;
         });
@@ -843,6 +854,15 @@
         if(!docId) return; const item = rawInventory.find(i => i.docId === docId); unpackingItemObj = item;
         document.getElementById('map-item-cost').innerText = `Purchase Cost: ₹${item.costPer} | Bill Qty: ${item.qty}`;
         document.getElementById('map-sp').value = item.msp || ""; document.getElementById('map-qty').value = item.qty || 0; 
+        
+        // Auto-select AI predicted category
+        const catSelect = document.getElementById('map-cat');
+        if (item.category && [...catSelect.options].some(o => o.value === item.category)) {
+            catSelect.value = item.category;
+        } else if (item.category) {
+            catSelect.innerHTML += `<option value="${item.category}">${item.category}</option>`;
+            catSelect.value = item.category;
+        }
     };
 
     window.confirmMapping = async function() {
@@ -852,10 +872,33 @@
         try {
             const branchId = document.getElementById('filter-branch').value; const db = firebase.firestore(); const batch = db.batch();
             const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(docId);
-            batch.update(invRef, { barcode: barcode, msp: sp, qty: isNaN(qty) ? unpackingItemObj.qty : qty, category: cat || unpackingItemObj.category, lastUpdated: new Date().toISOString() });
+            
+            const finalDept = unpackingItemObj.department || "General";
+            const finalCat = cat || unpackingItemObj.category || "";
+            const finalSubcat = unpackingItemObj.subCategory || "";
+
+            batch.update(invRef, { 
+                barcode: barcode, 
+                msp: sp, 
+                qty: isNaN(qty) ? unpackingItemObj.qty : qty, 
+                department: finalDept,
+                category: finalCat,
+                subCategory: finalSubcat,
+                lastUpdated: new Date().toISOString() 
+            });
             
             const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(barcode);
-            batch.set(masterRef, { barcode: barcode, name: unpackingItemObj.name, costPer: unpackingItemObj.costPer, msp: sp, category: cat || unpackingItemObj.category, unit: unpackingItemObj.unit, lastUpdated: new Date().toISOString() }, {merge: true});
+            batch.set(masterRef, { 
+                barcode: barcode, 
+                name: unpackingItemObj.name, 
+                costPer: unpackingItemObj.costPer, 
+                msp: sp, 
+                department: finalDept,
+                category: finalCat,
+                subCategory: finalSubcat, 
+                unit: unpackingItemObj.unit || 'PCS', 
+                lastUpdated: new Date().toISOString() 
+            }, {merge: true});
             
             if(unpackingItemObj.barcode.startsWith('PENDING')) { const oldMasterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(unpackingItemObj.barcode); batch.delete(oldMasterRef); }
 
@@ -876,7 +919,11 @@
         const catSelect = document.getElementById('map-cat'); catSelect.innerHTML = '<option value="">General</option>';
         const uniqueCats = [...new Set(getCombinedTaxonomy().map(i => i.cat).filter(Boolean))];
         uniqueCats.sort().forEach(c => { catSelect.innerHTML += `<option value="${c}">${c}</option>`; });
-        
+        if (unpackingItemObj.category) {
+            if (![...catSelect.options].some(o => o.value === unpackingItemObj.category)) catSelect.innerHTML += `<option value="${unpackingItemObj.category}">${unpackingItemObj.category}</option>`;
+            catSelect.value = unpackingItemObj.category;
+        }
+
         document.getElementById('mapping-modal').style.display = 'flex';
     };
 
@@ -913,8 +960,6 @@
     function closeItemDetailsModal() { document.getElementById('item-details-modal').style.display = 'none'; }
 
     function getCombinedTaxonomy() { return [...masterTaxonomyList, ...localShopTaxonomy]; }
-
-    window.saveGoldRate = function() { const rate = document.getElementById('global-gold-rate').value; if(rate) { localStorage.setItem('todayGoldRate', rate); alert("Today's Base Rate saved: ₹" + rate + " per gram."); if(document.getElementById('blueprint-modal').style.display === 'flex') updateJewelleryMath(); } };
 
     window.updateJewelleryMath = function() {
         const isJewelry = document.getElementById('bp-dept').value === 'JEWELLERY'; if (!isJewelry) return;
@@ -1039,7 +1084,6 @@
         const item = rawInventory.find(i => i.barcode === barcode);
         if (item) { openBlueprintModal(item.docId); document.getElementById('bp-barcode').value = item.barcode; return; }
         
-        // Removed fetchFromOpenData(). If it's not in local inventory, we check master taxonomy.
         const masterMatch = getCombinedTaxonomy().find(i => i.barcode === barcode);
         if (masterMatch) {
             document.getElementById('bp-name').value = masterMatch.productName || masterMatch.name || "";
@@ -1075,6 +1119,8 @@
         };
     }
 
+    function generateStrictNumericSku() { return Math.floor(1000000000000 + Math.random() * 9000000000000).toString(); }
+
     function openBlueprintModal(docId = null) {
         editingBlueprintId = docId; const modal = document.getElementById('blueprint-modal'); if (!modal) return; populateDeptDropdown();
         const saveAsNewBtn = document.getElementById('btn-save-as-new'); const saveBlueprintBtn = document.getElementById('btn-save-blueprint'); const deleteContainer = document.getElementById('delete-btn-container');
@@ -1095,11 +1141,49 @@
                 onItemTypeChange();
                 const stdToolkit = document.getElementById('packaging-toolkit'); const jewToolkit = document.getElementById('jewellery-toolkit');
                 if (item.department === 'JEWELLERY') { if (stdToolkit) stdToolkit.style.display = 'none'; if (jewToolkit) jewToolkit.style.display = 'block'; setVal('bp-purity', item.purity || "22K"); setVal('bp-gross-wt', item.grossWt || ""); setVal('bp-stone-wt', item.stoneWt || "0"); setVal('bp-net-wt', item.netWt || ""); setVal('bp-making-charge', item.makingCharge || ""); setVal('bp-making-type', item.makingType || "PER_GRAM"); } else { if (stdToolkit) stdToolkit.style.display = 'block'; if (jewToolkit) jewToolkit.style.display = 'none'; }
-                if(item.department) { const deptEl = document.getElementById('bp-dept'); if(deptEl) { if(!Array.from(deptEl.options).some(o => o.value === item.department)) deptEl.add(new Option(item.department, item.department)); deptEl.value = item.department; } updateCatDropdown();
-                    if(item.category) { const catEl = document.getElementById('bp-cat'); if(catEl) { if(!Array.from(catEl.options).some(o => o.value === item.category)) catEl.add(new Option(item.category, item.category)); catEl.disabled = false; catEl.value = item.category; } updateSubcatDropdown();
-                        if(item.subCategory) { const subcatEl = document.getElementById('bp-subcat'); if(subcatEl) { if(!Array.from(subcatEl.options).some(o => o.value === item.subCategory)) subcatEl.add(new Option(item.subCategory, item.subCategory)); subcatEl.disabled = false; subcatEl.value = item.subCategory; } renderSmartTemplate();
-                            const paramsContainer = document.getElementById('bp-dynamic-params'); if(paramsContainer && !document.getElementById('params-grid')) { paramsContainer.style.display = 'block'; paramsContainer.innerHTML = '<div class="resp-grid-3" id="params-grid"></div>'; }
-                            if(item.customParams) { Object.keys(item.customParams).forEach(key => { const cleanKeyId = key.replace(/[^a-zA-Z0-9]/g, '_'); if(!document.getElementById(`bp-param-${cleanKeyId}`)) injectParamSelect(key); const el = document.getElementById(`bp-param-${cleanKeyId}`); if(el) { let exists = false; for(let i=0; i<el.options.length; i++) { if(el.options[i].value === item.customParams[key]) exists = true; } if(!exists) el.add(new Option(item.customParams[key], item.customParams[key])); el.value = item.customParams[key]; } }); }
+                
+                if(item.department) { 
+                    const deptEl = document.getElementById('bp-dept'); 
+                    if(deptEl) { if(!Array.from(deptEl.options).some(o => o.value === item.department)) deptEl.add(new Option(item.department, item.department)); deptEl.value = item.department; } 
+                    updateCatDropdown();
+                    
+                    if(item.category) { 
+                        const catEl = document.getElementById('bp-cat'); 
+                        if(catEl) { if(!Array.from(catEl.options).some(o => o.value === item.category)) catEl.add(new Option(item.category, item.category)); catEl.disabled = false; catEl.value = item.category; } 
+                        updateSubcatDropdown();
+                        
+                        if(item.subCategory) { 
+                            const subcatEl = document.getElementById('bp-subcat'); 
+                            if(subcatEl) { if(!Array.from(subcatEl.options).some(o => o.value === item.subCategory)) subcatEl.add(new Option(item.subCategory, item.subCategory)); subcatEl.disabled = false; subcatEl.value = item.subCategory; } 
+                            renderSmartTemplate();
+                            
+                            // Regex AI Combo
+                            if (!item.customParams || Object.keys(item.customParams).length === 0) {
+                                const detectedVol = extractVolumeFromName(item.name);
+                                if (detectedVol) {
+                                    if (!item.customParams) item.customParams = {};
+                                    item.customParams['VOLUME'] = detectedVol;
+                                }
+                            }
+
+                            const paramsContainer = document.getElementById('bp-dynamic-params'); 
+                            if(paramsContainer && !document.getElementById('params-grid')) { 
+                                paramsContainer.style.display = 'block'; 
+                                paramsContainer.innerHTML = '<div class="resp-grid-3" id="params-grid"></div>'; 
+                            }
+                            if(item.customParams) { 
+                                Object.keys(item.customParams).forEach(key => { 
+                                    const cleanKeyId = key.replace(/[^a-zA-Z0-9]/g, '_'); 
+                                    if(!document.getElementById(`bp-param-${cleanKeyId}`)) injectParamSelect(key); 
+                                    const el = document.getElementById(`bp-param-${cleanKeyId}`); 
+                                    if(el) { 
+                                        let exists = false; 
+                                        for(let i=0; i<el.options.length; i++) { if(el.options[i].value === item.customParams[key]) exists = true; } 
+                                        if(!exists) el.add(new Option(item.customParams[key], item.customParams[key])); 
+                                        el.value = item.customParams[key]; 
+                                    } 
+                                }); 
+                            }
                         }
                     }
                 }
