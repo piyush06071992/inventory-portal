@@ -1246,6 +1246,89 @@
     function startBlueprintScanner() { document.getElementById('bp-scanner-container').style.display = 'block'; if (!html5QrCodeBlueprint) html5QrCodeBlueprint = new Html5Qrcode("bp-reader"); html5QrCodeBlueprint.start( { facingMode: currentFacingModeBlueprint }, { fps: 10, qrbox: { width: 250, height: 150 } }, (decodedText) => { document.getElementById('bp-barcode').value = decodedText; stopBlueprintScanner(); autoPullItemData(); checkIfItemChanged(); }, (errorMessage) => { } ).catch(err => { if (currentFacingModeBlueprint === "environment") { currentFacingModeBlueprint = "user"; startBlueprintScanner(); } else { alert("Camera Error."); stopBlueprintScanner(); } }); }
     function stopBlueprintScanner() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { document.getElementById('bp-scanner-container').style.display = 'none'; }).catch(err => console.error(err)); } else { document.getElementById('bp-scanner-container').style.display = 'none'; } }
     function switchBlueprintCamera() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { currentFacingModeBlueprint = (currentFacingModeBlueprint === "environment") ? "user" : "environment"; startBlueprintScanner(); }); } }
+
+    // --- MISSING BLUEPRINT HELPERS ADDED HERE ---
+    window.toggleWholesaleFields = function(isChecked) {
+        const fieldsBox = document.getElementById('wholesale-fields-box');
+        const marginRow = document.getElementById('wholesale-margin-row');
+        if (fieldsBox) fieldsBox.style.display = isChecked ? 'grid' : 'none';
+        if (marginRow) marginRow.style.display = isChecked ? 'flex' : 'none';
+        updateProfitCalculations();
+    };
+
+    function updateProfitCalculations() {
+        const cp = parseFloat(document.getElementById('bp-cost')?.value) || 0; 
+        const msp = parseFloat(document.getElementById('bp-msp')?.value) || 0; 
+        const gst = parseFloat(document.getElementById('bp-gst')?.value) || 0;
+        const preTaxMsp = msp / (1 + (gst/100)); 
+        const profit = preTaxMsp - cp; 
+        const margin = preTaxMsp > 0 ? (profit / preTaxMsp) * 100 : 0; 
+        const markup = cp > 0 ? (profit / cp) * 100 : 0;
+        
+        const dispProfit = document.getElementById('disp-profit');
+        const dispMargin = document.getElementById('disp-margin');
+        if (dispProfit) { dispProfit.innerText = `₹${profit.toFixed(2)}`; dispProfit.style.color = profit >= 0 ? "var(--primary)" : "var(--danger)"; }
+        if (dispMargin) { dispMargin.innerText = `${margin.toFixed(1)}% Mg / ${markup.toFixed(1)}% Mk`; dispMargin.style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)"; }
+        
+        const isWholesale = document.getElementById('bp-is-wholesale')?.checked;
+        if (isWholesale) {
+            const wsPrice = parseFloat(document.getElementById('bp-wholesale-price')?.value) || 0; 
+            const preTaxWs = wsPrice / (1 + (gst/100)); 
+            const wsProfit = preTaxWs - cp; 
+            const wsMargin = preTaxWs > 0 ? (wsProfit / preTaxWs) * 100 : 0;
+            
+            const dispWsProfit = document.getElementById('disp-ws-profit');
+            const dispWsMargin = document.getElementById('disp-ws-margin');
+            if (dispWsProfit) { dispWsProfit.innerText = `₹${wsProfit.toFixed(2)}`; dispWsProfit.style.color = wsProfit >= 0 ? "#6b21a8" : "var(--danger)"; }
+            if (dispWsMargin) { dispWsMargin.innerText = `${wsMargin.toFixed(1)}% Mg`; dispWsMargin.style.color = wsProfit >= 0 ? "#6b21a8" : "var(--danger)"; }
+        }
+    }
+
+    window.updateUnitLabels = function(val) { 
+        const el = document.getElementById('lbl-unit-price'); 
+        const elMulti = document.getElementById('lbl-base-unit-multi'); 
+        if (el) el.innerText = val; 
+        if (elMulti) elMulti.innerText = val; 
+    };
+
+    window.syncMrpToMsp = function() {
+        const mrpPrint = document.getElementById('bp-mrp-print')?.value; 
+        const mspInput = document.getElementById('bp-msp');
+        if (mspInput && (!mspInput.value || mspInput.getAttribute('data-synced') === 'true')) { 
+            mspInput.value = mrpPrint; 
+            mspInput.setAttribute('data-synced', 'true'); 
+        }
+    };
+
+    window.onItemTypeChange = function() {
+        const val = document.getElementById('bp-item-type')?.value;
+        const multiSec = document.getElementById('multi-unit-section');
+        const comboSec = document.getElementById('combo-section');
+        if (multiSec) multiSec.style.display = val === 'multi_unit' ? 'block' : 'none';
+        if (comboSec) comboSec.style.display = val === 'combo' ? 'block' : 'none';
+    };
+
+    window.checkIfItemChanged = function() {};
+    window.addNewParameterUI = function() {};
+    window.addComboItemRow = function() {};
+    window.autoPullItemData = function() {};
+    window.updateJewelleryMath = function() {};
+    window.handleDropdownChange = function(level) {
+        if (level === 'dept') updateCatDropdown();
+    };
+    window.injectParamSelect = function() {};
+    window.getCombinedTaxonomy = function() {
+        return [...masterTaxonomyList, ...localShopTaxonomy];
+    };
+    window.captureCurrentFormSnapshot = function() { return {}; };
+    window.saveGoldRate = function() {
+        const rate = document.getElementById('global-gold-rate')?.value;
+        if (rate) localStorage.setItem('todayGoldRate', rate);
+        alert("Gold rate saved!");
+    };
+    window.updatePackPricePreview = function() {};
+    // ---------------------------------------------
+
     window.toggleActionMenu = function(event, docId) {
         event.stopPropagation();
         // Close all other open menus first
