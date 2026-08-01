@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Store Catalog & Order Portal</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        :root { --navy: #0f172a; --primary: #3b82f6; --emerald: #10b981; --danger: #ef4444; --warning: #f59e0b; --text-light: #64748b; --border: #e2e8f0; --bg: #f8fafc; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); margin: 0; padding: 0; color: var(--navy); display: flex; flex-direction: column; min-height: 100dvh; }
+        
+        .store-header { background: white; padding: 16px 20px; border-bottom: 2px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .store-header h1 { margin: 0; font-size: 18px; font-weight: 900; color: var(--navy); }
+        .store-header p { margin: 2px 0 0 0; font-size: 12px; color: var(--text-light); font-weight: 700; }
+
+        .catalog-layout { display: grid; grid-template-columns: 1fr 380px; gap: 20px; max-width: 1300px; margin: 0 auto; width: 100%; padding: 20px; box-sizing: border-box; flex: 1; }
+        @media(max-width: 900px) {
+            .catalog-layout { display: flex; flex-direction: column; padding: 10px; }
+        }
+
+        .catalog-main { display: flex; flex-direction: column; gap: 15px; }
+        .search-bar-wrap { position: relative; }
+        .search-input { width: 100%; padding: 14px 16px 14px 40px; border: 2px solid var(--primary); border-radius: 12px; font-size: 14px; font-weight: 800; outline: none; background: white; box-sizing: border-box; box-shadow: 0 2px 6px rgba(59,130,246,0.1); }
+        .search-icon { position: absolute; left: 14px; top: 15px; color: var(--primary); font-size: 16px; }
+
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+        .product-card { background: white; border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: 0.2s; }
+        .product-card:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(59,130,246,0.08); }
+        .prod-name { font-weight: 900; font-size: 14px; color: var(--navy); margin: 0 0 4px 0; line-height: 1.2; }
+        .prod-price { font-weight: 900; font-size: 16px; color: var(--primary); margin-top: 8px; }
+        .btn-add-prod { background: var(--navy); color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 900; font-size: 12px; cursor: pointer; width: 100%; margin-top: 10px; transition: 0.2s; }
+        .btn-add-prod:active { transform: scale(0.98); }
+
+        /* CART PANEL */
+        .cart-sidebar { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-sizing: border-box; height: fit-content; position: sticky; top: 85px; box-shadow: 0 4px 15px rgba(0,0,0,0.04); }
+        .cart-title { font-size: 16px; font-weight: 900; margin: 0 0 15px 0; border-bottom: 2px solid var(--border); padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .cart-item-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+        
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.7); z-index: 1000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px); }
+        .modal-card { background: white; width: 100%; max-width: 420px; border-radius: 20px; padding: 25px; box-sizing: border-box; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+        .modal-input { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 800; margin-bottom: 12px; box-sizing: border-box; outline: none; }
+        .modal-input:focus { border-color: var(--primary); }
+        .btn-modal { width: 100%; padding: 14px; background: var(--emerald); color: white; border: none; border-radius: 12px; font-weight: 900; font-size: 15px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div id="loading-screen" style="position:fixed; inset:0; background:white; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:900; color:var(--primary);">
+    <i class="bi bi-arrow-repeat bi-spin" style="font-size: 40px; margin-bottom: 15px;"></i> Loading Store Catalog...
+</div>
+
+<div class="store-header">
+    <div>
+        <h1 id="store-title">Store Catalog</h1>
+        <p id="branch-subtitle">Live Inventory</p>
+    </div>
+    <div style="font-weight: 900; font-size: 13px; background: #e0f2fe; color: #0284c7; padding: 6px 12px; border-radius: 8px;">
+        <i class="bi bi-bag-check-fill"></i> <span id="header-item-count">0 Items</span>
+    </div>
+</div>
+
+<div class="catalog-layout">
+    <div class="catalog-main">
+        <div class="search-bar-wrap">
+            <i class="bi bi-search search-icon"></i>
+            <input type="text" id="catalog-search" class="search-input" placeholder="Search products by name..." oninput="renderCatalog()">
+        </div>
+        <div class="products-grid" id="products-grid">
+            <!-- Dynamically populated -->
+        </div>
+    </div>
+
+    <!-- CART SIDEBAR -->
+    <div class="cart-sidebar">
+        <div class="cart-title">
+            <span>Your Order Cart</span>
+            <span id="cart-count-badge" style="font-size: 12px; color: var(--text-light);">0 items</span>
+        </div>
+        <div id="cart-items-box" style="max-height: 250px; overflow-y: auto; margin-bottom: 15px;">
+            <p style="text-align:center; color:var(--text-light); font-weight:700; font-size:13px; margin:20px 0;">Cart is empty.</p>
+        </div>
+        <div style="border-top: 2px dashed var(--border); padding-top: 12px; margin-bottom: 15px;">
+            <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:900; color:var(--navy);">
+                <span>Total Amount:</span>
+                <span id="cart-total-amt">₹0.00</span>
+            </div>
+        </div>
+        <button class="btn-modal" onclick="openCheckoutModal()" id="btn-proceed" disabled style="background:#cbd5e1; cursor:not-allowed;">
+            Proceed to Submit Order ➔
+        </button>
+    </div>
+</div>
+
+<!-- CHECKOUT DETAILS MODAL -->
+<div class="modal-overlay" id="checkout-modal">
+    <div class="modal-card">
+        <button onclick="document.getElementById('checkout-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 5px 0; font-size:22px; font-weight:900; color:var(--navy);">Enter Your Details</h2>
+        <p style="margin:0 0 20px 0; font-size:12px; color:var(--text-light); font-weight:600;">So the shopkeeper knows who placed this order.</p>
+        
+        <label style="display:block; text-align:left; font-size:11px; font-weight:800; color:var(--text-light); margin-bottom:4px;">Your Full Name *</label>
+        <input type="text" id="cust-name" class="modal-input" placeholder="e.g. RAJESH KUMAR" style="text-transform: uppercase;">
+        
+        <label style="display:block; text-align:left; font-size:11px; font-weight:800; color:var(--text-light); margin-bottom:4px;">10-Digit Mobile Number *</label>
+        <input type="tel" id="cust-phone" class="modal-input" placeholder="9876543210" maxlength="10">
+
+        <button class="btn-modal" onclick="submitCustomerOrder()">Submit Order to Shop ➔</button>
+    </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="success-modal">
+    <div class="modal-card">
+        <i class="bi bi-check-circle-fill" style="font-size:60px; color:var(--emerald); display:block; margin-bottom:10px;"></i>
+        <h2 style="margin:0 0 5px 0; font-size:24px; font-weight:900;">Order Submitted!</h2>
+        <p style="margin:0 0 20px 0; font-size:13px; color:var(--text-light); font-weight:700;">Your order has been sent successfully to the shop register.</p>
+        <button class="btn-modal" style="background:var(--navy);" onclick="window.location.reload()">Place Another Order</button>
+    </div>
+</div>
+
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionId = urlParams.get('id');
+    const branchId = urlParams.get('branch');
+    const ownerPhone = urlParams.get('phone');
+
+    let fullInventory = [];
+    let cart = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (!sessionId || !branchId || !ownerPhone) {
+            document.getElementById('loading-screen').innerHTML = `<h3 style="color:red;">Invalid or expired order link.</h3>`;
+            return;
+        }
+
+        try {
+            firebase.initializeApp({ projectId: "business-saarthi" }); // Standard firebase config or auto init
+            const db = firebase.firestore();
+
+            // Fetch company & branch details for title
+            db.collection('companies').doc(ownerPhone).get().then(doc => {
+                if(doc.exists && doc.data().businessName) {
+                    document.getElementById('store-title').innerText = doc.data().businessName;
+                }
+            });
+
+            // Fetch inventory (Single read for the whole catalog)
+            const snap = await db.collection('companies').doc(ownerPhone).collection('branches').doc(branchId).collection('inventory').get();
+            fullInventory = [];
+            snap.forEach(doc => fullInventory.push({ docId: doc.id, ...doc.data() }));
+
+            document.getElementById('loading-screen').style.display = 'none';
+            renderCatalog();
+        } catch(e) {
+            console.error(e);
+            document.getElementById('loading-screen').innerHTML = `<h3 style="color:red;">Failed to load catalog: ${e.message}</h3>`;
+        }
+    });
+
+    function renderCatalog() {
+        const grid = document.getElementById('products-grid');
+        const query = document.getElementById('catalog-search').value.toLowerCase().trim();
+        
+        const filtered = fullInventory.filter(i => {
+            const n = (i.name || "").toLowerCase();
+            return n.includes(query) && parseFloat(i.qty || 0) > 0;
+        });
+
+        if (filtered.length === 0) {
+            grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:var(--text-light); font-weight:800; padding:40px 0;">No items available matching your search.</p>`;
+            return;
+        }
+
+        let html = '';
+        filtered.forEach(item => {
+            const cleanName = item.name.replace(/\s*\([^)]*\)/g, '').trim();
+            const price = parseFloat(item.msp || 0);
+            
+            html += `
+                <div class="product-card">
+                    <div>
+                        <div class="prod-name">${cleanName}</div>
+                        <div style="font-size:11px; color:var(--text-light); font-weight:700;">In Stock: ${item.qty} ${item.unit || 'PCS'}</div>
+                    </div>
+                    <div>
+                        <div class="prod-price">₹${price.toFixed(2)}</div>
+                        <button class="btn-add-prod" onclick="addToCustomerCart('${item.docId}')"><i class="bi bi-cart-plus-fill"></i> Add to Cart</button>
+                    </div>
+                </div>`;
+        });
+        grid.innerHTML = html;
+    }
+
+    function addToCustomerCart(docId) {
+        const item = fullInventory.find(i => i.docId === docId);
+        if (!item) return;
+
+        const exist = cart.find(c => c.docId === docId);
+        if (exist) {
+            if (exist.cartQty < item.qty) exist.cartQty++;
+        } else {
+            cart.push({
+                docId: item.docId,
+                name: item.name,
+                barcode: item.barcode || "",
+                hsnCode: item.hsnCode || "",
+                msp: parseFloat(item.msp || 0),
+                retailPrice: parseFloat(item.msp || 0),
+                costPer: parseFloat(item.costPer || 0),
+                gstRate: parseFloat(item.gstRate || 0),
+                maxQty: parseFloat(item.qty),
+                cartQty: 1,
+                unit: item.unit || 'PCS',
+                isCustom: false,
+                isLoose: false,
+                hasSubUnits: false
+            });
+        }
+        renderCart();
+    }
+
+    function updateCartQty(index, change) {
+        cart[index].cartQty += change;
+        if (cart[index].cartQty <= 0) cart.splice(index, 1);
+        else if (cart[index].cartQty > cart[index].maxQty) cart[index].cartQty = cart[index].maxQty;
+        renderCart();
+    }
+
+    function renderCart() {
+        const box = document.getElementById('cart-items-box');
+        const countBadge = document.getElementById('cart-count-badge');
+        const headerCount = document.getElementById('header-item-count');
+        const btnProceed = document.getElementById('btn-proceed');
+        
+        let totalAmt = 0;
+        let totalCount = 0;
+
+        if (cart.length === 0) {
+            box.innerHTML = `<p style="text-align:center; color:var(--text-light); font-weight:700; font-size:13px; margin:20px 0;">Cart is empty.</p>`;
+            document.getElementById('cart-total-amt').innerText = '₹0.00';
+            countBadge.innerText = '0 items';
+            headerCount.innerText = '0 Items';
+            btnProceed.disabled = true;
+            btnProceed.style.background = '#cbd5e1';
+            btnProceed.style.cursor = 'not-allowed';
+            return;
+        }
+
+        let html = '';
+        cart.forEach((item, index) => {
+            const lineTot = item.msp * item.cartQty;
+            totalAmt += lineTot;
+            totalCount += item.cartQty;
+            const cleanName = item.name.replace(/\s*\([^)]*\)/g, '').trim();
+
+            html += `
+                <div class="cart-item-row">
+                    <div style="flex:1; padding-right:8px;">
+                        <strong style="display:block; font-size:13px; color:var(--navy);">${cleanName}</strong>
+                        <span style="font-size:11px; color:var(--text-light);">₹${item.msp} x ${item.cartQty}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <strong style="color:var(--primary);">₹${lineTot.toFixed(2)}</strong>
+                        <div style="display:flex; align-items:center; background:#f1f5f9; border-radius:6px;">
+                            <button onclick="updateCartQty(${index}, -1)" style="border:none; background:none; width:22px; height:22px; font-weight:900; cursor:pointer;">-</button>
+                            <span style="font-size:12px; font-weight:900; width:18px; text-align:center;">${item.cartQty}</span>
+                            <button onclick="updateCartQty(${index}, 1)" style="border:none; background:none; width:22px; height:22px; font-weight:900; cursor:pointer;">+</button>
+                        </div>
+                    </div>
+                </div>`;
+        });
+
+        box.innerHTML = html;
+        document.getElementById('cart-total-amt').innerText = `₹${totalAmt.toFixed(2)}`;
+        countBadge.innerText = `${totalCount} items`;
+        headerCount.innerText = `${totalCount} Items`;
+        btnProceed.disabled = false;
+        btnProceed.style.background = 'var(--emerald)';
+        btnProceed.style.cursor = 'pointer';
+    }
+
+    function openCheckoutModal() {
+        if (cart.length === 0) return;
+        document.getElementById('checkout-modal').style.display = 'flex';
+    }
+
+    async function submitCustomerOrder() {
+        const name = document.getElementById('cust-name').value.trim().toUpperCase();
+        const phone = document.getElementById('cust-phone').value.trim();
+
+        if (!name || phone.length !== 10) {
+            alert("Please enter your name and a valid 10-digit mobile number.");
+            return;
+        }
+
+        document.getElementById('loading-screen').style.display = 'flex';
+        document.getElementById('loading-screen').innerHTML = `<i class="bi bi-arrow-repeat bi-spin" style="font-size: 40px; margin-bottom: 15px;"></i> Submitting Order...`;
+
+        try {
+            const db = firebase.firestore();
+            let subtotal = cart.reduce((sum, i) => sum + (i.msp * i.cartQty), 0);
+            let totalGst = cart.reduce((sum, i) => {
+                let lineTot = i.msp * i.cartQty;
+                return sum + (lineTot - (lineTot / (1 + (i.gstRate / 100))));
+            }, 0);
+
+            const sessionData = {
+                status: 'SUBMITTED',
+                customerName: name,
+                customerPhone: phone,
+                items: cart,
+                subtotal: subtotal,
+                totalAmount: subtotal,
+                totalGst: totalGst,
+                submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            await db.collection('companies').doc(ownerPhone).collection('branches').doc(branchId).collection('order_sessions').doc(sessionId).set(sessionData, { merge: true });
+
+            document.getElementById('loading-screen').style.display = 'none';
+            document.getElementById('checkout-modal').style.display = 'none';
+            document.getElementById('success-modal').style.display = 'flex';
+        } catch(e) {
+            document.getElementById('loading-screen').style.display = 'none';
+            alert("Failed to submit order: " + e.message);
+        }
+    }
+</script>
+</body>
+</html>
