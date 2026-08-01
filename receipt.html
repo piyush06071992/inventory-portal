@@ -34,7 +34,7 @@
         
         .r-shop-name { font-size: 22px; font-weight: 900; margin: 0 0 4px 0; letter-spacing: -0.5px; }
         .r-meta { font-size: 12px; font-weight: 700; color: var(--text-light); margin: 2px 0; }
-        .r-gstin { font-family: monospace; font-size: 13px; font-weight: 800; color: var(--navy); background: #f1f5f9; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-top: 4px; }
+        .r-compliance-box { background: #f1f5f9; padding: 4px 8px; border-radius: 6px; display: inline-block; margin-top: 6px; font-family: monospace; font-size: 11px; font-weight: 800; color: var(--navy); line-height: 1.4; text-align: left;}
         .r-bill-no { margin: 10px 0 0 0; font-size: 14px; font-weight: 900; color: var(--navy); padding: 4px 8px; background: #f8fafc; border-radius: 6px; display: inline-block; border: 1px solid var(--border); }
         
         /* BUYER DETAILS BLOCK */
@@ -80,7 +80,7 @@
 
         /* PRINT DIRECTIVES TO KILL BROWSER LINKS & FOOTERS */
         @media print {
-            @page { margin: 0; } /* Setting margin to 0 forces browser to drop headers & URLs! */
+            @page { margin: 0; } 
             body { background: white; padding: 0; margin: 0; align-items: flex-start; }
             .receipt-card { box-shadow: none; max-width: 100%; width: 100%; padding: 6mm; margin: 0; }
             .receipt-card.format-a4 { padding: 10mm; }
@@ -136,7 +136,6 @@
             if (cachedSaleString && !forceReload) {
                 try {
                     sale = JSON.parse(cachedSaleString);
-                    console.log("⚡ Loaded from Phone Local Cache (0 Firebase Reads!)");
                 } catch(e) { 
                     localStorage.removeItem(cacheKey); 
                 }
@@ -154,21 +153,22 @@
 
                 sale = saleDoc.data();
                 
-                // Convert Firestore timestamp to standard text so it caches safely without breaking objects
                 if (sale.timestamp && typeof sale.timestamp.toDate === 'function') {
                     sale.cachedDateString = sale.timestamp.toDate().toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
                 }
 
-                // BACKWARDS COMPATIBILITY FALLBACK (For older bills without denormalization)
                 if (!sale.shopName || !sale.invoiceTerms) {
                     const compDoc = await db.collection('companies').doc(companyPhone).get();
                     if (compDoc.exists) {
                         const cData = compDoc.data();
                         sale.shopName = sale.shopName || cData.businessName || "Store";
                         sale.shopGst = sale.shopGst || cData.gstNumber || "";
+                        sale.shopFssai = sale.shopFssai || cData.fssaiNumber || null;
+                        sale.shopDrugLicense = sale.shopDrugLicense || cData.drugLicenseNumber || null;
                         sale.shopAddress = sale.shopAddress || cData.address || "";
                         sale.shopState = sale.shopState || cData.state || "";
                         sale.invoiceTerms = sale.invoiceTerms || cData.invoiceTerms || "";
+                        sale.ownerName = sale.ownerName || (cData.owners && cData.owners.length > 0 ? cData.owners[0] : "Authorized Signatory");
                     }
                     const branchDoc = await db.collection('companies').doc(companyPhone).collection('branches').doc(branchId).get();
                     if (branchDoc.exists && branchDoc.data().branchName) {
@@ -176,20 +176,33 @@
                     }
                 }
 
-                // Save into phone memory for future zero-cost views
                 try {
                     localStorage.setItem(cacheKey, JSON.stringify(sale));
-                } catch(e) { console.warn("Local storage quota full, skipping cache save."); }
+                } catch(e) {}
             }
 
             // --- STEP 3: RENDER INVOICE ---
             const shopName = sale.shopName || "Store";
-            const shopGst = sale.shopGst || "";
             const shopAddress = sale.shopAddress || "";
             const shopState = sale.shopState || "";
             const branchName = sale.branchName || "Main Branch";
+            const ownerName = sale.ownerName || "Authorized Signatory";
             const dateString = sale.cachedDateString || new Date().toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
             let billedBy = sale.staffName || "Admin";
+
+            // Build the dynamic Compliance Box for GST, FSSAI, and Drug License
+            let complianceHtml = "";
+            let hasCompliance = false;
+            let complianceDetails = [];
+            
+            if (sale.shopGst) complianceDetails.push(`GSTIN: ${sale.shopGst}`);
+            if (sale.shopFssai) complianceDetails.push(`FSSAI: ${sale.shopFssai}`);
+            if (sale.shopDrugLicense) complianceDetails.push(`D.L. No: ${sale.shopDrugLicense}`);
+            
+            if (complianceDetails.length > 0) {
+                complianceHtml = `<div class="r-compliance-box">${complianceDetails.join('<br>')}</div>`;
+                hasCompliance = true;
+            }
 
             const isB2B = sale.invoiceType === 'B2B' || (sale.b2bBuyerDetails && sale.b2bBuyerDetails.businessName);
             const badgeClass = isB2B ? "badge-b2b" : "badge-b2c";
@@ -212,7 +225,7 @@
                             <h1 class="r-shop-name">${shopName.toUpperCase()}</h1>
                             <p class="r-meta">${branchName} ${shopState ? '• ' + shopState : ''}</p>
                             ${shopAddress ? `<p class="r-meta" style="font-size:12px;">${shopAddress}</p>` : ''}
-                            ${shopGst ? `<div class="r-gstin" style="margin-top:6px;">GSTIN: ${shopGst}</div>` : ''}
+                            ${hasCompliance ? complianceHtml : ''}
                         </div>
                         <div style="text-align:right;">
                             <p class="r-bill-no" style="font-size:16px;">${displayLabel} ${displayId}</p>
@@ -228,7 +241,7 @@
                         <h1 class="r-shop-name">${shopName.toUpperCase()}</h1>
                         <p class="r-meta">${branchName} ${shopState ? '• ' + shopState : ''}</p>
                         ${shopAddress ? `<p class="r-meta" style="font-size:11px;">${shopAddress}</p>` : ''}
-                        ${shopGst ? `<div class="r-gstin">GSTIN: ${shopGst}</div>` : ''}
+                        ${hasCompliance ? complianceHtml : ''}
                         <div style="margin-top:10px;"><p class="r-bill-no">${displayLabel} ${displayId}</p></div>
                         <p style="font-size:11px; font-weight:700; color:var(--text-light); margin:8px 0 0 0;">Date: ${dateString} | By: <span style="color:var(--navy);">${billedBy}</span></p>
                     </div>
@@ -265,7 +278,7 @@
                 html += `<div style="margin-bottom:15px;">${buyerHtml}</div>`;
             }
 
-           // Items Table or Thermal List
+            // Items Table or Thermal List
             if (requestedFormat === 'a4') {
                 const isIgstInvoice = sale.isIgst || false;
                 
@@ -423,7 +436,7 @@
                 </div>
             `;
 
-            // Footer QR
+            // Footer QR and Owner Name
             const cleanUrl = window.location.href.replace('&autoprint=true', '');
             const encodedUrl = encodeURIComponent(cleanUrl);
 
@@ -436,6 +449,12 @@
                     <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodedUrl}" style="width:90px; height:90px; border-radius:8px; margin:0 auto 8px auto; display:block; border: 1px solid var(--border); padding: 4px;">
                     <p style="font-size:10px; font-weight:700; color:var(--text-light); margin:0 0 15px 0;">Scan to verify or process return</p>
                     
+                    <div style="margin-bottom: 20px; text-align: right; padding-right: 10px;">
+                        <p style="font-size: 11px; font-weight: 800; color: var(--navy); margin: 0 0 35px 0;">For ${shopName.toUpperCase()}</p>
+                        <p style="font-size: 12px; font-weight: 900; color: var(--navy); margin: 0;">${ownerName.toUpperCase()}</p>
+                        <p style="font-size: 10px; font-weight: 700; color: var(--text-light); margin: 2px 0 0 0;">Authorized Signatory</p>
+                    </div>
+
                     <p style="font-size:13px; font-weight:900; color:var(--navy); margin-bottom:10px;">Thank you for your business!</p>
                 </div>
                 <button class="btn-print" onclick="window.print()"><i class="bi bi-printer-fill"></i> Print ${requestedFormat === 'a4' ? 'A4 Invoice' : 'Thermal Receipt'}</button>
