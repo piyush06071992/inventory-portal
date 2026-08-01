@@ -37,7 +37,7 @@
         .btn-add-prod { background: var(--navy); color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 900; font-size: 12px; cursor: pointer; width: 100%; margin-top: 10px; transition: 0.2s; }
         .btn-add-prod:active { transform: scale(0.98); }
 
-        /* CART PANEL */
+        /* CART SIDEBAR */
         .cart-sidebar { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-sizing: border-box; height: fit-content; position: sticky; top: 85px; box-shadow: 0 4px 15px rgba(0,0,0,0.04); }
         .cart-title { font-size: 16px; font-weight: 900; margin: 0 0 15px 0; border-bottom: 2px solid var(--border); padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
         .cart-item-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
@@ -126,7 +126,6 @@
 
 <script>
     const urlParams = new URLSearchParams(window.location.search);
-    const sessionId = urlParams.get('id');
     const branchId = urlParams.get('branch');
     const ownerPhone = urlParams.get('phone');
 
@@ -134,23 +133,21 @@
     let cart = [];
 
     document.addEventListener('DOMContentLoaded', async () => {
-        if (!sessionId || !branchId || !ownerPhone) {
-            document.getElementById('loading-screen').innerHTML = `<h3 style="color:red;">Invalid or expired order link.</h3>`;
+        if (!branchId || !ownerPhone) {
+            document.getElementById('loading-screen').innerHTML = `<h3 style="color:red;">Invalid or expired storefront link.</h3>`;
             return;
         }
 
         try {
-            firebase.initializeApp({ projectId: "business-saarthi" }); // Standard firebase config or auto init
+            firebase.initializeApp({ projectId: "business-saarthi" });
             const db = firebase.firestore();
 
-            // Fetch company & branch details for title
             db.collection('companies').doc(ownerPhone).get().then(doc => {
                 if(doc.exists && doc.data().businessName) {
                     document.getElementById('store-title').innerText = doc.data().businessName;
                 }
             });
 
-            // Fetch inventory (Single read for the whole catalog)
             const snap = await db.collection('companies').doc(ownerPhone).collection('branches').doc(branchId).collection('inventory').get();
             fullInventory = [];
             snap.forEach(doc => fullInventory.push({ docId: doc.id, ...doc.data() }));
@@ -321,7 +318,8 @@
                 submittedAt: firebase.firestore.FieldValue.serverTimestamp()
             };
 
-            await db.collection('companies').doc(ownerPhone).collection('branches').doc(branchId).collection('order_sessions').doc(sessionId).set(sessionData, { merge: true });
+            // Creates a new incoming order document in the branch inbox
+            await db.collection('companies').doc(ownerPhone).collection('branches').doc(branchId).collection('order_sessions').add(sessionData);
 
             document.getElementById('loading-screen').style.display = 'none';
             document.getElementById('checkout-modal').style.display = 'none';
