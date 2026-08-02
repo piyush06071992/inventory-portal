@@ -50,7 +50,7 @@
         .cart-item-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
         
         .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.7); z-index: 1000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px); }
-        .modal-card { background: white; width: 100%; max-width: 420px; border-radius: 20px; padding: 25px; box-sizing: border-box; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+        .modal-card { background: white; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; border-radius: 20px; padding: 25px; box-sizing: border-box; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
         .modal-input { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 800; margin-bottom: 12px; box-sizing: border-box; outline: none; }
         .modal-input:focus { border-color: var(--primary); }
         .btn-modal { width: 100%; padding: 14px; background: var(--emerald); color: white; border: none; border-radius: 12px; font-weight: 900; font-size: 15px; cursor: pointer; }
@@ -110,15 +110,57 @@
     <div class="modal-card">
         <button onclick="document.getElementById('checkout-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
         <h2 style="margin:0 0 5px 0; font-size:22px; font-weight:900; color:var(--navy);">Enter Your Details</h2>
-        <p style="margin:0 0 20px 0; font-size:12px; color:var(--text-light); font-weight:600;">So the shopkeeper knows who placed this order.</p>
-        
-        <label style="display:block; text-align:left; font-size:11px; font-weight:800; color:var(--text-light); margin-bottom:4px;">Your Full Name *</label>
-        <input type="text" id="cust-name" class="modal-input" placeholder="e.g. RAJESH KUMAR" style="text-transform: uppercase;">
+        <p style="margin:0 0 15px 0; font-size:12px; color:var(--text-light); font-weight:600;">Type your Mobile Number below to auto-fill your saved details.</p>
         
         <label style="display:block; text-align:left; font-size:11px; font-weight:800; color:var(--text-light); margin-bottom:4px;">10-Digit Mobile Number *</label>
         <input type="tel" id="cust-phone" class="modal-input" placeholder="9876543210" maxlength="10">
 
-        <button class="btn-modal" onclick="submitCustomerOrder()">Submit Order to Shop ➔</button>
+        <label style="display:block; text-align:left; font-size:11px; font-weight:800; color:var(--text-light); margin-bottom:4px;">Your Full / Business Name *</label>
+        <input type="text" id="cust-name" class="modal-input" placeholder="e.g. RAJESH KUMAR" style="text-transform: uppercase;">
+
+        <label style="display:block; text-align:left; font-size:11px; font-weight:800; color:var(--text-light); margin-bottom:4px;">GST Number (Optional)</label>
+        <input type="text" id="cust-gst" class="modal-input" placeholder="15-Char GSTIN" maxlength="15" style="text-transform: uppercase;">
+
+        <label style="display:block; text-align:left; font-size:11px; font-weight:800; color:var(--text-light); margin-bottom:4px;">Detailed Address (Optional)</label>
+        <input type="text" id="cust-address" class="modal-input" placeholder="Shop No, Street, City">
+
+        <label style="display:block; text-align:left; font-size:11px; font-weight:800; color:var(--text-light); margin-bottom:4px;">State (Optional)</label>
+        <select id="cust-state" class="modal-input" style="padding:12px; font-size:14px; text-align: left;">
+            <option value="">Select State</option>
+            <option value="Andhra Pradesh">Andhra Pradesh</option>
+            <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+            <option value="Assam">Assam</option>
+            <option value="Bihar">Bihar</option>
+            <option value="Chhattisgarh">Chhattisgarh</option>
+            <option value="Goa">Goa</option>
+            <option value="Gujarat">Gujarat</option>
+            <option value="Haryana">Haryana</option>
+            <option value="Himachal Pradesh">Himachal Pradesh</option>
+            <option value="Jharkhand">Jharkhand</option>
+            <option value="Karnataka">Karnataka</option>
+            <option value="Kerala">Kerala</option>
+            <option value="Madhya Pradesh">Madhya Pradesh</option>
+            <option value="Maharashtra">Maharashtra</option>
+            <option value="Manipur">Manipur</option>
+            <option value="Meghalaya">Meghalaya</option>
+            <option value="Mizoram">Mizoram</option>
+            <option value="Nagaland">Nagaland</option>
+            <option value="Odisha">Odisha</option>
+            <option value="Punjab">Punjab</option>
+            <option value="Rajasthan">Rajasthan</option>
+            <option value="Sikkim">Sikkim</option>
+            <option value="Tamil Nadu">Tamil Nadu</option>
+            <option value="Telangana">Telangana</option>
+            <option value="Tripura">Tripura</option>
+            <option value="Uttar Pradesh">Uttar Pradesh</option>
+            <option value="Uttarakhand">Uttarakhand</option>
+            <option value="West Bengal">West Bengal</option>
+            <option value="Chandigarh">Chandigarh</option>
+            <option value="Delhi">Delhi</option>
+            <option value="Jammu and Kashmir">Jammu and Kashmir</option>
+        </select>
+
+        <button class="btn-modal" onclick="submitCustomerOrder()" style="margin-top: 10px;">Submit Order to Shop ➔</button>
     </div>
 </div>
 
@@ -211,6 +253,43 @@
         } catch(e) {
             console.error(e);
             document.getElementById('loading-screen').innerHTML = `<h3 style="color:red;">Failed to load catalog: ${e.message}</h3>`;
+        }
+    });
+
+    // --- AUTO-FILL CUSTOMER DETAILS FROM DATABASE ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const phoneInput = document.getElementById('cust-phone');
+        if (phoneInput) {
+            phoneInput.addEventListener('input', async () => {
+                const phone = phoneInput.value.trim();
+                if (phone.length === 10 && activeOwnerPhone) {
+                    try {
+                        const db = firebase.firestore();
+                        // 1. Check B2C Customers first
+                        const custDoc = await db.collection('companies').doc(activeOwnerPhone).collection('customers').doc(phone).get();
+                        
+                        if (custDoc.exists) {
+                            const data = custDoc.data();
+                            if (data.name) document.getElementById('cust-name').value = data.name;
+                            if (data.gstNumber) document.getElementById('cust-gst').value = data.gstNumber;
+                            if (data.address) document.getElementById('cust-address').value = data.address;
+                            if (data.state) document.getElementById('cust-state').value = data.state;
+                        } else {
+                            // 2. Check B2B Shopkeepers if not found in regular customers
+                            const b2bSnap = await db.collection('companies').doc(activeOwnerPhone).collection('b2b_clients').where('phone', '==', phone).get();
+                            if(!b2bSnap.empty) {
+                                const data = b2bSnap.docs[0].data();
+                                if (data.businessName) document.getElementById('cust-name').value = data.businessName;
+                                if (data.gstin) document.getElementById('cust-gst').value = (data.gstin === 'URD') ? '' : data.gstin;
+                                if (data.address) document.getElementById('cust-address').value = data.address;
+                                if (data.state) document.getElementById('cust-state').value = data.state;
+                            }
+                        }
+                    } catch (err) {
+                        console.error("Customer lookup failed:", err);
+                    }
+                }
+            });
         }
     });
 
@@ -420,11 +499,18 @@
     }
 
     async function submitCustomerOrder() {
-        const name = document.getElementById('cust-name').value.trim().toUpperCase();
         const phone = document.getElementById('cust-phone').value.trim();
+        const name = document.getElementById('cust-name').value.trim().toUpperCase();
+        const gst = document.getElementById('cust-gst').value.trim().toUpperCase();
+        const address = document.getElementById('cust-address').value.trim();
+        const state = document.getElementById('cust-state').value;
 
-        if (!name || phone.length !== 10) {
-            alert("Please enter your name and a valid 10-digit mobile number.");
+        if (!phone || phone.length !== 10) {
+            alert("Please enter a valid 10-digit mobile number.");
+            return;
+        }
+        if (!name) {
+            alert("Please enter your Full or Business Name.");
             return;
         }
 
@@ -446,6 +532,9 @@
                 orderRef: orderRefNum, 
                 customerName: name,
                 customerPhone: phone,
+                customerGst: gst,
+                customerAddress: address,
+                customerState: state,
                 items: cart,
                 subtotal: subtotal,
                 totalAmount: subtotal,
