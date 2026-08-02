@@ -3,7 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Developer Tools - Refund Calculator</title>
+    <title>Super Admin - Developer Tools</title>
+    
+    <!-- Firebase Libraries -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -22,9 +27,9 @@
             color: var(--navy); 
         }
         .wrapper { 
-            max-width: 800px; 
+            max-width: 900px; 
             margin: 40px auto; 
-            padding: 0 20px; 
+            padding: 0 20px 80px 20px; 
         }
         .header {
             display: flex;
@@ -45,6 +50,7 @@
             padding: 24px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.05);
             border: 1px solid var(--border);
+            margin-bottom: 24px;
         }
         .card-title {
             font-size: 16px;
@@ -59,100 +65,66 @@
             text-transform: uppercase;
         }
         
-        .grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 16px;
-            margin-bottom: 16px;
-        }
-        
-        @media (max-width: 600px) {
-            .grid-2 { grid-template-columns: 1fr; }
-        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+        @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
 
         .form-group label {
-            display: block;
-            font-size: 11px;
-            font-weight: 800;
-            color: var(--text-light);
-            text-transform: uppercase;
-            margin-bottom: 6px;
+            display: block; font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 6px;
         }
         .form-input {
-            width: 100%;
-            padding: 12px 14px;
-            border: 2px solid var(--border);
-            border-radius: 10px;
-            font-size: 15px;
-            font-weight: 700;
-            color: var(--navy);
-            background: #fff;
-            outline: none;
-            box-sizing: border-box;
-            transition: 0.2s;
+            width: 100%; padding: 12px 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); background: #fff; outline: none; box-sizing: border-box; transition: 0.2s;
         }
-        .form-input:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
-        }
+        .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1); }
+        .form-input:disabled { background: #f1f5f9; cursor: not-allowed; }
 
-        /* Results Box Styles */
-        .results-box {
-            background: #f8fafc;
-            border: 2px dashed var(--border);
-            border-radius: 12px;
-            padding: 20px;
-            margin-top: 24px;
-        }
-        .result-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 8px 0;
-            border-bottom: 1px dashed #e2e8f0;
-            font-size: 14px;
-            font-weight: 700;
-        }
-        .result-row:last-child {
-            border-bottom: none;
-        }
-        .result-value {
-            font-family: monospace;
-            font-size: 16px;
-            color: var(--navy);
-        }
-        
-        .refund-highlight {
-            background: #ecfdf5;
-            border: 2px solid #34d399;
-            border-radius: 12px;
-            padding: 20px;
-            margin-top: 20px;
-            text-align: center;
-        }
-        .refund-highlight h3 {
-            margin: 0 0 5px 0;
-            font-size: 13px;
-            color: #065f46;
-            text-transform: uppercase;
-        }
-        .refund-amount {
-            font-size: 36px;
-            font-weight: 900;
-            color: #059669;
-            margin: 0;
-            letter-spacing: -1px;
-        }
+        /* Client List Styles */
+        .client-row { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-bottom: 1px solid #e2e8f0; transition: 0.2s; }
+        .client-row:hover { background: #f8fafc; }
+        .client-row:last-child { border-bottom: none; }
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .badge-trial { background: #fef3c7; color: #d97706; }
+        .badge-active { background: #dcfce3; color: #16a34a; }
+        .badge-locked { background: #fee2e2; color: #dc2626; }
+        .btn-manage { background: var(--primary); color: white; border: none; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; transition: 0.2s; }
+        .btn-manage:hover { background: #2563eb; }
+
+        /* Calculator Styles */
+        .results-box { background: #f8fafc; border: 2px dashed var(--border); border-radius: 12px; padding: 20px; margin-top: 24px; }
+        .result-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px; font-weight: 700; }
+        .result-row:last-child { border-bottom: none; }
+        .result-value { font-family: monospace; font-size: 16px; color: var(--navy); }
+        .refund-highlight { background: #ecfdf5; border: 2px solid #34d399; border-radius: 12px; padding: 20px; margin-top: 20px; text-align: center; }
+        .refund-highlight h3 { margin: 0 0 5px 0; font-size: 13px; color: #065f46; text-transform: uppercase; }
+        .refund-amount { font-size: 36px; font-weight: 900; color: #059669; margin: 0; letter-spacing: -1px; }
+
+        /* Modal Styles */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.8); z-index: 1000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px); }
+        .modal-card { background: white; width: 100%; max-width: 450px; border-radius: 20px; padding: 25px; box-sizing: border-box; position: relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3); }
+        .btn-modal-save { width: 100%; padding: 14px; background: var(--emerald); color: white; border: none; border-radius: 10px; font-weight: 900; font-size: 15px; cursor: pointer; margin-top: 10px; }
     </style>
 </head>
 <body>
 
 <div class="wrapper">
     <div class="header">
-        <i class="bi bi-tools" style="font-size: 28px; color: var(--primary);"></i>
-        <h1>Developer Tools</h1>
+        <i class="bi bi-shield-lock-fill" style="font-size: 28px; color: var(--primary);"></i>
+        <h1>Super Admin Panel</h1>
     </div>
 
+    <!-- 1. LICENSE & TRIAL MANAGEMENT SECTION -->
+    <div class="card">
+        <div class="card-title">
+            <i class="bi bi-person-lines-fill"></i> Client Licenses & Trials
+        </div>
+        <div id="loading-clients" style="text-align: center; padding: 20px; color: var(--text-light); font-weight: 700;">
+            <i class="bi bi-arrow-repeat bi-spin"></i> Loading registered businesses...
+        </div>
+        <div id="clients-list" style="display: none; max-height: 400px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px;">
+            <!-- Clients dynamically injected here -->
+        </div>
+    </div>
+
+    <!-- 2. REFUND CALCULATOR SECTION -->
     <div class="card">
         <div class="card-title">
             <i class="bi bi-calculator-fill"></i> Day-Wise Pro-Rata Refund Calculator
@@ -163,16 +135,16 @@
                 <label>Total Fee Paid (₹)</label>
                 <input type="number" id="calc-fee" class="form-input" placeholder="e.g. 10000" oninput="calculateRefund()">
             </div>
-            <div class="form-group"></div> <!-- Empty spacer for alignment -->
+            <div class="form-group"></div>
         </div>
 
         <div class="grid-2">
             <div class="form-group">
-                <label>Start Date (e.g. Course Start)</label>
+                <label>Billing Cycle Start Date</label>
                 <input type="date" id="calc-start" class="form-input" onchange="calculateRefund()">
             </div>
             <div class="form-group">
-                <label>End Date (e.g. Course End)</label>
+                <label>Billing Cycle End Date</label>
                 <input type="date" id="calc-end" class="form-input" onchange="calculateRefund()">
             </div>
         </div>
@@ -183,51 +155,173 @@
         </div>
 
         <div class="results-box">
-            <div class="result-row">
-                <span style="color: var(--text-light);">Total Duration (Days)</span>
-                <span class="result-value" id="out-total-days">0</span>
-            </div>
-            <div class="result-row">
-                <span style="color: var(--text-light);">Per-Day Cost</span>
-                <span class="result-value" style="color: var(--warning);" id="out-per-day">₹0.00</span>
-            </div>
-            <div class="result-row">
-                <span style="color: var(--text-light);">Days Consumed / Attended</span>
-                <span class="result-value" id="out-attended">0</span>
-            </div>
-            <div class="result-row">
-                <span style="color: var(--text-light);">Days Remaining</span>
-                <span class="result-value" id="out-remaining">0</span>
-            </div>
-            <div class="result-row">
-                <span style="color: var(--text-light);">Total Amount Consumed</span>
-                <span class="result-value" style="color: var(--danger);" id="out-consumed-amt">₹0.00</span>
-            </div>
+            <div class="result-row"><span style="color: var(--text-light);">Total Duration (Days)</span><span class="result-value" id="out-total-days">0</span></div>
+            <div class="result-row"><span style="color: var(--text-light);">Per-Day Cost</span><span class="result-value" style="color: var(--warning);" id="out-per-day">₹0.00</span></div>
+            <div class="result-row"><span style="color: var(--text-light);">Days Consumed / Attended</span><span class="result-value" id="out-attended">0</span></div>
+            <div class="result-row"><span style="color: var(--text-light);">Days Remaining</span><span class="result-value" id="out-remaining">0</span></div>
+            <div class="result-row"><span style="color: var(--text-light);">Total Amount Consumed</span><span class="result-value" style="color: var(--danger);" id="out-consumed-amt">₹0.00</span></div>
         </div>
 
         <div class="refund-highlight">
             <h3>Final Refund Amount</h3>
             <p class="refund-amount" id="out-refund-amt">₹0.00</p>
         </div>
-
     </div>
 </div>
 
+<!-- MODAL: EDIT CLIENT LICENSE -->
+<div class="modal-overlay" id="license-modal">
+    <div class="modal-card">
+        <button onclick="closeLicenseModal()" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-light);"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 5px 0; font-size:20px; font-weight:900; color:var(--navy);">Manage License</h2>
+        <p id="modal-business-name" style="margin:0 0 20px 0; font-size:13px; color:var(--primary); font-weight:700;"></p>
+        
+        <div class="form-group">
+            <label>Registered Phone Number</label>
+            <input type="text" id="lic-phone" class="form-input" disabled>
+        </div>
+
+        <div class="form-group">
+            <label>Account Status</label>
+            <select id="lic-status" class="form-input">
+                <option value="TRIAL">TRIAL (Grace Period)</option>
+                <option value="ACTIVE">ACTIVE (Paid Subscription)</option>
+                <option value="LOCKED">LOCKED (Suspended/Expired)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>License Expiry Date</label>
+            <input type="date" id="lic-expiry" class="form-input">
+        </div>
+
+        <button class="btn-modal-save" onclick="saveClientLicense()" id="btn-save-license">Update License ➔</button>
+    </div>
+</div>
+
+<script src="/auth.js"></script>
+
 <script>
-    // Set 'Exit Date' to today's date automatically when page loads
+    let allClients = [];
+
     document.addEventListener('DOMContentLoaded', () => {
+        // Initialize Exit Date to Today for Calculator
         const today = new Date();
         const localDateString = new Date(today.getTime() - (today.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
         document.getElementById('calc-exit').value = localDateString;
+
+        // Ensure user is logged in before fetching data
+        firebase.auth().onAuthStateChanged((user) => {
+            if (user) {
+                loadAllClients();
+            } else {
+                alert("You must be logged in as an Admin to view this page.");
+                window.location.href = '/login.html';
+            }
+        });
     });
 
+    // --- 1. CLIENT LICENSE MANAGEMENT ENGINE ---
+    async function loadAllClients() {
+        const db = firebase.firestore();
+        try {
+            const snap = await db.collection('companies').get();
+            allClients = [];
+            snap.forEach(doc => {
+                allClients.push({ phone: doc.id, ...doc.data() });
+            });
+            renderClientsList();
+        } catch (error) {
+            console.error("Error loading clients:", error);
+            document.getElementById('loading-clients').innerText = "Error loading database.";
+        }
+    }
+
+    function renderClientsList() {
+        const listDiv = document.getElementById('clients-list');
+        document.getElementById('loading-clients').style.display = 'none';
+        listDiv.style.display = 'block';
+        
+        let html = '';
+        allClients.forEach(c => {
+            const status = c.licenseStatus || 'TRIAL';
+            const badgeClass = status === 'ACTIVE' ? 'badge-active' : (status === 'LOCKED' ? 'badge-locked' : 'badge-trial');
+            const expiryStr = c.licenseExpiry ? new Date(c.licenseExpiry).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : 'Not Set';
+            
+            html += `
+                <div class="client-row">
+                    <div>
+                        <strong style="font-size:15px; color:var(--navy); display:block; margin-bottom:2px;">${c.businessName || 'Unconfigured Shop'}</strong>
+                        <span style="font-size:12px; color:var(--text-light);"><i class="bi bi-telephone-fill"></i> ${c.phone}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap: 20px;">
+                        <div style="text-align: right;">
+                            <span class="badge ${badgeClass}" style="display:inline-block; margin-bottom:4px;">${status}</span>
+                            <div style="font-size:11px; color:var(--text-light); font-weight:700;">Exp: ${expiryStr}</div>
+                        </div>
+                        <button class="btn-manage" onclick="openLicenseModal('${c.phone}')">Manage</button>
+                    </div>
+                </div>
+            `;
+        });
+        
+        if (allClients.length === 0) {
+            html = `<div style="padding:20px; text-align:center; color:var(--text-light); font-weight:700;">No businesses registered yet.</div>`;
+        }
+        listDiv.innerHTML = html;
+    }
+
+    function openLicenseModal(phone) {
+        const client = allClients.find(c => c.phone === phone);
+        if (!client) return;
+        
+        document.getElementById('modal-business-name').innerText = client.businessName || 'Unconfigured Shop';
+        document.getElementById('lic-phone').value = client.phone;
+        document.getElementById('lic-status').value = client.licenseStatus || 'TRIAL';
+        document.getElementById('lic-expiry').value = client.licenseExpiry || '';
+        
+        document.getElementById('license-modal').style.display = 'flex';
+    }
+
+    function closeLicenseModal() {
+        document.getElementById('license-modal').style.display = 'none';
+    }
+
+    async function saveClientLicense() {
+        const phone = document.getElementById('lic-phone').value;
+        const status = document.getElementById('lic-status').value;
+        const expiry = document.getElementById('lic-expiry').value;
+        
+        const btn = document.getElementById('btn-save-license');
+        btn.innerText = "Updating...";
+        btn.disabled = true;
+
+        try {
+            const db = firebase.firestore();
+            await db.collection('companies').doc(phone).update({
+                licenseStatus: status,
+                licenseExpiry: expiry
+            });
+            
+            closeLicenseModal();
+            loadAllClients(); // Refresh the list
+            alert("License successfully updated!");
+        } catch (error) {
+            console.error(error);
+            alert("Database Error: Could not update license.");
+        }
+        
+        btn.innerText = "Update License ➔";
+        btn.disabled = false;
+    }
+
+    // --- 2. REFUND CALCULATOR ENGINE ---
     function calculateRefund() {
         const fee = parseFloat(document.getElementById('calc-fee').value) || 0;
         const startStr = document.getElementById('calc-start').value;
         const endStr = document.getElementById('calc-end').value;
         const exitStr = document.getElementById('calc-exit').value;
 
-        // Reset outputs if inputs are incomplete
         if (!startStr || !endStr || !exitStr || fee <= 0) {
             resetOutputs();
             return;
@@ -237,14 +331,9 @@
         const endDate = new Date(endStr);
         const exitDate = new Date(exitStr);
 
-        // Normalize time so math is strictly day-based
-        startDate.setHours(0,0,0,0);
-        endDate.setHours(0,0,0,0);
-        exitDate.setHours(0,0,0,0);
+        startDate.setHours(0,0,0,0); endDate.setHours(0,0,0,0); exitDate.setHours(0,0,0,0);
 
         const msPerDay = 1000 * 60 * 60 * 24;
-
-        // Calculate total days (Inclusive of both start and end date)
         const totalDays = Math.round((endDate - startDate) / msPerDay) + 1;
 
         if (totalDays <= 0) {
@@ -252,20 +341,15 @@
             return;
         }
 
-        // Calculate attended days (Inclusive of exit day)
         let attendedDays = Math.round((exitDate - startDate) / msPerDay) + 1;
-
-        // Handle edge cases
-        if (attendedDays < 0) attendedDays = 0; // Exited before it even started
-        if (attendedDays > totalDays) attendedDays = totalDays; // Exited after it ended
+        if (attendedDays < 0) attendedDays = 0; 
+        if (attendedDays > totalDays) attendedDays = totalDays; 
 
         const remainingDays = totalDays - attendedDays;
-        
         const perDayCost = fee / totalDays;
         const consumedAmount = attendedDays * perDayCost;
         const refundAmount = remainingDays * perDayCost;
 
-        // Render to UI
         document.getElementById('out-total-days').innerText = totalDays;
         document.getElementById('out-per-day').innerText = `₹${perDayCost.toFixed(2)}`;
         document.getElementById('out-attended').innerText = attendedDays;
