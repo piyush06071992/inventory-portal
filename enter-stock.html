@@ -1050,33 +1050,59 @@ function renderAiTable(dataArray) {
         qty.addEventListener('input', () => { if(costPer.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
     }
 
-    function addItemToBill() {
-        const barcode = document.getElementById('sel-barcode').value; const name = document.getElementById('sel-name').innerText;
-        const inputQty = parseFloat(document.getElementById('qty').value); const total = parseFloat(document.getElementById('total-cost').value);
+function addItemToBill() {
+        const barcode = document.getElementById('sel-barcode').value; 
+        const name = document.getElementById('sel-name').innerText;
+        const inputQty = parseFloat(document.getElementById('qty').value); 
+        const total = parseFloat(document.getElementById('total-cost').value);
+        
         if (!barcode || isNaN(inputQty) || inputQty <= 0 || isNaN(total) || total <= 0) return alert("Quantity and Total Cost are mandatory.");
 
         const expiryDate = document.getElementById('expiry-date').value;
+        const batchNum = document.getElementById('batch-num').value.trim().toUpperCase();
+
         if (currentItemRequiresExpiry && !expiryDate) return alert("🚨 Expiry Date is MANDATORY for this specific item!");
 
-        let finalQty = inputQty; let finalCostPer = parseFloat(document.getElementById('cost-per').value) || 0;
-        let entryTypeTag = ""; let packDetails = null;
+        let finalQty = inputQty; 
+        let finalCostPer = parseFloat(document.getElementById('cost-per').value) || 0;
+        let entryTypeTag = ""; 
+        let packDetails = null;
 
         if (currentActiveCatalogItem && (currentActiveCatalogItem.isBulk || currentActiveCatalogItem.itemType === 'multi_unit')) {
             const mode = document.getElementById('pack-entry-mode').value;
             if (mode === 'pack') {
-                const mult = parseFloat(currentActiveCatalogItem.bulkMultiplier) || 1; const outerUnit = currentActiveCatalogItem.bulkUnitName || "PACK";
-                finalQty = inputQty * mult; finalCostPer = total / finalQty; entryTypeTag = ` (${inputQty} ${outerUnit}S entered)`; packDetails = { mode: 'pack', enteredPacks: inputQty, outerUnit: outerUnit, mult: mult };
+                const mult = parseFloat(currentActiveCatalogItem.bulkMultiplier) || 1; 
+                const outerUnit = currentActiveCatalogItem.bulkUnitName || "PACK";
+                finalQty = inputQty * mult; 
+                finalCostPer = total / finalQty; 
+                entryTypeTag = ` (${inputQty} ${outerUnit}S entered)`; 
+                packDetails = { mode: 'pack', enteredPacks: inputQty, outerUnit: outerUnit, mult: mult };
             }
-        } else if (currentActiveCatalogItem && (currentActiveCatalogItem.isCombo || currentActiveCatalogItem.itemType === 'combo')) { entryTypeTag = ` [COMBO BOX]`; }
+        } else if (currentActiveCatalogItem && (currentActiveCatalogItem.isCombo || currentActiveCatalogItem.itemType === 'combo')) { 
+            entryTypeTag = ` [COMBO BOX]`; 
+        }
 
-       const batchNum = document.getElementById('batch-num').value.trim().toUpperCase();
-     const batchNum = document.getElementById('batch-num').value.trim().toUpperCase();
         const item = {
-            id: Date.now().toString(), barcode: barcode, name: name + entryTypeTag, hsnCode: document.getElementById('sel-hsn').value, unit: document.getElementById('sel-unit').value,
-            qty: finalQty, costPer: finalCostPer, totalCost: total, gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, gstType: document.getElementById('gst-type').value,
-            msp: parseFloat(document.getElementById('msp').value) || 0, batch: batchNum || "", expiryDate: expiryDate, packDetails: packDetails
+            id: Date.now().toString(), 
+            barcode: barcode, 
+            name: name + entryTypeTag, 
+            hsnCode: document.getElementById('sel-hsn').value, 
+            unit: document.getElementById('sel-unit').value,
+            qty: finalQty, 
+            costPer: finalCostPer, 
+            totalCost: total, 
+            gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, 
+            gstType: document.getElementById('gst-type').value,
+            msp: parseFloat(document.getElementById('msp').value) || 0, 
+            batch: batchNum || "", 
+            expiryDate: expiryDate, 
+            packDetails: packDetails
         };
-        currentBillItems.push(item); renderCart(); clearSelection(); autoSaveDraft();
+        
+        currentBillItems.push(item); 
+        renderCart(); 
+        clearSelection(); 
+        autoSaveDraft();
     }
 
     function checkUnpackAlert() {
