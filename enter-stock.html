@@ -707,41 +707,55 @@
         }
     }
 
-    async function callGeminiAPI(base64Image, mimeType) {
-        try {
-            const extractBill = firebase.functions().httpsCallable('extractBill');
-            const result = await extractBill({ 
-                image: base64Image, 
-                mimeType: mimeType,
-                taxonomyContext: aiTaxonomyContext
-            });
+   async function callGeminiAPI(base64Image, mimeType, retries = 3, delay = 3000) {
+    try {
+        const extractBill = firebase.functions().httpsCallable('extractBill');
+        const result = await extractBill({ 
+            image: base64Image, 
+            mimeType: mimeType,
+            taxonomyContext: aiTaxonomyContext
+        });
 
-            localStorage.removeItem('pendingAIBill');
-            const extractedData = result.data;
+        // Clear backup storage on success
+        localStorage.removeItem('pendingAIBill');
+        
+        const extractedData = result.data;
 
-            document.getElementById('ai-sup-name').value = extractedData.supplier?.name || "";
-            document.getElementById('ai-sup-gst').value = extractedData.supplier?.gst || "";
-            document.getElementById('ai-sup-phone').value = extractedData.supplier?.phone || "";
-            document.getElementById('ai-bill-num').value = extractedData.billInfo?.billNum || "";
-            if (extractedData.billInfo?.billDate) document.getElementById('ai-bill-date').value = extractedData.billInfo.billDate;
+        document.getElementById('ai-sup-name').value = extractedData.supplier?.name || "";
+        document.getElementById('ai-sup-gst').value = extractedData.supplier?.gst || "";
+        document.getElementById('ai-sup-phone').value = extractedData.supplier?.phone || "";
+        document.getElementById('ai-bill-num').value = extractedData.billInfo?.billNum || "";
+        if (extractedData.billInfo?.billDate) document.getElementById('ai-bill-date').value = extractedData.billInfo.billDate;
 
-            const taxMsgEl = document.getElementById('ai-tax-msg');
-            const taxSelect = document.getElementById('ai-global-tax-type');
-            if(extractedData.supplier?.state?.toUpperCase().includes("HIMACHAL") || (extractedData.supplier?.gst && extractedData.supplier.gst.startsWith('02'))) {
-                taxMsgEl.innerHTML = "Supplier in <strong>Himachal Pradesh</strong>. Intra-State Tax.";
-                taxSelect.value = "split"; 
-            } else {
-                taxMsgEl.innerHTML = "Supplier outside state. Inter-State Tax.";
-                taxSelect.value = "single"; 
-            }
-
-            renderAiTable(extractedData.items || []);
-            autoSaveDraft();
-            
-        } catch (error) {
-            throw error;
+        const taxMsgEl = document.getElementById('ai-tax-msg');
+        const taxSelect = document.getElementById('ai-global-tax-type');
+        if(extractedData.supplier?.state?.toUpperCase().includes("HIMACHAL") || (extractedData.supplier?.gst && extractedData.supplier.gst.startsWith('02'))) {
+            taxMsgEl.innerHTML = "Supplier in <strong>Himachal Pradesh</strong>. Intra-State Tax.";
+            taxSelect.value = "split"; 
+        } else {
+            taxMsgEl.innerHTML = "Supplier outside state. Inter-State Tax.";
+            taxSelect.value = "single"; 
         }
+
+        renderAiTable(extractedData.items || []);
+        autoSaveDraft();
+        
+    } catch (error) {
+        const errorMsg = error.message || "";
+        // Check if error is due to high demand / overloaded model
+        if (retries > 0 && (errorMsg.includes('high demand') || errorMsg.includes('overloaded') || errorMsg.includes('Resource exhausted') || error.code === 'resource-exhausted')) {
+            console.warn(`AI model busy. Auto-retrying in ${delay/1000} seconds... (${retries} retries left)`);
+            
+            // Update button text to inform user it's auto-retrying
+            const activeBtn = document.querySelector('#ai-bill-upload').previousElementSibling;
+            if(activeBtn) activeBtn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> AI Busy. Retrying in ${delay/1000}s...`;
+
+            await new Promise(res => setTimeout(res, delay));
+            return callGeminiAPI(base64Image, mimeType, retries - 1, delay * 1.5); // Exponential backoff
+        }
+        throw error;
     }
+}
 
     function renderAiTable(dataArray) {
         const tbody = document.getElementById('ai-table-body');
