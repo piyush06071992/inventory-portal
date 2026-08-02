@@ -438,10 +438,10 @@
                     feedbackColumnHtml += `</div>`;
                 }
 
-                const isPaidAnnual = (data.paymentStatus === "PAID_ANNUAL" || data.paymentStatus === "PAID");
-                let approveBtnHtml = isPaidAnnual ? '' : `<button class="btn-action btn-approve" onclick="approveAnnualLicense('${phone}')"><i class="bi bi-check-circle-fill"></i> Approve 1-Yr</button>`;
-                let customDateBtnHtml = isPaidAnnual ? '' : `<button class="btn-action btn-custom-date" onclick="openCustomDateModal('${phone}', '${(data.businessName || 'Shop').replace(/'/g, "\\'")}', '${data.licenseStartsAt || ''}', '${data.licenseEndsAt || ''}')"><i class="bi bi-calendar-range-fill"></i> Custom Dates</button>`;
-                let pricingBtnLabel = isPaidAnnual ? `<i class="bi bi-eye-fill"></i> View Pricing` : `<i class="bi bi-cash-stack"></i> Edit Pricing`;
+             const isPaid = (data.paymentStatus === "PAID_ANNUAL" || data.paymentStatus === "PAID" || data.paymentStatus === "PAID_MONTHLY");
+                let approveBtnHtml = isPaid ? '' : `<button class="btn-action btn-approve" onclick="approveMonthlyLicense('${phone}')"><i class="bi bi-check-circle-fill"></i> Approve 1-Month</button>`;
+                let customDateBtnHtml = isPaid ? '' : `<button class="btn-action btn-custom-date" onclick="openCustomDateModal('${phone}', '${(data.businessName || 'Shop').replace(/'/g, "\\'")}', '${data.licenseStartsAt || ''}', '${data.licenseEndsAt || ''}')"><i class="bi bi-calendar-range-fill"></i> Custom Dates</button>`;
+                let pricingBtnLabel = isPaid ? `<i class="bi bi-eye-fill"></i> View Pricing` : `<i class="bi bi-cash-stack"></i> Edit Pricing`;
 
                 let shopNameSafe = (data.businessName || 'Shop').replace(/'/g, "\\'");
                 let actionsHtml = `
@@ -506,16 +506,16 @@
             document.getElementById('universal-feedback-modal').style.display = 'none';
         }
 
-        // APPROVE PERMANENT 1-YEAR LICENSE
-        async function approveAnnualLicense(phone) {
-            if (!confirm("Approve payment and grant 1-Year Permanent License?")) return;
+        // APPROVE 1-MONTH SUBSCRIPTION LICENSE
+        async function approveMonthlyLicense(phone) {
+            if (!confirm("Approve payment and grant 1-Month (30 Days) License?")) return;
             try {
                 const db = firebase.firestore();
                 const now = new Date();
-                const expiry = new Date(now.getTime() + (365 * 24 * 60 * 60 * 1000)).toISOString();
+                const expiry = new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000)).toISOString();
 
                 await db.collection('companies').doc(phone).update({
-                    paymentStatus: "PAID_ANNUAL",
+                    paymentStatus: "PAID_MONTHLY",
                     status: "ACTIVE",
                     lockReason: firebase.firestore.FieldValue.delete(),
                     lockedAt: firebase.firestore.FieldValue.delete(),
@@ -523,7 +523,7 @@
                     licenseEndsAt: expiry,
                     trialEndsAt: expiry
                 });
-                alert("Success! Account upgraded to Permanent 1-Year License.");
+                alert("Success! Account upgraded to 1-Month License.");
             } catch (e) { alert("Error: " + e.message); }
         }
 
