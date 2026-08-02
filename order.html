@@ -65,7 +65,8 @@
 <div class="store-header">
     <div>
         <h1 id="store-title">Store Catalog</h1>
-        <p id="branch-subtitle">Live Inventory</p>
+        <p id="branch-subtitle">Order Sheet</p>
+        <p id="catalog-timestamp" style="font-size:10px; color:var(--text-light); font-weight:600; margin:3px 0 0 0;"></p>
     </div>
     <div style="font-weight: 900; font-size: 13px; background: #e0f2fe; color: #0284c7; padding: 6px 12px; border-radius: 8px;">
         <i class="bi bi-bag-check-fill"></i> <span id="header-item-count">0 Items</span>
@@ -142,7 +143,6 @@
     let fullInventory = [];
     let cart = [];
     
-    // Global references for dynamic lookup
     let activeOwnerPhone = null;
     let activeBranchId = null;
 
@@ -202,6 +202,10 @@
             fullInventory = [];
             snap.forEach(doc => fullInventory.push({ docId: doc.id, ...doc.data() }));
 
+            // Display Catalog Generation Timestamp
+            const snapshotTime = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            document.getElementById('catalog-timestamp').innerHTML = `<i class="bi bi-clock-history"></i> Catalog Generated: ${snapshotTime}`;
+
             document.getElementById('loading-screen').style.display = 'none';
             renderCatalog();
         } catch(e) {
@@ -215,7 +219,6 @@
         const grid = document.getElementById('products-grid');
         const query = document.getElementById('catalog-search').value.toLowerCase().trim();
 
-        // 1. If searching, bypass folders and show all matching items immediately
         if (query.length > 0) {
             const filtered = fullInventory.filter(i => {
                 const n = (i.name || "").toLowerCase();
@@ -225,7 +228,6 @@
             return;
         }
 
-        // 2. Department Folders View
         if (currentView === 'departments') {
             const depts = [...new Set(fullInventory.filter(i => parseFloat(i.qty || 0) > 0).map(i => i.department || 'General'))].sort();
             let html = '';
@@ -239,8 +241,6 @@
             grid.className = 'folder-grid';
             grid.innerHTML = html || `<p style="grid-column: 1/-1; text-align:center; font-weight:800; padding:40px 0;">No Departments Available.</p>`;
         } 
-        
-        // 3. Category Folders View (Inside a Department)
         else if (currentView === 'categories') {
             const cats = [...new Set(fullInventory.filter(i => parseFloat(i.qty || 0) > 0 && (i.department || 'General') === selectedDept).map(i => i.category || 'General'))].sort();
             
@@ -260,8 +260,6 @@
             grid.className = 'folder-grid';
             grid.innerHTML = html;
         } 
-        
-        // 4. Products View (Inside a Category)
         else if (currentView === 'items') {
             const items = fullInventory.filter(i => parseFloat(i.qty || 0) > 0 && (i.department || 'General') === selectedDept && (i.category || 'General') === selectedCat);
             let backHtml = `
@@ -272,16 +270,14 @@
                 
             grid.className = 'products-grid';
             grid.innerHTML = backHtml;
-            renderItems(items, grid, true); // True means append items next to the back button
+            renderItems(items, grid, true);
         }
     }
 
-    // Navigation Helpers
     function openDept(d) { selectedDept = d; currentView = 'categories'; renderCatalog(); }
     function openCat(c) { selectedCat = c; currentView = 'items'; renderCatalog(); }
     function goBack(view) { currentView = view; renderCatalog(); }
 
-    // Renders actual product cards into the grid
     function renderItems(items, grid, append = false) {
         if (!append) {
             grid.className = 'products-grid';
@@ -316,14 +312,13 @@
         else grid.innerHTML = html;
     }
 
-    // ADD TO CART (No maximum stock limit)
     function addToCustomerCart(docId) {
         const item = fullInventory.find(i => i.docId === docId);
         if (!item) return;
 
         const exist = cart.find(c => c.docId === docId);
         if (exist) {
-            exist.cartQty++; // Infinite adding permitted
+            exist.cartQty++;
         } else {
             cart.push({
                 docId: item.docId,
@@ -345,14 +340,12 @@
         renderCart();
     }
 
-    // BUTTON UPDATER (+ / -)
     function updateCartQty(index, change) {
         cart[index].cartQty += change;
         if (cart[index].cartQty <= 0) cart.splice(index, 1);
         renderCart();
     }
 
-    // DIRECT INPUT UPDATER (Allows customers to type "20" directly)
     function setCustomerCartQty(index, val) {
         let q = parseInt(val, 10);
         if (isNaN(q) || q <= 0) {
@@ -363,7 +356,6 @@
         renderCart();
     }
 
-    // RENDER CART
     function renderCart() {
         const box = document.getElementById('cart-items-box');
         const countBadge = document.getElementById('cart-count-badge');
@@ -447,7 +439,6 @@
                 return sum + (lineTot - (lineTot / (1 + (i.gstRate / 100))));
             }, 0);
 
-            // Generate an Order Reference Number
             const orderRefNum = "ORD-" + Math.floor(100000 + Math.random() * 900000);
 
             const sessionData = {
