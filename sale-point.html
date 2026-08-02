@@ -1171,19 +1171,32 @@
             return;
         }
 
-        const isCombo = (item.isCombo || item.itemType === 'combo');
-        const packSizeNum = parseFloat(item.bulkMultiplier || item.packSize || 0);
-        const hasSubUnits = (!isCombo && packSizeNum > 1);
-        const outerUnitName = (item.bulkUnitName || item.packUnit || "PACK").toUpperCase();
+       const isCombo = (item.isCombo || item.itemType === 'combo');
         const innerUnitName = (item.unit || item.baseUnit || "PCS").toUpperCase();
+        const looseMsp = parseFloat(item.msp || 0);
+        
+        let multiUnitsArr = [{ name: innerUnitName, qty: 1, price: looseMsp }];
+        if (!isCombo) {
+            if (item.multiUnits && item.multiUnits.length > 0) {
+                item.multiUnits.forEach(mu => {
+                    multiUnitsArr.push({ name: mu.name.toUpperCase(), qty: parseFloat(mu.qty) || 1, price: mu.price !== null ? parseFloat(mu.price) : (looseMsp * (parseFloat(mu.qty) || 1)) });
+                });
+            } else if (parseFloat(item.bulkMultiplier || item.packSize || 0) > 1) {
+                const mult = parseFloat(item.bulkMultiplier || item.packSize || 0);
+                const pName = (item.bulkUnitName || item.packUnit || "PACK").toUpperCase();
+                const pPrice = parseFloat(item.altMsp || (looseMsp * mult) || 0);
+                multiUnitsArr.push({ name: pName, qty: mult, price: pPrice });
+            }
+        }
+        const hasSubUnits = multiUnitsArr.length > 1;
+        const defaultUnitIndex = hasSubUnits ? (multiUnitsArr.length - 1) : 0; 
+        const activeUnit = multiUnitsArr[defaultUnitIndex];
+        const masterPackSize = hasSubUnits ? multiUnitsArr[multiUnitsArr.length - 1].qty : 1;
 
-        const exist = cart.find(c => !c.isLoose && c.isPackMode === true && ((c.docId && c.docId === docId) || (c.barcode && item.barcode && c.barcode === item.barcode) || c.name === item.name));
+        const exist = cart.find(c => !c.isLoose && ((c.docId && c.docId === docId) || (c.barcode && item.barcode && c.barcode === item.barcode) || c.name === item.name));
         if (exist) {
             exist.cartQty++;
         } else {
-            const looseMsp = parseFloat(item.msp || 0);
-            const packMsp = parseFloat(item.altMsp || (looseMsp * packSizeNum) || 0);
-            
             const baseCost = parseFloat(item.costPer || 0);
             const baseMrp = parseFloat(item.mrpPrint || looseMsp || 0);
             const baseWs = parseFloat(item.wholesalePrice || 0);
@@ -1193,19 +1206,18 @@
                 barcode: item.barcode || "",
                 name: item.name, 
                 hsnCode: item.hsnCode || "", 
-                mrpPrint: packMsp,
-                retailPrice: packMsp,
-                wholesalePrice: baseWs,
+                mrpPrint: activeUnit.price,
+                retailPrice: activeUnit.price,
+                wholesalePrice: baseWs * activeUnit.qty,
                 isWholesale: item.isWholesale || false,
-                msp: packMsp, 
-                costPer: baseCost * (hasSubUnits ? packSizeNum : 1), 
+                msp: activeUnit.price, 
+                costPer: baseCost * activeUnit.qty, 
                 originalMsp: looseMsp, 
-                originalAltMsp: packMsp, 
                 originalCost: baseCost, 
                 originalMrp: baseMrp, 
                 originalWs: baseWs, 
                 gstRate: parseFloat(item.gstRate||0), 
-                maxQty: parseFloat(item.qty), 
+                maxQty: parseFloat(item.qty),
                 offer: item.offer || null, 
                 customParams: item.customParams || null, 
                 cartQty: 1, 
@@ -1214,11 +1226,12 @@
                 isCombo: isCombo,
                 comboItems: item.comboItems || null,
                 hasSubUnits: hasSubUnits,
-                packSize: packSizeNum,
-                packUnit: outerUnitName,
-                baseUnit: innerUnitName,
-                isPackMode: true, 
-                unit: isCombo ? "BOX" : (hasSubUnits ? outerUnitName : innerUnitName)
+                multiUnitsArr: multiUnitsArr,
+                selectedUnitIndex: defaultUnitIndex,
+                selectedUnitMultiplier: activeUnit.qty,
+                packSize: masterPackSize,
+                unit: isCombo ? "BOX" : activeUnit.name,
+                isPackMode: defaultUnitIndex > 0 // Legacy compatibility
             });
         }
         renderCart();
@@ -1257,28 +1270,23 @@
 
     function removeCartItem(index) { cart.splice(index, 1); renderCart(); }
     
-    // --- ACCURATE UNIT TOGGLING MATH ---
+   // --- ACCURATE UNIT TOGGLING MATH (ARRAY SUPPORT) ---
     window.toggleItemUnitMode = function(index) {
         let item = cart[index];
-        if (!item || !item.hasSubUnits) return;
+        if (!item || !item.hasSubUnits || !item.multiUnitsArr) return;
 
-        item.isPackMode = !item.isPackMode;
-        const loosePrice = parseFloat(item.originalMsp || 0);
-        const packPrice = parseFloat(item.originalAltMsp || (loosePrice * item.packSize) || 0);
+        item.selectedUnitIndex = (item.selectedUnitIndex + 1) % item.multiUnitsArr.length;
+        const activeUnit = item.multiUnitsArr[item.selectedUnitIndex];
+
+        item.isPackMode = (item.selectedUnitIndex > 0);
+        item.msp = activeUnit.price;
+        item.retailPrice = activeUnit.price;
+        item.costPer = item.originalCost * activeUnit.qty;
+        item.wholesalePrice = item.originalWs * activeUnit.qty;
+        item.unit = activeUnit.name;
+        item.selectedUnitMultiplier = activeUnit.qty;
+        item.cartQty = 1;
         
-        if (item.isPackMode) {
-            item.msp = packPrice;
-            item.retailPrice = packPrice;
-            item.costPer = item.originalCost * item.packSize;
-            item.unit = item.packUnit;
-            item.cartQty = 1;
-        } else {
-            item.msp = loosePrice;
-            item.retailPrice = loosePrice;
-            item.costPer = item.originalCost;
-            item.unit = item.baseUnit;
-            item.cartQty = 1;
-        }
         renderCart();
     };
 
@@ -1383,12 +1391,13 @@
                 paramSubtitle = `<div style="font-size:10px; color:var(--text-light); font-weight:700; margin-top:2px;">${Object.values(item.customParams).join(' • ')}</div>`;
             }
 
-            // BIG HIGH-VISIBILITY MOBILE UNIT TOGGLE BUTTON
+          // BIG HIGH-VISIBILITY MOBILE UNIT TOGGLE BUTTON
             let unitToggleBtn = '';
             let currentUnitLabel = item.unit || '';
-            if (item.hasSubUnits) {
-                const activeText = item.isPackMode ? `📦 PACK MODE: 1 ${item.packUnit} = ₹${item.msp.toFixed(0)}` : `⚖️ LOOSE MODE: 1 ${item.baseUnit} = ₹${item.msp.toFixed(0)}`;
-                const btnColor = item.isPackMode 
+            if (item.hasSubUnits && item.multiUnitsArr) {
+                const isBase = item.selectedUnitIndex === 0;
+                const activeText = isBase ? `⚖️ LOOSE MODE: 1 ${item.unit} = ₹${item.msp.toFixed(0)}` : `📦 PACK MODE: 1 ${item.unit} = ₹${item.msp.toFixed(0)}`;
+                const btnColor = !isBase
                     ? `background:#dcfce3; color:#166534; border:2px solid #22c55e;` 
                     : `background:#fef3c7; color:#92400e; border:2px solid #f59e0b;`;
                 
@@ -1398,7 +1407,7 @@
                         <span style="background:white; padding:4px 10px; border-radius:6px; font-size:11px; border:1px solid currentColor; font-weight:900;">SWITCH ⇄</span>
                     </button>
                 `;
-                currentUnitLabel = item.isPackMode ? item.packUnit : item.baseUnit;
+                currentUnitLabel = item.unit;
             }
 
          let taxSplitLabel = `${gstRate}% GST`;
@@ -2348,7 +2357,8 @@ let cloudDrafts = [];
                     });
                 } else {
                     const ref = db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('inventory').doc(item.docId);
-                    let deductQty = (item.hasSubUnits && !item.isPackMode) ? (item.cartQty / item.packSize) : item.cartQty;
+                    let activeMult = item.selectedUnitMultiplier || (item.isPackMode ? item.packSize : 1);
+                    let deductQty = item.hasSubUnits ? (item.cartQty * (activeMult / item.packSize)) : item.cartQty;
                     batch.update(ref, { qty: firebase.firestore.FieldValue.increment(-deductQty) });
                 }
             }
