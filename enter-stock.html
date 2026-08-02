@@ -833,7 +833,7 @@
         document.getElementById('ai-grand-total').innerText = `₹${gt.toFixed(2)}`;
     };
 
-    window.approveAiBill = function() {
+  window.approveAiBill = function() {
         const verifiedSupName = document.getElementById('ai-sup-name').value.trim();
         const verifiedSupGst = document.getElementById('ai-sup-gst').value.trim();
         const verifiedSupPhone = document.getElementById('ai-sup-phone').value.trim();
@@ -842,6 +842,16 @@
 
         document.getElementById('bill-num').value = verifiedBillNum;
         if (verifiedBillDate) document.getElementById('bill-date').value = verifiedBillDate;
+
+        // --- DUPLICATE CART PROTECTION ---
+        if (currentBillItems.length > 0) {
+            const replaceCart = confirm(`⚠️ Cart is already not empty!\n\nYou currently have items in your bill summary. Do you want to CLEAR the current cart and load this new AI extraction, or CANCEL?`);
+            if (replaceCart) {
+                currentBillItems = []; // Reset cart to prevent double-adding
+            } else {
+                return; // User cancelled, keep existing cart intact
+            }
+        }
 
         let matchedSupplier = null;
         if (verifiedSupGst) matchedSupplier = globalSuppliers.find(s => s.gstin === verifiedSupGst);
