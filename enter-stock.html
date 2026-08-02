@@ -630,42 +630,67 @@
         });
     }
 
-    // --- LIVE SECURE AI BILL READER ENGINE ---
-    async function processAIBill(input) {
-        if (!input.files || !input.files[0]) return;
-        aiImageFile = input.files[0];
+// --- LIVE SECURE AI BILL READER ENGINE (UPDATED FOR PDF & IMAGES) ---
+async function processAIBill(input) {
+    if (!input.files || !input.files[0]) return;
+    aiImageFile = input.files[0];
 
-        const btn = input.previousElementSibling;
-        const originalHtml = btn.innerHTML;
-        btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Compressing & Reading...`;
-        btn.disabled = true;
-        isExtracting = true; // Block refreshes
+    const btn = input.previousElementSibling;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Reading File...`;
+    btn.disabled = true;
+    isExtracting = true; // Block refreshes
 
-        try {
-            // Compress Image Heavy Lifting BEFORE API call
-            const { blob, base64 } = await compressImage(aiImageFile, 1200, 1200, 0.7);
-            
-            // Set the compressed file into the archived input
+    try {
+        let base64 = "";
+        let mimeType = aiImageFile.type;
+
+        if (mimeType === 'application/pdf') {
+            // Read PDF directly as Base64 without canvas compression
+            base64 = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const resultStr = reader.result;
+                    const b64Data = resultStr.split(',')[1];
+                    resolve(b64Data);
+                };
+                reader.onerror = error => reject(error);
+                reader.readAsDataURL(aiImageFile);
+            });
+
+            // Set original PDF into the archived input
             const dataTransfer = new DataTransfer();
-            const compressedFile = new File([blob], "bill.jpg", { type: "image/jpeg" });
-            dataTransfer.items.add(compressedFile);
+            dataTransfer.items.add(aiImageFile);
             document.getElementById('bill-image').files = dataTransfer.files;
 
-            // Backup base64 to local storage in case of crash
-            localStorage.setItem('pendingAIBill', base64);
-            
-            await callGeminiAPI(base64, "image/jpeg");
+        } else {
+            // Compress Image Heavy Lifting BEFORE API call
+            const compressed = await compressImage(aiImageFile, 1200, 1200, 0.7);
+            base64 = compressed.base64;
+            mimeType = "image/jpeg";
 
-        } catch (error) {
-            console.error("Compression/AI Error:", error);
-            alert("Process Failed. Please ensure the image is clear and try again.\n\nError: " + error.message);
-        } finally {
-            btn.innerHTML = originalHtml;
-            btn.disabled = false;
-            input.value = ""; 
-            isExtracting = false;
+            // Set the compressed file into the archived input
+            const dataTransfer = new DataTransfer();
+            const compressedFile = new File([compressed.blob], "bill.jpg", { type: "image/jpeg" });
+            dataTransfer.items.add(compressedFile);
+            document.getElementById('bill-image').files = dataTransfer.files;
         }
+
+        // Backup base64 to local storage in case of crash
+        localStorage.setItem('pendingAIBill', base64);
+        
+        await callGeminiAPI(base64, mimeType);
+
+    } catch (error) {
+        console.error("Processing/AI Error:", error);
+        alert("Process Failed. Please ensure the file is clear and try again.\n\nError: " + (error.message || error));
+    } finally {
+        btn.innerHTML = originalHtml;
+        btn.disabled = false;
+        input.value = ""; 
+        isExtracting = false;
     }
+}
 
     async function callGeminiAPI(base64Image, mimeType) {
         try {
