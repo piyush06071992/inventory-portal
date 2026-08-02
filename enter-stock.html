@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
     <style>
-        :root { --navy: #1e3a8a; --emerald: #10b981; --slate: #f8fafc; --text: #0f172a; --border: #e2e8f0; --primary: #3b82f6; }
+        :root { --navy: #1e3a8a; --emerald: #10b981; --slate: #f8fafc; --text: #0f172a; --border: #e2e8f0; --primary: #3b82f6; --danger: #ef4444; }
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--text); }
         .wrapper { padding: 16px; max-width: 700px; margin: auto; padding-bottom: 80px; }
         
@@ -65,7 +65,7 @@
         #packaging-entry-prompt { display:none; background: #fffbeb; border: 1px solid #fde68a; padding: 12px; border-radius: 12px; margin-bottom: 15px; }
         
         .cart-item { background: #f8fafc; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;}
-        .cart-item h4 { margin: 0 0 6px 0; font-size: 15px; font-weight: 800; color: var(--navy); }
+        .cart-item h4 { margin: 0 0 4px 0; font-size: 15px; font-weight: 800; color: var(--navy); }
         .cart-item p { margin: 0; font-size: 12px; font-weight: 600; color: #64748b; }
         
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
@@ -76,27 +76,9 @@
 
         /* FULL SCREEN AI TABLE STYLES (MOBILE OPTIMIZED) */
         .modal-card.fullscreen {
-            width: 100vw;
-            max-width: 100vw;
-            height: 100vh;
-            max-height: 100vh;
-            margin: 0;
-            border-radius: 0;
-            padding: 10px;
-            display: flex;
-            flex-direction: column;
-            box-sizing: border-box;
+            width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; border-radius: 0; padding: 10px; display: flex; flex-direction: column; box-sizing: border-box;
         }
-        .fs-table-wrap {
-            flex-grow: 1;
-            overflow-x: auto;
-            overflow-y: auto;
-            margin-bottom: 10px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: white;
-            -webkit-overflow-scrolling: touch;
-        }
+        .fs-table-wrap { flex-grow: 1; overflow-x: auto; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 8px; background: white; -webkit-overflow-scrolling: touch; }
         .ai-table { width: 100%; min-width: 700px; border-collapse: collapse; font-size: 13px;}
         .ai-table th { background: var(--navy); color: white; padding: 10px 8px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5;}
         .ai-table td { padding: 4px 6px; border: 1px solid var(--border); vertical-align: middle; }
@@ -248,7 +230,6 @@
                     <label id="lbl-qty-main">Qty</label>
                     <div style="display:flex; gap:5px;">
                         <input type="number" id="qty" placeholder="0" step="any" style="width: 60%; margin-bottom: 0;">
-                        <!-- Point 7: Dynamic Datalist Input -->
                         <input type="text" id="sel-unit" list="unit-options" placeholder="Unit" style="width: 40%; margin-bottom: 0; text-transform: uppercase;">
                     </div>
                 </div>
@@ -292,15 +273,66 @@
         <div id="item-list" style="margin-bottom: 15px;">
             <p style="text-align: center; color: #94a3b8; font-size: 14px; font-weight: 600; padding: 20px 0;">No items added yet.</p>
         </div>
-        <h3 id="grand-total" style="text-align: right; color: var(--navy); font-size: 22px; font-weight: 900;">Total: ₹0.00</h3>
+
+        <!-- FINANCIAL BREAKDOWN BOX -->
+        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 15px;">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 8px;">
+                <span>Subtotal (Taxable Value):</span>
+                <span id="summary-subtotal">₹0.00</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 8px;">
+                <span>Total CGST:</span>
+                <span id="summary-cgst">₹0.00</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 8px;">
+                <span>Total SGST / IGST:</span>
+                <span id="summary-sgst">₹0.00</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 12px; border-top: 1px dashed var(--border); padding-top: 8px;">
+                <span>Round Off (±):</span>
+                <input type="number" id="round-off-input" value="0.00" step="any" style="width: 120px; margin-bottom: 0; padding: 6px 10px; text-align: right; font-size: 13px;" oninput="renderCart()">
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 2px solid var(--border); padding-top: 10px;">
+                <span style="font-size: 16px; font-weight: 900; color: var(--navy);">Grand Total:</span>
+                <span id="grand-total" style="color: var(--navy); font-size: 22px; font-weight: 900;">₹0.00</span>
+            </div>
+        </div>
         
-        <button class="btn-main btn-emerald" onclick="saveWholeBill()" id="save-bill-btn" style="margin-top: 15px;">
+        <button class="btn-main btn-emerald" onclick="openSaveBillModal()" id="save-bill-btn">
             <i class="bi bi-cloud-arrow-up-fill"></i> SAVE COMPLETE BILL
         </button>
     </div>
 </div>
 
 <!-- ================= MODALS ================= -->
+
+<!-- SAVE BILL CONFIGURATION MODAL -->
+<div class="modal-overlay" id="save-config-modal">
+    <div class="modal-card" style="text-align: left;">
+        <button class="modal-close" onclick="document.getElementById('save-config-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
+        <h2 style="font-size: 16px; color: var(--navy); margin-bottom: 15px;"><i class="bi bi-shield-check"></i> Bill Finalization Options</h2>
+        
+        <div style="margin-bottom: 15px;">
+            <label style="font-size: 12px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">1. Bill Mode / Type</label>
+            <select id="save-bill-mode" style="margin-bottom: 0;">
+                <option value="regular">Regular Purchase (Updates Inventory Qty & Adds Ledger)</option>
+                <option value="old_bill_no_stock">Old Bill / First-Time Name List (DO NOT update inventory Qty - Opening Stock)</option>
+            </select>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label style="font-size: 12px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">2. Payment Status</label>
+            <select id="save-payment-status" style="margin-bottom: 0;">
+                <option value="UNPAID">Unpaid (Credit / Add to Supplier Ledger)</option>
+                <option value="PAID">Paid (Cash / Bank Outflow)</option>
+            </select>
+        </div>
+
+        <button class="btn-main btn-emerald" onclick="confirmAndSaveWholeBill()" id="confirm-save-btn">
+            <i class="bi bi-check-circle-fill"></i> Confirm & Save Bill
+        </button>
+    </div>
+</div>
 
 <!-- FULL SCREEN AI Extraction Modal -->
 <div class="modal-overlay" id="ai-table-modal" style="padding: 0;">
@@ -372,7 +404,7 @@
     </div>
 </div>
 
-<!-- Point 6: Unpack Mode Modal Reversed Flow -->
+<!-- Unpack Mode Modal -->
 <div class="modal-overlay" id="unpack-modal">
     <div class="modal-card lg" style="max-width: 600px; padding:0; overflow:hidden;">
         <div style="background: var(--navy); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center;">
@@ -384,7 +416,6 @@
             <!-- Content populated dynamically -->
         </div>
 
-        <!-- Scanner hidden until item selected -->
         <div id="unpack-scanner-box" style="display: none; background:#0f172a; padding:15px; text-align:center;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <button onclick="cancelUnpackScan()" style="background:#334155; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:800;"><i class="bi bi-arrow-left"></i> Back to List</button>
@@ -404,7 +435,7 @@
         
         <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 15px; text-align:left;">
             <strong id="map-item-name" style="color:var(--navy); font-size:15px; display:block; margin-bottom:4px;"></strong>
-            <span id="map-item-cost" style="color:var(--text-light); font-size:12px; font-weight:700;"></span>
+            <span id="map-item-cost" style="color:#64748b; font-size:12px; font-weight:700;"></span>
         </div>
 
         <div style="text-align:left;">
@@ -416,7 +447,7 @@
         </div>
 
         <button class="btn-main btn-navy" onclick="confirmMapping()" style="margin-bottom:8px;">Save & Link to Shelf</button>
-        <button class="btn-main btn-outline" style="border:1px solid var(--border); color:var(--text-light);" onclick="document.getElementById('mapping-modal').style.display='none'">Cancel</button>
+        <button class="btn-main btn-outline" style="border:1px solid var(--border); color:#64748b;" onclick="document.getElementById('mapping-modal').style.display='none'">Cancel</button>
     </div>
 </div>
 
@@ -449,14 +480,15 @@
     let globalProductCatalog = []; 
     let globalSuppliers = []; 
     let html5QrCode;
+    let html5QrCodeUnpack = null;
     let currentFacingMode = "environment"; 
     let currentItemRequiresExpiry = false; 
     let unsubscribeCatalog = null;
     let currentActiveCatalogItem = null;
     let aiImageFile = null;
     let aiTaxonomyContext = "";
+    let unpackingItemObj = null;
     
-    // Point 1: Accidental Refresh Protection
     let isExtracting = false;
     window.addEventListener('beforeunload', function (e) {
         if (isExtracting) {
@@ -487,7 +519,6 @@
         });
     });
 
-    // Handle resumed AI state if page crashed
     function checkPendingExtractions() {
         const pendingB64 = localStorage.getItem('pendingAIBill');
         if (pendingB64) {
@@ -511,7 +542,7 @@
             const paths = new Set();
             combined.forEach(item => {
                 if(item.dept && item.cat) {
-                    paths.add(`${item.dept} > ${item.cat}`); // Point 4: Removed subcat
+                    paths.add(`${item.dept} > ${item.cat}`);
                 }
             });
             aiTaxonomyContext = Array.from(paths).join('\n');
@@ -598,12 +629,11 @@
             unsubscribeCatalog = invRef.onSnapshot((snap) => {
                 globalProductCatalog = [];
                 snap.forEach(doc => { globalProductCatalog.push({ docId: doc.id, ...doc.data() }); });
-                checkUnpackAlert(); // Recheck if any pending items hit
+                checkUnpackAlert();
             });
         } catch(e) { console.error("Error loading catalog", e); }
     }
 
-    // Point 3: Client-side Image Compression BEFORE AI Call
     function compressImage(file, maxWidth, maxHeight, quality) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader(); reader.readAsDataURL(file);
@@ -616,7 +646,6 @@
                     const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
                     const dataUrl = canvas.toDataURL('image/jpeg', quality);
                     
-                    // Convert Data URL to Blob for storage later
                     var byteString = atob(dataUrl.split(',')[1]);
                     var mimeString = dataUrl.split(',')[0].split(':')[1].split(';')[0];
                     var ab = new ArrayBuffer(byteString.length);
@@ -630,67 +659,53 @@
         });
     }
 
-// --- LIVE SECURE AI BILL READER ENGINE (UPDATED FOR PDF & IMAGES) ---
-async function processAIBill(input) {
-    if (!input.files || !input.files[0]) return;
-    aiImageFile = input.files[0];
+    async function processAIBill(input) {
+        if (!input.files || !input.files[0]) return;
+        aiImageFile = input.files[0];
 
-    const btn = input.previousElementSibling;
-    const originalHtml = btn.innerHTML;
-    btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Reading File...`;
-    btn.disabled = true;
-    isExtracting = true; // Block refreshes
+        const btn = input.previousElementSibling;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Reading File...`;
+        btn.disabled = true;
+        isExtracting = true;
 
-    try {
-        let base64 = "";
-        let mimeType = aiImageFile.type;
+        try {
+            let base64 = "";
+            let mimeType = aiImageFile.type;
 
-        if (mimeType === 'application/pdf') {
-            // Read PDF directly as Base64 without canvas compression
-            base64 = await new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    const resultStr = reader.result;
-                    const b64Data = resultStr.split(',')[1];
-                    resolve(b64Data);
-                };
-                reader.onerror = error => reject(error);
-                reader.readAsDataURL(aiImageFile);
-            });
+            if (mimeType === 'application/pdf') {
+                base64 = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => { resolve(reader.result.split(',')[1]); };
+                    reader.onerror = error => reject(error);
+                    reader.readAsDataURL(aiImageFile);
+                });
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(aiImageFile);
+                document.getElementById('bill-image').files = dataTransfer.files;
+            } else {
+                const compressed = await compressImage(aiImageFile, 1200, 1200, 0.7);
+                base64 = compressed.base64;
+                mimeType = "image/jpeg";
+                const dataTransfer = new DataTransfer();
+                const compressedFile = new File([compressed.blob], "bill.jpg", { type: "image/jpeg" });
+                dataTransfer.items.add(compressedFile);
+                document.getElementById('bill-image').files = dataTransfer.files;
+            }
 
-            // Set original PDF into the archived input
-            const dataTransfer = new DataTransfer();
-            dataTransfer.items.add(aiImageFile);
-            document.getElementById('bill-image').files = dataTransfer.files;
+            localStorage.setItem('pendingAIBill', base64);
+            await callGeminiAPI(base64, mimeType);
 
-        } else {
-            // Compress Image Heavy Lifting BEFORE API call
-            const compressed = await compressImage(aiImageFile, 1200, 1200, 0.7);
-            base64 = compressed.base64;
-            mimeType = "image/jpeg";
-
-            // Set the compressed file into the archived input
-            const dataTransfer = new DataTransfer();
-            const compressedFile = new File([compressed.blob], "bill.jpg", { type: "image/jpeg" });
-            dataTransfer.items.add(compressedFile);
-            document.getElementById('bill-image').files = dataTransfer.files;
+        } catch (error) {
+            console.error("Processing/AI Error:", error);
+            alert("Process Failed. Please ensure the file is clear and try again.\n\nError: " + (error.message || error));
+        } finally {
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+            input.value = ""; 
+            isExtracting = false;
         }
-
-        // Backup base64 to local storage in case of crash
-        localStorage.setItem('pendingAIBill', base64);
-        
-        await callGeminiAPI(base64, mimeType);
-
-    } catch (error) {
-        console.error("Processing/AI Error:", error);
-        alert("Process Failed. Please ensure the file is clear and try again.\n\nError: " + (error.message || error));
-    } finally {
-        btn.innerHTML = originalHtml;
-        btn.disabled = false;
-        input.value = ""; 
-        isExtracting = false;
     }
-}
 
     async function callGeminiAPI(base64Image, mimeType) {
         try {
@@ -701,9 +716,7 @@ async function processAIBill(input) {
                 taxonomyContext: aiTaxonomyContext
             });
 
-            // Clear backup storage on success
             localStorage.removeItem('pendingAIBill');
-            
             const extractedData = result.data;
 
             document.getElementById('ai-sup-name').value = extractedData.supplier?.name || "";
@@ -736,12 +749,10 @@ async function processAIBill(input) {
         dataArray.forEach((item) => {
             grandTotal += item.total;
             
-            // Database-First Smart Matching Rule:
             const existingMatch = globalProductCatalog.find(p => p.name.toUpperCase().trim() === item.name.toUpperCase().trim());
             const resolvedUnit = existingMatch ? (existingMatch.unit || "") : (item.unit ? item.unit.toUpperCase().trim() : "");
 
             const tr = document.createElement('tr');
-            
             tr.dataset.aiMrp = item.mrp || 0;
             tr.dataset.aiDept = item.department || "General";
             tr.dataset.aiCat = item.category || "";
@@ -769,7 +780,6 @@ async function processAIBill(input) {
     window.addAiRow = function() {
         const tbody = document.getElementById('ai-table-body');
         const tr = document.createElement('tr');
-        
         tr.dataset.aiMrp = 0;
         tr.dataset.aiDept = "General";
         tr.dataset.aiCat = "";
@@ -1032,7 +1042,6 @@ async function processAIBill(input) {
     }
 
     function checkUnpackAlert() {
-        // Point 6: Only check local catalog and pending items in current cart
         const pendingInCart = currentBillItems.filter(i => i.barcode?.startsWith('PENDING') || !i.msp || parseFloat(i.msp) === 0);
         const pendingInCatalog = globalProductCatalog.filter(i => i.barcode?.startsWith('PENDING') || !i.msp || parseFloat(i.msp) === 0);
         const totalPending = pendingInCart.length + pendingInCatalog.length;
@@ -1046,24 +1055,72 @@ async function processAIBill(input) {
     }
 
     function renderCart() {
-        const list = document.getElementById('item-list'); list.innerHTML = ""; let grandTotal = 0;
+        const list = document.getElementById('item-list'); list.innerHTML = ""; 
+        let subtotal = 0;
+        let totalCgst = 0;
+        let totalSgst = 0;
+
         currentBillItems.forEach(item => {
-            grandTotal += item.totalCost;
+            subtotal += item.totalCost;
+            
+            // Calculate Item Tax Breakdown (Base + CGST + SGST = Total)
+            let gstRate = item.gstRate || 0;
+            let itemTax = item.totalCost * (gstRate / 100);
+            let cgst = 0;
+            let sgst = 0;
+
+            if (item.gstType === 'split') {
+                cgst = itemTax / 2;
+                sgst = itemTax / 2;
+            } else {
+                sgst = itemTax; // IGST
+            }
+
+            totalCgst += cgst;
+            totalSgst += sgst;
+
+            let itemGrandTotal = item.totalCost + itemTax;
+
             let packBadgeDisplay = ""; if (item.packDetails) packBadgeDisplay = `<span class="sugg-pack-badge">📦 Entered: ${item.packDetails.enteredPacks} ${item.packDetails.outerUnit}S</span><br>`;
             let warningBadge = ""; if(item.barcode.startsWith('PENDING') || !item.msp) warningBadge = `<span style="color:#dc2626; font-size:10px; font-weight:800; background:#fee2e2; padding:2px 6px; border-radius:4px; margin-top:4px; display:inline-block;">⚠️ Needs Barcode/Price Link via Unpack Mode</span>`;
+            
+            // Requested formatting: Base + CGST + SGST = Total
+            let breakdownStr = `₹${item.totalCost.toFixed(2)}`;
+            if (gstRate > 0) {
+                if (item.gstType === 'split') {
+                    breakdownStr = `₹${item.totalCost.toFixed(2)} (Base) + ₹${cgst.toFixed(2)} (CGST) + ₹${sgst.toFixed(2)} (SGST)`;
+                } else {
+                    breakdownStr = `₹${item.totalCost.toFixed(2)} (Base) + ₹${sgst.toFixed(2)} (IGST)`;
+                }
+            }
+
             list.innerHTML += `
                 <div class="cart-item">
-                    <div><h4>${item.name}</h4>${packBadgeDisplay}<p>Total Stock: <strong>${item.qty} ${item.unit}</strong> | Base Cost: ₹${item.costPer.toFixed(2)}/u</p>${warningBadge}</div>
+                    <div>
+                        <h4>${item.name}</h4>
+                        ${packBadgeDisplay}
+                        <p>Total Stock: <strong>${item.qty} ${item.unit}</strong> | Rate: ₹${item.costPer.toFixed(2)}/u</p>
+                        <p style="font-size: 11px; color: #0284c7; font-weight: 700; margin-top: 3px;">🧮 ${breakdownStr}</p>
+                        ${warningBadge}
+                    </div>
                     <div style="text-align:right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
-                        <span style="font-weight: 800; color: var(--navy); display:block; font-size:16px;">₹${item.totalCost.toFixed(2)}</span>
-                      <div style="display: flex; gap: 6px;">
+                        <span style="font-weight: 900; color: var(--navy); display:block; font-size:16px;">₹${itemGrandTotal.toFixed(2)}</span>
+                        <div style="display: flex; gap: 6px;">
                             <button onclick="editCartItem('${item.id}')" style="background: #e0f2fe; color: #0284c7; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight:800; font-size: 12px; display:flex; align-items:center; gap:4px;"><i class="bi bi-pencil-square"></i> Edit</button>
                             <button onclick="removeItem('${item.id}')" style="background: #fee2e2; color: #ef4444; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight:800; font-size: 12px; display:flex; align-items:center; gap:4px;"><i class="bi bi-trash"></i> Remove</button>
                         </div>
                     </div>
                 </div>`;
         });
-        document.getElementById('grand-total').innerText = `Total: ₹${grandTotal.toFixed(2)}`;
+
+        const roundOff = parseFloat(document.getElementById('round-off-input').value) || 0;
+        const grandTotal = subtotal + totalCgst + totalSgst + roundOff;
+
+        document.getElementById('summary-subtotal').innerText = `₹${subtotal.toFixed(2)}`;
+        document.getElementById('summary-cgst').innerText = `₹${totalCgst.toFixed(2)}`;
+        document.getElementById('summary-sgst').innerText = `₹${totalSgst.toFixed(2)}`;
+        document.getElementById('grand-total').innerText = `₹${grandTotal.toFixed(2)}`;
+
         if(currentBillItems.length === 0) list.innerHTML = '<p style="text-align: center; color: #94a3b8; font-size: 14px; font-weight:600; padding:20px 0;">No items added yet.</p>';
         checkUnpackAlert();
     }
@@ -1088,14 +1145,25 @@ async function processAIBill(input) {
         window.scrollTo({ top: document.getElementById('active-entry-block').offsetTop - 50, behavior: 'smooth' });
     }
 
-  async function saveWholeBill(forceSave = false) {
+    function openSaveBillModal() {
         if (currentBillItems.length === 0) return alert("Add items to the bill first.");
-        const branchId = document.getElementById('branch-select').value; const supplierId = document.getElementById('supplier-select').value; const billNum = document.getElementById('bill-num').value.trim(); const fileInput = document.getElementById('bill-image').files[0];
+        const branchId = document.getElementById('branch-select').value; const supplierId = document.getElementById('supplier-select').value;
         if (!branchId || !supplierId) return alert("Branch and Supplier are mandatory!");
+        document.getElementById('save-config-modal').style.display = 'flex';
+    }
+
+    async function confirmAndSaveWholeBill(forceSave = false) {
+        document.getElementById('save-config-modal').style.display = 'none';
+        const billMode = document.getElementById('save-bill-mode').value; // 'regular' vs 'old_bill_no_stock'
+        const paymentStatus = document.getElementById('save-payment-status').value; // 'PAID' vs 'UNPAID'
+
+        const branchId = document.getElementById('branch-select').value; 
+        const supplierId = document.getElementById('supplier-select').value; 
+        const billNum = document.getElementById('bill-num').value.trim(); 
+        const fileInput = document.getElementById('bill-image').files[0];
 
         const db = firebase.firestore();
 
-        // --- DUPLICATE BILL CHECKER ---
         if (!forceSave && billNum) {
             try {
                 const dupCheck = await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').where('billNum', '==', billNum).get();
@@ -1109,15 +1177,54 @@ async function processAIBill(input) {
         const btn = document.getElementById('save-bill-btn'); btn.innerHTML = "SAVING DATABASE..."; btn.disabled = true;
 
         try {
-            const db = firebase.firestore(); let imageUrl = "";
-            // Already compressed earlier via processAIBill. If manual upload, upload raw. 
+            let imageUrl = "";
             if (fileInput) { try { const storageRef = firebase.storage().ref(`bills/${activeUserPhone}/${Date.now()}_bill.jpg`); await storageRef.put(fileInput); imageUrl = await storageRef.getDownloadURL(); } catch (imgErr) {} }
 
-            const grandTotal = currentBillItems.reduce((sum, item) => sum + item.totalCost, 0); const printedBillDate = document.getElementById('bill-date').value || new Date().toISOString().split('T')[0]; const systemEntryDate = new Date().toISOString(); const operatorName = getOperatorName(); const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
+            // Calculate Grand Total including taxes and round-off
+            let subtotal = currentBillItems.reduce((sum, item) => sum + item.totalCost, 0);
+            let totalCgst = 0;
+            let totalSgst = 0;
+            currentBillItems.forEach(item => {
+                let tax = item.totalCost * ((item.gstRate || 0) / 100);
+                if (item.gstType === 'split') { totalCgst += tax / 2; totalSgst += tax / 2; }
+                else { totalSgst += tax; }
+            });
+            const roundOff = parseFloat(document.getElementById('round-off-input').value) || 0;
+            const grandTotal = subtotal + totalCgst + totalSgst + roundOff;
 
-            await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({ billNum: billNum || "N/A", amount: grandTotal, type: 'Purchase', billImageUrl: imageUrl || null, billDate: printedBillDate, entryDate: systemEntryDate, date: systemEntryDate, timestamp: systemEntryDate, enteredBy: operatorName, status: 'UNPAID' });
-            const expenseRef = db.collection('companies').doc(activeUserPhone).collection('expenses').doc(); const batch = db.batch();
-            batch.set(expenseRef, { category: "COGS", amount: grandTotal, vendor: `Supplier Bill ${billNum ? '#' + billNum : '(No Bill #)'} (${supplierName})`, method: "UNPAID", status: "APPROVED", receiptUrl: imageUrl || null, date: new Date().toISOString(), submittedBy: activeStaffId || 'Owner', isAuto: true });
+            const printedBillDate = document.getElementById('bill-date').value || new Date().toISOString().split('T')[0]; 
+            const systemEntryDate = new Date().toISOString(); 
+            const operatorName = getOperatorName(); 
+            const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
+
+            // Save supplier transaction ledger
+            await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({ 
+                billNum: billNum || "N/A", 
+                amount: grandTotal, 
+                type: 'Purchase', 
+                billImageUrl: imageUrl || null, 
+                billDate: printedBillDate, 
+                entryDate: systemEntryDate, 
+                date: systemEntryDate, 
+                timestamp: systemEntryDate, 
+                enteredBy: operatorName, 
+                status: paymentStatus 
+            });
+
+            // Save expense record if paid
+            const expenseRef = db.collection('companies').doc(activeUserPhone).collection('expenses').doc(); 
+            const batch = db.batch();
+            batch.set(expenseRef, { 
+                category: "COGS", 
+                amount: grandTotal, 
+                vendor: `Supplier Bill ${billNum ? '#' + billNum : '(No Bill #)'} (${supplierName})`, 
+                method: paymentStatus === 'PAID' ? "CASH/BANK" : "UNPAID", 
+                status: "APPROVED", 
+                receiptUrl: imageUrl || null, 
+                date: new Date().toISOString(), 
+                submittedBy: activeStaffId || 'Owner', 
+                isAuto: true 
+            });
             
             for (const item of currentBillItems) {
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
@@ -1138,46 +1245,61 @@ async function processAIBill(input) {
                 };
                 batch.set(masterRef, masterData, { merge: true });
 
-                if (existingItem) {
-                    const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
-                    
-                    const oldQty = parseFloat(existingItem.qty) || 0;
-                    const oldCp = parseFloat(existingItem.costPer) || 0;
-                    const newQty = parseFloat(item.qty);
-                    const newCp = parseFloat(item.costPer);
-                    let macCp = newCp;
-                    if(oldQty > 0 && oldCp > 0) {
-                        macCp = ((oldQty * oldCp) + (newQty * newCp)) / (oldQty + newQty);
+                // If user selected 'old_bill_no_stock' (Opening stock / First-time name list), DO NOT update inventory quantity
+                if (billMode === 'old_bill_no_stock') {
+                    if (!existingItem) {
+                        const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
+                        batch.set(invRef, { 
+                            ...item, 
+                            qty: 0, // Zero qty added to inventory as requested for first-time old bills
+                            department: item.department || "General", 
+                            category: item.category || "", 
+                            supplierId, 
+                            billNum: billNum || "N/A", 
+                            lastUpdated: new Date().toISOString() 
+                        });
                     }
-
-                    let updateData = { 
-                        qty: firebase.firestore.FieldValue.increment(newQty), 
-                        costPer: macCp, 
-                        gstRate: item.gstRate, 
-                        lastUpdated: new Date().toISOString() 
-                    };
-                    if(item.msp > 0) updateData.msp = item.msp; if (item.expiryDate) updateData.expiryDate = item.expiryDate;
-                    batch.update(invRef, updateData);
                 } else {
-                    const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
-                    let isSystemBarcode = item.barcode.startsWith("SYS-") || item.barcode.startsWith("PENDING_");
-                    
-                    batch.set(invRef, { 
-                        ...item, 
-                        department: item.department || "General", 
-                        category: item.category || "", 
-                        supplierId, 
-                        billNum: billNum || "N/A", 
-                        isSystemBarcode: isSystemBarcode, 
-                        lastUpdated: new Date().toISOString() 
-                    });
+                    // Regular purchase (updates inventory qty)
+                    if (existingItem) {
+                        const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
+                        const oldQty = parseFloat(existingItem.qty) || 0;
+                        const oldCp = parseFloat(existingItem.costPer) || 0;
+                        const newQty = parseFloat(item.qty);
+                        const newCp = parseFloat(item.costPer);
+                        let macCp = newCp;
+                        if(oldQty > 0 && oldCp > 0) {
+                            macCp = ((oldQty * oldCp) + (newQty * newCp)) / (oldQty + newQty);
+                        }
+
+                        let updateData = { 
+                            qty: firebase.firestore.FieldValue.increment(newQty), 
+                            costPer: macCp, 
+                            gstRate: item.gstRate, 
+                            lastUpdated: new Date().toISOString() 
+                        };
+                        if(item.msp > 0) updateData.msp = item.msp; if (item.expiryDate) updateData.expiryDate = item.expiryDate;
+                        batch.update(invRef, updateData);
+                    } else {
+                        const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
+                        let isSystemBarcode = item.barcode.startsWith("SYS-") || item.barcode.startsWith("PENDING_");
+                        
+                        batch.set(invRef, { 
+                            ...item, 
+                            department: item.department || "General", 
+                            category: item.category || "", 
+                            supplierId, 
+                            billNum: billNum || "N/A", 
+                            isSystemBarcode: isSystemBarcode, 
+                            lastUpdated: new Date().toISOString() 
+                        });
+                    }
                 }
             }
-            await batch.commit(); clearDraft(); alert("Success! Bill Saved & Inventory Updated."); window.location.reload();
+            await batch.commit(); clearDraft(); alert("Success! Bill Saved Successfully."); window.location.reload();
         } catch (e) { console.error(e); alert("Database Error: " + e.message); btn.innerHTML = "SAVE COMPLETE BILL"; btn.disabled = false; }
     }
 
-    // --- POINT 6: REVERSED UNPACK FLOW ---
     window.openUnpackMode = function() {
         const modal = document.getElementById('unpack-modal');
         const listContainer = document.getElementById('unpack-list-container');
@@ -1224,7 +1346,7 @@ async function processAIBill(input) {
         document.getElementById('unpack-list-container').style.display = 'block';
     };
 
- window.closeUnpackMode = function() { 
+    window.closeUnpackMode = function() { 
         try {
             if (html5QrCodeUnpack && html5QrCodeUnpack.isScanning) {
                 html5QrCodeUnpack.stop().then(() => {
@@ -1263,7 +1385,6 @@ async function processAIBill(input) {
         
         if(isNaN(sp) || sp <= 0) return alert("Valid Selling Price is mandatory.");
         
-        // If it's a cart item, update cart directly instead of Firestore
         const cartIndex = currentBillItems.findIndex(i => i.id === (unpackingItemObj.id || unpackingItemObj.docId));
         if (cartIndex !== -1) {
             currentBillItems[cartIndex].barcode = barcode;
@@ -1275,9 +1396,8 @@ async function processAIBill(input) {
             return;
         }
 
-        // If it's a catalog item, update Firestore
         try {
-            const branchId = document.getElementById('filter-branch').value; const db = firebase.firestore(); const batch = db.batch();
+            const branchId = document.getElementById('branch-select').value; const db = firebase.firestore(); const batch = db.batch();
             const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(unpackingItemObj.docId);
             
             batch.update(invRef, { 
@@ -1307,7 +1427,6 @@ async function processAIBill(input) {
         } catch(e) { alert("Error mapping: " + e.message); }
     };
 
-    // ... (Keep existing Quick Supplier, StartScanner, etc.)
     function handleSupplierDropdown() { const select = document.getElementById('supplier-select'); if (select.value === 'QUICK_ADD') { document.getElementById('quick-supplier-modal').style.display = 'flex'; select.selectedIndex = 0; } }
     
     function closeQuickSupplier() { 
