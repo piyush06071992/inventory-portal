@@ -29,6 +29,13 @@
         .search-input { width: 100%; padding: 14px 16px 14px 40px; border: 2px solid var(--primary); border-radius: 12px; font-size: 14px; font-weight: 800; outline: none; background: white; box-sizing: border-box; box-shadow: 0 2px 6px rgba(59,130,246,0.1); }
         .search-icon { position: absolute; left: 14px; top: 15px; color: var(--primary); font-size: 16px; }
 
+        /* FOLDER & GRID STYLES */
+        .folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; }
+        .folder-card { background: white; border: 2px solid var(--border); border-radius: 16px; padding: 25px 15px; text-align: center; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.02); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .folder-card:hover { border-color: var(--primary); transform: translateY(-3px); box-shadow: 0 8px 15px rgba(59,130,246,0.1); }
+        .folder-card.back-card { background: #f8fafc; border-style: dashed; }
+        .folder-card.back-card:hover { border-color: var(--text-light); box-shadow: none; transform: translateY(-1px); }
+        
         .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
         .product-card { background: white; border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: 0.2s; }
         .product-card:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(59,130,246,0.08); }
@@ -71,8 +78,8 @@
             <i class="bi bi-search search-icon"></i>
             <input type="text" id="catalog-search" class="search-input" placeholder="Search products by name..." oninput="renderCatalog()">
         </div>
-        <div class="products-grid" id="products-grid">
-            <!-- Dynamically populated -->
+        <div id="products-grid">
+            <!-- Dynamically populated (Folders & Items) -->
         </div>
     </div>
 
@@ -82,7 +89,7 @@
             <span>Your Order Cart</span>
             <span id="cart-count-badge" style="font-size: 12px; color: var(--text-light);">0 items</span>
         </div>
-        <div id="cart-items-box" style="max-height: 250px; overflow-y: auto; margin-bottom: 15px;">
+        <div id="cart-items-box" style="max-height: 250px; overflow-y: auto; margin-bottom: 15px; padding-right: 5px;">
             <p style="text-align:center; color:var(--text-light); font-weight:700; font-size:13px; margin:20px 0;">Cart is empty.</p>
         </div>
         <div style="border-top: 2px dashed var(--border); padding-top: 12px; margin-bottom: 15px;">
@@ -138,6 +145,11 @@
 
     let fullInventory = [];
     let cart = [];
+    
+    // State for Folder Hierarchy Navigation
+    let currentView = 'departments'; // 'departments', 'categories', 'items'
+    let selectedDept = null;
+    let selectedCat = null;
 
     document.addEventListener('DOMContentLoaded', async () => {
         if (!branchId || !ownerPhone) {
@@ -167,23 +179,91 @@
         }
     });
 
-    // POINT 1: Render catalog with hidden stock numbers and units appended to price
+    // SMART HIERARCHY CATALOG RENDERER
     function renderCatalog() {
         const grid = document.getElementById('products-grid');
         const query = document.getElementById('catalog-search').value.toLowerCase().trim();
-        
-        const filtered = fullInventory.filter(i => {
-            const n = (i.name || "").toLowerCase();
-            return n.includes(query) && parseFloat(i.qty || 0) > 0;
-        });
 
-        if (filtered.length === 0) {
+        // 1. If searching, bypass folders and show all matching items immediately
+        if (query.length > 0) {
+            const filtered = fullInventory.filter(i => {
+                const n = (i.name || "").toLowerCase();
+                return n.includes(query) && parseFloat(i.qty || 0) > 0;
+            });
+            renderItems(filtered, grid);
+            return;
+        }
+
+        // 2. Department Folders View
+        if (currentView === 'departments') {
+            const depts = [...new Set(fullInventory.filter(i => parseFloat(i.qty || 0) > 0).map(i => i.department || 'General'))].sort();
+            let html = '';
+            depts.forEach(d => {
+                html += `
+                    <div class="folder-card" onclick="openDept('${d}')">
+                        <i class="bi bi-folder2-open" style="font-size:35px; color:var(--primary); margin-bottom:10px;"></i>
+                        <div style="font-weight:900; font-size:15px; color:var(--navy);">${d}</div>
+                    </div>`;
+            });
+            grid.className = 'folder-grid';
+            grid.innerHTML = html || `<p style="grid-column: 1/-1; text-align:center; font-weight:800; padding:40px 0;">No Departments Available.</p>`;
+        } 
+        
+        // 3. Category Folders View (Inside a Department)
+        else if (currentView === 'categories') {
+            const cats = [...new Set(fullInventory.filter(i => parseFloat(i.qty || 0) > 0 && (i.department || 'General') === selectedDept).map(i => i.category || 'General'))].sort();
+            
+            let html = `
+                <div class="folder-card back-card" onclick="goBack('departments')">
+                    <i class="bi bi-arrow-left-circle-fill" style="font-size:35px; color:var(--text-light); margin-bottom:10px;"></i>
+                    <div style="font-weight:900; font-size:15px; color:var(--text-light);">Go Back</div>
+                </div>`;
+                
+            cats.forEach(c => {
+                html += `
+                    <div class="folder-card" onclick="openCat('${c}')">
+                        <i class="bi bi-tags" style="font-size:35px; color:var(--emerald); margin-bottom:10px;"></i>
+                        <div style="font-weight:900; font-size:15px; color:var(--navy);">${c}</div>
+                    </div>`;
+            });
+            grid.className = 'folder-grid';
+            grid.innerHTML = html;
+        } 
+        
+        // 4. Products View (Inside a Category)
+        else if (currentView === 'items') {
+            const items = fullInventory.filter(i => parseFloat(i.qty || 0) > 0 && (i.department || 'General') === selectedDept && (i.category || 'General') === selectedCat);
+            let backHtml = `
+                <div class="product-card" style="justify-content:center; align-items:center; cursor:pointer; background:#f8fafc; border:2px dashed var(--border); min-height: 120px;" onclick="goBack('categories')">
+                    <i class="bi bi-arrow-left-circle-fill" style="font-size:30px; color:var(--text-light); margin-bottom:10px;"></i>
+                    <div style="font-weight:900; font-size:15px; color:var(--text-light);">Go Back</div>
+                </div>`;
+                
+            grid.className = 'products-grid';
+            grid.innerHTML = backHtml;
+            renderItems(items, grid, true); // True means append items next to the back button
+        }
+    }
+
+    // Navigation Helpers
+    function openDept(d) { selectedDept = d; currentView = 'categories'; renderCatalog(); }
+    function openCat(c) { selectedCat = c; currentView = 'items'; renderCatalog(); }
+    function goBack(view) { currentView = view; renderCatalog(); }
+
+    // Renders actual product cards into the grid
+    function renderItems(items, grid, append = false) {
+        if (!append) {
+            grid.className = 'products-grid';
+            grid.innerHTML = '';
+        }
+        
+        if (items.length === 0 && !append) {
             grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:var(--text-light); font-weight:800; padding:40px 0;">No items available matching your search.</p>`;
             return;
         }
 
         let html = '';
-        filtered.forEach(item => {
+        items.forEach(item => {
             const cleanName = item.name.replace(/\s*\([^)]*\)/g, '').trim();
             const price = parseFloat(item.msp || 0);
             const unit = item.unit || 'PCS';
@@ -200,16 +280,19 @@
                     </div>
                 </div>`;
         });
-        grid.innerHTML = html;
+        
+        if(append) grid.innerHTML += html;
+        else grid.innerHTML = html;
     }
 
-function addToCustomerCart(docId) {
+    // ADD TO CART (No maximum stock limit)
+    function addToCustomerCart(docId) {
         const item = fullInventory.find(i => i.docId === docId);
         if (!item) return;
 
         const exist = cart.find(c => c.docId === docId);
         if (exist) {
-            exist.cartQty++; // Limit check removed. Customer can add infinite quantity.
+            exist.cartQty++; // Infinite adding permitted
         } else {
             cart.push({
                 docId: item.docId,
@@ -231,16 +314,25 @@ function addToCustomerCart(docId) {
         renderCart();
     }
 
-    // POINT 3: Limit protection when pressing the (+) button in the cart
-function updateCartQty(index, change) {
+    // BUTTON UPDATER (+ / -)
+    function updateCartQty(index, change) {
         cart[index].cartQty += change;
-        if (cart[index].cartQty <= 0) {
-            cart.splice(index, 1);
-        }
-        // Max limit check removed completely
+        if (cart[index].cartQty <= 0) cart.splice(index, 1);
         renderCart();
     }
 
+    // DIRECT INPUT UPDATER (Allows customers to type "20" directly)
+    function setCustomerCartQty(index, val) {
+        let q = parseInt(val, 10);
+        if (isNaN(q) || q <= 0) {
+            cart.splice(index, 1);
+        } else {
+            cart[index].cartQty = q;
+        }
+        renderCart();
+    }
+
+    // RENDER CART
     function renderCart() {
         const box = document.getElementById('cart-items-box');
         const countBadge = document.getElementById('cart-count-badge');
@@ -276,10 +368,15 @@ function updateCartQty(index, change) {
                     </div>
                     <div style="display:flex; align-items:center; gap:8px;">
                         <strong style="color:var(--primary);">₹${lineTot.toFixed(2)}</strong>
-                        <div style="display:flex; align-items:center; background:#f1f5f9; border-radius:6px;">
-                            <button onclick="updateCartQty(${index}, -1)" style="border:none; background:none; width:22px; height:22px; font-weight:900; cursor:pointer;">-</button>
-                            <span style="font-size:12px; font-weight:900; width:18px; text-align:center;">${item.cartQty}</span>
-                            <button onclick="updateCartQty(${index}, 1)" style="border:none; background:none; width:22px; height:22px; font-weight:900; cursor:pointer;">+</button>
+                        
+                        <div style="display:flex; align-items:center; background:#f1f5f9; border-radius:6px; overflow:hidden; border:1px solid var(--border);">
+                            <button onclick="updateCartQty(${index}, -1)" style="border:none; background:white; width:28px; height:28px; font-weight:900; cursor:pointer; color:var(--navy);">-</button>
+                            
+                            <input type="number" inputmode="numeric" value="${item.cartQty}" min="1" 
+                                onchange="setCustomerCartQty(${index}, this.value)" 
+                                style="width:40px; height:28px; border:none; text-align:center; font-weight:900; font-size:13px; background:transparent; outline:none; color:var(--navy);" />
+                            
+                            <button onclick="updateCartQty(${index}, 1)" style="border:none; background:white; width:28px; height:28px; font-weight:900; cursor:pointer; color:var(--navy);">+</button>
                         </div>
                     </div>
                 </div>`;
@@ -299,7 +396,6 @@ function updateCartQty(index, change) {
         document.getElementById('checkout-modal').style.display = 'flex';
     }
 
-    // POINT 4: Add order reference number to database and success screen
     async function submitCustomerOrder() {
         const name = document.getElementById('cust-name').value.trim().toUpperCase();
         const phone = document.getElementById('cust-phone').value.trim();
@@ -325,7 +421,7 @@ function updateCartQty(index, change) {
 
             const sessionData = {
                 status: 'SUBMITTED',
-                orderRef: orderRefNum, // Included in the DB
+                orderRef: orderRefNum, 
                 customerName: name,
                 customerPhone: phone,
                 items: cart,
@@ -335,13 +431,11 @@ function updateCartQty(index, change) {
                 submittedAt: firebase.firestore.FieldValue.serverTimestamp()
             };
 
-            // Creates a new incoming order document in the branch inbox
             await db.collection('companies').doc(ownerPhone).collection('branches').doc(branchId).collection('order_sessions').add(sessionData);
 
             document.getElementById('loading-screen').style.display = 'none';
             document.getElementById('checkout-modal').style.display = 'none';
             
-            // Show Order Ref in Success Modal
             document.getElementById('success-order-ref').innerText = orderRefNum;
             document.getElementById('success-modal').style.display = 'flex';
         } catch(e) {
