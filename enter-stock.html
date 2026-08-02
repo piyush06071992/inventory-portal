@@ -253,7 +253,8 @@
             <div class="grid-2" style="margin-top: 15px;">
                 <div>
                     <label id="lbl-expiry">Expiry Date (Optional)</label>
-                    <input type="date" id="expiry-date" style="color: #475569; margin-bottom: 0;">
+                    <!-- UPDATED TO TEXT INPUT TO ACCEPT MM/YY FORMATS -->
+                    <input type="text" id="expiry-date" placeholder="MM/YY or DD/MM/YYYY" style="color: #475569; margin-bottom: 0;">
                 </div>
                 <div>
                     <label style="color:var(--emerald);">Sell Price (MRP) - Optional</label>
@@ -1055,6 +1056,7 @@
         document.getElementById('active-entry-block').style.display = 'none'; 
         document.getElementById('sel-barcode').value = ""; 
         document.getElementById('batch-num').value = ""; 
+        document.getElementById('expiry-date').value = "";
         currentActiveCatalogItem = null;
         if (clearInput) { document.getElementById('search-input').value = ""; }
     }
@@ -1076,7 +1078,7 @@
         
         if (!barcode || isNaN(inputQty) || inputQty <= 0 || isNaN(total) || total <= 0) return alert("Quantity and Total Cost are mandatory.");
 
-        const expiryDate = document.getElementById('expiry-date').value;
+        const expiryDate = document.getElementById('expiry-date').value.trim();
         const batchNum = document.getElementById('batch-num').value.trim().toUpperCase();
 
         if (currentItemRequiresExpiry && !expiryDate) return alert("🚨 Expiry Date is MANDATORY for this specific item!");
@@ -1112,7 +1114,7 @@
             gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, 
             gstType: document.getElementById('gst-type').value,
             msp: parseFloat(document.getElementById('msp').value) || 0, 
-            batch: batchNum || "", 
+            batch: batchNum, 
             expiryDate: expiryDate, 
             packDetails: packDetails
         };
