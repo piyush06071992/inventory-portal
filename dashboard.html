@@ -119,9 +119,10 @@
                <i class="bi bi-file-earmark-pdf-fill"></i> DOWNLOAD RECEIPT
             </button>
 
-            <button onclick="openUpiModal()" id="btn-pay-now" 
-               style="background: #10b981; color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: 0.2s;">
-               <i class="bi bi-qr-code-scan"></i> PAY VIA UPI & UPLOAD
+            <!-- NEW PRIMARY PAYMENT BUTTON (RAZORPAY) -->
+            <button onclick="window.location.href='https://pages.razorpay.com/pl_TKrYgqldXzqR2u/view'" id="btn-pay-now" 
+               style="background: #ef4444; color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: 0.2s;">
+               <i class="bi bi-credit-card-fill"></i> PAY MONTHLY RENT
             </button>
         </div>
     </div>
@@ -183,11 +184,20 @@
         <p style="font-size: 14px; color: #64748b; font-weight: 700; line-height: 1.5; margin-bottom: 20px;" id="lock-reason-text">
             Your account has been locked. Please contact support.
         </p>
-        <button onclick="closeModal('lock-warning-modal'); openUpiModal();" 
-           style="display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #10B981, #059669); color: white; width: 100%; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 900; border: none; cursor: pointer; margin-bottom: 12px; box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3); text-transform: uppercase;">
-            <i class="bi bi-qr-code-scan"></i> Pay via UPI & Upload UTR
+        
+        <!-- NEW RAZORPAY BUTTON -->
+        <button onclick="window.location.href='https://pages.razorpay.com/pl_TKrYgqldXzqR2u/view'" 
+           style="display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; width: 100%; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 900; border: none; cursor: pointer; margin-bottom: 12px; box-shadow: 0 6px 15px rgba(239, 68, 68, 0.3); text-transform: uppercase;">
+            <i class="bi bi-credit-card-fill"></i> Pay Monthly Rent
         </button>
-        <button onclick="closeModal('lock-warning-modal')" style="background: #f1f5f9; color: var(--navy); border: 2px solid var(--border); width: 100%; padding: 12px; border-radius: 12px; font-weight: 800; cursor: pointer;">
+
+        <!-- PRESERVED SECONDARY UPI OPTION -->
+        <button onclick="closeModal('lock-warning-modal'); openUpiModal();" 
+           style="display: flex; align-items: center; justify-content: center; gap: 8px; background: #f1f5f9; color: #64748b; width: 100%; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 800; border: 2px solid var(--border); cursor: pointer; margin-bottom: 12px; transition: 0.2s;">
+            <i class="bi bi-qr-code-scan"></i> Alternative: Upload UPI Proof
+        </button>
+
+        <button onclick="closeModal('lock-warning-modal')" style="background: transparent; color: #94a3b8; border: none; width: 100%; padding: 8px; font-weight: 700; font-size: 12px; cursor: pointer; text-decoration: underline;">
             Close & View Locked Dashboard
         </button>
     </div>
@@ -613,7 +623,7 @@
         waBtn.href = `https://wa.me/918278752771?text=` + encodeURIComponent(`Hello Support, I need assistance for shop: "${shopName}".`);
 
         const now = new Date();
-        const isPaid = (paymentStatus === "PAID_ANNUAL" || paymentStatus === "PAID");
+        const isPaid = (paymentStatus === "PAID_ANNUAL" || paymentStatus === "PAID" || paymentStatus === "PAID_MONTHLY");
 
         if (isPaid) {
             receiptBtn.style.display = "inline-flex";
@@ -649,7 +659,7 @@
             const formattedDate = new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
             banner.className = "license-banner lic-active";
             icon.className = "bi bi-shield-check";
-            statusText.innerText = "⚡ Active Plan • Permanent 1-Year License";
+            statusText.innerText = "⚡ Active Plan • Workspace Unlocked";
             dateText.innerText = `Valid until: ${formattedDate}`;
             payBtn.style.display = "none";
             renderDashboard(false);
@@ -661,7 +671,7 @@
             icon.className = "bi bi-hourglass-split";
             statusText.innerText = `⏳ Grace Period Active (${diffDays > 0 ? diffDays : 7} days left): Waiting for review.`;
             dateText.innerText = licenseEndsAtStr ? `Expires: ${new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}` : "";
-            payBtn.innerText = "UPDATE PROOF";
+            payBtn.innerHTML = "<i class='bi bi-credit-card-fill'></i> UPDATE PROOF";
             payBtn.style.display = "flex";
             renderDashboard(false);
             return;
@@ -670,7 +680,7 @@
         if (isLocked) {
             banner.className = "license-banner lic-expired";
             icon.className = "bi bi-exclamation-octagon-fill";
-            statusText.innerText = "⛔ EXPIRED & LOCKED: Pay via UPI to unlock!";
+            statusText.innerText = "⛔ EXPIRED & LOCKED: Pay monthly rent to unlock!";
             dateText.innerText = "Status: Expired";
             payBtn.style.display = "flex";
             renderDashboard(true);
