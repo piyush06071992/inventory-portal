@@ -591,8 +591,10 @@
 <div class="modal-overlay" id="incoming-orders-modal">
     <div class="modal-card" style="max-width: 600px; text-align: left;">
         <button onclick="document.getElementById('incoming-orders-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
-        <h2 style="margin:0 0 5px 0; font-size:22px; font-weight:900; color:#7e22ce;"><i class="bi bi-inbox-fill"></i> Customer Submitted Orders</h2>
+       <h2 style="margin:0 0 5px 0; font-size:22px; font-weight:900; color:#7e22ce;"><i class="bi bi-inbox-fill"></i> Customer Submitted Orders</h2>
         <p style="margin:0 0 15px 0; font-size:12px; color:var(--text-light); font-weight:600;">Orders submitted by customers via their link appear here instantly.</p>
+        
+        <input type="text" id="incoming-search" class="modal-input" placeholder="🔍 Search Order Ref, Name, or Mobile..." style="font-size: 13px; margin-bottom: 12px; text-align: left;" oninput="renderIncomingOrdersList()">
         
         <div id="incoming-orders-list" style="max-height: 380px; overflow-y: auto; margin-bottom: 15px; padding-right: 4px;">
             <p style="text-align:center; color:var(--text-light); font-weight:700;">Loading incoming orders...</p>
@@ -2712,24 +2714,48 @@ let isFinalInterstate = false;
           }, err => console.warn("Incoming orders sync error:", err));
     }
 
-    async function showIncomingOrders() {
+   async function showIncomingOrders() {
         document.getElementById('incoming-orders-modal').style.display = 'flex';
+        const searchInput = document.getElementById('incoming-search');
+        if (searchInput) searchInput.value = '';
+        renderIncomingOrdersList();
+    }
+
+    function renderIncomingOrdersList() {
         const listContainer = document.getElementById('incoming-orders-list');
+        const query = document.getElementById('incoming-search') ? document.getElementById('incoming-search').value.trim().toLowerCase() : '';
         
         if (incomingOrdersCache.length === 0) {
             listContainer.innerHTML = `<p style="text-align:center; color:var(--text-light); font-weight:700; padding:20px 0;">No pending customer submissions right now.</p>`;
             return;
         }
 
+        const filteredOrders = incomingOrdersCache.filter(order => {
+            const name = (order.customerName || '').toLowerCase();
+            const phone = (order.customerPhone || '').toLowerCase();
+            const ref = (order.orderRef || '').toLowerCase();
+            return name.includes(query) || phone.includes(query) || ref.includes(query);
+        });
+
+        if (filteredOrders.length === 0) {
+            listContainer.innerHTML = `<p style="text-align:center; color:var(--text-light); font-weight:700; padding:20px 0;">No matching orders found.</p>`;
+            return;
+        }
+
         let html = '';
-        incomingOrdersCache.forEach(order => {
+        filteredOrders.forEach(order => {
             const timeStr = order.submittedAt ? order.submittedAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent';
             const itemsSummary = (order.items || []).map(i => `${i.cartQty}x ${i.name}`).join(', ');
+            const refBadge = order.orderRef ? `<span style="background:#e0f2fe; color:#0284c7; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:900; border:1px solid #bae6fd; margin-bottom:4px; display:inline-block;">${order.orderRef}</span><br>` : '';
             
             html += `
                 <div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:15px; margin-bottom:10px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                        <strong style="font-size:15px; color:var(--navy);">👤 ${order.customerName || 'Customer'} (${order.customerPhone || 'No Phone'})</strong>
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+                        <div>
+                           
+                            ${refBadge}
+                            <strong style="font-size:15px; color:var(--navy);">👤 ${order.customerName || 'Customer'} (${order.customerPhone || 'No Phone'})</strong>
+                        </div>
                         <span style="font-size:13px; font-weight:900; color:var(--primary);">₹${(order.totalAmount || 0).toFixed(2)}</span>
                     </div>
                     <div style="font-size:12px; color:var(--text-light); font-weight:700; margin-bottom:8px;">${itemsSummary}</div>
