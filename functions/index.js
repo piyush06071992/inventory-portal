@@ -44,7 +44,7 @@ exports.extractBill = onCall(async (request) => {
         const mimeType = data.mimeType;
         const taxonomyContext = data.taxonomyContext || "No taxonomy provided.";
         
-        const apiKey = "AIzaSyDISD49PETgSqatyTQ8fS2DdMoDfc5kH4Y"; 
+        const apiKey = "AQ.Ab8RN6KlOyoyiT1gxA-zvFoB8x_AlPM2iF25kqCiShNEL6guiQ"; 
 
         if (!base64Image || !mimeType) {
             throw new Error('Image data is missing from the request.');
