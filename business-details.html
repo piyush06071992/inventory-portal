@@ -72,7 +72,15 @@
             <label>Registered Business Name</label>
             <input type="text" id="biz-name" class="form-control-custom" placeholder="e.g., SARANDIPITY">
         </div>
-        
+
+        <div class="form-group" style="background: #f0fdf4; border: 2px dashed #22c55e; padding: 14px; border-radius: 10px; margin-top: 10px;">
+            <label style="color: #166534;"><i class="bi bi-link-45deg"></i> Custom Store Link Name (Slug) *</label>
+            <div style="display:flex; align-items:center; background:white; border: 2px solid #cbd5e1; border-radius: 8px; overflow:hidden;">
+                <span style="background:#f1f5f9; padding:12px; font-size:13px; color:#64748b; font-weight:700; border-right:1px solid #cbd5e1;">/shop/</span>
+                <input type="text" id="biz-slug" style="flex:1; border:none; padding:12px; font-size:14px; font-weight:800; color:#0f172a; outline:none;" placeholder="e.g. piyush-store" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9-]/g, '')">
+            </div>
+            <span style="font-size: 11px; color: #15803d; font-weight: 600; margin-top: 6px; display: block;">No spaces allowed. Use letters, numbers, or hyphens.</span>
+        </div>
         <div class="form-group">
             <label>Invoice Tagline / Sub-Heading</label>
             <input type="text" id="biz-tagline" class="form-control-custom" placeholder="e.g., Deals in Fancy Stationery & Personalized Gifts by Yamuna">
@@ -372,6 +380,7 @@
                             activeDepts = profile.activeDepartments || [];
                             
                             document.getElementById('biz-name').value = profile.businessName || '';
+                            document.getElementById('biz-slug').value = profile.storeSlug || '';
                             document.getElementById('biz-tagline').value = profile.tagline || '';
                             document.getElementById('biz-address').value = profile.address || '';
                             document.getElementById('biz-state').value = profile.state || '';
@@ -476,8 +485,9 @@
         const fssaiVal = document.getElementById('tax-fssai').value.trim();
         const pinVal = document.getElementById('biz-pin').value.trim();
 
-        const updatedProfileData = {
+       const updatedProfileData = {
             businessName: document.getElementById('biz-name').value.trim().toUpperCase(),
+            storeSlug: document.getElementById('biz-slug').value.trim().toLowerCase(), // <-- ADD THIS LINE
             tagline: document.getElementById('biz-tagline').value.trim(),
             owners: ownersArray,
             phoneNumbers: phonesArray,
