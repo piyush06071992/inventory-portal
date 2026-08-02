@@ -203,18 +203,13 @@
         grid.innerHTML = html;
     }
 
-    // POINT 2: Limit protection when adding via the button
-    function addToCustomerCart(docId) {
+function addToCustomerCart(docId) {
         const item = fullInventory.find(i => i.docId === docId);
         if (!item) return;
 
         const exist = cart.find(c => c.docId === docId);
         if (exist) {
-            if (exist.cartQty < item.qty) {
-                exist.cartQty++;
-            } else {
-                alert("Maximum available stock reached for this item.");
-            }
+            exist.cartQty++; // Limit check removed. Customer can add infinite quantity.
         } else {
             cart.push({
                 docId: item.docId,
@@ -237,14 +232,12 @@
     }
 
     // POINT 3: Limit protection when pressing the (+) button in the cart
-    function updateCartQty(index, change) {
+function updateCartQty(index, change) {
         cart[index].cartQty += change;
         if (cart[index].cartQty <= 0) {
             cart.splice(index, 1);
-        } else if (cart[index].cartQty > cart[index].maxQty) {
-            alert("Maximum available stock reached for this item.");
-            cart[index].cartQty = cart[index].maxQty;
         }
+        // Max limit check removed completely
         renderCart();
     }
 
