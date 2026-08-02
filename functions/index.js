@@ -50,7 +50,7 @@ exports.extractBill = onCall(async (request) => {
             throw new Error('Image data is missing from the request.');
         }
 
-        // UPGRADED PROMPT: Addressing GST Math, No Sub-categories, and Null Categories
+        // UPGRADED PROMPT: Addressing GST Math, Batch & Expiry Extraction, No Sub-categories, and Null Categories
         const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image or handwritten stock intake form. Different wholesalers use completely different layouts, column headers, and abbreviations.
 
 CRITICAL RULES:
@@ -58,7 +58,8 @@ CRITICAL RULES:
 2. For the "unit", look for unit abbreviations (e.g., kg, gm, pcs, pkt, box, tin, bag, btl, jar). If an item is sold by weight or packet, extract that exact unit text. Never blindly assume PCS.
 3. COST PRICE EXCLUDING TAX: Check if the printed rate includes GST. Always output "costPer" as the BASE COST (Excluding GST). If the rate on the bill includes GST, you must mathematically remove the tax component to calculate the base costPer.
 4. Extract the "MRP" (Maximum Retail Price) if it is printed anywhere on the row. If not found, output 0.
-5. TAXONOMY MATCHING: I am providing you with my store's existing Taxonomy Dictionary. You MUST categorize each item by picking the best matching Department and Category from this list. 
+5. BATCH & EXPIRY: Look for item-level batch numbers, lot numbers, or expiry dates (often formatted as MM/YY, MM/YYYY, or DD/MM/YYYY) on each line row. If present, extract them as strings. If not found, output null or "".
+6. TAXONOMY MATCHING: I am providing you with my store's existing Taxonomy Dictionary. You MUST categorize each item by picking the best matching Department and Category from this list. 
    - If nothing matches perfectly, you MUST output "" (an empty string). 
    - DO NOT use "General" and DO NOT invent new categories.
 
@@ -72,11 +73,13 @@ Extract the details into this exact JSON structure. Do NOT include any markdown,
     "billInfo": { "billNum": "Extract invoice number", "billDate": "YYYY-MM-DD" },
     "items": [
         { 
-            "name": "Exact item name", 
+            "name": "Extract item name", 
             "qty": number, 
             "unit": "Extract unit or packaging text", 
             "costPer": number, 
             "mrp": number,
+            "batch": "Extract batch number if present or null",
+            "expiry": "Extract expiry date if present or null",
             "gstRate": number, 
             "hsn": "string", 
             "total": number,
@@ -86,7 +89,7 @@ Extract the details into this exact JSON structure. Do NOT include any markdown,
     ]
 }`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
