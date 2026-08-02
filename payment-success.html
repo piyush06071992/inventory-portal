@@ -5,80 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Payment Successful - Business Saarthi</title>
     
-    <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     
-    <!-- Google Fonts & Bootstrap Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     
     <style>
-        body { 
-            font-family: 'Inter', sans-serif; 
-            background: #f1f5f9; 
-            display: flex; 
-            justify-content: center; 
-            align-items: center; 
-            height: 100vh; 
-            margin: 0; 
-            color: #0f172a; 
-        }
-        .card { 
-            background: white; 
-            padding: 40px; 
-            border-radius: 20px; 
-            text-align: center; 
-            box-shadow: 0 10px 25px rgba(0,0,0,0.05); 
-            max-width: 400px; 
-            width: 100%; 
-            box-sizing: border-box;
-        }
-        .icon-box {
-            width: 80px;
-            height: 80px;
-            background: #ecfdf5;
-            color: #10b981;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 40px;
-            margin: 0 auto 20px auto;
-            animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
-            70% { box-shadow: 0 0 0 15px rgba(16, 185, 129, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-        }
-        h2 { 
-            color: #10b981; 
-            margin: 0 0 10px 0; 
-            font-weight: 900; 
-            font-size: 24px;
-        }
-        p { 
-            font-size: 14px; 
-            color: #64748b; 
-            font-weight: 600; 
-            line-height: 1.5; 
-            margin-bottom: 20px;
-        }
-        .loader {
-            border: 3px solid #f3f3f3;
-            border-radius: 50%;
-            border-top: 3px solid #10b981;
-            width: 24px;
-            height: 24px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+        body { font-family: 'Inter', sans-serif; background: #f1f5f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; color: #0f172a; }
+        .card { background: white; padding: 40px; border-radius: 20px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.05); max-width: 400px; width: 100%; box-sizing: border-box; }
+        .icon-box { width: 80px; height: 80px; background: #ecfdf5; color: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 0 auto 20px auto; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+        h2 { color: #10b981; margin: 0 0 10px 0; font-weight: 900; font-size: 24px; }
+        p { font-size: 14px; color: #64748b; font-weight: 600; line-height: 1.5; margin-bottom: 20px; }
+        .loader { border: 3px solid #f3f3f3; border-radius: 50%; border-top: 3px solid #10b981; width: 24px; height: 24px; animation: spin 1s linear infinite; margin: 0 auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
@@ -88,12 +30,11 @@
         <i class="bi bi-shield-check"></i>
     </div>
     <h2 id="status-title">Payment Confirmed!</h2>
-    <p id="status-text">We are securely verifying your transaction and activating your 30-day workspace license...</p>
+    <p id="status-text">Verifying your transaction and applying your 30-day workspace license...</p>
     <div class="loader" id="loading-spinner"></div>
 </div>
 
 <script>
-    // Live Firebase Config from your dashboard settings
     const firebaseConfig = {
         apiKey: "AIzaSyBuyDgbmychMjHGupeoZV21vv_Z0n7WyoY",
         authDomain: "business-saarthi.firebaseapp.com",
@@ -102,78 +43,48 @@
         messagingSenderId: "556256084111",
         appId: "1:556256084111:web:b06208d94c5f5cae3170fa"
     };
-    
-    if (!firebase.apps.length) { 
-        firebase.initializeApp(firebaseConfig); 
-    }
+    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
 
-    async function processMonthlySubscription() {
-        const activePhone = localStorage.getItem("activeUserPhone");
-        const statusTitle = document.getElementById("status-title");
-        const statusText = document.getElementById("status-text");
-        const spinner = document.getElementById("loading-spinner");
-        const icon = document.getElementById("status-icon");
-
-        try {
-            const db = firebase.firestore();
-            const now = new Date();
-            
-            // Core Logic: Add exactly 30 days (1 month) to the current time
-            const newExpiry = new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000)).toISOString();
-
-            // Push updates directly to Firestore
-            await db.collection('companies').doc(activePhone).update({
-                paymentStatus: "PAID_MONTHLY",
-                status: "ACTIVE",
-                licenseStartsAt: now.toISOString(),
-                licenseEndsAt: newExpiry,
-                trialEndsAt: newExpiry,
-                lockReason: firebase.firestore.FieldValue.delete()
-            });
-
-            // UI Update on Success
-            statusTitle.innerText = "Workspace Unlocked!";
-            statusText.innerText = "Your monthly license is now active. Redirecting you to your dashboard...";
-            spinner.style.display = "none";
-            
-            // Redirect smoothly after 2 seconds
-            setTimeout(() => {
-                window.location.replace('/dashboard.html');
-            }, 2000);
-
-        } catch (err) {
-            console.error(err);
-            statusTitle.innerText = "Update Error";
-            statusTitle.style.color = "#ef4444";
-            icon.style.background = "#fee2e2";
-            icon.style.color = "#ef4444";
-            icon.innerHTML = '<i class="bi bi-x-circle"></i>';
-            statusText.innerText = "Error syncing with database: " + err.message + " Please contact developer support.";
-            spinner.style.display = "none";
-        }
-    }
-
-    // Wait for Firebase Auth to confirm the user session before running the update
     window.onload = function() {
-        const statusTitle = document.getElementById("status-title");
-        const statusText = document.getElementById("status-text");
-        const spinner = document.getElementById("loading-spinner");
-        const icon = document.getElementById("status-icon");
+        // 1. IMMEDIATELY save a success flag in the browser's memory
+        localStorage.setItem("pending_payment_success", "true");
 
-        firebase.auth().onAuthStateChanged((user) => {
+        // 2. Try to verify Auth state
+        firebase.auth().onAuthStateChanged(async (user) => {
             if (user) {
-                // User is authenticated, safe to update database
-                processMonthlySubscription();
+                const activePhone = localStorage.getItem("activeUserPhone");
+                try {
+                    const db = firebase.firestore();
+                    const now = new Date();
+                    const newExpiry = new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000)).toISOString();
+
+                    await db.collection('companies').doc(activePhone).update({
+                        paymentStatus: "PAID_MONTHLY",
+                        status: "ACTIVE",
+                        licenseStartsAt: now.toISOString(),
+                        licenseEndsAt: newExpiry,
+                        trialEndsAt: newExpiry,
+                        lockReason: firebase.firestore.FieldValue.delete()
+                    });
+
+                    // It worked instantly. Clear the flag and go to dashboard.
+                    localStorage.removeItem("pending_payment_success");
+                    document.getElementById("status-text").innerText = "Success! Redirecting...";
+                    setTimeout(() => { window.location.replace('/dashboard.html'); }, 1500);
+
+                } catch (err) {
+                    window.location.replace('/dashboard.html');
+                }
             } else {
-                // Failsafe: If no active session is found
-                statusTitle.innerText = "Session Not Found";
-                statusTitle.style.color = "#ef4444";
-                icon.style.background = "#fee2e2";
-                icon.style.color = "#ef4444";
-                icon.innerHTML = '<i class="bi bi-exclamation-triangle"></i>';
-                statusText.innerText = "Payment received, but we couldn't detect your logged-in shop session. Redirecting to login...";
-                spinner.style.display = "none";
-                setTimeout(() => { window.location.replace('/login.html'); }, 4000);
+                // The user lost session (cross-domain testing).
+                // The flag is already saved in LocalStorage, so we safely redirect to login.
+                // Once logged in, dashboard.html will detect the flag and unlock the account!
+                document.getElementById("status-title").innerText = "Session Syncing...";
+                document.getElementById("status-title").style.color = "#f59e0b";
+                document.getElementById("status-text").innerText = "Payment received! Please log back in to sync your new license.";
+                document.getElementById("status-icon").style.background = "#fef3c7";
+                document.getElementById("status-icon").style.color = "#f59e0b";
+                setTimeout(() => { window.location.replace('/login.html'); }, 3000);
             }
         });
     };
