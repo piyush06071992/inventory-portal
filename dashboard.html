@@ -694,11 +694,34 @@
         }
     }
 
-    firebase.auth().onAuthStateChanged((user) => {
+   firebase.auth().onAuthStateChanged((user) => {
         if (!user) return window.location.replace('/login.html');
         const activeUserPhone = localStorage.getItem("activeUserPhone");
         const myLoginTime = localStorage.getItem("myLoginTime");
         if (!activeUserPhone || !myLoginTime) { handleLogout(); return; }
+
+        // --- THE BULLETPROOF FALLBACK FIX ---
+        // If the user lost session during Razorpay redirect, this catches the payment!
+        if (localStorage.getItem("pending_payment_success") === "true") {
+            const db = firebase.firestore();
+            const now = new Date();
+            const newExpiry = new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000)).toISOString();
+            
+            db.collection('companies').doc(activeUserPhone).update({
+                paymentStatus: "PAID_MONTHLY",
+                status: "ACTIVE",
+                licenseStartsAt: now.toISOString(),
+                licenseEndsAt: newExpiry,
+                trialEndsAt: newExpiry,
+                lockReason: firebase.firestore.FieldValue.delete()
+            }).then(() => {
+                localStorage.removeItem("pending_payment_success");
+                window.location.reload(); // Reload immediately to show unlocked dashboard
+            }).catch((err) => console.error("Delayed update failed:", err));
+            
+            return; // Pause loading the locked UI while it updates the database
+        }
+        // ------------------------------------
 
         renderDashboard(true);
         const db = firebase.firestore();
