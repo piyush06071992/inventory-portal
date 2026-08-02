@@ -383,16 +383,24 @@
                 <option value="combo">Combo Box / Bundle (Contains separate individual items inside)</option>
             </select>
 
-            <div id="multi-unit-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
-                <div class="resp-grid-2" style="margin-bottom: 10px;">
-                    <div><label style="color: #d97706;">Outer Unit Name</label><input type="text" id="bp-bulk-unit" class="modal-input" placeholder="e.g. BAG, PACK, BOX" style="margin-bottom:0; text-transform: uppercase;" oninput="updatePackPricePreview(); checkIfItemChanged();"></div>
-                    <div><label style="color: #d97706;">Contains How Many <span id="lbl-base-unit-multi">PIECES</span>?</label><input type="number" id="bp-bulk-qty" class="modal-input" placeholder="e.g. 50" style="margin-bottom:0;" step="any" oninput="updatePackPricePreview(); checkIfItemChanged();"></div>
+          <div id="multi-unit-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
+                <p style="font-size:12px; color:#78350f; margin:0 0 10px 0; font-weight:600;">Define alternate packaging (e.g., if base unit is TABLET, add STRIP = 10 Tablets). Leave price blank to auto-multiply base price.</p>
+                <div style="background: white; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 10px;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; margin: 0;">
+                        <thead style="background: #f8fafc; border-bottom: 1px solid var(--border);">
+                            <tr>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;">Unit Name</th>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;">Base Qty Equivalent</th>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;">Sell Price (₹)</th>
+                                <th style="padding: 8px; width: 30px; border:none;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="multi-unit-tbody">
+                            <!-- Rows injected here -->
+                        </tbody>
+                    </table>
                 </div>
-                <div style="margin-bottom: 10px;">
-                    <label style="color: #d97706;">Outer Pack Custom Sell Price (₹) <span style="font-weight:normal; text-transform:none; color:#78350f;">(Leave blank to multiply base rate)</span></label>
-                    <input type="number" id="bp-alt-msp" class="modal-input" placeholder="e.g. 2400" style="margin-bottom:0;" step="any" oninput="updatePackPricePreview(); checkIfItemChanged();">
-                </div>
-                <div id="pack-price-preview" style="display:none; font-size:12px; font-weight:800; color:#92400e; background:#fef3c7; padding:8px 12px; border-radius:6px; border:1px solid #fde68a;"></div>
+                <button type="button" class="btn-action" style="background:#fef3c7; border-color:#fde68a; color:#d97706; width:100%; justify-content:center; padding:10px;" onclick="addMultiUnitRow(); checkIfItemChanged();"><i class="bi bi-plus-circle-fill"></i> Add Alternate Unit</button>
             </div>
 
             <div id="combo-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
@@ -1057,8 +1065,20 @@
                 const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; mspEl.setAttribute('data-synced', 'false'); }
                 const isWs = item.isWholesale || false; setChecked('bp-is-wholesale', isWs); setVal('bp-wholesale-price', item.wholesalePrice || ""); setVal('bp-wholesale-min-qty', item.wholesaleMinQty !== undefined ? item.wholesaleMinQty : "1"); toggleWholesaleFields(isWs);
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5"); setChecked('bp-has-expiry', item.hasExpiry || false);
-                const typeEl = document.getElementById('bp-item-type');
-                if (item.isCombo || item.itemType === 'combo') { typeEl.value = 'combo'; document.getElementById('combo-items-list').innerHTML = ''; (item.comboItems || []).forEach(ci => addComboItemRow(ci.docId, ci.qty)); } else if (item.isBulk || item.itemType === 'multi_unit') { typeEl.value = 'multi_unit'; setVal('bp-bulk-unit', item.bulkUnitName || ""); setVal('bp-bulk-qty', item.bulkMultiplier || ""); setVal('bp-alt-msp', item.altMsp || ""); } else { typeEl.value = 'standard'; }
+              const typeEl = document.getElementById('bp-item-type');
+                if (item.isCombo || item.itemType === 'combo') { 
+                    typeEl.value = 'combo'; 
+                    document.getElementById('combo-items-list').innerHTML = ''; 
+                    (item.comboItems || []).forEach(ci => addComboItemRow(ci.docId, ci.qty)); 
+                } else if (item.isBulk || item.itemType === 'multi_unit') { 
+                    typeEl.value = 'multi_unit'; 
+                    document.getElementById('multi-unit-tbody').innerHTML = '';
+                    if (item.multiUnits && item.multiUnits.length > 0) {
+                        item.multiUnits.forEach(mu => addMultiUnitRow(mu.name, mu.qty, mu.price));
+                    } else if (item.bulkUnitName) {
+                        addMultiUnitRow(item.bulkUnitName, item.bulkMultiplier, item.altMsp);
+                    }
+                } else { typeEl.value = 'standard'; }
                 onItemTypeChange();
                 const stdToolkit = document.getElementById('packaging-toolkit'); const jewToolkit = document.getElementById('jewellery-toolkit');
                 if (item.department === 'JEWELLERY') { if (stdToolkit) stdToolkit.style.display = 'none'; if (jewToolkit) jewToolkit.style.display = 'block'; setVal('bp-purity', item.purity || "22K"); setVal('bp-gross-wt', item.grossWt || ""); setVal('bp-stone-wt', item.stoneWt || "0"); setVal('bp-net-wt', item.netWt || ""); setVal('bp-making-charge', item.makingCharge || ""); setVal('bp-making-type', item.makingType || "PER_GRAM"); } else { if (stdToolkit) stdToolkit.style.display = 'block'; if (jewToolkit) jewToolkit.style.display = 'none'; }
@@ -1109,7 +1129,7 @@
             const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; }; const setChecked = (id, val) => { const el = document.getElementById(id); if(el) el.checked = val; };
             setVal('bp-name', ""); setVal('bp-dept', ""); updateCatDropdown(); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', ""); setVal('bp-min', "5"); setChecked('bp-has-expiry', false);
             const dynParams = document.getElementById('bp-dynamic-params'); if (dynParams) dynParams.style.display = 'none';
-            setVal('bp-item-type', 'standard'); setVal('bp-bulk-unit', ""); setVal('bp-bulk-qty', ""); setVal('bp-alt-msp', ""); document.getElementById('combo-items-list').innerHTML = ''; onItemTypeChange();
+            setVal('bp-item-type', 'standard'); document.getElementById('multi-unit-tbody').innerHTML = ''; document.getElementById('combo-items-list').innerHTML = ''; onItemTypeChange();
         }
         updateUnitLabels(document.getElementById('bp-unit').value); updateProfitCalculations(); if (modal) modal.style.display = 'flex';
     }
@@ -1133,13 +1153,23 @@
 
         const minStock = parseFloat(document.getElementById('bp-min').value) || 0; const branchId = document.getElementById('filter-branch').value; const hasExpiry = document.getElementById('bp-has-expiry').checked;
         const itemType = document.getElementById('bp-item-type').value; const isBulk = (itemType === 'multi_unit'); const isCombo = (itemType === 'combo'); 
-        const bulkUnitName = isBulk ? document.getElementById('bp-bulk-unit').value.trim().toUpperCase() : null; const bulkMultiplier = isBulk ? (parseFloat(document.getElementById('bp-bulk-qty').value) || 0) : null; const altMsp = isBulk ? (parseFloat(document.getElementById('bp-alt-msp').value) || 0) : null;
+        let multiUnits = [];
+        if (isBulk) {
+            document.querySelectorAll('.multi-unit-row').forEach(row => {
+                const uName = row.querySelector('.mu-name').value.trim().toUpperCase();
+                const uQty = parseFloat(row.querySelector('.mu-qty').value) || 0;
+                const uPrice = parseFloat(row.querySelector('.mu-price').value);
+                if (uName && uQty > 0) multiUnits.push({ name: uName, qty: uQty, price: isNaN(uPrice) ? null : uPrice });
+            });
+            if (multiUnits.length === 0) return alert("Please add at least one valid alternate unit (Name and Qty > 0) or switch packaging type to Standard.");
+        }
+        const bulkUnitName = isBulk && multiUnits.length > 0 ? multiUnits[0].name : null; const bulkMultiplier = isBulk && multiUnits.length > 0 ? multiUnits[0].qty : null; const altMsp = isBulk && multiUnits.length > 0 ? multiUnits[0].price : null;
 
         let comboItems = []; if (isCombo) { const rows = document.querySelectorAll('.combo-row'); rows.forEach(r => { const sel = r.querySelector('.combo-select'); const qInput = r.querySelector('.combo-qty'); if (sel && sel.value) { const mappedItem = rawInventory.find(i => i.docId === sel.value); if (mappedItem) { comboItems.push({ docId: mappedItem.docId, barcode: mappedItem.barcode || '', name: mappedItem.name, qty: parseFloat(qInput.value) || 1 }); } } }); if (comboItems.length === 0) return alert("Select at least one stock item for this Combo!"); }
 
         const isJewellery = department === 'JEWELLERY'; const purity = isJewellery ? document.getElementById('bp-purity').value : null; const grossWt = isJewellery ? (parseFloat(document.getElementById('bp-gross-wt').value) || 0) : null; const stoneWt = isJewellery ? (parseFloat(document.getElementById('bp-stone-wt').value) || 0) : null; const netWt = isJewellery ? (parseFloat(document.getElementById('bp-net-wt').value) || 0) : null; const makingCharge = isJewellery ? (parseFloat(document.getElementById('bp-making-charge').value) || 0) : null; const makingType = isJewellery ? document.getElementById('bp-making-type').value : null;
         
-        if(!name) return alert("Item Name is mandatory!"); if(isBulk && (!bulkUnitName || bulkMultiplier <= 0)) return alert("Alternate Unit must have an Outer Unit Name and Multiplier greater than 0.");
+        if(!name) return alert("Item Name is mandatory!");
 
         let customParams = {}; let needToUpdateGlobalParams = false; const paramSelects = document.querySelectorAll('#bp-dynamic-params select');
         paramSelects.forEach(select => { const realKey = select.getAttribute('data-key'); const val = select.value.trim(); if(val && val !== 'ADD_NEW' && realKey) { customParams[realKey] = val; if(!savedShopParams[realKey]) savedShopParams[realKey] = []; if(!savedShopParams[realKey].includes(val)) { savedShopParams[realKey].push(val); needToUpdateGlobalParams = true; } } });
@@ -1147,7 +1177,7 @@
         const btn = isSaveAsNew ? document.getElementById('btn-save-as-new') : document.getElementById('btn-save-blueprint'); const originalText = btn.innerText; btn.innerText = "SAVING..."; btn.disabled = true;
 
         try {
-            const itemData = { barcode: inputBarcode, name, hsnCode, department, category, gstRate, unit, minStock, costPer, msp, mrpPrint, isWholesale, wholesalePrice: isWholesale ? wholesalePrice : null, wholesaleMinQty: isWholesale ? wholesaleMinQty : null, customParams, hasExpiry, itemType, isBulk, bulkUnitName, bulkMultiplier, altMsp: isBulk ? altMsp : null, isCombo, comboItems: isCombo ? comboItems : null, purity, grossWt, stoneWt, netWt, makingCharge, makingType, isSystemBarcode, imageUrl: null, lastUpdated: new Date().toISOString() };
+            const itemData = { barcode: inputBarcode, name, hsnCode, department, category, gstRate, unit, minStock, costPer, msp, mrpPrint, isWholesale, wholesalePrice: isWholesale ? wholesalePrice : null, wholesaleMinQty: isWholesale ? wholesaleMinQty : null, customParams, hasExpiry, itemType, isBulk, bulkUnitName, bulkMultiplier, altMsp: isBulk ? altMsp : null, multiUnits: isBulk ? multiUnits : null, isCombo, comboItems: isCombo ? comboItems : null, purity, grossWt, stoneWt, netWt, makingCharge, makingType, isSystemBarcode, imageUrl: null, lastUpdated: new Date().toISOString() };
             const db = firebase.firestore();
             const currentKeys = Object.keys(customParams).join(', '); const existingRule = getCombinedTaxonomy().find(i => i.dept === department && i.cat === category);
             let needToSaveTaxonomy = false;
@@ -1393,12 +1423,25 @@
         }
     };
 
-    window.onItemTypeChange = function() {
+  window.onItemTypeChange = function() {
         const val = document.getElementById('bp-item-type')?.value;
         const multiSec = document.getElementById('multi-unit-section');
         const comboSec = document.getElementById('combo-section');
         if (multiSec) multiSec.style.display = val === 'multi_unit' ? 'block' : 'none';
         if (comboSec) comboSec.style.display = val === 'combo' ? 'block' : 'none';
+    };
+
+    window.addMultiUnitRow = function(name = "", qty = "", price = "") {
+        const tbody = document.getElementById('multi-unit-tbody');
+        const tr = document.createElement('tr');
+        tr.className = 'multi-unit-row';
+        tr.innerHTML = `
+            <td style="padding: 4px; border:none;"><input type="text" class="modal-input mu-name" placeholder="e.g. STRIP" value="${name}" style="margin:0; text-transform:uppercase;" oninput="checkIfItemChanged()"></td>
+            <td style="padding: 4px; border:none;"><input type="number" class="modal-input mu-qty" placeholder="Qty" value="${qty}" style="margin:0;" step="any" oninput="checkIfItemChanged()"></td>
+            <td style="padding: 4px; border:none;"><input type="number" class="modal-input mu-price" placeholder="Auto" value="${price !== null && price !== '' ? price : ''}" style="margin:0;" step="any" oninput="checkIfItemChanged()"></td>
+            <td style="padding: 4px; text-align: center; border:none;"><button type="button" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;" onclick="this.closest('tr').remove(); checkIfItemChanged();"><i class="bi bi-trash-fill"></i></button></td>
+        `;
+        tbody.appendChild(tr);
     };
 
     window.checkIfItemChanged = function() {};
