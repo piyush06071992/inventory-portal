@@ -883,9 +883,11 @@
             const aiDept = tr.dataset.aiDept || "General";
             const aiCat = tr.dataset.aiCat || "";
             
-            if(name && qty > 0) {
+          if(name && qty > 0) {
                 const existing = globalProductCatalog.find(p => p.name.toUpperCase().trim() === name.toUpperCase().trim());
                 const barcode = existing ? existing.barcode : `PENDING_${Date.now()}_${Math.floor(Math.random()*1000)}`;
+                const aiBatch = tr.dataset.aiBatch || "";
+                const aiExpiry = tr.dataset.aiExpiry || "";
                 
                 currentBillItems.push({
                     id: Date.now().toString() + addedCount, 
@@ -896,7 +898,8 @@
                     msp: existing ? existing.msp : aiMrp,
                     department: existing ? existing.department : aiDept,
                     category: existing ? existing.category : aiCat,
-                    expiryDate: ""
+                    batch: aiBatch,
+                    expiryDate: aiExpiry
                 });
                 addedCount++;
             }
@@ -1057,10 +1060,11 @@
             }
         } else if (currentActiveCatalogItem && (currentActiveCatalogItem.isCombo || currentActiveCatalogItem.itemType === 'combo')) { entryTypeTag = ` [COMBO BOX]`; }
 
+       const batchNum = document.getElementById('batch-num').value.trim().toUpperCase();
         const item = {
             id: Date.now().toString(), barcode: barcode, name: name + entryTypeTag, hsnCode: document.getElementById('sel-hsn').value, unit: document.getElementById('sel-unit').value,
             qty: finalQty, costPer: finalCostPer, totalCost: total, gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, gstType: document.getElementById('gst-type').value,
-            msp: parseFloat(document.getElementById('msp').value) || 0, expiryDate: expiryDate, packDetails: packDetails
+            msp: parseFloat(document.getElementById('msp').value) || 0, batch: batchNum || "", expiryDate: expiryDate, packDetails: packDetails
         };
         currentBillItems.push(item); renderCart(); clearSelection(); autoSaveDraft();
     }
