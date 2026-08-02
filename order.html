@@ -139,33 +139,64 @@
 </div>
 
 <script>
-    const urlParams = new URLSearchParams(window.location.search);
-    const branchId = urlParams.get('branch');
-    const ownerPhone = urlParams.get('phone');
-
     let fullInventory = [];
     let cart = [];
     
+    // Global references for dynamic lookup
+    let activeOwnerPhone = null;
+    let activeBranchId = null;
+
     // State for Folder Hierarchy Navigation
     let currentView = 'departments'; // 'departments', 'categories', 'items'
     let selectedDept = null;
     let selectedCat = null;
 
     document.addEventListener('DOMContentLoaded', async () => {
-        if (!branchId || !ownerPhone) {
-            document.getElementById('loading-screen').innerHTML = `<h3 style="color:red;">Invalid or expired storefront link.</h3>`;
-            return;
-        }
-
         try {
             firebase.initializeApp({ projectId: "business-saarthi" });
             const db = firebase.firestore();
 
-            db.collection('companies').doc(ownerPhone).get().then(doc => {
+            const pathParts = window.location.pathname.split('/');
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            let ownerPhone = urlParams.get('phone');
+            let branchId = urlParams.get('branch');
+            let storeSlug = null;
+
+            // Check if clean vanity URL format: /shop/store-slug is used
+            if (pathParts[1] === 'shop' && pathParts[2]) {
+                storeSlug = pathParts[2].toLowerCase().trim();
+                document.getElementById('loading-screen').innerHTML = `<i class="bi bi-search" style="font-size: 40px; margin-bottom: 15px;"></i> Finding Shop...`;
+                
+                const compQuery = await db.collection('companies').where('storeSlug', '==', storeSlug).limit(1).get();
+                
+                if (compQuery.empty) {
+                    document.getElementById('loading-screen').innerHTML = `<h3 style="color:var(--danger);"><i class="bi bi-shop-window"></i> Shop not found. Check the link!</h3>`;
+                    return;
+                }
+
+                const compDoc = compQuery.docs[0];
+                ownerPhone = compDoc.id;
+                document.getElementById('store-title').innerText = compDoc.data().businessName;
+
+                const branchQuery = await db.collection('companies').doc(ownerPhone).collection('branches').limit(1).get();
+                if (!branchQuery.empty) {
+                    branchId = branchQuery.docs[0].data().branchId;
+                }
+            } else if (ownerPhone && branchId) {
+                const doc = await db.collection('companies').doc(ownerPhone).get();
                 if(doc.exists && doc.data().businessName) {
                     document.getElementById('store-title').innerText = doc.data().businessName;
                 }
-            });
+            } else {
+                document.getElementById('loading-screen').innerHTML = `<h3 style="color:red;">Invalid or expired storefront link.</h3>`;
+                return;
+            }
+
+            activeOwnerPhone = ownerPhone;
+            activeBranchId = branchId;
+
+            document.getElementById('loading-screen').innerHTML = `<i class="bi bi-arrow-repeat bi-spin" style="font-size: 40px; margin-bottom: 15px;"></i> Loading Store Catalog...`;
 
             const snap = await db.collection('companies').doc(ownerPhone).collection('branches').doc(branchId).collection('inventory').get();
             fullInventory = [];
@@ -431,7 +462,7 @@
                 submittedAt: firebase.firestore.FieldValue.serverTimestamp()
             };
 
-            await db.collection('companies').doc(ownerPhone).collection('branches').doc(branchId).collection('order_sessions').add(sessionData);
+            await db.collection('companies').doc(activeOwnerPhone).collection('branches').doc(activeBranchId).collection('order_sessions').add(sessionData);
 
             document.getElementById('loading-screen').style.display = 'none';
             document.getElementById('checkout-modal').style.display = 'none';
