@@ -286,7 +286,7 @@
             else { field.type = 'password'; txt.innerText = 'SHOW'; }
         }
 
-        async function authenticateDeveloper() {
+      async function authenticateDeveloper() {
             const email = document.getElementById('dev-email').value.trim();
             const mobile = document.getElementById('dev-mobile').value.trim();
             const pass = document.getElementById('dev-pass').value.trim();
@@ -298,24 +298,20 @@
 
             btn.innerText = "AUTHENTICATING..."; btn.disabled = true;
 
-            if (email === "rana.rpiyush.piyush826@gmail.com" && mobile === "9882644123" && pass === "9817138521Ps$") {
-                try {
-                    await firebase.auth().signInWithEmailAndPassword(email, pass);
-                    sessionStorage.setItem("devAccessGranted", "true");
-                    showDashboard();
-                } catch (error) {
-                    if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
-                        try {
-                            await firebase.auth().createUserWithEmailAndPassword(email, pass);
-                            sessionStorage.setItem("devAccessGranted", "true");
-                            showDashboard();
-                            return;
-                        } catch (createErr) { console.error(createErr); }
-                    }
-                    msg.innerText = "AUTH ERROR: " + error.message;
-                }
-            } else {
-                msg.innerText = "ACCESS DENIED. INVALID CREDENTIALS.";
+            // SECURITY CHECK: Ensure only your specific Admin Email is allowed to attempt login here.
+            if (email !== "rana.rpiyush.piyush826@gmail.com") {
+                msg.innerText = "ACCESS DENIED. UNAUTHORIZED ACCOUNT.";
+                btn.innerText = "AUTHORIZE ACCESS"; btn.disabled = false;
+                return;
+            }
+
+            // Let Firebase securely verify the password on the backend, NOT in the browser!
+            try {
+                await firebase.auth().signInWithEmailAndPassword(email, pass);
+                sessionStorage.setItem("devAccessGranted", "true");
+                showDashboard();
+            } catch (error) {
+                msg.innerText = "ACCESS DENIED. INVALID PASSWORD.";
             }
             btn.innerText = "AUTHORIZE ACCESS"; btn.disabled = false;
         }
