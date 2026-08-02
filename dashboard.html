@@ -417,7 +417,7 @@
                     window.onload = function() {
                         setTimeout(() => { window.print(); window.close(); }, 500);
                     };
-                </script>
+                <\/script>
             </body>
             </html>
         `);
@@ -456,7 +456,6 @@
         document.getElementById('cancel-modal-attended').innerText = `${attendedDays} Days`;
         document.getElementById('cancel-modal-refund').innerText = `₹${refundAmount.toFixed(2)}`;
 
-        // Set challenge word to shop name or 'CANCEL'
         const challengeWord = (data.businessName || 'CANCEL').toUpperCase().trim();
         document.getElementById('cancel-challenge-word').innerText = challengeWord;
         document.getElementById('cancel-confirm-input').value = "";
@@ -616,7 +615,6 @@
         const now = new Date();
         const isPaid = (paymentStatus === "PAID_ANNUAL" || paymentStatus === "PAID");
 
-        // Show download receipt button only if PAID
         if (isPaid) {
             receiptBtn.style.display = "inline-flex";
         } else {
