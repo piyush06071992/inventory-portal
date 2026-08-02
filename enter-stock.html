@@ -239,8 +239,11 @@
                 </div>
             </div>
             
-            <div class="grid-2">
-                <div><label>Total Cost (₹)</label><input type="number" id="total-cost" placeholder="0.00" step="any"></div>
+          <div class="grid-2">
+                <div>
+                    <label>Batch Number (Optional)</label>
+                    <input type="text" id="batch-num" placeholder="e.g. AI147A26" style="margin-bottom: 0; text-transform: uppercase;">
+                </div>
                 <div>
                     <label id="lbl-expiry">Expiry Date (Optional)</label>
                     <input type="date" id="expiry-date" style="color: #475569; margin-bottom: 0;">
@@ -757,7 +760,7 @@
     }
 }
 
-    function renderAiTable(dataArray) {
+function renderAiTable(dataArray) {
         const tbody = document.getElementById('ai-table-body');
         tbody.innerHTML = ""; let grandTotal = 0;
         dataArray.forEach((item) => {
@@ -772,7 +775,13 @@
             tr.dataset.aiCat = item.category || "";
 
             tr.innerHTML = `
-                <td><textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)">${item.name}</textarea></td>
+                <td>
+                    <textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)">${item.name}</textarea>
+                    <div style="display:flex; gap:4px; margin-top:4px;">
+                        <input type="text" class="ai-batch" placeholder="Batch #" value="${item.batch || ''}" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%; text-transform:uppercase;">
+                        <input type="text" class="ai-expiry" placeholder="Exp (MM/YY)" value="${item.expiry || ''}" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
+                    </div>
+                </td>
                 <td><input type="number" class="ai-qty" value="${item.qty}" oninput="calcAiRow(this)" step="any"></td>
                 <td><input type="text" class="ai-unit" list="unit-options" value="${resolvedUnit}" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
                 <td><input type="number" class="ai-cost" value="${item.costPer}" oninput="calcAiRow(this)" step="any"></td>
@@ -883,11 +892,11 @@
             const aiDept = tr.dataset.aiDept || "General";
             const aiCat = tr.dataset.aiCat || "";
             
-          if(name && qty > 0) {
+        if(name && qty > 0) {
                 const existing = globalProductCatalog.find(p => p.name.toUpperCase().trim() === name.toUpperCase().trim());
                 const barcode = existing ? existing.barcode : `PENDING_${Date.now()}_${Math.floor(Math.random()*1000)}`;
-                const aiBatch = tr.dataset.aiBatch || "";
-                const aiExpiry = tr.dataset.aiExpiry || "";
+                const rowBatch = tr.querySelector('.ai-batch') ? tr.querySelector('.ai-batch').value.trim().toUpperCase() : "";
+                const rowExpiry = tr.querySelector('.ai-expiry') ? tr.querySelector('.ai-expiry').value.trim() : "";
                 
                 currentBillItems.push({
                     id: Date.now().toString() + addedCount, 
@@ -898,8 +907,8 @@
                     msp: existing ? existing.msp : aiMrp,
                     department: existing ? existing.department : aiDept,
                     category: existing ? existing.category : aiCat,
-                    batch: aiBatch,
-                    expiryDate: aiExpiry
+                    batch: rowBatch,
+                    expiryDate: rowExpiry
                 });
                 addedCount++;
             }
@@ -1029,8 +1038,8 @@
         }
     };
 
-    function clearSelection(clearInput = true) {
-        document.getElementById('active-entry-block').style.display = 'none'; document.getElementById('sel-barcode').value = ""; currentActiveCatalogItem = null;
+   function clearSelection(clearInput = true) {
+        document.getElementById('active-entry-block').style.display = 'none'; document.getElementById('sel-barcode').value = ""; document.getElementById('batch-num').value = ""; currentActiveCatalogItem = null;
         if (clearInput) { document.getElementById('search-input').value = ""; }
     }
 
@@ -1061,6 +1070,7 @@
         } else if (currentActiveCatalogItem && (currentActiveCatalogItem.isCombo || currentActiveCatalogItem.itemType === 'combo')) { entryTypeTag = ` [COMBO BOX]`; }
 
        const batchNum = document.getElementById('batch-num').value.trim().toUpperCase();
+     const batchNum = document.getElementById('batch-num').value.trim().toUpperCase();
         const item = {
             id: Date.now().toString(), barcode: barcode, name: name + entryTypeTag, hsnCode: document.getElementById('sel-hsn').value, unit: document.getElementById('sel-unit').value,
             qty: finalQty, costPer: finalCostPer, totalCost: total, gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, gstType: document.getElementById('gst-type').value,
