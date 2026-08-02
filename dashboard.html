@@ -332,7 +332,7 @@
         }
     }
 
-    // --- SUBSCRIPTION RECEIPT GENERATOR (A4 PRINT WINDOW) ---
+   // --- SUBSCRIPTION RECEIPT GENERATOR (VIEW & DOWNLOAD PDF) ---
     function downloadSubscriptionReceipt() {
         if (!cachedShopData) return;
         const data = cachedShopData;
@@ -348,8 +348,14 @@
             <html>
             <head>
                 <title>Subscription Receipt - Business Saarthi</title>
+                <!-- Include html2pdf.js for native PDF downloading -->
+                <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>
                 <style>
-                    body { font-family: 'Inter', Arial, sans-serif; padding: 40px; color: #0f172a; margin: 0; }
+                    body { font-family: 'Inter', Arial, sans-serif; background: #f1f5f9; margin: 0; padding: 0; color: #0f172a; }
+                    .action-bar { text-align: center; padding: 20px; background: #ffffff; border-bottom: 2px solid #cbd5e1; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+                    .btn-download { background: #2563eb; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 900; cursor: pointer; font-size: 14px; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3); transition: 0.2s; }
+                    .btn-download:hover { background: #1d4ed8; transform: translateY(-2px); }
+                    .receipt-container { max-width: 800px; margin: 0 auto; background: white; padding: 40px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
                     .header { display: flex; justify-content: space-between; border-bottom: 2px solid #cbd5e1; padding-bottom: 20px; margin-bottom: 20px; }
                     h2 { margin: 0 0 5px 0; font-size: 24px; font-weight: 900; text-transform: uppercase; color: #0f172a; }
                     .company-info, .client-info { font-size: 13px; line-height: 1.5; font-weight: 600; color: #334155; }
@@ -362,71 +368,96 @@
                 </style>
             </head>
             <body>
-                <div class="header">
-                    <div>
-                        <h2>Subscription Receipt</h2>
-                        <span style="font-size: 12px; color: #64748b; font-weight: 700;">Bill of Supply / SaaS Licensing</span>
-                    </div>
-                    <div style="text-align: right;">
-                        <strong style="font-size: 14px;">Receipt No: ${receiptNo}</strong><br>
-                        <span style="font-size: 12px; color: #64748b;">Date: ${todayStr}</span>
-                    </div>
+                <!-- The top bar strictly for the Download PDF button -->
+                <div class="action-bar" id="action-bar">
+                    <button class="btn-download" onclick="downloadPDF()">⬇️ Download Receipt as PDF</button>
+                    <p style="font-size:12px; color:#64748b; margin-top:10px; font-weight:600;">Please review your receipt. Click the button above to save a PDF copy.</p>
                 </div>
-
-                <div class="grid-2">
-                    <div class="company-info">
-                        <strong style="font-size: 14px; color: #0f172a; display:block; margin-bottom:4px;">Issued By:</strong>
-                        <strong>BUSINESS-SAARTHI</strong><br>
-                        Prop: Piyush Rana<br>
-                        Him Niwas, Ward No. 4, Bajoha<br>
-                        Ghumarwin, Himachal Pradesh - 174021<br>
-                        Phone: 8278752771<br>
-                        GSTIN: Unregistered Dealer
+                
+                <!-- The actual receipt area that gets converted to PDF -->
+                <div class="receipt-container" id="receipt-content">
+                    <div class="header">
+                        <div>
+                            <h2>Subscription Receipt</h2>
+                            <span style="font-size: 12px; color: #64748b; font-weight: 700;">Bill of Supply / SaaS Licensing</span>
+                        </div>
+                        <div style="text-align: right;">
+                            <strong style="font-size: 14px;">Receipt No: ${receiptNo}</strong><br>
+                            <span style="font-size: 12px; color: #64748b;">Date: ${todayStr}</span>
+                        </div>
                     </div>
-                    <div class="client-info">
-                        <strong style="font-size: 14px; color: #0f172a; display:block; margin-bottom:4px;">Billed To:</strong>
-                        <strong>Business Name:</strong> ${data.businessName || 'Valued Merchant'}<br>
-                        <strong>Mobile Number:</strong> ${localStorage.getItem("activeUserPhone")}<br>
-                        <strong>Subscription Plan:</strong> ${data.subscriptionTier || 'Annual Enterprise License'}
+
+                    <div class="grid-2">
+                        <div class="company-info">
+                            <strong style="font-size: 14px; color: #0f172a; display:block; margin-bottom:4px;">Issued By:</strong>
+                            <strong>BUSINESS-SAARTHI</strong><br>
+                            Prop: Piyush Rana<br>
+                            Him Niwas, Ward No. 4, Bajoha<br>
+                            Ghumarwin, Himachal Pradesh - 174021<br>
+                            Phone: 8278752771<br>
+                            GSTIN: Unregistered Dealer
+                        </div>
+                        <div class="client-info">
+                            <strong style="font-size: 14px; color: #0f172a; display:block; margin-bottom:4px;">Billed To:</strong>
+                            <strong>Business Name:</strong> ${data.businessName || 'Valued Merchant'}<br>
+                            <strong>Mobile Number:</strong> ${localStorage.getItem("activeUserPhone")}<br>
+                            <strong>Subscription Plan:</strong> ${data.subscriptionTier || 'Monthly Subscription License'}
+                        </div>
                     </div>
-                </div>
 
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Description of Service</th>
-                            <th>SAC Code</th>
-                            <th>Billing Period</th>
-                            <th>Amount (₹)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Annual Software Subscription License (Business Saarthi ERP)</td>
-                            <td>998314</td>
-                            <td>${startStr} to ${endStr} (1 Year)</td>
-                            <td>₹${feePaid.toFixed(2)}</td>
-                        </tr>
-                    </tbody>
-                </table>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Description of Service</th>
+                                <th>SAC Code</th>
+                                <th>Billing Period</th>
+                                <th>Amount (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Software Subscription License (Business Saarthi ERP)</td>
+                                <td>998314</td>
+                                <td>${startStr} to ${endStr}</td>
+                                <td>₹${feePaid.toFixed(2)}</td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-                <div class="total-box">
-                    Total Amount Paid: ₹${feePaid.toFixed(2)}
-                </div>
+                    <div class="total-box">
+                        Total Amount Paid: ₹${feePaid.toFixed(2)}
+                    </div>
 
-                <div class="footer-terms">
-                    <strong>Terms & Conditions (Summary):</strong><br>
-                    • All subscriptions are subject to our Day-Wise Pro-Rata Refund policy.<br>
-                    • Data accuracy, tax entries, and government filings are the sole responsibility of the user. All reports must be verified by a certified professional (CA) before filing official returns.<br>
-                    • Cloud software is provided on an "as-is" basis; Business Saarthi holds no liability for business losses due to unavoidable digital corruption or cloud outages.<br><br>
-                    <em>For our complete legally binding terms and refund policies, please visit:</em><br>
-                    Terms: https://business-saarthi.web.app/terms.html | Refunds: https://business-saarthi.web.app/refund.html
+                    <div class="footer-terms">
+                        <strong>Terms & Conditions (Summary):</strong><br>
+                        • All subscriptions are subject to our Day-Wise Pro-Rata Refund policy.<br>
+                        • Data accuracy, tax entries, and government filings are the sole responsibility of the user. All reports must be verified by a certified professional (CA) before filing official returns.<br>
+                        • Cloud software is provided on an "as-is" basis; Business Saarthi holds no liability for business losses due to unavoidable digital corruption or cloud outages.<br><br>
+                        <em>For our complete legally binding terms and refund policies, please visit:</em><br>
+                        Terms: https://business-saarthi.web.app/terms.html | Refunds: https://business-saarthi.web.app/refund.html
+                    </div>
                 </div>
 
                 <script>
-                    window.onload = function() {
-                        setTimeout(() => { window.print(); window.close(); }, 500);
-                    };
+                    function downloadPDF() {
+                        const btn = document.querySelector('.btn-download');
+                        btn.innerText = "Generating PDF...";
+                        btn.style.background = "#64748b";
+                        
+                        const element = document.getElementById('receipt-content');
+                        const opt = {
+                            margin:       0.4,
+                            filename:     'Business-Saarthi-Receipt-${receiptNo}.pdf',
+                            image:        { type: 'jpeg', quality: 0.98 },
+                            html2canvas:  { scale: 2 },
+                            jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+                        };
+                        
+                        html2pdf().set(opt).from(element).save().then(() => {
+                            btn.innerText = "⬇️ Download Receipt as PDF";
+                            btn.style.background = "#2563eb";
+                        });
+                    }
                 <\/script>
             </body>
             </html>
