@@ -7,6 +7,7 @@
     
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     
     <!-- Google Fonts & Bootstrap Icons -->
@@ -113,19 +114,6 @@
         const spinner = document.getElementById("loading-spinner");
         const icon = document.getElementById("status-icon");
 
-        // Failsafe: If no active session is found in local storage
-        if (!activePhone) {
-            statusTitle.innerText = "Session Not Found";
-            statusTitle.style.color = "#ef4444";
-            icon.style.background = "#fee2e2";
-            icon.style.color = "#ef4444";
-            icon.innerHTML = '<i class="bi bi-exclamation-triangle"></i>';
-            statusText.innerText = "Payment received, but we couldn't detect your logged-in shop session. Redirecting to login...";
-            spinner.style.display = "none";
-            setTimeout(() => { window.location.replace('/login.html'); }, 4000);
-            return;
-        }
-
         try {
             const db = firebase.firestore();
             const now = new Date();
@@ -160,13 +148,35 @@
             icon.style.background = "#fee2e2";
             icon.style.color = "#ef4444";
             icon.innerHTML = '<i class="bi bi-x-circle"></i>';
-            statusText.innerText = "Error syncing with database: " + err.message + ". Please contact developer support.";
+            statusText.innerText = "Error syncing with database: " + err.message + " Please contact developer support.";
             spinner.style.display = "none";
         }
     }
 
-    // Run the script as soon as the page loads
-    window.onload = processMonthlySubscription;
+    // Wait for Firebase Auth to confirm the user session before running the update
+    window.onload = function() {
+        const statusTitle = document.getElementById("status-title");
+        const statusText = document.getElementById("status-text");
+        const spinner = document.getElementById("loading-spinner");
+        const icon = document.getElementById("status-icon");
+
+        firebase.auth().onAuthStateChanged((user) => {
+            if (user) {
+                // User is authenticated, safe to update database
+                processMonthlySubscription();
+            } else {
+                // Failsafe: If no active session is found
+                statusTitle.innerText = "Session Not Found";
+                statusTitle.style.color = "#ef4444";
+                icon.style.background = "#fee2e2";
+                icon.style.color = "#ef4444";
+                icon.innerHTML = '<i class="bi bi-exclamation-triangle"></i>';
+                statusText.innerText = "Payment received, but we couldn't detect your logged-in shop session. Redirecting to login...";
+                spinner.style.display = "none";
+                setTimeout(() => { window.location.replace('/login.html'); }, 4000);
+            }
+        });
+    };
 </script>
 </body>
 </html>
