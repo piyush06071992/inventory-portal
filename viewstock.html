@@ -356,7 +356,7 @@
             </div>
         </div>
 
-        <div class="modal-section-title"><i class="bi bi-box-seam"></i> 3. Inventory Rules & Packaging Toolkit</div>
+ <div class="modal-section-title"><i class="bi bi-box-seam"></i> 3. Inventory Rules & Packaging Toolkit</div>
         <div class="resp-grid-2" style="margin-bottom: 14px;">
             <div>
                 <label>Base Selling Unit</label>
@@ -370,6 +370,17 @@
                         <input type="checkbox" id="bp-has-expiry" style="width: 16px; height: 16px; margin: 0; accent-color: var(--danger);" onchange="checkIfItemChanged()"> Tracks Expiry
                     </label>
                 </div>
+            </div>
+        </div>
+
+        <div class="resp-grid-2" style="margin-bottom: 14px;">
+            <div>
+                <label>Batch Number (Optional)</label>
+                <input type="text" id="bp-batch" class="modal-input" placeholder="e.g. AI147A26" style="margin-bottom:0; text-transform: uppercase;" oninput="checkIfItemChanged()">
+            </div>
+            <div>
+                <label>Expiry Date (Optional)</label>
+                <input type="date" id="bp-expiry-date" class="modal-input" style="margin-bottom:0; color:var(--text-light);" onchange="checkIfItemChanged()">
             </div>
         </div>
 
@@ -1064,7 +1075,8 @@
                 setVal('bp-barcode', item.barcode || ""); setVal('bp-name', item.name || ""); setVal('bp-hsn', item.hsnCode || ""); setVal('bp-gst', item.gstRate || "0"); setVal('bp-cost', item.costPer || "0"); setVal('bp-mrp-print', item.mrpPrint || item.msp || "0");
                 const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; mspEl.setAttribute('data-synced', 'false'); }
                 const isWs = item.isWholesale || false; setChecked('bp-is-wholesale', isWs); setVal('bp-wholesale-price', item.wholesalePrice || ""); setVal('bp-wholesale-min-qty', item.wholesaleMinQty !== undefined ? item.wholesaleMinQty : "1"); toggleWholesaleFields(isWs);
-                setVal('bp-min', item.minStock !== undefined ? item.minStock : "5"); setChecked('bp-has-expiry', item.hasExpiry || false);
+               setVal('bp-min', item.minStock !== undefined ? item.minStock : "5"); setChecked('bp-has-expiry', item.hasExpiry || false);
+                setVal('bp-batch', item.batch || ""); setVal('bp-expiry-date', item.expiryDate || "");
               const typeEl = document.getElementById('bp-item-type');
                 if (item.isCombo || item.itemType === 'combo') { 
                     typeEl.value = 'combo'; 
@@ -1127,7 +1139,8 @@
             originalItemSnapshot = null; if (saveAsNewBtn) saveAsNewBtn.style.display = 'none'; if (deleteContainer) deleteContainer.style.display = 'none'; if (saveBlueprintBtn) saveBlueprintBtn.innerText = "Save Blueprint";
             const barcodeEl = document.getElementById('bp-barcode'); if (barcodeEl) { barcodeEl.disabled = false; barcodeEl.value = ""; barcodeEl.style.borderColor = "var(--border)"; barcodeEl.style.backgroundColor = "var(--bg)"; }
             const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; }; const setChecked = (id, val) => { const el = document.getElementById(id); if(el) el.checked = val; };
-            setVal('bp-name', ""); setVal('bp-dept', ""); updateCatDropdown(); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', ""); setVal('bp-min', "5"); setChecked('bp-has-expiry', false);
+setVal('bp-name', ""); setVal('bp-dept', ""); updateCatDropdown(); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', ""); setVal('bp-min', "5"); setChecked('bp-has-expiry', false);
+            setVal('bp-batch', ""); setVal('bp-expiry-date', "");
             const dynParams = document.getElementById('bp-dynamic-params'); if (dynParams) dynParams.style.display = 'none';
             setVal('bp-item-type', 'standard'); document.getElementById('multi-unit-tbody').innerHTML = ''; document.getElementById('combo-items-list').innerHTML = ''; onItemTypeChange();
         }
@@ -1175,9 +1188,19 @@
         paramSelects.forEach(select => { const realKey = select.getAttribute('data-key'); const val = select.value.trim(); if(val && val !== 'ADD_NEW' && realKey) { customParams[realKey] = val; if(!savedShopParams[realKey]) savedShopParams[realKey] = []; if(!savedShopParams[realKey].includes(val)) { savedShopParams[realKey].push(val); needToUpdateGlobalParams = true; } } });
 
         const btn = isSaveAsNew ? document.getElementById('btn-save-as-new') : document.getElementById('btn-save-blueprint'); const originalText = btn.innerText; btn.innerText = "SAVING..."; btn.disabled = true;
+const batchNum = document.getElementById('bp-batch').value.trim().toUpperCase();
+        const expiryDate = document.getElementById('bp-expiry-date').value;
 
         try {
-            const itemData = { barcode: inputBarcode, name, hsnCode, department, category, gstRate, unit, minStock, costPer, msp, mrpPrint, isWholesale, wholesalePrice: isWholesale ? wholesalePrice : null, wholesaleMinQty: isWholesale ? wholesaleMinQty : null, customParams, hasExpiry, itemType, isBulk, bulkUnitName, bulkMultiplier, altMsp: isBulk ? altMsp : null, multiUnits: isBulk ? multiUnits : null, isCombo, comboItems: isCombo ? comboItems : null, purity, grossWt, stoneWt, netWt, makingCharge, makingType, isSystemBarcode, imageUrl: null, lastUpdated: new Date().toISOString() };
+            const itemData = { 
+                barcode: inputBarcode, name, hsnCode, department, category, gstRate, unit, minStock, costPer, msp, mrpPrint, 
+                isWholesale, wholesalePrice: isWholesale ? wholesalePrice : null, wholesaleMinQty: isWholesale ? wholesaleMinQty : null, 
+                customParams, hasExpiry: hasExpiry || Boolean(expiryDate), 
+                batch: batchNum || "", expiryDate: expiryDate || "",
+                itemType, isBulk, bulkUnitName, bulkMultiplier, altMsp: isBulk ? altMsp : null, multiUnits: isBulk ? multiUnits : null, 
+                isCombo, comboItems: isCombo ? comboItems : null, purity, grossWt, stoneWt, netWt, makingCharge, makingType, 
+                isSystemBarcode, imageUrl: null, lastUpdated: new Date().toISOString() 
+            };
             const db = firebase.firestore();
             const currentKeys = Object.keys(customParams).join(', '); const existingRule = getCombinedTaxonomy().find(i => i.dept === department && i.cat === category);
             let needToSaveTaxonomy = false;
