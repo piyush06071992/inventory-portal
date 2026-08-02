@@ -1254,7 +1254,7 @@
                 isAuto: true 
             });
             
-            for (const item of currentBillItems) {
+           for (const item of currentBillItems) {
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
                 const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
                 
@@ -1268,7 +1268,7 @@
                     costPer: item.costPer, 
                     msp: item.msp, 
                     gstRate: item.gstRate, 
-                    hasExpiry: existingItem?.hasExpiry || false, 
+                    hasExpiry: Boolean(item.expiryDate) || existingItem?.hasExpiry || false, 
                     lastUpdated: new Date().toISOString() 
                 };
                 batch.set(masterRef, masterData, { merge: true });
@@ -1288,7 +1288,7 @@
                         });
                     }
                 } else {
-                    // Regular purchase (updates inventory qty)
+                    // Regular purchase (updates inventory qty & supports batch/expiry tracking)
                     if (existingItem) {
                         const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
                         const oldQty = parseFloat(existingItem.qty) || 0;
@@ -1306,7 +1306,12 @@
                             gstRate: item.gstRate, 
                             lastUpdated: new Date().toISOString() 
                         };
-                        if(item.msp > 0) updateData.msp = item.msp; if (item.expiryDate) updateData.expiryDate = item.expiryDate;
+                        if(item.msp > 0) updateData.msp = item.msp; 
+                        if (item.batch) updateData.batch = item.batch;
+                        if (item.expiryDate) {
+                            updateData.expiryDate = item.expiryDate;
+                            updateData.hasExpiry = true;
+                        }
                         batch.update(invRef, updateData);
                     } else {
                         const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
@@ -1318,6 +1323,7 @@
                             category: item.category || "", 
                             supplierId, 
                             billNum: billNum || "N/A", 
+                            hasExpiry: Boolean(item.expiryDate),
                             isSystemBarcode: isSystemBarcode, 
                             lastUpdated: new Date().toISOString() 
                         });
