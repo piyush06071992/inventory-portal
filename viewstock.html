@@ -33,7 +33,14 @@
 
         #inventory-racks-container { min-height: 100vh; padding: 0 10px 30px 10px; }
         
-        /* --- LEDGER LIST VIEW (NO HORIZONTAL SCROLL) --- */
+        /* --- FOLDER UI STYLES --- */
+        .folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px;}
+        .folder-card { background: white; border: 2px solid var(--border); border-radius: 16px; padding: 25px 15px; text-align: center; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.02); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .folder-card:hover { border-color: var(--primary); transform: translateY(-3px); box-shadow: 0 8px 15px rgba(59,130,246,0.1); }
+        .folder-card.back-card { background: #f8fafc; border-style: dashed; }
+        .folder-card.back-card:hover { border-color: var(--text-light); box-shadow: none; transform: translateY(-1px); }
+
+        /* --- LEDGER LIST VIEW --- */
         .ledger-container { display: flex; flex-direction: column; gap: 8px; }
         .ledger-row { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: 0.2s; position: relative; }
         .ledger-row:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(59,130,246,0.08); }
@@ -535,6 +542,11 @@
     let html5QrCodeUnpack = null;
     let unpackingItemObj = null;
 
+    // --- State for Folder Hierarchy Navigation ---
+    let currentFolderView = 'departments'; // 'departments', 'categories', 'items'
+    let selectedDept = null;
+    let selectedCat = null;
+
     document.addEventListener('DOMContentLoaded', () => {
         const savedRate = localStorage.getItem('todayGoldRate');
         if (savedRate && document.getElementById('global-gold-rate')) document.getElementById('global-gold-rate').value = savedRate;
@@ -651,7 +663,7 @@
     window.onParamFilterChange = function(paramKey, val) { if (!val) { delete activeParamFilters[paramKey]; } else { activeParamFilters[paramKey] = val; } renderInventory(); };
 
     let activeFilters = { lowStock: false, offers: false, pending: false };
-    function toggleFilter(filterType) {
+    window.toggleFilter = function(filterType) {
         activeFilters[filterType] = !activeFilters[filterType];
         const btn = document.getElementById(`filter-${filterType}`);
         btn.style.background = activeFilters[filterType] ? 'var(--primary)' : 'white';
@@ -667,20 +679,61 @@
         if (wholePacks === 0) return `${looseUnits} ${baseUnit}`; else if (looseUnits === 0) return `${wholePacks} ${outerUnit}`; else return `${wholePacks} ${outerUnit} + ${looseUnits} ${baseUnit}`;
     }
 
+    // --- FOLDER NAVIGATION LOGIC ---
+    window.openDeptFolder = function(d) { selectedDept = d; currentFolderView = 'categories'; renderInventory(); }
+    window.openCatFolder = function(c) { selectedCat = c; currentFolderView = 'items'; renderInventory(); }
+    window.goBackFolder = function(view) { currentFolderView = view; renderInventory(); }
+
     window.renderInventory = function() {
-        const container = document.getElementById('inventory-racks-container'); const query = (document.getElementById('search-input') ? document.getElementById('search-input').value : "").toLowerCase().trim(); const cleanStr = (str) => str ? String(str).replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
+        const container = document.getElementById('inventory-racks-container'); 
+        const query = (document.getElementById('search-input') ? document.getElementById('search-input').value : "").toLowerCase().trim(); 
+        
         let totalItems = 0; let lowStock = 0; let totalCpValue = 0; let totalMspValue = 0;
+
+        // 1. Calculate Global Dashboard Stats first (Always calculates the whole shelf)
+        rawInventory.forEach(item => {
+            totalItems++; 
+            const q = Math.max(0, parseFloat(item.qty || 0)); 
+            if(q < parseFloat(item.minStock || 5)) lowStock++;
+            if (q > 0) { 
+                totalCpValue += q * (parseFloat(item.costPer) || 0); 
+                totalMspValue += q * (parseFloat(item.msp || item.mrpPrint || item.retailPrice) || 0); 
+            }
+        });
+
+        document.getElementById('dash-total').innerText = totalItems; 
+        document.getElementById('dash-low').innerText = lowStock;
+        if(document.getElementById('top-cp-val')) document.getElementById('top-cp-val').innerText = `₹${totalCpValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        if(document.getElementById('top-msp-val')) document.getElementById('top-msp-val').innerText = `₹${totalMspValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+
+        // 2. Identify if any Deep Search or Filters are active
+        const hasActiveFilters = activeFilters.lowStock || activeFilters.offers || activeFilters.pending || Object.keys(activeParamFilters).length > 0 || query.length > 0;
 
         let filtered = rawInventory.filter(item => {
             if (activeFilters.lowStock && parseFloat(item.qty || 0) >= parseFloat(item.minStock || 5)) return false;
             if (activeFilters.offers && !item.offer) return false;
             if (activeFilters.pending && (!item.barcode?.startsWith('PENDING') && parseFloat(item.msp||0) > 0)) return false;
-            for (const [pk, pval] of Object.entries(activeParamFilters)) { if (!item.customParams || String(item.customParams[pk]).toUpperCase().trim() !== pval) return false; }
-            if (query) { const n = (item.name || "").toLowerCase(); const b = (item.barcode || "").toLowerCase(); const cat = (item.category || "").toLowerCase(); const paramValues = Object.values(item.customParams || {}).join(' ').toLowerCase(); return n.includes(query) || b.includes(query) || cat.includes(query) || paramValues.includes(query); }
+            for (const [pk, pval] of Object.entries(activeParamFilters)) { 
+                if (!item.customParams || String(item.customParams[pk]).toUpperCase().trim() !== pval) return false; 
+            }
+            if (query) { 
+                const n = (item.name || "").toLowerCase(); 
+                const b = (item.barcode || "").toLowerCase(); 
+                const cat = (item.category || "").toLowerCase(); 
+                const paramValues = Object.values(item.customParams || {}).join(' ').toLowerCase(); 
+                return n.includes(query) || b.includes(query) || cat.includes(query) || paramValues.includes(query); 
+            }
+
+            // If NO search/filters are active, and we are inside a folder, only show items for that folder
+            if (!hasActiveFilters && currentFolderView === 'items') {
+                const d = item.department || "General";
+                const c = item.category || "General";
+                if (d !== selectedDept || c !== selectedCat) return false;
+            }
+
             return true;
         });
 
-        // Sort by Dept > Cat > Name
         filtered.sort((a, b) => {
             let dA = a.department || "General", dB = b.department || "General";
             if (dA !== dB) return dA.localeCompare(dB);
@@ -689,19 +742,70 @@
             return (a.name || "").localeCompare(b.name || "");
         });
 
-        if (filtered.length === 0) {
-            container.innerHTML = `<div style="text-align:center; padding:60px; color:#64748b;"><h3>No items found matching your filters/search.</h3></div>`;
-            document.getElementById('dash-total').innerText = 0; document.getElementById('dash-low').innerText = 0;
-            if(document.getElementById('top-cp-val')) document.getElementById('top-cp-val').innerText = "₹0"; if(document.getElementById('top-msp-val')) document.getElementById('top-msp-val').innerText = "₹0";
+        if (filtered.length === 0 && hasActiveFilters) {
+            container.innerHTML = `<div style="text-align:center; padding:60px; color:#64748b;"><h3>No items found matching your search.</h3></div>`;
             return;
         }
 
-        let html = `<div class="ledger-container">`;
+        // 3. Render View (Bypass folders if searching/filtering)
+        if (hasActiveFilters) {
+            container.innerHTML = buildLedgerHTML(filtered);
+            return;
+        }
 
-        filtered.forEach(item => {
-            totalItems++; const q = Math.max(0, parseFloat(item.qty || 0)); if(q < parseFloat(item.minStock || 5)) lowStock++;
-            if (q > 0) { totalCpValue += q * (parseFloat(item.costPer) || 0); totalMspValue += q * (parseFloat(item.msp || item.mrpPrint || item.retailPrice) || 0); }
-            
+        // --- RENDER FOLDERS UI ---
+        if (currentFolderView === 'departments') {
+            const depts = [...new Set(rawInventory.map(i => i.department || 'General'))].sort();
+            let html = '<div class="folder-grid">';
+            depts.forEach(d => {
+                html += `
+                    <div class="folder-card" onclick="openDeptFolder('${d}')">
+                        <i class="bi bi-folder2-open" style="font-size:35px; color:var(--primary); margin-bottom:10px;"></i>
+                        <div style="font-weight:900; font-size:15px; color:var(--navy);">${d}</div>
+                    </div>`;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        } 
+        else if (currentFolderView === 'categories') {
+            const cats = [...new Set(rawInventory.filter(i => (i.department || 'General') === selectedDept).map(i => i.category || 'General'))].sort();
+            let html = '<div class="folder-grid">';
+            html += `
+                <div class="folder-card back-card" onclick="goBackFolder('departments')">
+                    <i class="bi bi-arrow-left-circle-fill" style="font-size:35px; color:var(--text-light); margin-bottom:10px;"></i>
+                    <div style="font-weight:900; font-size:15px; color:var(--text-light);">Go Back</div>
+                </div>`;
+            cats.forEach(c => {
+                html += `
+                    <div class="folder-card" onclick="openCatFolder('${c}')">
+                        <i class="bi bi-tags" style="font-size:35px; color:var(--emerald); margin-bottom:10px;"></i>
+                        <div style="font-weight:900; font-size:15px; color:var(--navy);">${c}</div>
+                    </div>`;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        } 
+        else if (currentFolderView === 'items') {
+            let html = `
+                <div style="margin-bottom: 15px; display:flex; justify-content:space-between; align-items:center;">
+                    <button onclick="goBackFolder('categories')" class="btn-action" style="background:#f1f5f9; color:var(--text-light); border-color:var(--border);">
+                        <i class="bi bi-arrow-left"></i> Back to Categories
+                    </button>
+                    <span style="font-weight:900; color:var(--navy); font-size:14px;">${selectedDept} > ${selectedCat}</span>
+                </div>`;
+            html += buildLedgerHTML(filtered);
+            container.innerHTML = html;
+        }
+    };
+
+    // Reusable function to build the actual ledger rows
+    function buildLedgerHTML(itemsList) {
+        if (itemsList.length === 0) return `<div style="text-align:center; padding:60px; color:#64748b;"><h3>No items in this category.</h3></div>`;
+        const cleanStr = (str) => str ? String(str).replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
+        let html = `<div class="ledger-container">`;
+        
+        itemsList.forEach(item => {
+            const q = Math.max(0, parseFloat(item.qty || 0)); 
             const isOutOfStock = q <= 0; const isLow = !isOutOfStock && q < parseFloat(item.minStock || 5);
             let rowClass = isOutOfStock ? 'row-out-stock' : (isLow ? 'row-low-stock' : '');
             let stockBadgeClass = isOutOfStock ? 'qty-out' : (isLow ? 'qty-low' : 'qty-ok');
@@ -713,7 +817,6 @@
             const profit = preTaxMsp - unitCp; const marginPct = preTaxMsp > 0 ? (profit / preTaxMsp) * 100 : 0;
             let marginColor = profit >= 0 ? 'var(--emerald)' : 'var(--danger)';
 
-            // Tiny Data Tags for Dependent Data
             let tagsHtml = '';
             if (item.isWholesale && item.wholesalePrice > 0) tagsHtml += `<span class="ledger-tag ledger-tag-wholesale">[B2B Wholesale: ₹${item.wholesalePrice}]</span>`;
             if (item.hasExpiry) tagsHtml += `<span class="ledger-tag ledger-tag-expiry">[⏳ Tracks Expiry]</span>`;
@@ -727,7 +830,6 @@
 
             html += `
                 <div class="ledger-row ${rowClass}">
-                    <!-- Line 1: Identity & Selling Price -->
                     <div class="ledger-line-1">
                         <div>
                             ${warningBadge}
@@ -736,7 +838,6 @@
                         <span style="color:var(--primary); font-size:16px;">Sell: ₹${unitMsp.toFixed(2)}</span>
                     </div>
 
-                    <!-- Line 2: SKU, Cost & Stock Badge -->
                     <div class="ledger-line-2">
                         <div>
                             <span>SKU: ${item.barcode?.startsWith('PENDING') ? 'Pending' : item.barcode}</span> | 
@@ -745,7 +846,6 @@
                         <div class="stock-badge ${stockBadgeClass}">${qtyText}</div>
                     </div>
 
-                    <!-- Line 3: Department, Tags & Manage Menu -->
                     <div class="ledger-line-3">
                         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                             <span style="color:var(--primary); font-size:11px; background:#e0f2fe; padding:2px 6px; border-radius:4px; border:1px solid #bae6fd;">${cleanStr(item.department || "General")} > ${cleanStr(item.category || "General")}</span>
@@ -754,7 +854,6 @@
                         <div style="display:flex; align-items:center; gap:10px;">
                             <span style="color:${marginColor}; font-size:12px;">Profit: ₹${profit.toFixed(2)} (${marginPct.toFixed(1)}%)</span>
                             
-                            <!-- Action Dropdown Menu -->
                             <div class="action-dropdown">
                                 <button class="action-menu-btn" onclick="toggleActionMenu(event, '${item.docId}')">
                                     ⚙️ Manage <i class="bi bi-chevron-down"></i>
@@ -772,14 +871,9 @@
                 </div>
             `;
         });
-        
         html += `</div>`;
-        container.innerHTML = html;
-        
-        document.getElementById('dash-total').innerText = totalItems; document.getElementById('dash-low').innerText = lowStock;
-        if(document.getElementById('top-cp-val')) document.getElementById('top-cp-val').innerText = `₹${totalCpValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-        if(document.getElementById('top-msp-val')) document.getElementById('top-msp-val').innerText = `₹${totalMspValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-    };
+        return html;
+    }
 
     // --- UNPACKING MODE ENGINE (Reversed Flow) ---
     window.openUnpackMode = function() {
@@ -1247,7 +1341,6 @@
     function stopBlueprintScanner() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { document.getElementById('bp-scanner-container').style.display = 'none'; }).catch(err => console.error(err)); } else { document.getElementById('bp-scanner-container').style.display = 'none'; } }
     function switchBlueprintCamera() { if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { html5QrCodeBlueprint.stop().then(() => { currentFacingModeBlueprint = (currentFacingModeBlueprint === "environment") ? "user" : "environment"; startBlueprintScanner(); }); } }
 
-    // --- MISSING BLUEPRINT HELPERS ADDED HERE ---
     window.toggleWholesaleFields = function(isChecked) {
         const fieldsBox = document.getElementById('wholesale-fields-box');
         const marginRow = document.getElementById('wholesale-margin-row');
@@ -1327,8 +1420,8 @@
         alert("Gold rate saved!");
     };
     window.updatePackPricePreview = function() {};
-    // ---------------------------------------------
 
+    // --- MANAGE BUTTON DROPDOWN FIX ---
     window.toggleActionMenu = function(event, docId) {
         event.stopPropagation();
         // Close all other open menus first
