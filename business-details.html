@@ -479,13 +479,14 @@
             selectedDepts.push(checkbox.value);
         });
 
-        const drugLicenseVal = document.getElementById('drug-license-num').value.trim().toUpperCase();
+    const drugLicenseVal = document.getElementById('drug-license-num').value.trim().toUpperCase();
         const gstVal = document.getElementById('tax-gst').value.trim().toUpperCase();
         const tanVal = document.getElementById('tax-tan').value.trim().toUpperCase();
         const fssaiVal = document.getElementById('tax-fssai').value.trim();
         const pinVal = document.getElementById('biz-pin').value.trim();
+        const slugVal = document.getElementById('biz-slug').value.trim();
 
-       const updatedProfileData = {
+        const updatedProfileData = {
             businessName: document.getElementById('biz-name').value.trim().toUpperCase(),
             storeSlug: document.getElementById('biz-slug').value.trim().toLowerCase(), // <-- ADD THIS LINE
             tagline: document.getElementById('biz-tagline').value.trim(),
@@ -503,8 +504,13 @@
             activeDepartments: selectedDepts,
             lastSavedAt: new Date().toISOString()
         };
+// --- STRICT GOVERNMENT CHARACTER LIMIT VALIDATIONS ---
 
-        // --- STRICT GOVERNMENT CHARACTER LIMIT VALIDATIONS ---
+        if (!slugVal) {
+            alert("ERROR: Please enter a Custom Store Link Name (Slug).");
+            document.getElementById('biz-slug').focus();
+            return;
+        }
         
         if (!updatedProfileData.businessName || updatedProfileData.phoneNumbers.length === 0 || !updatedProfileData.address || !updatedProfileData.state || !updatedProfileData.pinCode) {
             alert("ERROR: Please completely fill out all basic contact details fields and include at least one phone number before saving.");
