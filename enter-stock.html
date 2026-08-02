@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Enter Stock - Business Saarthi</title>
 
-<script src="/libs/firebase-app-compat.js"></script>
+    <script src="/libs/firebase-app-compat.js"></script>
     <script src="/libs/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
     <script src="/libs/firebase-auth-compat.js"></script>
@@ -239,18 +239,29 @@
                 </div>
             </div>
             
-          <div class="grid-2">
+            <div class="grid-2">
+                <div>
+                    <label>Total Cost (₹)</label>
+                    <input type="number" id="total-cost" placeholder="0.00" step="any">
+                </div>
                 <div>
                     <label>Batch Number (Optional)</label>
                     <input type="text" id="batch-num" placeholder="e.g. AI147A26" style="margin-bottom: 0; text-transform: uppercase;">
                 </div>
+            </div>
+            
+            <div class="grid-2" style="margin-top: 15px;">
                 <div>
                     <label id="lbl-expiry">Expiry Date (Optional)</label>
                     <input type="date" id="expiry-date" style="color: #475569; margin-bottom: 0;">
                 </div>
+                <div>
+                    <label style="color:var(--emerald);">Sell Price (MRP) - Optional</label>
+                    <input type="number" id="msp" placeholder="0.00" style="margin-bottom: 0;" step="any">
+                </div>
             </div>
 
-            <div class="grid-2" style="background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 15px;">
+            <div class="grid-2" style="background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin: 15px 0;">
                 <div>
                     <label>GST Rate</label>
                     <div style="display:flex; gap:5px;">
@@ -261,7 +272,6 @@
                         </select>
                     </div>
                 </div>
-                <div><label style="color:var(--emerald);">Sell Price (MRP) - Optional</label><input type="number" id="msp" placeholder="0.00" style="margin-bottom: 0;" step="any"></div>
             </div>
 
             <button class="btn-main btn-outline" onclick="addItemToBill()" style="border-style: dashed;">
@@ -719,7 +729,6 @@
             taxonomyContext: aiTaxonomyContext
         });
 
-        // Clear backup storage on success
         localStorage.removeItem('pendingAIBill');
         
         const extractedData = result.data;
@@ -745,22 +754,20 @@
         
     } catch (error) {
         const errorMsg = error.message || "";
-        // Check if error is due to high demand / overloaded model
         if (retries > 0 && (errorMsg.includes('high demand') || errorMsg.includes('overloaded') || errorMsg.includes('Resource exhausted') || error.code === 'resource-exhausted')) {
             console.warn(`AI model busy. Auto-retrying in ${delay/1000} seconds... (${retries} retries left)`);
             
-            // Update button text to inform user it's auto-retrying
             const activeBtn = document.querySelector('#ai-bill-upload').previousElementSibling;
             if(activeBtn) activeBtn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> AI Busy. Retrying in ${delay/1000}s...`;
 
             await new Promise(res => setTimeout(res, delay));
-            return callGeminiAPI(base64Image, mimeType, retries - 1, delay * 1.5); // Exponential backoff
+            return callGeminiAPI(base64Image, mimeType, retries - 1, delay * 1.5);
         }
         throw error;
     }
 }
 
-function renderAiTable(dataArray) {
+    function renderAiTable(dataArray) {
         const tbody = document.getElementById('ai-table-body');
         tbody.innerHTML = ""; let grandTotal = 0;
         dataArray.forEach((item) => {
@@ -808,7 +815,13 @@ function renderAiTable(dataArray) {
         tr.dataset.aiCat = "";
 
         tr.innerHTML = `
-            <td><textarea class="ai-name" rows="1" placeholder="Item Name" oninput="autoGrowTextarea(this)"></textarea></td>
+            <td>
+                <textarea class="ai-name" rows="1" placeholder="Item Name" oninput="autoGrowTextarea(this)"></textarea>
+                <div style="display:flex; gap:4px; margin-top:4px;">
+                    <input type="text" class="ai-batch" placeholder="Batch #" value="" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%; text-transform:uppercase;">
+                    <input type="text" class="ai-expiry" placeholder="Exp (MM/YY)" value="" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
+                </div>
+            </td>
             <td><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)" step="any"></td>
             <td><input type="text" class="ai-unit" list="unit-options" value="" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
             <td><input type="number" class="ai-cost" value="0" oninput="calcAiRow(this)" step="any"></td>
@@ -892,7 +905,7 @@ function renderAiTable(dataArray) {
             const aiDept = tr.dataset.aiDept || "General";
             const aiCat = tr.dataset.aiCat || "";
             
-        if(name && qty > 0) {
+            if(name && qty > 0) {
                 const existing = globalProductCatalog.find(p => p.name.toUpperCase().trim() === name.toUpperCase().trim());
                 const barcode = existing ? existing.barcode : `PENDING_${Date.now()}_${Math.floor(Math.random()*1000)}`;
                 const rowBatch = tr.querySelector('.ai-batch') ? tr.querySelector('.ai-batch').value.trim().toUpperCase() : "";
@@ -1039,18 +1052,23 @@ function renderAiTable(dataArray) {
     };
 
    function clearSelection(clearInput = true) {
-        document.getElementById('active-entry-block').style.display = 'none'; document.getElementById('sel-barcode').value = ""; document.getElementById('batch-num').value = ""; currentActiveCatalogItem = null;
+        document.getElementById('active-entry-block').style.display = 'none'; 
+        document.getElementById('sel-barcode').value = ""; 
+        document.getElementById('batch-num').value = ""; 
+        currentActiveCatalogItem = null;
         if (clearInput) { document.getElementById('search-input').value = ""; }
     }
 
     function setupCalculators() {
         const qty = document.getElementById('qty'), costPer = document.getElementById('cost-per'), total = document.getElementById('total-cost');
-        costPer.addEventListener('input', () => { if(qty.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
-        total.addEventListener('input', () => { if(qty.value && qty.value > 0) costPer.value = (parseFloat(total.value) / parseFloat(qty.value)).toFixed(2); });
-        qty.addEventListener('input', () => { if(costPer.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
+        if (qty && costPer && total) {
+            costPer.addEventListener('input', () => { if(qty.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
+            total.addEventListener('input', () => { if(qty.value && qty.value > 0) costPer.value = (parseFloat(total.value) / parseFloat(qty.value)).toFixed(2); });
+            qty.addEventListener('input', () => { if(costPer.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
+        }
     }
 
-function addItemToBill() {
+    function addItemToBill() {
         const barcode = document.getElementById('sel-barcode').value; 
         const name = document.getElementById('sel-name').innerText;
         const inputQty = parseFloat(document.getElementById('qty').value); 
@@ -1127,7 +1145,6 @@ function addItemToBill() {
         currentBillItems.forEach(item => {
             subtotal += item.totalCost;
             
-            // Calculate Item Tax Breakdown (Base + CGST + SGST = Total)
             let gstRate = item.gstRate || 0;
             let itemTax = item.totalCost * (gstRate / 100);
             let cgst = 0;
@@ -1137,7 +1154,7 @@ function addItemToBill() {
                 cgst = itemTax / 2;
                 sgst = itemTax / 2;
             } else {
-                sgst = itemTax; // IGST
+                sgst = itemTax;
             }
 
             totalCgst += cgst;
@@ -1146,9 +1163,15 @@ function addItemToBill() {
             let itemGrandTotal = item.totalCost + itemTax;
 
             let packBadgeDisplay = ""; if (item.packDetails) packBadgeDisplay = `<span class="sugg-pack-badge">📦 Entered: ${item.packDetails.enteredPacks} ${item.packDetails.outerUnit}S</span><br>`;
+            
+            // Format Batch and Expiry for the UI
+            let batchBadge = "";
+            if (item.batch) batchBadge += `<span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; border:1px solid #bae6fd; margin-right:4px;">Batch: ${item.batch}</span>`;
+            if (item.expiryDate) batchBadge += `<span style="background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; border:1px solid #fde68a;">Exp: ${item.expiryDate}</span>`;
+            if (batchBadge !== "") batchBadge = `<div style="margin-top:4px;">${batchBadge}</div>`;
+
             let warningBadge = ""; if(item.barcode.startsWith('PENDING') || !item.msp) warningBadge = `<span style="color:#dc2626; font-size:10px; font-weight:800; background:#fee2e2; padding:2px 6px; border-radius:4px; margin-top:4px; display:inline-block;">⚠️ Needs Barcode/Price Link via Unpack Mode</span>`;
             
-            // Requested formatting: Base + CGST + SGST = Total
             let breakdownStr = `₹${item.totalCost.toFixed(2)}`;
             if (gstRate > 0) {
                 if (item.gstType === 'split') {
@@ -1164,6 +1187,7 @@ function addItemToBill() {
                         <h4>${item.name}</h4>
                         ${packBadgeDisplay}
                         <p>Total Stock: <strong>${item.qty} ${item.unit}</strong> | Rate: ₹${item.costPer.toFixed(2)}/u</p>
+                        ${batchBadge}
                         <p style="font-size: 11px; color: #0284c7; font-weight: 700; margin-top: 3px;">🧮 ${breakdownStr}</p>
                         ${warningBadge}
                     </div>
@@ -1205,7 +1229,9 @@ function addItemToBill() {
             document.getElementById('qty').value = cartItem.qty; document.getElementById('cost-per').value = cartItem.costPer;
         }
         document.getElementById('total-cost').value = cartItem.totalCost; document.getElementById('gst-rate').value = cartItem.gstRate; if(cartItem.gstType) document.getElementById('gst-type').value = cartItem.gstType;
-        document.getElementById('msp').value = cartItem.msp; document.getElementById('expiry-date').value = cartItem.expiryDate || "";
+        document.getElementById('msp').value = cartItem.msp; 
+        document.getElementById('batch-num').value = cartItem.batch || "";
+        document.getElementById('expiry-date').value = cartItem.expiryDate || "";
         window.scrollTo({ top: document.getElementById('active-entry-block').offsetTop - 50, behavior: 'smooth' });
     }
 
@@ -1218,8 +1244,8 @@ function addItemToBill() {
 
     async function confirmAndSaveWholeBill(forceSave = false) {
         document.getElementById('save-config-modal').style.display = 'none';
-        const billMode = document.getElementById('save-bill-mode').value; // 'regular' vs 'old_bill_no_stock'
-        const paymentStatus = document.getElementById('save-payment-status').value; // 'PAID' vs 'UNPAID'
+        const billMode = document.getElementById('save-bill-mode').value; 
+        const paymentStatus = document.getElementById('save-payment-status').value;
 
         const branchId = document.getElementById('branch-select').value; 
         const supplierId = document.getElementById('supplier-select').value; 
@@ -1244,7 +1270,6 @@ function addItemToBill() {
             let imageUrl = "";
             if (fileInput) { try { const storageRef = firebase.storage().ref(`bills/${activeUserPhone}/${Date.now()}_bill.jpg`); await storageRef.put(fileInput); imageUrl = await storageRef.getDownloadURL(); } catch (imgErr) {} }
 
-            // Calculate Grand Total including taxes and round-off
             let subtotal = currentBillItems.reduce((sum, item) => sum + item.totalCost, 0);
             let totalCgst = 0;
             let totalSgst = 0;
@@ -1261,7 +1286,6 @@ function addItemToBill() {
             const operatorName = getOperatorName(); 
             const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
 
-            // Save supplier transaction ledger
             await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({ 
                 billNum: billNum || "N/A", 
                 amount: grandTotal, 
@@ -1275,7 +1299,6 @@ function addItemToBill() {
                 status: paymentStatus 
             });
 
-            // Save expense record if paid
             const expenseRef = db.collection('companies').doc(activeUserPhone).collection('expenses').doc(); 
             const batch = db.batch();
             batch.set(expenseRef, { 
@@ -1290,7 +1313,7 @@ function addItemToBill() {
                 isAuto: true 
             });
             
-           for (const item of currentBillItems) {
+            for (const item of currentBillItems) {
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
                 const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
                 
@@ -1309,13 +1332,12 @@ function addItemToBill() {
                 };
                 batch.set(masterRef, masterData, { merge: true });
 
-                // If user selected 'old_bill_no_stock' (Opening stock / First-time name list), DO NOT update inventory quantity
                 if (billMode === 'old_bill_no_stock') {
                     if (!existingItem) {
                         const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
                         batch.set(invRef, { 
                             ...item, 
-                            qty: 0, // Zero qty added to inventory as requested for first-time old bills
+                            qty: 0, 
                             department: item.department || "General", 
                             category: item.category || "", 
                             supplierId, 
@@ -1324,7 +1346,6 @@ function addItemToBill() {
                         });
                     }
                 } else {
-                    // Regular purchase (updates inventory qty & supports batch/expiry tracking)
                     if (existingItem) {
                         const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
                         const oldQty = parseFloat(existingItem.qty) || 0;
