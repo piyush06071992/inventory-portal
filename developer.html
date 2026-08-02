@@ -57,6 +57,7 @@
         .btn-deny { background: var(--danger); color: white; box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3); }
         .btn-wa { background: #25D366; color: white; box-shadow: 0 2px 4px rgba(37, 211, 102, 0.3); }
         .btn-calc { background: var(--warning); color: white; box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3); }
+        .btn-feedback-hub { background: #0284c7; color: white; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3); }
         
         .contact-pill { padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; color: var(--navy); background: var(--bg); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); transition: 0.2s;}
         .contact-pill:hover { background: #e2e8f0; }
@@ -120,6 +121,9 @@
                 <p class="subtitle" style="margin:0;">Manage Subscriptions, Dynamic Fees, Daily Revenue Breakdown & UTR Proofs</p>
             </div>
             <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <button class="btn-action btn-feedback-hub" onclick="openFeedbackModal()">
+                    <i class="bi bi-chat-left-text-fill"></i> View Issues & Suggestions (<span id="feedback-count">0</span>)
+                </button>
                 <button class="btn-action" style="background: var(--primary); color: white; border: none; padding: 10px 16px;" onclick="window.location.href='/dev-inventory.html'">
                     <i class="bi bi-diagram-3-fill"></i> Master Taxonomy DB
                 </button>
@@ -137,13 +141,27 @@
                         <th>Status & Payment Proof</th>
                         <th>License Period</th>
                         <th>Dynamic Fee & Daily Rate</th>
+                        <th>Shop Feedback / Issues</th>
                         <th>Management Actions</th>
                     </tr>
                 </thead>
                 <tbody id="crm-table-body">
-                    <tr><td colspan="5" style="text-align: center; color: var(--text-light);">Loading Database...</td></tr>
+                    <tr><td colspan="6" style="text-align: center; color: var(--text-light);">Loading Database...</td></tr>
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- UNIVERSAL FEEDBACK MODAL -->
+    <div class="modal-overlay" id="universal-feedback-modal">
+        <div class="modal-card" style="max-width: 650px; max-height: 85vh; overflow-y: auto;">
+            <button onclick="closeFeedbackModal()" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-light);"><i class="bi bi-x-lg"></i></button>
+            <h3><i class="bi bi-chat-quote-fill text-primary"></i> Universal Issues & Suggestions Hub</h3>
+            <p style="font-size:12px; font-weight:700; color:var(--text-light); margin-top:-5px; margin-bottom:20px;">All feedback submitted by merchants across registered shops.</p>
+            
+            <div id="universal-feedback-list" style="display: flex; flex-direction: column; gap: 12px;">
+                <!-- Populated dynamically -->
+            </div>
         </div>
     </div>
 
@@ -255,6 +273,7 @@
 
     <script>
         let activeTargetPhone = null;
+        let globalFeedbackList = [];
 
         window.onload = function() {
             if (sessionStorage.getItem("devAccessGranted") === "true") { showDashboard(); }
@@ -304,6 +323,7 @@
         function showDashboard() {
             document.getElementById('dev-login-section').style.display = 'none';
             document.getElementById('dev-dashboard-section').style.display = 'block';
+            fetchFeedbackData();
             fetchCRMData();
         }
 
@@ -314,106 +334,176 @@
             document.getElementById('dev-login-section').style.display = 'block';
         }
 
+        // FETCH FEEDBACK UNIVERSALLY
+        function fetchFeedbackData() {
+            const db = firebase.firestore();
+            db.collection('shop_feedback').orderBy('submittedAt', 'desc').onSnapshot((snap) => {
+                globalFeedbackList = [];
+                snap.forEach(doc => {
+                    globalFeedbackList.push({ id: doc.id, ...doc.data() });
+                });
+                document.getElementById('feedback-count').innerText = globalFeedbackList.length;
+                renderCRMTableIfReady();
+            });
+        }
+
+        let cachedCompaniesSnap = null;
         function fetchCRMData() {
             const db = firebase.firestore();
             db.collection('companies').orderBy('registeredAt', 'desc').onSnapshot((snap) => {
-                const tbody = document.getElementById('crm-table-body');
-                tbody.innerHTML = "";
+                cachedCompaniesSnap = snap;
+                renderCRMTableIfReady();
+            });
+        }
 
-                if (snap.empty) {
-                    tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-light);">No businesses registered yet.</td></tr>`;
-                    return;
+        function renderCRMTableIfReady() {
+            if (!cachedCompaniesSnap) return;
+            const tbody = document.getElementById('crm-table-body');
+            tbody.innerHTML = "";
+
+            if (cachedCompaniesSnap.empty) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-light);">No businesses registered yet.</td></tr>`;
+                return;
+            }
+
+            cachedCompaniesSnap.forEach(doc => {
+                const data = doc.data();
+                const phone = doc.id;
+                
+                let statusBadge = `<span class="badge badge-pending">Unpaid / Trial</span>`;
+                if (data.paymentStatus === "PAID_ANNUAL" || data.paymentStatus === "PAID") {
+                    statusBadge = `<span class="badge badge-active" style="background:#dcfce7; color:#166534; border-color:#22c55e;">⚡ 1-Yr Permanent</span>`;
+                } else if (data.paymentStatus === "CUSTOM_TRIAL") {
+                    statusBadge = `<span class="badge badge-active" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc;">📅 Custom Period</span>`;
+                } else if (data.paymentStatus === "PENDING_VERIFICATION") {
+                    statusBadge = `<span class="badge badge-pending" style="background:#fef3c7; color:#b45309;">⏳ Proof Pending Review</span>`;
+                } else if (data.status === "LOCKED") {
+                    statusBadge = `<span class="badge badge-expired" style="background:#fee2e2; color:#991b1b;">🔒 LOCKED</span>`;
                 }
 
-                snap.forEach(doc => {
-                    const data = doc.data();
-                    const phone = doc.id;
-                    
-                    let statusBadge = `<span class="badge badge-pending">Unpaid / Trial</span>`;
-                    if (data.paymentStatus === "PAID_ANNUAL" || data.paymentStatus === "PAID") {
-                        statusBadge = `<span class="badge badge-active" style="background:#dcfce7; color:#166534; border-color:#22c55e;">⚡ 1-Yr Permanent</span>`;
-                    } else if (data.paymentStatus === "CUSTOM_TRIAL") {
-                        statusBadge = `<span class="badge badge-active" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc;">📅 Custom Period</span>`;
-                    } else if (data.paymentStatus === "PENDING_VERIFICATION") {
-                        statusBadge = `<span class="badge badge-pending" style="background:#fef3c7; color:#b45309;">⏳ Proof Pending Review</span>`;
-                    } else if (data.status === "LOCKED") {
-                        statusBadge = `<span class="badge badge-expired" style="background:#fee2e2; color:#991b1b;">🔒 LOCKED</span>`;
-                    }
+                let startDateObj = data.licenseStartsAt ? new Date(data.licenseStartsAt) : null;
+                let endDateObj = data.licenseEndsAt ? new Date(data.licenseEndsAt) : null;
 
-                    let startDateObj = data.licenseStartsAt ? new Date(data.licenseStartsAt) : null;
-                    let endDateObj = data.licenseEndsAt ? new Date(data.licenseEndsAt) : null;
+                let startStr = startDateObj ? startDateObj.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Immediate";
+                let endStr = endDateObj ? endDateObj.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Unset";
 
-                    let startStr = startDateObj ? startDateObj.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Immediate";
-                    let endStr = endDateObj ? endDateObj.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Unset";
+                let utrInfo = data.pendingUtr ? `<div style="font-size:11px; font-weight:800; color:#0f172a; margin-top:4px;">UTR: <code>${data.pendingUtr}</code></div>` : '';
+                let reasonInfo = data.lockReason ? `<div style="font-size:11px; font-weight:700; color:#dc2626; margin-top:4px;">Reason: ${data.lockReason}</div>` : '';
+                let screenshotThumb = data.paymentScreenshot ? `<img src="${data.paymentScreenshot}" class="screenshot-thumb" onclick="openImageModal('${data.paymentScreenshot}')" title="Click to view payment proof">` : '<span style="font-size:11px; color:#94a3b8;">No Image</span>';
 
-                    let utrInfo = data.pendingUtr ? `<div style="font-size:11px; font-weight:800; color:#0f172a; margin-top:4px;">UTR: <code>${data.pendingUtr}</code></div>` : '';
-                    let reasonInfo = data.lockReason ? `<div style="font-size:11px; font-weight:700; color:#dc2626; margin-top:4px;">Reason: ${data.lockReason}</div>` : '';
-                    let screenshotThumb = data.paymentScreenshot ? `<img src="${data.paymentScreenshot}" class="screenshot-thumb" onclick="openImageModal('${data.paymentScreenshot}')" title="Click to view payment proof">` : '<span style="font-size:11px; color:#94a3b8;">No Image</span>';
+                let paymentColumn = `
+                    <div style="display:flex; flex-direction:column; gap:4px;">
+                        ${statusBadge}
+                        ${utrInfo}
+                        ${reasonInfo}
+                        <div style="margin-top:2px;">${screenshotThumb}</div>
+                    </div>
+                `;
 
-                    let paymentColumn = `
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                            ${statusBadge}
-                            ${utrInfo}
-                            ${reasonInfo}
-                            <div style="margin-top:2px;">${screenshotThumb}</div>
+                let periodStr = `
+                    <div style="font-size:11px; font-weight:700; color:var(--navy);">
+                        <div><strong>From:</strong> ${startStr}</div>
+                        <div style="color:var(--danger); margin-top:2px;"><strong>To:</strong> ${endStr}</div>
+                    </div>
+                `;
+
+                const tier = data.subscriptionTier || "Standard";
+                const fee = parseFloat(data.customFeeAmount || 10000); 
+                
+                let totalDays = 365; 
+                if (startDateObj && endDateObj) {
+                    const diffTime = Math.abs(endDateObj - startDateObj);
+                    totalDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) || 1;
+                }
+                const dailyRate = fee / totalDays;
+
+                let financialsColumn = `
+                    <div style="font-size:11px; line-height:1.4;">
+                        <div><strong>Plan:</strong> ${tier}</div>
+                        <div><strong>Total Fee:</strong> ₹${fee.toFixed(2)}</div>
+                        <div style="color:var(--text-light); margin-top:2px;"><strong>Period Duration:</strong> ${totalDays} Days</div>
+                        <div style="color:var(--emerald); font-weight:900; margin-top:2px;"><strong>Rate:</strong> ₹${dailyRate.toFixed(2)} / day</div>
+                    </div>
+                `;
+
+                // Filter feedback specifically for this shop phone
+                const shopFeedbacks = globalFeedbackList.filter(f => f.phone === phone);
+                let feedbackColumnHtml = `<span style="color:var(--text-light); font-size:11px; font-weight:600;">No feedback yet</span>`;
+                if (shopFeedbacks.length > 0) {
+                    feedbackColumnHtml = `<div style="display:flex; flex-direction:column; gap:6px; max-height:100px; overflow-y:auto;">`;
+                    shopFeedbacks.forEach(fb => {
+                        const dateOnly = new Date(fb.submittedAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short'});
+                        feedbackColumnHtml += `<div style="background:#f8fafc; border:1px solid var(--border); padding:6px 8px; border-radius:6px; font-size:11px;"><span style="color:var(--text-light); font-size:10px; display:block;">${dateOnly}:</span>${fb.feedbackText}</div>`;
+                    });
+                    feedbackColumnHtml += `</div>`;
+                }
+
+                const isPaidAnnual = (data.paymentStatus === "PAID_ANNUAL" || data.paymentStatus === "PAID");
+                let approveBtnHtml = isPaidAnnual ? '' : `<button class="btn-action btn-approve" onclick="approveAnnualLicense('${phone}')"><i class="bi bi-check-circle-fill"></i> Approve 1-Yr</button>`;
+                let customDateBtnHtml = isPaidAnnual ? '' : `<button class="btn-action btn-custom-date" onclick="openCustomDateModal('${phone}', '${(data.businessName || 'Shop').replace(/'/g, "\\'")}', '${data.licenseStartsAt || ''}', '${data.licenseEndsAt || ''}')"><i class="bi bi-calendar-range-fill"></i> Custom Dates</button>`;
+                let pricingBtnLabel = isPaidAnnual ? `<i class="bi bi-eye-fill"></i> View Pricing` : `<i class="bi bi-cash-stack"></i> Edit Pricing`;
+
+                let shopNameSafe = (data.businessName || 'Shop').replace(/'/g, "\\'");
+                let actionsHtml = `
+                    <div style="display:flex; flex-direction:column; gap:5px;">
+                        <button class="btn-action btn-fee" onclick="openFeeModal('${phone}', '${shopNameSafe}', '${tier}', ${fee})">${pricingBtnLabel}</button>
+                        <button class="btn-action btn-calc" onclick="openRefundCalc(${fee}, '${data.licenseStartsAt || ''}', '${data.licenseEndsAt || ''}')"><i class="bi bi-calculator"></i> Refund Calc</button>
+                        ${approveBtnHtml}
+                        ${customDateBtnHtml}
+                        <button class="btn-action btn-deny" onclick="deactivateLicense('${phone}')"><i class="bi bi-lock-fill"></i> Deactivate</button>
+                        <button class="btn-action btn-wa" onclick="sendLoginDetails('${phone}', '${shopNameSafe}', '${data.securePin || '******'}')"><i class="bi bi-whatsapp"></i> WhatsApp Keys</button>
+                    </div>
+                `;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>
+                            <strong style="color: var(--navy); display:block; margin-bottom:6px;">${data.businessName || 'UNNAMED SHOP'}</strong>
+                            <div style="display: flex; gap: 6px;">
+                                <a href="tel:${phone}" class="contact-pill"><i class="bi bi-telephone-fill"></i> ${phone}</a>
+                                <a href="https://wa.me/91${phone}" target="_blank" class="contact-pill pill-wa"><i class="bi bi-whatsapp"></i> Chat</a>
+                            </div>
+                        </td>
+                        <td>${paymentColumn}</td>
+                        <td>${periodStr}</td>
+                        <td>${financialsColumn}</td>
+                        <td>${feedbackColumnHtml}</td>
+                        <td>${actionsHtml}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // UNIVERSAL FEEDBACK MODAL
+        function openFeedbackModal() {
+            const listDiv = document.getElementById('universal-feedback-list');
+            listDiv.innerHTML = "";
+
+            if (globalFeedbackList.length === 0) {
+                listDiv.innerHTML = `<p style="text-align:center; color:var(--text-light); font-weight:700; padding:20px 0;">No issues or suggestions submitted yet.</p>`;
+            } else {
+                globalFeedbackList.forEach(fb => {
+                    const timeFormatted = new Date(fb.submittedAt).toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+                    listDiv.innerHTML += `
+                        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:15px; display:flex; justify-content:space-between; align-items:flex-start; gap:15px; flex-wrap:wrap;">
+                            <div style="flex:1;">
+                                <strong style="color:var(--navy); font-size:14px; display:block; margin-bottom:2px;">${fb.shopName || 'Unknown Shop'}</strong>
+                                <span style="font-size:11px; color:var(--text-light); display:block; margin-bottom:8px;"><i class="bi bi-telephone-fill"></i> ${fb.phone} • ${timeFormatted}</span>
+                                <p style="margin:0; font-size:13px; color:#334155; font-weight:600; line-height:1.4;">${fb.feedbackText}</p>
+                            </div>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <a href="tel:${fb.phone}" class="contact-pill" style="padding:8px 12px;"><i class="bi bi-telephone-fill"></i> Call</a>
+                                <a href="https://wa.me/91${fb.phone}?text=${encodeURIComponent('Hello ' + (fb.shopName || 'Merchant') + ', regarding your feedback on Business Saarthi: ')}" target="_blank" class="contact-pill pill-wa" style="padding:8px 12px;"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+                            </div>
                         </div>
-                    `;
-
-                    let periodStr = `
-                        <div style="font-size:11px; font-weight:700; color:var(--navy);">
-                            <div><strong>From:</strong> ${startStr}</div>
-                            <div style="color:var(--danger); margin-top:2px;"><strong>To:</strong> ${endStr}</div>
-                        </div>
-                    `;
-
-                    const tier = data.subscriptionTier || "Standard";
-                    const fee = parseFloat(data.customFeeAmount || 10000); 
-                    
-                    let totalDays = 365; 
-                    if (startDateObj && endDateObj) {
-                        const diffTime = Math.abs(endDateObj - startDateObj);
-                        totalDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) || 1;
-                    }
-                    const dailyRate = fee / totalDays;
-
-                    let financialsColumn = `
-                        <div style="font-size:11px; line-height:1.4;">
-                            <div><strong>Plan:</strong> ${tier}</div>
-                            <div><strong>Total Fee:</strong> ₹${fee.toFixed(2)}</div>
-                            <div style="color:var(--text-light); margin-top:2px;"><strong>Period Duration:</strong> ${totalDays} Days</div>
-                            <div style="color:var(--emerald); font-weight:900; margin-top:2px;"><strong>Rate:</strong> ₹${dailyRate.toFixed(2)} / day</div>
-                        </div>
-                    `;
-
-                    let shopNameSafe = (data.businessName || 'Shop').replace(/'/g, "\\'");
-                    let actionsHtml = `
-                        <div style="display:flex; flex-direction:column; gap:5px;">
-                            <button class="btn-action btn-fee" onclick="openFeeModal('${phone}', '${shopNameSafe}', '${tier}', ${fee})"><i class="bi bi-cash-stack"></i> Edit Pricing</button>
-                            <button class="btn-action btn-calc" onclick="openRefundCalc(${fee}, '${data.licenseStartsAt || ''}', '${data.licenseEndsAt || ''}')"><i class="bi bi-calculator"></i> Refund Calc</button>
-                            <button class="btn-action btn-approve" onclick="approveAnnualLicense('${phone}')"><i class="bi bi-check-circle-fill"></i> Approve 1-Yr</button>
-                            <button class="btn-action btn-custom-date" onclick="openCustomDateModal('${phone}', '${shopNameSafe}', '${data.licenseStartsAt || ''}', '${data.licenseEndsAt || ''}')"><i class="bi bi-calendar-range-fill"></i> Custom Dates</button>
-                            <button class="btn-action btn-deny" onclick="deactivateLicense('${phone}')"><i class="bi bi-lock-fill"></i> Deactivate</button>
-                            <button class="btn-action btn-wa" onclick="sendLoginDetails('${phone}', '${shopNameSafe}', '${data.securePin || '******'}')"><i class="bi bi-whatsapp"></i> WhatsApp Keys</button>
-                        </div>
-                    `;
-
-                    tbody.innerHTML += `
-                        <tr>
-                            <td>
-                                <strong style="color: var(--navy); display:block; margin-bottom:6px;">${data.businessName || 'UNNAMED SHOP'}</strong>
-                                <div style="display: flex; gap: 6px;">
-                                    <a href="tel:${phone}" class="contact-pill"><i class="bi bi-telephone-fill"></i> ${phone}</a>
-                                    <a href="https://wa.me/91${phone}" target="_blank" class="contact-pill pill-wa"><i class="bi bi-whatsapp"></i> Chat</a>
-                                </div>
-                            </td>
-                            <td>${paymentColumn}</td>
-                            <td>${periodStr}</td>
-                            <td>${financialsColumn}</td>
-                            <td>${actionsHtml}</td>
-                        </tr>
                     `;
                 });
-            }, (error) => { console.error("CRM Error:", error); });
+            }
+            document.getElementById('universal-feedback-modal').style.display = 'flex';
+        }
+
+        function closeFeedbackModal() {
+            document.getElementById('universal-feedback-modal').style.display = 'none';
         }
 
         // APPROVE PERMANENT 1-YEAR LICENSE
@@ -547,7 +637,6 @@
         function openRefundCalc(fee, startISO, endISO) {
             document.getElementById('calc-fee').value = fee || 0;
             
-            // Auto-set Exit Date to today (local timezone)
             const todayStr = new Date(new Date().getTime() - (new Date().getTimezoneOffset() * 60000)).toISOString().split('T')[0];
             document.getElementById('calc-exit').value = todayStr;
 
