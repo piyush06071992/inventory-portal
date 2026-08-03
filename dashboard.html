@@ -34,11 +34,8 @@
         .lic-active { background: #ecfdf5; color: #065f46; border: 2px solid #a7f3d0; }
         .lic-notice { background: #fffbeb; color: #b45309; border: 2px solid #fde68a; }
         .lic-urgent { background: #fff5f5; color: #991b1b; border: 2px solid #fecaca; }
-        
-        /* PROFESSIONAL SLATE / DARK MODERN EXPIRED BANNER */
         .lic-expired { background: linear-gradient(135deg, #1e293b, #0f172a); color: #ffffff; border: 2px solid #475569; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2); }
 
-        /* LIVE STOCK TICKER TAPE */
         .stock-ticker-bar { width: 100%; max-width: 1150px; background: #fffbeb; border: 2px solid #fcd34d; border-radius: 14px; padding: 12px 16px; margin-bottom: 25px; box-sizing: border-box; display: none; align-items: center; gap: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.03); cursor: pointer; transition: 0.2s; }
         .stock-ticker-bar:hover { background: #fef3c7; border-color: #f59e0b; transform: translateY(-1px); }
         .ticker-badge { background: #ef4444; color: white; font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; flex-shrink: 0; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.3); }
@@ -370,7 +367,24 @@
                         });
 
                         alert(`Payment Successful! Your subscription has been successfully extended by ${daysToAdd} days.`);
-                        window.location.reload();
+                        
+                        // FIX: Replaced window.location.reload() to prevent PWA Multi-Tab Session Logout Bug on Mobile
+                        closeModal('lock-warning-modal');
+                        closeModal('upi-modal');
+                        resetPayButtons();
+                        
+                        // Fetch the latest data silently and unlock the UI
+                        const freshDoc = await db.collection('companies').doc(activePhone).get();
+                        if (freshDoc.exists) {
+                            cachedShopData = freshDoc.data();
+                            renderLicenseBanner(
+                                cachedShopData.licenseEndsAt, 
+                                cachedShopData.paymentStatus, 
+                                cachedShopData.businessName, 
+                                cachedShopData.status, 
+                                cachedShopData.lockReason
+                            );
+                        }
 
                     } catch (err) {
                         console.error("Database update failed:", err);
@@ -734,7 +748,6 @@
         
         cachedLockReason = lockReason || "";
         
-        // Asynchronously fetch universal global pricing and apply shop-specific overrides
         let liveMonthly = 700;
         let liveAnnual = 8000;
 
@@ -870,6 +883,30 @@
             })
             .catch(() => { renderLicenseBanner(null, "UNPAID", "My Shop", "ACTIVE", ""); });
     });
+
+    // --- MOBILE APP-SWITCH / BACKGROUND SYNC FIX ---
+    // Instantly re-checks Firestore license status when coming back from UPI apps without reloading
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+            const activePhone = localStorage.getItem("activeUserPhone");
+            if (activePhone) {
+                firebase.firestore().collection('companies').doc(activePhone).get()
+                .then((doc) => {
+                    if (doc.exists) {
+                        cachedShopData = doc.data();
+                        renderLicenseBanner(
+                            cachedShopData.licenseEndsAt, 
+                            cachedShopData.paymentStatus, 
+                            cachedShopData.businessName, 
+                            cachedShopData.status, 
+                            cachedShopData.lockReason
+                        );
+                    }
+                }).catch(e => console.log("Background sync skipped", e));
+            }
+        }
+    });
+
 </script>
 </body>
 </html>
