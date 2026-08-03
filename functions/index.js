@@ -4,11 +4,12 @@ const Razorpay = require("razorpay");
 // --- RAZORPAY CONFIG ---
 const razorpay = new Razorpay({
   key_id: "rzp_test_SWvXVaTqZIFGII",
-  key_secret: "EuCW7n3LIpgs7ZS6hrPjeCAp",
+  key_secret: "rzp_live_TLKHX2HgdtONj9",
 });
 
 // --- 1. RENT ORDER FUNCTION ---
 exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
+  // Handle preflight CORS requests from the browser
   if (req.method === "OPTIONS") {
     res.set("Access-Control-Allow-Origin", "*");
     res.set("Access-Control-Allow-Methods", "POST");
@@ -17,13 +18,15 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
     return;
   }
 
+  // Strictly accept POST requests
   if (req.method !== "POST") {
     return res.status(405).send("Method Not Allowed");
   }
 
   try {
     const options = {
-      amount: (req.body.amount || 500) * 100, 
+      // Amount in Paise (e.g. 1000 INR = 100000 Paise). Defaults to 1000 INR if missing.
+      amount: (req.body.amount || 1000) * 100, 
       currency: "INR",
       receipt: "receipt_" + Math.random().toString(36).substring(7),
     };
@@ -36,6 +39,7 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
   }
 });
 
+
 // --- 2. AI BILL EXTRACT FUNCTION ---
 exports.extractBill = onCall(async (request) => {
     try {
@@ -44,13 +48,14 @@ exports.extractBill = onCall(async (request) => {
         const mimeType = data.mimeType;
         const taxonomyContext = data.taxonomyContext || "No taxonomy provided.";
         
+        // Your Gemini API Key
         const apiKey = "AQ.Ab8RN6KlOyoyiT1gxA-zvFoB8x_AlPM2iF25kqCiShNEL6guiQ"; 
 
         if (!base64Image || !mimeType) {
             throw new Error('Image data is missing from the request.');
         }
 
-        // UPGRADED PROMPT: Addressing GST Math, Batch & Expiry Extraction, No Sub-categories, and Null Categories
+        // UPGRADED PROMPT
         const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image or handwritten stock intake form. Different wholesalers use completely different layouts, column headers, and abbreviations.
 
 CRITICAL RULES:
@@ -89,7 +94,8 @@ Extract the details into this exact JSON structure. Do NOT include any markdown,
     ]
 }`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+        // *** THE CRITICAL FIX: Changed to gemini-1.5-flash ***
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -111,6 +117,7 @@ Extract the details into this exact JSON structure. Do NOT include any markdown,
         }
 
         let jsonText = aiResult.candidates[0].content.parts[0].text;
+        // Clean up any markdown blocks if the AI accidentally includes them
         jsonText = jsonText.replace(/```json/g, '').replace(/```/g, '').trim();
 
         return JSON.parse(jsonText);
