@@ -158,7 +158,13 @@
                 <div class="sic-avatar" id="sel-avatar"></div>
                 <div class="sic-info">
                     <h3 id="sel-name">Product Name</h3>
-                    <p id="sel-hierarchy">Dept > Category</p>
+                    <p id="sel-hierarchy" style="margin-bottom: 4px;">Dept > Category</p>
+                    
+                    <!-- NEW: SUPPLIER BADGE -->
+                    <div id="sel-supplier-badge" style="display: none; font-size: 10px; font-weight: 800; color: #b45309; background: #fef3c7; padding: 3px 8px; border-radius: 6px; border: 1px solid #fde68a; margin-bottom: 6px; align-items: center; gap: 4px;">
+                        <i class="bi bi-shop"></i> <span id="sel-supplier-name"></span>
+                    </div>
+
                     <div id="sel-barcode-disp" style="font-family: monospace; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 6px; background: #e2e8f0; padding: 2px 8px; border-radius: 4px; display: inline-block; border: 1px solid #cbd5e1;"></div>
                     <div id="sel-params" style="display: flex; flex-wrap: wrap; gap: 4px;"></div>
                 </div>
@@ -558,6 +564,34 @@
         document.getElementById('sel-name').innerText = item.name;
         document.getElementById('sel-hierarchy').innerText = `${item.department || ''} > ${item.category || ''}`;
         
+        // --- NEW: SUPPLIER BADGE LOGIC ---
+        const supBadge = document.getElementById('sel-supplier-badge');
+        const supNameEl = document.getElementById('sel-supplier-name');
+
+        if (item.supplierId) {
+            const supSelect = document.getElementById('supplier-select');
+            const supOption = [...supSelect.options].find(o => o.value === item.supplierId);
+            
+            if (supOption) {
+                let supText = "Last bought from: " + supOption.text;
+                if (item.billNum && item.billNum !== "N/A") {
+                    supText += ` (Bill: ${item.billNum})`;
+                }
+                supNameEl.innerText = supText;
+                supBadge.style.display = "inline-flex";
+                
+                // Auto-select if the top dropdown is currently empty
+                if (!supSelect.value) {
+                    supSelect.value = item.supplierId;
+                    autoSaveDraft();
+                }
+            } else {
+                supBadge.style.display = "none";
+            }
+        } else {
+            supBadge.style.display = "none";
+        }
+        
         let displayCode = item.barcode;
         if(displayCode.startsWith('PENDING')) displayCode = "BARCODE PENDING (Scan in Aisle)";
         document.getElementById('sel-barcode-disp').innerHTML = `<i class="bi bi-upc-scan" style="color:var(--navy);"></i> ${displayCode}`;
@@ -600,10 +634,6 @@
         if (currentItemRequiresExpiry) { document.getElementById('lbl-expiry').innerHTML = 'Expiry Date <span style="color:var(--danger);">*Mandatory</span>'; document.getElementById('expiry-date').style.borderColor = "var(--danger)"; } 
         else { document.getElementById('lbl-expiry').innerText = 'Expiry Date (Optional)'; document.getElementById('expiry-date').style.borderColor = "var(--border)"; }
 
-        if (item.supplierId) {
-            const supSelect = document.getElementById('supplier-select');
-            if ([...supSelect.options].some(o => o.value === item.supplierId)) { supSelect.value = item.supplierId; autoSaveDraft(); }
-        }
         document.getElementById('qty').focus();
     }
 
