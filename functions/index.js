@@ -3,8 +3,8 @@ const Razorpay = require("razorpay");
 
 // --- RAZORPAY CONFIG ---
 const razorpay = new Razorpay({
-  key_id: "rzp_test_SWvXVaTqZIFGII",
-  key_secret: "rzp_live_TLKHX2HgdtONj9",
+  key_id: "rzp_live_TLKHX2HgdtONj9",
+  key_secret: "OEttx4UQdqk4rVwNUyhqFnGb",
 });
 
 // --- 1. RENT ORDER FUNCTION ---
