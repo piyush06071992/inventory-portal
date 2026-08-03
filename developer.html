@@ -41,11 +41,9 @@
 
         .crm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid var(--border); padding-bottom: 15px; flex-wrap: wrap; gap: 15px;}
         
-        /* SEARCH BAR */
         .search-bar-wrapper { display: flex; align-items: center; background: var(--bg); border: 2px solid var(--border); border-radius: 12px; padding: 8px 15px; width: 100%; max-width: 400px; box-sizing: border-box; gap: 10px; }
         .search-bar-wrapper input { border: none; background: transparent; outline: none; font-size: 14px; font-weight: 700; color: var(--navy); width: 100%; }
 
-        /* SHOPS GRID VIEW */
         .shops-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 20px; }
         .shop-crm-card { background: #f8fafc; border: 2px solid var(--border); border-radius: 16px; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; transition: 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.02); }
         .shop-crm-card:hover { border-color: var(--primary); box-shadow: 0 8px 20px rgba(59,130,246,0.08); }
@@ -77,7 +75,6 @@
         .modal-input { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--navy); box-sizing: border-box; margin-bottom: 15px; outline: none; }
         .modal-input:focus { border-color: var(--primary); }
 
-        /* CALCULATOR STYLES */
         .results-box { background: #f8fafc; border: 2px dashed var(--border); border-radius: 12px; padding: 20px; margin-top: 10px; }
         .result-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13px; font-weight: 700; }
         .result-row:last-child { border-bottom: none; }
@@ -90,7 +87,6 @@
 </head>
 <body>
 
-    <!-- LOGIN SCREEN -->
     <div class="card" id="dev-login-section">
         <div class="login-wrapper">
             <h2><i class="bi bi-terminal"></i> Dev Desk</h2>
@@ -118,7 +114,6 @@
         </div>
     </div>
 
-    <!-- CRM DASHBOARD -->
     <div class="card" id="dev-dashboard-section" style="display: none; border-color: var(--primary);">
         <div class="crm-header">
             <div>
@@ -126,7 +121,6 @@
                 <p class="subtitle" style="margin:0;">Manage Subscriptions, Dynamic Fees, Daily Revenue Breakdown & UTR Proofs</p>
             </div>
             <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                <!-- SEARCH INPUT (Case Insensitive) -->
                 <div class="search-bar-wrapper">
                     <i class="bi bi-search" style="color:var(--text-light);"></i>
                     <input type="text" id="search-input" placeholder="Search shop name or number..." oninput="filterShopsGrid()">
@@ -144,26 +138,21 @@
             </div>
         </div>
 
-        <!-- SHOPS CARD GRID CONTAINER -->
         <div class="shops-grid" id="shops-grid-container">
             <div style="grid-column: 1 / -1; text-align: center; color: var(--text-light); padding: 40px;">Loading Database...</div>
         </div>
     </div>
 
-    <!-- UNIVERSAL FEEDBACK MODAL -->
     <div class="modal-overlay" id="universal-feedback-modal">
         <div class="modal-card" style="max-width: 650px; max-height: 85vh; overflow-y: auto;">
             <button onclick="closeFeedbackModal()" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-light);"><i class="bi bi-x-lg"></i></button>
             <h3><i class="bi bi-chat-quote-fill text-primary"></i> Universal Issues & Suggestions Hub</h3>
             <p style="font-size:12px; font-weight:700; color:var(--text-light); margin-top:-5px; margin-bottom:20px;">All feedback submitted by merchants across registered shops.</p>
             
-            <div id="universal-feedback-list" style="display: flex; flex-direction: column; gap: 12px;">
-                <!-- Populated dynamically -->
-            </div>
+            <div id="universal-feedback-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
         </div>
     </div>
 
-    <!-- SCREENSHOT PREVIEW MODAL -->
     <div class="modal-overlay" id="image-modal" onclick="closeImageModal()">
         <div style="background:white; padding:15px; border-radius:12px; max-width:90%; max-height:90vh; text-align:center;" onclick="event.stopPropagation()">
             <img id="modal-img-preview" src="" style="max-width:100%; max-height:75vh; border-radius:8px;">
@@ -171,7 +160,6 @@
         </div>
     </div>
 
-    <!-- CUSTOM DATE RANGE MODAL -->
     <div class="modal-overlay" id="custom-date-modal">
         <div class="modal-card">
             <h3><i class="bi bi-calendar-range text-primary"></i> Set Custom Date Range Access</h3>
@@ -196,7 +184,7 @@
         </div>
     </div>
 
-    <!-- DYNAMIC FEE MANAGEMENT MODAL -->
+    <!-- DYNAMIC FEE MANAGEMENT MODAL (MONTHLY & ANNUAL PRESETS) -->
     <div class="modal-overlay" id="fee-modal">
         <div class="modal-card">
             <h3><i class="bi bi-cash-stack text-warning"></i> Configure Shop Pricing & Tier</h3>
@@ -204,14 +192,13 @@
                 Update custom fee structure for: <strong id="modal-fee-shop-title" style="color:var(--navy);">...</strong>
             </p>
 
-            <!-- QUICK PACKAGE PRESETS -->
             <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:6px;">Quick Package Presets</label>
             <div style="display:flex; gap:8px; margin-bottom:15px;">
                 <button type="button" onclick="applyPreset('Monthly Subscription', 700)" style="flex:1; background:#f8fafc; border:2px solid var(--border); padding:10px; border-radius:8px; font-size:11px; font-weight:800; color:var(--navy); cursor:pointer; transition:0.2s;">
                     ⚡ Monthly (₹700)
                 </button>
-                <button type="button" onclick="applyPreset('Custom Plan', 5000)" style="flex:1; background:#f8fafc; border:2px solid var(--border); padding:10px; border-radius:8px; font-size:11px; font-weight:800; color:var(--navy); cursor:pointer; transition:0.2s;">
-                    🌟 Custom (₹5,000)
+                <button type="button" onclick="applyPreset('Annual Subscription', 8000)" style="flex:1; background:#f8fafc; border:2px solid var(--border); padding:10px; border-radius:8px; font-size:11px; font-weight:800; color:var(--navy); cursor:pointer; transition:0.2s;">
+                    🌟 Annual (₹8,000)
                 </button>
             </div>
 
@@ -232,7 +219,6 @@
         </div>
     </div>
 
-    <!-- REFUND CALCULATOR MODAL -->
     <div class="modal-overlay" id="refund-calc-modal">
         <div class="modal-card" style="max-width: 500px;">
             <button onclick="closeRefundCalc()" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-light);"><i class="bi bi-x-lg"></i></button>
@@ -283,7 +269,7 @@
     <script>
         let activeTargetPhone = null;
         let globalFeedbackList = [];
-        let rawCompaniesData = []; // Store raw data for case-insensitive filtering
+        let rawCompaniesData = [];
 
         window.onload = function() {
             if (sessionStorage.getItem("devAccessGranted") === "true") { showDashboard(); }
@@ -361,7 +347,6 @@
             });
         }
 
-        // CASE-INSENSITIVE SEARCH & FILTER GRID
         function filterShopsGrid() {
             const searchTerm = document.getElementById('search-input').value.toLowerCase().trim();
             
@@ -417,7 +402,6 @@
                 }
                 const dailyRate = fee / totalDays;
 
-                // Shop-specific feedback
                 const shopFeedbacks = globalFeedbackList.filter(f => f.phone === phone);
                 let feedbackHtml = `<span style="color:var(--text-light); font-size:11px; font-weight:600;">No feedback yet</span>`;
                 if (shopFeedbacks.length > 0) {
@@ -439,7 +423,6 @@
                 gridContainer.innerHTML += `
                     <div class="shop-crm-card">
                         <div>
-                            <!-- Top Info: Name & Contacts -->
                             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
                                 <div>
                                     <strong style="color: var(--navy); font-size:15px; display:block; text-transform:uppercase;">${data.businessName || 'UNNAMED SHOP'}</strong>
@@ -451,7 +434,6 @@
                                 <div>${statusBadge}</div>
                             </div>
 
-                            <!-- Payment Proof & UTR -->
                             <div style="background:white; padding:10px; border-radius:10px; border:1px solid var(--border); margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
                                 <div>
                                     ${utrInfo}
@@ -461,7 +443,6 @@
                                 <div>${screenshotThumb}</div>
                             </div>
 
-                            <!-- License Period & Financials -->
                             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:12px; font-size:11px; background:white; padding:10px; border-radius:10px; border:1px solid var(--border);">
                                 <div>
                                     <span style="color:var(--text-light); display:block;">License Period</span>
@@ -475,14 +456,12 @@
                                 </div>
                             </div>
 
-                            <!-- Feedback Section -->
                             <div style="margin-bottom:15px;">
                                 <span style="font-size:10px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Shop Issues / Feedback</span>
                                 ${feedbackHtml}
                             </div>
                         </div>
 
-                        <!-- Management Action Buttons -->
                         <div style="display:flex; flex-wrap:wrap; gap:6px; border-top:1px solid var(--border); padding-top:12px;">
                             <button class="btn-action btn-fee" onclick="openFeeModal('${phone}', '${shopNameSafe}', '${tier}', ${fee})">${pricingBtnLabel}</button>
                             <button class="btn-action btn-calc" onclick="openRefundCalc(${fee}, '${data.licenseStartsAt || ''}', '${data.licenseEndsAt || ''}')"><i class="bi bi-calculator"></i> Refund Calc</button>
