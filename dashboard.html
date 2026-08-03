@@ -5,9 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Business Saarthi</title>
     
+    <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <!-- RAZORPAY NATIVE CHECKOUT SCRIPT -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -80,7 +84,6 @@
         .btn-call { background: #0284c7; color: white; box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25); }
         .btn-call:hover { background: #0369a1; }
 
-        /* ISSUES & SUGGESTIONS BOX STYLES */
         .feedback-box { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 20px; margin-bottom: 20px; box-sizing: border-box; }
         .feedback-box h4 { margin: 0 0 6px 0; font-size: 14px; font-weight: 900; color: var(--navy); display: flex; align-items: center; gap: 8px; text-transform: uppercase; }
         .feedback-textarea { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--navy); background: #ffffff; outline: none; box-sizing: border-box; resize: vertical; min-height: 80px; margin-bottom: 10px; }
@@ -119,8 +122,8 @@
                <i class="bi bi-file-earmark-pdf-fill"></i> DOWNLOAD RECEIPT
             </button>
 
-            <!-- NEW PRIMARY PAYMENT BUTTON (RAZORPAY) -->
-            <button onclick="window.location.href='https://pages.razorpay.com/pl_TKrYgqldXzqR2u/view'" id="btn-pay-now" 
+            <!-- NATIVE RAZORPAY PAYMENT BUTTON -->
+            <button onclick="initiateRazorpayPayment(700)" id="btn-pay-now" class="btn-pay-rent"
                style="background: #ef4444; color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: 0.2s;">
                <i class="bi bi-credit-card-fill"></i> PAY MONTHLY RENT
             </button>
@@ -185,8 +188,8 @@
             Your account has been locked. Please contact support.
         </p>
         
-        <!-- NEW RAZORPAY BUTTON -->
-        <button onclick="window.location.href='https://pages.razorpay.com/pl_TKrYgqldXzqR2u/view'" 
+        <!-- NATIVE RAZORPAY BUTTON -->
+        <button onclick="initiateRazorpayPayment(700)" id="btn-lock-pay" class="btn-pay-rent"
            style="display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; width: 100%; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 900; border: none; cursor: pointer; margin-bottom: 12px; box-shadow: 0 6px 15px rgba(239, 68, 68, 0.3); text-transform: uppercase;">
             <i class="bi bi-credit-card-fill"></i> Pay Monthly Rent
         </button>
@@ -213,7 +216,7 @@
         <div style="background: #f8fafc; border: 2px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 15px; text-align: center;">
             <span style="display:block; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase;">Official UPI ID</span>
             <strong style="font-size: 16px; color: var(--navy); font-family: monospace;">9882644123@paytm</strong>
-            <a href="upi://pay?pa=9882644123@paytm&pn=BusinessSaarthi&am=1499&cu=INR" 
+            <a href="upi://pay?pa=9882644123@paytm&pn=BusinessSaarthi&am=700&cu=INR" 
                style="display: block; background: #3b82f6; color: white; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 900; text-decoration: none; margin-top: 10px;">
                 <i class="bi bi-phone-fill"></i> Click to Open UPI App
             </a>
@@ -298,6 +301,107 @@
         else { window.location.href = '/viewstock.html'; }
     }
 
+    // --- RAZORPAY NATIVE POPUP INTEGRATION ---
+    async function initiateRazorpayPayment(amount = 700) {
+        const activePhone = localStorage.getItem("activeUserPhone");
+        if (!activePhone) {
+            alert("Session expired. Please login again.");
+            return;
+        }
+
+        // UI Feedback: Show loading on buttons
+        const buttons = document.querySelectorAll('.btn-pay-rent');
+        buttons.forEach(btn => { 
+            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> PROCESSING...'; 
+            btn.disabled = true; 
+        });
+
+        try {
+            // 1. Call Cloud Function to get secure Razorpay Order ID
+            const response = await fetch('https://us-central1-business-saarthi.cloudfunctions.net/createRentOrder', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone: activePhone, amount: amount })
+            });
+
+            if (!response.ok) throw new Error("Failed to contact payment server");
+            const orderData = await response.json();
+
+            // 2. Setup Razorpay Popup Options
+            const options = {
+                key: "rzp_test_SWvXVaTqZIFGII", // Your Razorpay Test Key
+                amount: orderData.amount, // from backend
+                currency: orderData.currency,
+                name: "Business Saarthi",
+                description: "Monthly ERP Subscription",
+                order_id: orderData.id, // Secure Order ID from backend
+                handler: async function (response) {
+                    // 3. ON SUCCESS: Instantly Unlock Dashboard in Firestore
+                    try {
+                        buttons.forEach(btn => { btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> UNLOCKING...'; });
+                        
+                        const db = firebase.firestore();
+                        const now = new Date();
+                        const newExpiry = new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000)).toISOString();
+                        
+                        await db.collection('companies').doc(activePhone).update({
+                            paymentStatus: "PAID_MONTHLY",
+                            status: "ACTIVE",
+                            customFeeAmount: amount,
+                            licenseStartsAt: now.toISOString(),
+                            licenseEndsAt: newExpiry,
+                            trialEndsAt: newExpiry,
+                            lockReason: firebase.firestore.FieldValue.delete()
+                        });
+
+                        alert("Payment Successful! Your dashboard is now unlocked for 30 days.");
+                        window.location.reload();
+
+                    } catch (err) {
+                        console.error("Database update failed:", err);
+                        alert("Payment succeeded, but we couldn't update your dashboard automatically. Please contact support.");
+                        resetPayButtons();
+                    }
+                },
+                prefill: {
+                    contact: activePhone,
+                    name: cachedShopData?.businessName || "Merchant"
+                },
+                theme: {
+                    color: "#3b82f6" // Matches your dashboard blue
+                },
+                modal: {
+                    ondismiss: function() {
+                        resetPayButtons();
+                    }
+                }
+            };
+
+            // 4. Open the Razorpay Overlay
+            const rzp = new Razorpay(options);
+            rzp.on('payment.failed', function (response){
+                alert("Payment Failed: " + response.error.description);
+                resetPayButtons();
+            });
+            rzp.open();
+
+        } catch (error) {
+            console.error(error);
+            alert("Could not initialize payment. Please check your connection and try again.");
+            resetPayButtons();
+        }
+    }
+
+    function resetPayButtons() {
+        const topBtn = document.getElementById('btn-pay-now');
+        if(topBtn) { topBtn.innerHTML = '<i class="bi bi-credit-card-fill"></i> PAY MONTHLY RENT'; topBtn.disabled = false; }
+        
+        const lockBtn = document.getElementById('btn-lock-pay');
+        if(lockBtn) { lockBtn.innerHTML = '<i class="bi bi-credit-card-fill"></i> Pay Monthly Rent'; lockBtn.disabled = false; }
+    }
+    // ----------------------------------------
+
+
     // SUBMIT USER SUGGESTION / ISSUE TO UNIVERSAL SYSTEM
     async function submitUserFeedback() {
         const txtBox = document.getElementById('feedback-input');
@@ -337,7 +441,7 @@
         if (!cachedShopData) return;
         const data = cachedShopData;
 
-        const feePaid = parseFloat(data.customFeeAmount || 1499);
+        const feePaid = parseFloat(data.customFeeAmount || 700);
         const startStr = data.licenseStartsAt ? new Date(data.licenseStartsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : 'N/A';
         const endStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : 'N/A';
         const receiptNo = "SUB-" + Math.floor(100000 + Math.random() * 900000);
@@ -348,7 +452,6 @@
             <html>
             <head>
                 <title>Subscription Receipt - Business Saarthi</title>
-                <!-- Include html2pdf.js for native PDF downloading -->
                 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>
                 <style>
                     body { font-family: 'Inter', Arial, sans-serif; background: #f1f5f9; margin: 0; padding: 0; color: #0f172a; }
@@ -368,13 +471,11 @@
                 </style>
             </head>
             <body>
-                <!-- The top bar strictly for the Download PDF button -->
                 <div class="action-bar" id="action-bar">
                     <button class="btn-download" onclick="downloadPDF()">⬇️ Download Receipt as PDF</button>
                     <p style="font-size:12px; color:#64748b; margin-top:10px; font-weight:600;">Please review your receipt. Click the button above to save a PDF copy.</p>
                 </div>
                 
-                <!-- The actual receipt area that gets converted to PDF -->
                 <div class="receipt-container" id="receipt-content">
                     <div class="header">
                         <div>
@@ -470,7 +571,7 @@
         if (!cachedShopData) return;
         const data = cachedShopData;
 
-        const fee = parseFloat(data.customFeeAmount || 1499);
+        const fee = parseFloat(data.customFeeAmount || 700);
         const startStr = data.licenseStartsAt;
         const endStr = data.licenseEndsAt;
 
@@ -730,29 +831,6 @@
         const activeUserPhone = localStorage.getItem("activeUserPhone");
         const myLoginTime = localStorage.getItem("myLoginTime");
         if (!activeUserPhone || !myLoginTime) { handleLogout(); return; }
-
-        // --- THE BULLETPROOF FALLBACK FIX ---
-        // If the user lost session during Razorpay redirect, this catches the payment!
-        if (localStorage.getItem("pending_payment_success") === "true") {
-            const db = firebase.firestore();
-            const now = new Date();
-            const newExpiry = new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000)).toISOString();
-            
-            db.collection('companies').doc(activeUserPhone).update({
-                paymentStatus: "PAID_MONTHLY",
-                status: "ACTIVE",
-                licenseStartsAt: now.toISOString(),
-                licenseEndsAt: newExpiry,
-                trialEndsAt: newExpiry,
-                lockReason: firebase.firestore.FieldValue.delete()
-            }).then(() => {
-                localStorage.removeItem("pending_payment_success");
-                window.location.reload(); // Reload immediately to show unlocked dashboard
-            }).catch((err) => console.error("Delayed update failed:", err));
-            
-            return; // Pause loading the locked UI while it updates the database
-        }
-        // ------------------------------------
 
         renderDashboard(true);
         const db = firebase.firestore();
