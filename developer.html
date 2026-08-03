@@ -649,7 +649,7 @@
             document.getElementById('ai-summary-grand').innerText = `₹${(subtotal + totalGst).toFixed(2)}`;
         }
 
-        async function saveDevAiMasterData() {
+     async function saveDevAiMasterData() {
             if(!activeTargetPhone) return;
             const btn = document.getElementById('dev-ai-save-btn');
             btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Saving...`;
@@ -659,7 +659,14 @@
                 const db = firebase.firestore();
                 const batch = db.batch();
 
-                // 1. Save Supplier
+                // 1. Fetch the Shop's Branch ID automatically
+                const branchSnap = await db.collection('companies').doc(activeTargetPhone).collection('branches').get();
+                let targetBranchId = 'main'; // Fallback
+                if (!branchSnap.empty) {
+                    targetBranchId = branchSnap.docs[0].id; // Use the shop's primary branch
+                }
+
+                // 2. Save Supplier
                 const supName = document.getElementById('ai-sup-name').value.trim();
                 const supGst = document.getElementById('ai-sup-gst').value.trim();
                 const supPhone = document.getElementById('ai-sup-phone').value.trim();
@@ -676,7 +683,7 @@
                     });
                 }
 
-                // 2. Save Items (Qty is INTENTIONALLY DROPPED for master DB)
+                // 3. Save Items directly to the Shop's Inventory Shelf
                 const rows = document.querySelectorAll('#ai-table-body tr');
                 let savedCount = 0;
 
@@ -691,11 +698,17 @@
                     const cat = tr.querySelector('.ai-cat').value.trim();
 
                     if(name) {
-                        // Generate temporary system barcode for mapping later in "Unpack Mode"
                         const barcode = `SYS_${Date.now()}_${index}_${Math.floor(Math.random()*1000)}`;
-                        const masterRef = db.collection('companies').doc(activeTargetPhone).collection('products_master').doc(barcode);
                         
-                        batch.set(masterRef, {
+                        // Push directly to the physical inventory shelf so the shopkeeper sees it instantly
+                        const invRef = db.collection('companies').doc(activeTargetPhone)
+                                         .collection('branches').doc(targetBranchId)
+                                         .collection('inventory').doc(); // Auto-generates document ID
+                        
+                        const masterRef = db.collection('companies').doc(activeTargetPhone)
+                                            .collection('products_master').doc(barcode);
+                        
+                        const itemData = {
                             barcode: barcode,
                             name: name,
                             unit: unit,
@@ -706,8 +719,12 @@
                             department: dept,
                             category: cat,
                             isSystemBarcode: true,
+                            qty: 0, // Forces it to show up as "Out of Stock" / blueprint ready for mapping
                             lastUpdated: new Date().toISOString()
-                        }, { merge: true });
+                        };
+
+                        batch.set(invRef, itemData);
+                        batch.set(masterRef, itemData, { merge: true });
                         
                         savedCount++;
                     }
@@ -719,7 +736,7 @@
                 }
 
                 await batch.commit();
-                alert(`✅ Successfully saved Supplier and ${savedCount} Master Items.\n\nThe shopkeeper can now use 'Unpack Mode' to link physical barcodes to these items.`);
+                alert(`✅ Successfully saved Supplier and ${savedCount} Items directly to the shop's inventory.\n\nThe shopkeeper will now see these items on their View Stock screen.`);
                 closeAiSetupModal();
 
             } catch(e) {
