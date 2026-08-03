@@ -42,6 +42,8 @@ exports.extractBill = onCall(async (request) => {
         const data = request.data;
         const base64Image = data.image;
         const mimeType = data.mimeType;
+        
+        // This will now receive the Global Master Taxonomy from dev.html
         const taxonomyContext = data.taxonomyContext || "No taxonomy provided.";
         
         const apiKey = "AQ.Ab8RN6KlOyoyiT1gxA-zvFoB8x_AlPM2iF25kqCiShNEL6guiQ"; 
@@ -50,18 +52,19 @@ exports.extractBill = onCall(async (request) => {
             throw new Error('Image data is missing from the request.');
         }
 
-        // PROMPT: Extracts master item & pricing details (omitting transaction-varying fields: Qty, Batch, Expiry)
+        // PROMPT: Extracts master item details PLUS Qty & Total strictly for developer math verification.
         const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image or handwritten stock intake form. Different wholesalers use completely different layouts, column headers, and abbreviations.
 
 CRITICAL RULES:
 1. For the "unit", look for unit abbreviations (e.g., kg, gm, pcs, pkt, box, tin, bag, btl, jar). If an item is sold by weight or packet, extract that exact unit text. Never blindly assume PCS.
 2. COST PRICE EXCLUDING TAX: Check if the printed rate includes GST. Always output "costPer" as the BASE COST (Excluding GST). If the rate on the bill includes GST, you must mathematically remove the tax component to calculate the base costPer.
 3. Extract the "MRP" (Maximum Retail Price) if it is printed anywhere on the row. If not found, output 0.
-4. TAXONOMY MATCHING: I am providing you with my store's existing Taxonomy Dictionary. You MUST categorize each item by picking the best matching Department and Category from this list. 
+4. EXTRACT QTY & TOTAL: Extract the "qty" (Billed Quantity) and the "total" line amount strictly for financial verification purposes.
+5. TAXONOMY MATCHING: I am providing you with my store's Master Taxonomy Dictionary. You MUST categorize each item by picking the best matching Department and Category from this list. 
    - If nothing matches perfectly, you MUST output "" (an empty string). 
    - DO NOT use "General" and DO NOT invent new categories.
 
-EXISTING STORE TAXONOMY:
+EXISTING MASTER TAXONOMY:
 ${taxonomyContext}
 
 Extract the details into this exact JSON structure. Do NOT include any markdown, backticks, or extra text. Return ONLY the JSON object.
@@ -72,6 +75,7 @@ Extract the details into this exact JSON structure. Do NOT include any markdown,
     "items": [
         { 
             "name": "Extract item name", 
+            "qty": number,
             "unit": "Extract unit or packaging text", 
             "costPer": number, 
             "mrp": number,
