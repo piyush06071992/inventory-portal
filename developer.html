@@ -8,7 +8,6 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-    <!-- ADDED CLOUD FUNCTIONS FOR AI CALL -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -88,13 +87,19 @@
         /* AI TABLE MODAL STYLES */
         .modal-card.fullscreen { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; border-radius: 0; padding: 20px; display: flex; flex-direction: column; box-sizing: border-box; }
         .fs-table-wrap { flex-grow: 1; overflow-x: auto; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 8px; background: white; -webkit-overflow-scrolling: touch; }
-        .ai-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 13px;}
+        .ai-table { width: 100%; min-width: 1100px; border-collapse: collapse; font-size: 13px;}
         .ai-table th { background: var(--navy); color: white; padding: 10px 8px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5;}
         .ai-table td { padding: 4px 6px; border: 1px solid var(--border); vertical-align: middle; }
         .ai-table input, .ai-table select { padding: 8px 6px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 13px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy); border-radius:4px;}
         .ai-table input:focus, .ai-table select:focus { border: 1px solid var(--primary); background: #f0f9ff; }
         .ai-table textarea.ai-name { width: 100%; min-height: 36px; padding: 6px; border: 1px solid transparent; background: transparent; font-size: 13px; font-family: 'Inter', sans-serif; font-weight: 800; color: var(--navy); border-radius: 4px; box-sizing: border-box; resize: none; overflow-y: hidden; line-height: 1.3; }
         .ai-table textarea.ai-name:focus { border: 1px solid var(--primary); background: #f0f9ff; outline: none; }
+        
+        .ai-verification-summary { display:none; background:#f8fafc; border:2px dashed #cbd5e1; padding:15px; border-radius:12px; margin-bottom:15px; align-items:center; box-shadow: 0 4px 6px rgba(0,0,0,0.05);}
+        .ai-summary-box { text-align:center; flex:1; border-right: 1px solid #cbd5e1; }
+        .ai-summary-box:last-child { border-right: none; }
+        .ai-summary-label { margin:0; font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; }
+        .ai-summary-val { margin:5px 0 0 0; font-size:20px; font-weight:900; }
     </style>
 </head>
 <body>
@@ -194,20 +199,38 @@
                 </div>
             </div>
 
+            <!-- Verification Summary Box -->
+            <div class="ai-verification-summary" id="ai-verification-summary">
+                <div class="ai-summary-box">
+                    <p class="ai-summary-label">Subtotal (Base Value)</p>
+                    <h3 class="ai-summary-val" style="color:var(--navy);" id="ai-summary-sub">₹0.00</h3>
+                </div>
+                <div class="ai-summary-box">
+                    <p class="ai-summary-label">Total GST Calculated</p>
+                    <h3 class="ai-summary-val" style="color:var(--danger);" id="ai-summary-gst">₹0.00</h3>
+                </div>
+                <div class="ai-summary-box" style="background:#ecfdf5; border-radius:8px; padding:10px; border-right:none; border: 2px solid #a7f3d0;">
+                    <p class="ai-summary-label" style="color:#065f46;">Verify Grand Total</p>
+                    <h3 class="ai-summary-val" style="color:#059669; font-size:26px;" id="ai-summary-grand">₹0.00</h3>
+                </div>
+            </div>
+
             <!-- Table Block -->
             <div class="fs-table-wrap" id="ai-table-block" style="display:none;">
                 <table class="ai-table">
                     <thead>
                         <tr>
-                            <th width="250">Product Name</th>
-                            <th width="80">Unit</th>
-                            <th width="100">Cost/U (₹)</th>
-                            <th width="100">MRP (₹)</th>
-                            <th width="70">GST%</th>
-                            <th width="100">HSN Code</th>
+                            <th width="220">Product Name</th>
+                            <th width="60">Qty</th>
+                            <th width="60">Unit</th>
+                            <th width="80">Cost/U (₹)</th>
+                            <th width="80">MRP (₹)</th>
+                            <th width="60">GST%</th>
+                            <th width="90">Total (₹)</th>
+                            <th width="80">HSN Code</th>
                             <th width="120">Department</th>
                             <th width="120">Category</th>
-                            <th width="50"></th>
+                            <th width="40"></th>
                         </tr>
                     </thead>
                     <tbody id="ai-table-body"></tbody>
@@ -236,7 +259,6 @@
             <button onclick="closeFeedbackModal()" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-light);"><i class="bi bi-x-lg"></i></button>
             <h3><i class="bi bi-chat-quote-fill text-primary"></i> Universal Issues & Suggestions Hub</h3>
             <p style="font-size:12px; font-weight:700; color:var(--text-light); margin-top:-5px; margin-bottom:20px;">All feedback submitted by merchants across registered shops.</p>
-            
             <div id="universal-feedback-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
         </div>
     </div>
@@ -283,7 +305,7 @@
         let activeTargetPhone = null;
         let activeTargetShopName = null;
         let globalFeedbackList = [];
-        let devAiTaxonomyContext = ""; // For sending shop's taxonomy to Gemini
+        let devAiTaxonomyContext = ""; 
 
         window.onload = function() {
             if (sessionStorage.getItem("devAccessGranted") === "true") { showDashboard(); }
@@ -410,7 +432,6 @@
 
                 let shopNameSafe = (data.businessName || 'Shop').replace(/'/g, "\\'");
                 
-                // NEW: Added the AI Setup Button here
                 let actionsHtml = `
                     <div style="display:flex; flex-direction:column; gap:5px;">
                         <button class="btn-action btn-ai" onclick="openAiSetupModal('${phone}', '${shopNameSafe}')"><i class="bi bi-magic"></i> AI Master Setup</button>
@@ -452,19 +473,22 @@
             document.getElementById('ai-supplier-block').style.display = 'none';
             document.getElementById('ai-table-block').style.display = 'none';
             document.getElementById('ai-action-block').style.display = 'none';
+            document.getElementById('ai-verification-summary').style.display = 'none';
             document.getElementById('ai-empty-state').style.display = 'flex';
             document.getElementById('dev-ai-upload').value = "";
             
             document.getElementById('ai-setup-modal').style.display = 'flex';
 
-            // Load Shop's local taxonomy context for Gemini
+            // Load Master Taxonomy for Gemini Verification
             try {
                 const db = firebase.firestore();
-                const localDoc = await db.collection('companies').doc(phone).collection('settings').doc('local_taxonomy').get();
-                let combined = [];
-                if(localDoc.exists && localDoc.data().dictionary) combined = localDoc.data().dictionary;
-                const paths = new Set();
-                combined.forEach(item => { if(item.dept && item.cat) paths.add(`${item.dept} > ${item.cat}`); });
+                const masterDoc = await db.collection('admin_settings').doc('master_taxonomy').get();
+                let paths = new Set();
+                if(masterDoc.exists && masterDoc.data().dictionary) {
+                    masterDoc.data().dictionary.forEach(item => {
+                        if(item.dept && item.cat) paths.add(`${item.dept} > ${item.cat}`);
+                    });
+                }
                 devAiTaxonomyContext = Array.from(paths).join('\n');
             } catch(e) { devAiTaxonomyContext = ""; }
         }
@@ -529,6 +553,7 @@
                 // Populate UI
                 document.getElementById('ai-empty-state').style.display = 'none';
                 document.getElementById('ai-supplier-block').style.display = 'block';
+                document.getElementById('ai-verification-summary').style.display = 'flex';
                 document.getElementById('ai-table-block').style.display = 'block';
                 document.getElementById('ai-action-block').style.display = 'flex';
 
@@ -555,17 +580,20 @@
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td><textarea class="ai-name" rows="1">${item.name || ''}</textarea></td>
+                    <td><input type="number" class="ai-qty" value="${item.qty || 1}" step="any" oninput="recalcDevAiRow(this)"></td>
                     <td><input type="text" class="ai-unit" value="${(item.unit || 'PCS').toUpperCase()}" style="text-align:center;"></td>
-                    <td><input type="number" class="ai-cost" value="${item.costPer || 0}" step="any"></td>
+                    <td><input type="number" class="ai-cost" value="${item.costPer || 0}" step="any" oninput="recalcDevAiRow(this)"></td>
                     <td><input type="number" class="ai-mrp" value="${item.mrp || 0}" step="any"></td>
-                    <td><input type="number" class="ai-gst" value="${item.gstRate || 0}"></td>
+                    <td><input type="number" class="ai-gst" value="${item.gstRate || 0}" oninput="recalcDevAiTotals()"></td>
+                    <td><input type="number" class="ai-total" value="${item.total || 0}" step="any" oninput="recalcDevAiRowFromTotal(this)"></td>
                     <td><input type="text" class="ai-hsn" value="${item.hsn || ''}"></td>
                     <td><input type="text" class="ai-dept" value="${item.department || ''}"></td>
                     <td><input type="text" class="ai-cat" value="${item.category || ''}"></td>
-                    <td style="text-align:center;"><button onclick="this.closest('tr').remove()" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
+                    <td style="text-align:center;"><button onclick="this.closest('tr').remove(); recalcDevAiTotals();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
                 `;
                 tbody.appendChild(tr);
             });
+            recalcDevAiTotals();
         }
 
         function addDevAiRow() {
@@ -573,16 +601,52 @@
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td><textarea class="ai-name" rows="1" placeholder="Item Name"></textarea></td>
+                <td><input type="number" class="ai-qty" value="1" step="any" oninput="recalcDevAiRow(this)"></td>
                 <td><input type="text" class="ai-unit" value="PCS" style="text-align:center;"></td>
-                <td><input type="number" class="ai-cost" value="0" step="any"></td>
+                <td><input type="number" class="ai-cost" value="0" step="any" oninput="recalcDevAiRow(this)"></td>
                 <td><input type="number" class="ai-mrp" value="0" step="any"></td>
-                <td><input type="number" class="ai-gst" value="0"></td>
+                <td><input type="number" class="ai-gst" value="0" oninput="recalcDevAiTotals()"></td>
+                <td><input type="number" class="ai-total" value="0" step="any" oninput="recalcDevAiRowFromTotal(this)"></td>
                 <td><input type="text" class="ai-hsn" value=""></td>
                 <td><input type="text" class="ai-dept" value=""></td>
                 <td><input type="text" class="ai-cat" value=""></td>
-                <td style="text-align:center;"><button onclick="this.closest('tr').remove()" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
+                <td style="text-align:center;"><button onclick="this.closest('tr').remove(); recalcDevAiTotals();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
             `;
             tbody.appendChild(tr);
+        }
+
+        // Calculation Helpers for the Verification Table
+        function recalcDevAiRow(input) {
+            const tr = input.closest('tr');
+            const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
+            const cost = parseFloat(tr.querySelector('.ai-cost').value) || 0;
+            tr.querySelector('.ai-total').value = (qty * cost).toFixed(2);
+            recalcDevAiTotals();
+        }
+
+        function recalcDevAiRowFromTotal(input) {
+            const tr = input.closest('tr');
+            const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
+            const total = parseFloat(tr.querySelector('.ai-total').value) || 0;
+            if (qty > 0) tr.querySelector('.ai-cost').value = (total / qty).toFixed(2);
+            recalcDevAiTotals();
+        }
+
+        function recalcDevAiTotals() {
+            let subtotal = 0;
+            let totalGst = 0;
+            
+            document.querySelectorAll('#ai-table-body tr').forEach(tr => {
+                const total = parseFloat(tr.querySelector('.ai-total').value) || 0;
+                const gstRate = parseFloat(tr.querySelector('.ai-gst').value) || 0;
+                
+                subtotal += total;
+                totalGst += total * (gstRate / 100);
+            });
+
+            document.getElementById('ai-summary-sub').innerText = `₹${subtotal.toFixed(2)}`;
+            document.getElementById('ai-summary-gst').innerText = `₹${totalGst.toFixed(2)}`;
+            document.getElementById('ai-summary-grand').innerText = `₹${(subtotal + totalGst).toFixed(2)}`;
         }
 
         async function saveDevAiMasterData() {
@@ -612,7 +676,7 @@
                     });
                 }
 
-                // 2. Save Items (Qty = 0)
+                // 2. Save Items (Qty is INTENTIONALLY DROPPED for master DB)
                 const rows = document.querySelectorAll('#ai-table-body tr');
                 let savedCount = 0;
 
