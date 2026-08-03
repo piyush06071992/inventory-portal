@@ -12,7 +12,7 @@ const razorpay = new Razorpay({
   key_secret: "OEttx4UQdqk4rVwNUyhqFnGb",
 });
 
-// --- 1. RENT ORDER FUNCTION (SECURE SERVER-SIDE DYNAMIC PRICING) ---
+// --- 1. RENT ORDER FUNCTION (SECURE SERVER-SIDE DYNAMIC PRICING FOR MONTHLY & ANNUAL) ---
 exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
   if (req.method === "OPTIONS") {
     res.set("Access-Control-Allow-Origin", "*");
@@ -27,19 +27,26 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
   }
 
   try {
-    const { phone } = req.body;
-    let targetFeeRupees = 700; // Default monthly fallback fee
+    const { phone, planType } = req.body;
+    let targetFeeRupees = 700; // Default monthly fallback
 
     if (phone) {
-      // Securely fetch the shop's assigned package fee from Firestore (e.g., ₹700 monthly or ₹8,000 annual)
+      // Securely fetch the shop's live rates configured from the Developer Desk
       const doc = await admin.firestore().collection('companies').doc(phone).get();
-      if (doc.exists && doc.data().customFeeAmount) {
-        targetFeeRupees = parseFloat(doc.data().customFeeAmount);
+      if (doc.exists) {
+        const data = doc.data();
+        if (planType === 'annual') {
+          targetFeeRupees = parseFloat(data.annualFee || 8000);
+        } else {
+          targetFeeRupees = parseFloat(data.monthlyFee || data.customFeeAmount || 700);
+        }
       }
+    } else if (planType === 'annual') {
+      targetFeeRupees = 8000;
     }
 
     const options = {
-      amount: Math.round(targetFeeRupees * 100), // Converted securely to paise on the server
+      amount: Math.round(targetFeeRupees * 100), // Converted securely to paise
       currency: "INR",
       receipt: "receipt_" + Math.random().toString(36).substring(7),
     };
