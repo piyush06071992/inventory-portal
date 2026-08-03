@@ -30,12 +30,12 @@
         .shop-header-card h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; }
         .shop-header-card p { margin: 6px 0 0 0; font-size: 14px; color: #93c5fd; font-weight: 600; }
         
-        .license-banner { width: 100%; max-width: 1150px; padding: 14px 20px; border-radius: 14px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; box-sizing: border-box; transition: 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.03); flex-wrap: wrap; gap: 12px;}
+        .license-banner { width: 100%; max-width: 1150px; padding: 16px 22px; border-radius: 16px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; box-sizing: border-box; transition: 0.3s; box-shadow: 0 4px 15px rgba(0,0,0,0.04); flex-wrap: wrap; gap: 12px;}
         .lic-active { background: #ecfdf5; color: #065f46; border: 2px solid #a7f3d0; }
         .lic-notice { background: #fffbeb; color: #b45309; border: 2px solid #fde68a; }
         .lic-urgent { background: #fff5f5; color: #991b1b; border: 2px solid #fecaca; }
-        .lic-expired { background: #ef4444; color: #ffffff; border: 2px solid #b91c1c; animation: pulse 1.5s infinite; }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.85; } 100% { opacity: 1; } }
+        /* Professional Slate/Dark Banner Pattern instead of harsh solid red */
+        .lic-expired { background: linear-gradient(135deg, #1e293b, #0f172a); color: #ffffff; border: 2px solid #475569; box-shadow: 0 8px 25px rgba(15, 23, 42, 0.25); }
 
         /* LIVE STOCK TICKER TAPE */
         .stock-ticker-bar { width: 100%; max-width: 1150px; background: #fffbeb; border: 2px solid #fcd34d; border-radius: 14px; padding: 12px 16px; margin-bottom: 25px; box-sizing: border-box; display: none; align-items: center; gap: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.03); cursor: pointer; transition: 0.2s; }
@@ -62,8 +62,8 @@
         .btn-dashboard-item i { font-size: 28px; }
         .btn-dashboard-item:hover:not(.locked-btn) { transform: translateY(-3px); filter: brightness(1.08); box-shadow: 0 8px 18px rgba(0,0,0,0.12); }
         
-        .locked-btn { filter: grayscale(0.85); opacity: 0.7; cursor: not-allowed !important; border: 2px dashed #ef4444 !important; }
-        .lock-badge { position: absolute; top: 10px; right: 10px; background: #ef4444; color: white; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; letter-spacing: 0.5px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 4px; z-index: 10; }
+        .locked-btn { filter: grayscale(0.85); opacity: 0.7; cursor: not-allowed !important; border: 2px dashed #64748b !important; }
+        .lock-badge { position: absolute; top: 10px; right: 10px; background: #64748b; color: white; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; letter-spacing: 0.5px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 4px; z-index: 10; }
 
         .color-blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
         .color-indigo { background: linear-gradient(135deg, #6366f1, #4338ca); }
@@ -124,13 +124,13 @@
 
             <!-- PAY MONTHLY BUTTON -->
             <button onclick="initiateRazorpayPayment('monthly')" id="btn-pay-monthly" class="btn-pay-rent"
-               style="background: #ef4444; color: white; padding: 8px 14px; border-radius: 10px; font-size: 11px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: 0.2s;">
+               style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); transition: 0.2s;">
                <i class="bi bi-credit-card-fill"></i> PAY MONTHLY (<span id="lbl-monthly-amt">₹700</span>)
             </button>
 
             <!-- PAY ANNUAL BUTTON -->
             <button onclick="initiateRazorpayPayment('annual')" id="btn-pay-annual" class="btn-pay-rent"
-               style="background: #8b5cf6; color: white; padding: 8px 14px; border-radius: 10px; font-size: 11px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: 0.2s;">
+               style="background: linear-gradient(135deg, #6366f1, #4338ca); color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); transition: 0.2s;">
                <i class="bi bi-star-fill"></i> PAY ANNUAL (<span id="lbl-annual-amt">₹8,000</span>)
             </button>
         </div>
@@ -184,8 +184,8 @@
 
 <!-- WORKSPACE LOCKED MODAL -->
 <div class="modal-overlay" id="lock-warning-modal">
-    <div class="modal-card" style="text-align: center; border: 4px solid var(--danger); max-width: 440px;">
-        <div style="width: 70px; height: 70px; background: #fee2e2; color: var(--danger); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; margin: 0 auto 15px auto;">
+    <div class="modal-card" style="text-align: center; border: 4px solid #475569; max-width: 440px;">
+        <div style="width: 70px; height: 70px; background: #e2e8f0; color: #334155; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; margin: 0 auto 15px auto;">
             <i class="bi bi-lock-fill"></i>
         </div>
         <h3 style="margin: 0 0 10px 0; font-size: 20px; color: var(--navy); font-weight: 900; text-transform: uppercase;">Workspace Locked!</h3>
@@ -195,13 +195,13 @@
         
         <!-- LOCK MODAL MONTHLY BUTTON -->
         <button onclick="initiateRazorpayPayment('monthly')" id="btn-lock-pay-monthly" class="btn-pay-rent"
-           style="display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; width: 100%; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 900; border: none; cursor: pointer; margin-bottom: 10px; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3); text-transform: uppercase;">
+           style="display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #10b981, #059669); color: white; width: 100%; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 900; border: none; cursor: pointer; margin-bottom: 10px; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3); text-transform: uppercase;">
             <i class="bi bi-credit-card-fill"></i> Pay Monthly Subscription (<span id="modal-lbl-monthly">₹700</span>)
         </button>
 
         <!-- LOCK MODAL ANNUAL BUTTON -->
         <button onclick="initiateRazorpayPayment('annual')" id="btn-lock-pay-annual" class="btn-pay-rent"
-           style="display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: white; width: 100%; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 900; border: none; cursor: pointer; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(139, 92, 246, 0.3); text-transform: uppercase;">
+           style="display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #6366f1, #4338ca); color: white; width: 100%; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 900; border: none; cursor: pointer; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3); text-transform: uppercase;">
             <i class="bi bi-star-fill"></i> Pay Annual Subscription (<span id="modal-lbl-annual">₹8,000</span>)
         </button>
 
@@ -322,7 +322,6 @@
         });
 
         try {
-            // 1. Call secure Cloud Function (Server verifies planType and live amount from Firestore)
             const response = await fetch('https://us-central1-business-saarthi.cloudfunctions.net/createRentOrder', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -333,7 +332,6 @@
             const orderData = await response.json();
             const paidAmountRupees = orderData.amount / 100;
 
-            // 2. Setup Razorpay Popup Options
             const options = {
                 key: "rzp_live_TLKHX2HgdtONj9", 
                 amount: orderData.amount, 
@@ -342,7 +340,6 @@
                 description: planType === 'annual' ? "Annual ERP Subscription" : "Monthly ERP Subscription",
                 order_id: orderData.id,
                 handler: async function (response) {
-                    // 3. ON SUCCESS: Extend license safely (30 days for monthly, 365 days for annual)
                     try {
                         buttons.forEach(btn => { btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> UNLOCKING...'; });
                         
@@ -385,7 +382,7 @@
                     name: cachedShopData?.businessName || "Merchant"
                 },
                 theme: {
-                    color: planType === 'annual' ? "#8b5cf6" : "#3b82f6"
+                    color: planType === 'annual' ? "#6366f1" : "#10b981"
                 },
                 modal: {
                     ondismiss: function() {
@@ -409,20 +406,20 @@
     }
 
     function resetPayButtons() {
-        const mMonthly = cachedShopData?.monthlyFee || cachedShopData?.customFeeAmount || 700;
-        const mAnnual = cachedShopData?.annualFee || 8000;
+        const liveMonthly = window.globalLiveMonthly || 700;
+        const liveAnnual = window.globalLiveAnnual || 8000;
 
         const btnMonthly = document.getElementById('btn-pay-monthly');
-        if(btnMonthly) { btnMonthly.innerHTML = `<i class="bi bi-credit-card-fill"></i> PAY MONTHLY (₹${mMonthly})`; btnMonthly.disabled = false; }
+        if(btnMonthly) { btnMonthly.innerHTML = `<i class="bi bi-credit-card-fill"></i> PAY MONTHLY (₹${liveMonthly})`; btnMonthly.disabled = false; }
         
         const btnAnnual = document.getElementById('btn-pay-annual');
-        if(btnAnnual) { btnAnnual.innerHTML = `<i class="bi bi-star-fill"></i> PAY ANNUAL (₹${mAnnual})`; btnAnnual.disabled = false; }
+        if(btnAnnual) { btnAnnual.innerHTML = `<i class="bi bi-star-fill"></i> PAY ANNUAL (₹${liveAnnual})`; btnAnnual.disabled = false; }
 
         const lockMonthly = document.getElementById('btn-lock-pay-monthly');
-        if(lockMonthly) { lockMonthly.innerHTML = `<i class="bi bi-credit-card-fill"></i> Pay Monthly Subscription (₹${mMonthly})`; lockMonthly.disabled = false; }
+        if(lockMonthly) { lockMonthly.innerHTML = `<i class="bi bi-credit-card-fill"></i> Pay Monthly Subscription (₹${liveMonthly})`; lockMonthly.disabled = false; }
 
         const lockAnnual = document.getElementById('btn-lock-pay-annual');
-        if(lockAnnual) { lockAnnual.innerHTML = `<i class="bi bi-star-fill"></i> Pay Annual Subscription (₹${mAnnual})`; lockAnnual.disabled = false; }
+        if(lockAnnual) { lockAnnual.innerHTML = `<i class="bi bi-star-fill"></i> Pay Annual Subscription (₹${liveAnnual})`; lockAnnual.disabled = false; }
     }
 
     async function submitUserFeedback() {
@@ -725,7 +722,7 @@
         firebase.auth().signOut().then(() => window.location.replace('/login.html')).catch(() => window.location.replace('/login.html'));
     }
 
-    function renderLicenseBanner(licenseEndsAtStr, paymentStatus, shopName, companyStatus, lockReason) {
+    async function renderLicenseBanner(licenseEndsAtStr, paymentStatus, shopName, companyStatus, lockReason) {
         const banner = document.getElementById('license-banner');
         const icon = document.getElementById('lic-icon');
         const statusText = document.getElementById('lic-status-text');
@@ -736,9 +733,27 @@
         
         cachedLockReason = lockReason || "";
         
-        // Live update button amounts from cachedShopData (fetched from developer entry)
-        const liveMonthly = cachedShopData?.monthlyFee || cachedShopData?.customFeeAmount || 700;
-        const liveAnnual = cachedShopData?.annualFee || 8000;
+        // Asynchronously fetch universal global pricing and apply shop-specific overrides
+        let liveMonthly = 700;
+        let liveAnnual = 8000;
+
+        try {
+            const db = firebase.firestore();
+            const pricingDoc = await db.collection('settings').doc('pricing').get();
+            if (pricingDoc.exists) {
+                liveMonthly = parseFloat(pricingDoc.data().monthlyFee || 700);
+                liveAnnual = parseFloat(pricingDoc.data().annualFee || 8000);
+            }
+        } catch (e) {
+            console.error("Error loading pricing settings", e);
+        }
+
+        if (cachedShopData?.customFeeAmount) {
+            liveMonthly = parseFloat(cachedShopData.customFeeAmount);
+        }
+
+        window.globalLiveMonthly = liveMonthly;
+        window.globalLiveAnnual = liveAnnual;
 
         document.getElementById('lbl-monthly-amt').innerText = `₹${liveMonthly}`;
         document.getElementById('lbl-annual-amt').innerText = `₹${liveAnnual}`;
