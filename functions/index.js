@@ -12,7 +12,7 @@ const razorpay = new Razorpay({
   key_secret: "OEttx4UQdqk4rVwNUyhqFnGb",
 });
 
-// --- 1. RENT ORDER FUNCTION (SECURE SERVER-SIDE DYNAMIC PRICING FOR MONTHLY & ANNUAL) ---
+// --- 1. RENT ORDER FUNCTION (UNIVERSAL FALLBACK + SHOP-SPECIFIC DISCOUNT OVERRIDE) ---
 exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
   if (req.method === "OPTIONS") {
     res.set("Access-Control-Allow-Origin", "*");
@@ -28,21 +28,26 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
 
   try {
     const { phone, planType } = req.body;
-    let targetFeeRupees = 700; // Default monthly fallback
 
+    // 1. Fetch Universal Default Fees from settings/pricing document
+    const pricingDoc = await admin.firestore().collection('settings').doc('pricing').get();
+    let universalMonthly = 700;
+    let universalAnnual = 8000;
+
+    if (pricingDoc.exists) {
+      universalMonthly = parseFloat(pricingDoc.data().monthlyFee || 700);
+      universalAnnual = parseFloat(pricingDoc.data().annualFee || 8000);
+    }
+
+    let targetFeeRupees = planType === 'annual' ? universalAnnual : universalMonthly;
+
+    // 2. Check if this specific shop has an individual custom fee override / discount set
     if (phone) {
-      // Securely fetch the shop's live rates configured from the Developer Desk
-      const doc = await admin.firestore().collection('companies').doc(phone).get();
-      if (doc.exists) {
-        const data = doc.data();
-        if (planType === 'annual') {
-          targetFeeRupees = parseFloat(data.annualFee || 8000);
-        } else {
-          targetFeeRupees = parseFloat(data.monthlyFee || data.customFeeAmount || 700);
-        }
+      const companyDoc = await admin.firestore().collection('companies').doc(phone).get();
+      if (companyDoc.exists && companyDoc.data().customFeeAmount) {
+        // Use shop-specific custom override if present
+        targetFeeRupees = parseFloat(companyDoc.data().customFeeAmount);
       }
-    } else if (planType === 'annual') {
-      targetFeeRupees = 8000;
     }
 
     const options = {
