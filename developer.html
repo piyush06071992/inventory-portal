@@ -8,6 +8,8 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <!-- ADDED CLOUD FUNCTIONS FOR AI CALL -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -58,6 +60,7 @@
         .btn-wa { background: #25D366; color: white; box-shadow: 0 2px 4px rgba(37, 211, 102, 0.3); }
         .btn-calc { background: var(--warning); color: white; box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3); }
         .btn-feedback-hub { background: #0284c7; color: white; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3); }
+        .btn-ai { background: #d946ef; color: white; box-shadow: 0 2px 4px rgba(217, 70, 239, 0.3); }
         
         .contact-pill { padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; color: var(--navy); background: var(--bg); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); transition: 0.2s;}
         .contact-pill:hover { background: #e2e8f0; }
@@ -81,6 +84,17 @@
         .refund-highlight h3 { margin: 0 0 5px 0; font-size: 12px; color: #065f46; text-transform: uppercase; }
         .refund-amount { font-size: 30px; font-weight: 900; color: #059669; margin: 0; letter-spacing: -1px; }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 5px; }
+
+        /* AI TABLE MODAL STYLES */
+        .modal-card.fullscreen { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; border-radius: 0; padding: 20px; display: flex; flex-direction: column; box-sizing: border-box; }
+        .fs-table-wrap { flex-grow: 1; overflow-x: auto; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 8px; background: white; -webkit-overflow-scrolling: touch; }
+        .ai-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 13px;}
+        .ai-table th { background: var(--navy); color: white; padding: 10px 8px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5;}
+        .ai-table td { padding: 4px 6px; border: 1px solid var(--border); vertical-align: middle; }
+        .ai-table input, .ai-table select { padding: 8px 6px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 13px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy); border-radius:4px;}
+        .ai-table input:focus, .ai-table select:focus { border: 1px solid var(--primary); background: #f0f9ff; }
+        .ai-table textarea.ai-name { width: 100%; min-height: 36px; padding: 6px; border: 1px solid transparent; background: transparent; font-size: 13px; font-family: 'Inter', sans-serif; font-weight: 800; color: var(--navy); border-radius: 4px; box-sizing: border-box; resize: none; overflow-y: hidden; line-height: 1.3; }
+        .ai-table textarea.ai-name:focus { border: 1px solid var(--primary); background: #f0f9ff; outline: none; }
     </style>
 </head>
 <body>
@@ -122,10 +136,10 @@
             </div>
             <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                 <button class="btn-action btn-feedback-hub" onclick="openFeedbackModal()">
-                    <i class="bi bi-chat-left-text-fill"></i> View Issues & Suggestions (<span id="feedback-count">0</span>)
+                    <i class="bi bi-chat-left-text-fill"></i> View Issues (<span id="feedback-count">0</span>)
                 </button>
                 <button class="btn-action" style="background: var(--primary); color: white; border: none; padding: 10px 16px;" onclick="window.location.href='/dev-inventory.html'">
-                    <i class="bi bi-diagram-3-fill"></i> Master Taxonomy DB
+                    <i class="bi bi-diagram-3-fill"></i> Master Taxonomy
                 </button>
                 <button class="btn-action" style="background: transparent; border: 2px solid var(--danger); color: var(--danger); padding: 10px 16px;" onclick="logoutDeveloper()">
                     <i class="bi bi-box-arrow-right"></i> Secure Logout
@@ -152,6 +166,70 @@
         </div>
     </div>
 
+    <!-- AI MASTER SETUP MODAL (FULLSCREEN) -->
+    <div class="modal-overlay" id="ai-setup-modal" style="padding:0;">
+        <div class="modal-card fullscreen">
+            <button onclick="closeAiSetupModal()" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-light); z-index:10;"><i class="bi bi-x-lg"></i></button>
+            
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; padding-right:40px;">
+                <div>
+                    <h2 style="font-size: 20px; color: #d946ef; margin: 0; font-weight:900;"><i class="bi bi-magic"></i> AI Master Catalog Setup</h2>
+                    <p style="font-size: 12px; color: var(--text-light); margin: 2px 0 0 0; font-weight: 700;">Populating Master Inventory for: <strong id="ai-setup-shop-name" style="color:var(--navy);">...</strong></p>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <input type="file" id="dev-ai-upload" accept="image/*,application/pdf" style="display:none;" onchange="processDevAIBill(this)">
+                    <button class="btn-action btn-ai" style="padding:10px 16px; font-size:12px;" onclick="document.getElementById('dev-ai-upload').click()" id="dev-ai-upload-btn">
+                        <i class="bi bi-upload"></i> Upload Old Bill
+                    </button>
+                </div>
+            </div>
+
+            <!-- Supplier Extraction Block -->
+            <div style="background: #fdf4ff; border: 1px solid #f0abfc; padding: 12px 15px; border-radius: 12px; margin-bottom: 15px; display:none;" id="ai-supplier-block">
+                <h3 style="font-size:12px; color:#a21caf; text-transform:uppercase; margin:0 0 10px 0;"><i class="bi bi-shop"></i> Extracted Supplier Details</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+                    <div><label style="font-size:10px; font-weight:800; color:#86198f;">Business Name</label><input type="text" id="ai-sup-name" class="modal-input" style="margin:0; padding:8px; font-size:12px; border-color:#e879f9;"></div>
+                    <div><label style="font-size:10px; font-weight:800; color:#86198f;">GSTIN (Optional)</label><input type="text" id="ai-sup-gst" class="modal-input" style="margin:0; padding:8px; font-size:12px; border-color:#e879f9; font-family:monospace;"></div>
+                    <div><label style="font-size:10px; font-weight:800; color:#86198f;">Phone (Optional)</label><input type="text" id="ai-sup-phone" class="modal-input" style="margin:0; padding:8px; font-size:12px; border-color:#e879f9;"></div>
+                </div>
+            </div>
+
+            <!-- Table Block -->
+            <div class="fs-table-wrap" id="ai-table-block" style="display:none;">
+                <table class="ai-table">
+                    <thead>
+                        <tr>
+                            <th width="250">Product Name</th>
+                            <th width="80">Unit</th>
+                            <th width="100">Cost/U (₹)</th>
+                            <th width="100">MRP (₹)</th>
+                            <th width="70">GST%</th>
+                            <th width="100">HSN Code</th>
+                            <th width="120">Department</th>
+                            <th width="120">Category</th>
+                            <th width="50"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="ai-table-body"></tbody>
+                </table>
+            </div>
+
+            <div style="display:none; justify-content:space-between; align-items:center; margin-top:10px;" id="ai-action-block">
+                <button class="btn-action" style="background:var(--bg); border:2px dashed var(--border); color:var(--navy); padding:10px 20px;" onclick="addDevAiRow()">+ Add Blank Row</button>
+                <button class="btn-action btn-emerald" style="padding:12px 25px; font-size:14px;" onclick="saveDevAiMasterData()" id="dev-ai-save-btn">
+                    <i class="bi bi-cloud-arrow-up-fill"></i> Save to Master Database
+                </button>
+            </div>
+            
+            <!-- Empty State -->
+            <div id="ai-empty-state" style="text-align:center; padding:50px 20px; flex-grow:1; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+                <i class="bi bi-file-earmark-ruled" style="font-size:48px; color:var(--text-light); margin-bottom:15px;"></i>
+                <h3 style="color:var(--navy); margin:0 0 5px 0;">No Bill Uploaded</h3>
+                <p style="color:var(--text-light); font-size:13px; max-width:400px; margin:0;">Upload a clear photo of an old distributor bill. The AI will extract the products and create a zero-quantity master catalog for this shop.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- UNIVERSAL FEEDBACK MODAL -->
     <div class="modal-overlay" id="universal-feedback-modal">
         <div class="modal-card" style="max-width: 650px; max-height: 85vh; overflow-y: auto;">
@@ -159,41 +237,24 @@
             <h3><i class="bi bi-chat-quote-fill text-primary"></i> Universal Issues & Suggestions Hub</h3>
             <p style="font-size:12px; font-weight:700; color:var(--text-light); margin-top:-5px; margin-bottom:20px;">All feedback submitted by merchants across registered shops.</p>
             
-            <div id="universal-feedback-list" style="display: flex; flex-direction: column; gap: 12px;">
-                <!-- Populated dynamically -->
-            </div>
-        </div>
-    </div>
-
-    <!-- SCREENSHOT PREVIEW MODAL -->
-    <div class="modal-overlay" id="image-modal" onclick="closeImageModal()">
-        <div style="background:white; padding:15px; border-radius:12px; max-width:90%; max-height:90vh; text-align:center;" onclick="event.stopPropagation()">
-            <img id="modal-img-preview" src="" style="max-width:100%; max-height:75vh; border-radius:8px;">
-            <p style="margin:10px 0 0 0; font-size:12px; font-weight:800; color:#64748b;">Click anywhere to close preview</p>
+            <div id="universal-feedback-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
         </div>
     </div>
 
     <!-- CUSTOM DATE RANGE MODAL -->
     <div class="modal-overlay" id="custom-date-modal">
         <div class="modal-card">
-            <h3><i class="bi bi-calendar-range text-primary"></i> Set Custom Date Range Access</h3>
+            <h3><i class="bi bi-calendar-range text-primary"></i> Set Custom Date Range</h3>
             <p style="font-size:12px; font-weight:700; color:var(--text-light); margin-top:-5px; margin-bottom:15px;">
-                Grant custom trial or subscription access for shop: <strong id="modal-shop-title" style="color:var(--navy);">...</strong>
+                Grant custom access for: <strong id="modal-shop-title" style="color:var(--navy);">...</strong>
             </p>
-
             <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Start Date</label>
             <input type="date" id="custom-start-date" class="modal-input">
-
             <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">End / Expiry Date</label>
             <input type="date" id="custom-end-date" class="modal-input">
-
             <div style="display:flex; gap:10px; margin-top:10px;">
-                <button class="btn-action btn-custom-date" style="flex:2; padding:12px; font-size:12px;" onclick="saveCustomDateRange()">
-                    <i class="bi bi-check-circle-fill"></i> Save Custom Access Period
-                </button>
-                <button class="btn-action" style="flex:1; background:var(--bg); border:1px solid var(--border); color:var(--navy);" onclick="closeCustomDateModal()">
-                    Cancel
-                </button>
+                <button class="btn-action btn-custom-date" style="flex:2; padding:12px; font-size:12px;" onclick="saveCustomDateRange()"><i class="bi bi-check-circle-fill"></i> Save Custom Access</button>
+                <button class="btn-action" style="flex:1; background:var(--bg); border:1px solid var(--border); color:var(--navy);" onclick="closeCustomDateModal()">Cancel</button>
             </div>
         </div>
     </div>
@@ -201,70 +262,17 @@
     <!-- DYNAMIC FEE MANAGEMENT MODAL -->
     <div class="modal-overlay" id="fee-modal">
         <div class="modal-card">
-            <h3><i class="bi bi-cash-stack text-warning"></i> Configure Shop Pricing & Tier</h3>
+            <h3><i class="bi bi-cash-stack text-warning"></i> Configure Shop Pricing</h3>
             <p style="font-size:12px; font-weight:700; color:var(--text-light); margin-top:-5px; margin-bottom:15px;">
-                Update custom fee structure for: <strong id="modal-fee-shop-title" style="color:var(--navy);">...</strong>
+                Update custom fee for: <strong id="modal-fee-shop-title" style="color:var(--navy);">...</strong>
             </p>
-
             <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Subscription Tier / Plan Name</label>
             <input type="text" id="fee-tier-input" class="modal-input" placeholder="e.g., Pro Annual, Monthly Retail">
-
             <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Agreed Total Fee Amount (₹)</label>
             <input type="number" id="fee-amount-input" class="modal-input" placeholder="e.g., 10000">
-
             <div style="display:flex; gap:10px; margin-top:10px;">
-                <button class="btn-action btn-fee" style="flex:2; padding:12px; font-size:12px;" onclick="saveCustomFeeSettings()">
-                    <i class="bi bi-check-circle-fill"></i> Save Pricing Settings
-                </button>
-                <button class="btn-action" style="flex:1; background:var(--bg); border:1px solid var(--border); color:var(--navy);" onclick="closeFeeModal()">
-                    Cancel
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- NEW REFUND CALCULATOR MODAL -->
-    <div class="modal-overlay" id="refund-calc-modal">
-        <div class="modal-card" style="max-width: 500px;">
-            <button onclick="closeRefundCalc()" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-light);"><i class="bi bi-x-lg"></i></button>
-            <h3><i class="bi bi-calculator-fill text-warning"></i> Pro-Rata Refund Calculator</h3>
-            <p style="font-size:12px; font-weight:700; color:var(--text-light); margin-top:-5px; margin-bottom:15px;">Calculates exact refund up to today's exit date.</p>
-            
-            <div class="grid-2">
-                <div>
-                    <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Total Fee Paid (₹)</label>
-                    <input type="number" id="calc-fee" class="modal-input" placeholder="e.g. 10000" oninput="calculateRefund()">
-                </div>
-                <div></div>
-            </div>
-
-            <div class="grid-2">
-                <div>
-                    <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Start Date</label>
-                    <input type="date" id="calc-start" class="modal-input" onchange="calculateRefund()">
-                </div>
-                <div>
-                    <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">End Date</label>
-                    <input type="date" id="calc-end" class="modal-input" onchange="calculateRefund()">
-                </div>
-            </div>
-
-            <div>
-                <label style="font-size:11px; font-weight:800; color:var(--danger); text-transform:uppercase; display:block; margin-bottom:4px;">Exit / Cancellation Date</label>
-                <input type="date" id="calc-exit" class="modal-input" style="border-color: #fca5a5; background: #fef2f2;" onchange="calculateRefund()">
-            </div>
-
-            <div class="results-box">
-                <div class="result-row"><span style="color: var(--text-light);">Total Duration (Days)</span><span class="result-value" id="out-total-days">0</span></div>
-                <div class="result-row"><span style="color: var(--text-light);">Per-Day Cost</span><span class="result-value" style="color: var(--warning);" id="out-per-day">₹0.00</span></div>
-                <div class="result-row"><span style="color: var(--text-light);">Days Consumed</span><span class="result-value" id="out-attended">0</span></div>
-                <div class="result-row"><span style="color: var(--text-light);">Days Remaining</span><span class="result-value" id="out-remaining">0</span></div>
-                <div class="result-row"><span style="color: var(--text-light);">Amount Consumed</span><span class="result-value" style="color: var(--danger);" id="out-consumed-amt">₹0.00</span></div>
-            </div>
-
-            <div class="refund-highlight">
-                <h3>Final Refund Amount</h3>
-                <p class="refund-amount" id="out-refund-amt">₹0.00</p>
+                <button class="btn-action btn-fee" style="flex:2; padding:12px; font-size:12px;" onclick="saveCustomFeeSettings()"><i class="bi bi-check-circle-fill"></i> Save Pricing</button>
+                <button class="btn-action" style="flex:1; background:var(--bg); border:1px solid var(--border); color:var(--navy);" onclick="closeFeeModal()">Cancel</button>
             </div>
         </div>
     </div>
@@ -273,7 +281,9 @@
 
     <script>
         let activeTargetPhone = null;
+        let activeTargetShopName = null;
         let globalFeedbackList = [];
+        let devAiTaxonomyContext = ""; // For sending shop's taxonomy to Gemini
 
         window.onload = function() {
             if (sessionStorage.getItem("devAccessGranted") === "true") { showDashboard(); }
@@ -298,14 +308,12 @@
 
             btn.innerText = "AUTHENTICATING..."; btn.disabled = true;
 
-            // SECURITY CHECK: Ensure only your specific Admin Email is allowed to attempt login here.
             if (email !== "rana.rpiyush.piyush826@gmail.com") {
                 msg.innerText = "ACCESS DENIED. UNAUTHORIZED ACCOUNT.";
                 btn.innerText = "AUTHORIZE ACCESS"; btn.disabled = false;
                 return;
             }
 
-            // Let Firebase securely verify the password on the backend, NOT in the browser!
             try {
                 await firebase.auth().signInWithEmailAndPassword(email, pass);
                 sessionStorage.setItem("devAccessGranted", "true");
@@ -330,14 +338,11 @@
             document.getElementById('dev-login-section').style.display = 'block';
         }
 
-        // FETCH FEEDBACK UNIVERSALLY
         function fetchFeedbackData() {
             const db = firebase.firestore();
             db.collection('shop_feedback').orderBy('submittedAt', 'desc').onSnapshot((snap) => {
                 globalFeedbackList = [];
-                snap.forEach(doc => {
-                    globalFeedbackList.push({ id: doc.id, ...doc.data() });
-                });
+                snap.forEach(doc => { globalFeedbackList.push({ id: doc.id, ...doc.data() }); });
                 document.getElementById('feedback-count').innerText = globalFeedbackList.length;
                 renderCRMTableIfReady();
             });
@@ -371,41 +376,18 @@
                     statusBadge = `<span class="badge badge-active" style="background:#dcfce7; color:#166534; border-color:#22c55e;">⚡ 1-Yr Permanent</span>`;
                 } else if (data.paymentStatus === "CUSTOM_TRIAL") {
                     statusBadge = `<span class="badge badge-active" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc;">📅 Custom Period</span>`;
-                } else if (data.paymentStatus === "PENDING_VERIFICATION") {
-                    statusBadge = `<span class="badge badge-pending" style="background:#fef3c7; color:#b45309;">⏳ Proof Pending Review</span>`;
-                } else if (data.status === "LOCKED") {
-                    statusBadge = `<span class="badge badge-expired" style="background:#fee2e2; color:#991b1b;">🔒 LOCKED</span>`;
                 }
 
                 let startDateObj = data.licenseStartsAt ? new Date(data.licenseStartsAt) : null;
                 let endDateObj = data.licenseEndsAt ? new Date(data.licenseEndsAt) : null;
-
                 let startStr = startDateObj ? startDateObj.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Immediate";
                 let endStr = endDateObj ? endDateObj.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : "Unset";
 
-                let utrInfo = data.pendingUtr ? `<div style="font-size:11px; font-weight:800; color:#0f172a; margin-top:4px;">UTR: <code>${data.pendingUtr}</code></div>` : '';
-                let reasonInfo = data.lockReason ? `<div style="font-size:11px; font-weight:700; color:#dc2626; margin-top:4px;">Reason: ${data.lockReason}</div>` : '';
-                let screenshotThumb = data.paymentScreenshot ? `<img src="${data.paymentScreenshot}" class="screenshot-thumb" onclick="openImageModal('${data.paymentScreenshot}')" title="Click to view payment proof">` : '<span style="font-size:11px; color:#94a3b8;">No Image</span>';
-
-                let paymentColumn = `
-                    <div style="display:flex; flex-direction:column; gap:4px;">
-                        ${statusBadge}
-                        ${utrInfo}
-                        ${reasonInfo}
-                        <div style="margin-top:2px;">${screenshotThumb}</div>
-                    </div>
-                `;
-
-                let periodStr = `
-                    <div style="font-size:11px; font-weight:700; color:var(--navy);">
-                        <div><strong>From:</strong> ${startStr}</div>
-                        <div style="color:var(--danger); margin-top:2px;"><strong>To:</strong> ${endStr}</div>
-                    </div>
-                `;
+                let paymentColumn = `<div style="display:flex; flex-direction:column; gap:4px;">${statusBadge}</div>`;
+                let periodStr = `<div style="font-size:11px; font-weight:700; color:var(--navy);"><div><strong>From:</strong> ${startStr}</div><div style="color:var(--danger); margin-top:2px;"><strong>To:</strong> ${endStr}</div></div>`;
 
                 const tier = data.subscriptionTier || "Standard";
                 const fee = parseFloat(data.customFeeAmount || 10000); 
-                
                 let totalDays = 365; 
                 if (startDateObj && endDateObj) {
                     const diffTime = Math.abs(endDateObj - startDateObj);
@@ -413,16 +395,8 @@
                 }
                 const dailyRate = fee / totalDays;
 
-                let financialsColumn = `
-                    <div style="font-size:11px; line-height:1.4;">
-                        <div><strong>Plan:</strong> ${tier}</div>
-                        <div><strong>Total Fee:</strong> ₹${fee.toFixed(2)}</div>
-                        <div style="color:var(--text-light); margin-top:2px;"><strong>Period Duration:</strong> ${totalDays} Days</div>
-                        <div style="color:var(--emerald); font-weight:900; margin-top:2px;"><strong>Rate:</strong> ₹${dailyRate.toFixed(2)} / day</div>
-                    </div>
-                `;
+                let financialsColumn = `<div style="font-size:11px; line-height:1.4;"><div><strong>Plan:</strong> ${tier}</div><div><strong>Total Fee:</strong> ₹${fee.toFixed(2)}</div><div style="color:var(--emerald); font-weight:900; margin-top:2px;"><strong>Rate:</strong> ₹${dailyRate.toFixed(2)} / day</div></div>`;
 
-                // Filter feedback specifically for this shop phone
                 const shopFeedbacks = globalFeedbackList.filter(f => f.phone === phone);
                 let feedbackColumnHtml = `<span style="color:var(--text-light); font-size:11px; font-weight:600;">No feedback yet</span>`;
                 if (shopFeedbacks.length > 0) {
@@ -434,20 +408,15 @@
                     feedbackColumnHtml += `</div>`;
                 }
 
-             const isPaid = (data.paymentStatus === "PAID_ANNUAL" || data.paymentStatus === "PAID" || data.paymentStatus === "PAID_MONTHLY");
-                let approveBtnHtml = isPaid ? '' : `<button class="btn-action btn-approve" onclick="approveMonthlyLicense('${phone}')"><i class="bi bi-check-circle-fill"></i> Approve 1-Month</button>`;
-                let customDateBtnHtml = isPaid ? '' : `<button class="btn-action btn-custom-date" onclick="openCustomDateModal('${phone}', '${(data.businessName || 'Shop').replace(/'/g, "\\'")}', '${data.licenseStartsAt || ''}', '${data.licenseEndsAt || ''}')"><i class="bi bi-calendar-range-fill"></i> Custom Dates</button>`;
-                let pricingBtnLabel = isPaid ? `<i class="bi bi-eye-fill"></i> View Pricing` : `<i class="bi bi-cash-stack"></i> Edit Pricing`;
-
                 let shopNameSafe = (data.businessName || 'Shop').replace(/'/g, "\\'");
+                
+                // NEW: Added the AI Setup Button here
                 let actionsHtml = `
                     <div style="display:flex; flex-direction:column; gap:5px;">
-                        <button class="btn-action btn-fee" onclick="openFeeModal('${phone}', '${shopNameSafe}', '${tier}', ${fee})">${pricingBtnLabel}</button>
-                        <button class="btn-action btn-calc" onclick="openRefundCalc(${fee}, '${data.licenseStartsAt || ''}', '${data.licenseEndsAt || ''}')"><i class="bi bi-calculator"></i> Refund Calc</button>
-                        ${approveBtnHtml}
-                        ${customDateBtnHtml}
-                        <button class="btn-action btn-deny" onclick="deactivateLicense('${phone}')"><i class="bi bi-lock-fill"></i> Deactivate</button>
-                        <button class="btn-action btn-wa" onclick="sendLoginDetails('${phone}', '${shopNameSafe}', '${data.securePin || '******'}')"><i class="bi bi-whatsapp"></i> WhatsApp Keys</button>
+                        <button class="btn-action btn-ai" onclick="openAiSetupModal('${phone}', '${shopNameSafe}')"><i class="bi bi-magic"></i> AI Master Setup</button>
+                        <button class="btn-action btn-fee" onclick="openFeeModal('${phone}', '${shopNameSafe}', '${tier}', ${fee})"><i class="bi bi-cash-stack"></i> Edit Pricing</button>
+                        <button class="btn-action btn-custom-date" onclick="openCustomDateModal('${phone}', '${shopNameSafe}', '${data.licenseStartsAt || ''}', '${data.licenseEndsAt || ''}')"><i class="bi bi-calendar-range-fill"></i> Custom Dates</button>
+                        <button class="btn-action btn-wa" onclick="window.open('https://wa.me/91${phone}', '_blank')"><i class="bi bi-whatsapp"></i> WhatsApp</button>
                     </div>
                 `;
 
@@ -457,7 +426,6 @@
                             <strong style="color: var(--navy); display:block; margin-bottom:6px;">${data.businessName || 'UNNAMED SHOP'}</strong>
                             <div style="display: flex; gap: 6px;">
                                 <a href="tel:${phone}" class="contact-pill"><i class="bi bi-telephone-fill"></i> ${phone}</a>
-                                <a href="https://wa.me/91${phone}" target="_blank" class="contact-pill pill-wa"><i class="bi bi-whatsapp"></i> Chat</a>
                             </div>
                         </td>
                         <td>${paymentColumn}</td>
@@ -470,222 +438,284 @@
             });
         }
 
-        // UNIVERSAL FEEDBACK MODAL
-        function openFeedbackModal() {
-            const listDiv = document.getElementById('universal-feedback-list');
-            listDiv.innerHTML = "";
+        // ==========================================
+        // DEV AI BILL EXTRACTION LOGIC (MASTER DB)
+        // ==========================================
 
-            if (globalFeedbackList.length === 0) {
-                listDiv.innerHTML = `<p style="text-align:center; color:var(--text-light); font-weight:700; padding:20px 0;">No issues or suggestions submitted yet.</p>`;
-            } else {
-                globalFeedbackList.forEach(fb => {
-                    const timeFormatted = new Date(fb.submittedAt).toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
-                    listDiv.innerHTML += `
-                        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:15px; display:flex; justify-content:space-between; align-items:flex-start; gap:15px; flex-wrap:wrap;">
-                            <div style="flex:1;">
-                                <strong style="color:var(--navy); font-size:14px; display:block; margin-bottom:2px;">${fb.shopName || 'Unknown Shop'}</strong>
-                                <span style="font-size:11px; color:var(--text-light); display:block; margin-bottom:8px;"><i class="bi bi-telephone-fill"></i> ${fb.phone} • ${timeFormatted}</span>
-                                <p style="margin:0; font-size:13px; color:#334155; font-weight:600; line-height:1.4;">${fb.feedbackText}</p>
-                            </div>
-                            <div style="display:flex; gap:6px; align-items:center;">
-                                <a href="tel:${fb.phone}" class="contact-pill" style="padding:8px 12px;"><i class="bi bi-telephone-fill"></i> Call</a>
-                                <a href="https://wa.me/91${fb.phone}?text=${encodeURIComponent('Hello ' + (fb.shopName || 'Merchant') + ', regarding your feedback on Business Saarthi: ')}" target="_blank" class="contact-pill pill-wa" style="padding:8px 12px;"><i class="bi bi-whatsapp"></i> WhatsApp</a>
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('universal-feedback-modal').style.display = 'flex';
-        }
-
-        function closeFeedbackModal() {
-            document.getElementById('universal-feedback-modal').style.display = 'none';
-        }
-
-        // APPROVE 1-MONTH SUBSCRIPTION LICENSE
-        async function approveMonthlyLicense(phone) {
-            if (!confirm("Approve payment and grant 1-Month (30 Days) License?")) return;
-            try {
-                const db = firebase.firestore();
-                const now = new Date();
-                const expiry = new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000)).toISOString();
-
-                await db.collection('companies').doc(phone).update({
-                    paymentStatus: "PAID_MONTHLY",
-                    status: "ACTIVE",
-                    lockReason: firebase.firestore.FieldValue.delete(),
-                    lockedAt: firebase.firestore.FieldValue.delete(),
-                    licenseStartsAt: now.toISOString(),
-                    licenseEndsAt: expiry,
-                    trialEndsAt: expiry
-                });
-                alert("Success! Account upgraded to 1-Month License.");
-            } catch (e) { alert("Error: " + e.message); }
-        }
-
-        // CUSTOM FEE MANAGEMENT
-        function openFeeModal(phone, shopName, currentTier, currentFee) {
+        async function openAiSetupModal(phone, shopName) {
             activeTargetPhone = phone;
-            document.getElementById('modal-fee-shop-title').innerText = shopName;
-            document.getElementById('fee-tier-input').value = currentTier || "Standard";
-            document.getElementById('fee-amount-input').value = currentFee || 10000;
-            document.getElementById('fee-modal').style.display = 'flex';
+            activeTargetShopName = shopName;
+            document.getElementById('ai-setup-shop-name').innerText = shopName;
+            
+            // Reset UI
+            document.getElementById('ai-table-body').innerHTML = "";
+            document.getElementById('ai-supplier-block').style.display = 'none';
+            document.getElementById('ai-table-block').style.display = 'none';
+            document.getElementById('ai-action-block').style.display = 'none';
+            document.getElementById('ai-empty-state').style.display = 'flex';
+            document.getElementById('dev-ai-upload').value = "";
+            
+            document.getElementById('ai-setup-modal').style.display = 'flex';
+
+            // Load Shop's local taxonomy context for Gemini
+            try {
+                const db = firebase.firestore();
+                const localDoc = await db.collection('companies').doc(phone).collection('settings').doc('local_taxonomy').get();
+                let combined = [];
+                if(localDoc.exists && localDoc.data().dictionary) combined = localDoc.data().dictionary;
+                const paths = new Set();
+                combined.forEach(item => { if(item.dept && item.cat) paths.add(`${item.dept} > ${item.cat}`); });
+                devAiTaxonomyContext = Array.from(paths).join('\n');
+            } catch(e) { devAiTaxonomyContext = ""; }
         }
 
-        function closeFeeModal() { document.getElementById('fee-modal').style.display = 'none'; activeTargetPhone = null; }
+        function closeAiSetupModal() {
+            document.getElementById('ai-setup-modal').style.display = 'none';
+            activeTargetPhone = null;
+        }
 
-        async function saveCustomFeeSettings() {
-            if (!activeTargetPhone) return;
-            const newTier = document.getElementById('fee-tier-input').value.trim() || "Standard";
-            const newFee = parseFloat(document.getElementById('fee-amount-input').value);
+        function compressImage(file, maxWidth, maxHeight, quality) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader(); reader.readAsDataURL(file);
+                reader.onload = event => {
+                    const img = new Image(); img.src = event.target.result;
+                    img.onload = () => {
+                        let width = img.width; let height = img.height;
+                        if (width > height) { if (width > maxWidth) { height = Math.round(height *= maxWidth / width); width = maxWidth; } } else { if (height > maxHeight) { width = Math.round(width *= maxHeight / height); height = maxHeight; } }
+                        const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+                        const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
+                        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        resolve({ base64: dataUrl.split(',')[1] });
+                    }; img.onerror = error => reject(error);
+                }; reader.onerror = error => reject(error);
+            });
+        }
 
-            if (isNaN(newFee) || newFee < 0) {
-                alert("Please enter a valid numeric fee amount.");
-                return;
+        async function processDevAIBill(input) {
+            if (!input.files || !input.files[0]) return;
+            const file = input.files[0];
+            const btn = document.getElementById('dev-ai-upload-btn');
+            const originalHtml = btn.innerHTML;
+            
+            btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Processing...`;
+            btn.disabled = true;
+
+            try {
+                let base64 = "";
+                let mimeType = file.type;
+
+                if (mimeType === 'application/pdf') {
+                    base64 = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result.split(',')[1]);
+                        reader.onerror = error => reject(error);
+                        reader.readAsDataURL(file);
+                    });
+                } else {
+                    const compressed = await compressImage(file, 1200, 1200, 0.7);
+                    base64 = compressed.base64;
+                    mimeType = "image/jpeg";
+                }
+
+                const extractBill = firebase.functions().httpsCallable('extractBill');
+                const result = await extractBill({ 
+                    image: base64, 
+                    mimeType: mimeType,
+                    taxonomyContext: devAiTaxonomyContext
+                });
+
+                const data = result.data;
+
+                // Populate UI
+                document.getElementById('ai-empty-state').style.display = 'none';
+                document.getElementById('ai-supplier-block').style.display = 'block';
+                document.getElementById('ai-table-block').style.display = 'block';
+                document.getElementById('ai-action-block').style.display = 'flex';
+
+                document.getElementById('ai-sup-name').value = data.supplier?.name || "";
+                document.getElementById('ai-sup-gst').value = data.supplier?.gst || "";
+                document.getElementById('ai-sup-phone').value = data.supplier?.phone || "";
+
+                renderDevAiTable(data.items || []);
+
+            } catch (error) {
+                console.error("AI Error:", error);
+                alert("Extraction Failed: " + (error.message || error));
+            } finally {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+                input.value = ""; 
             }
+        }
+
+        function renderDevAiTable(items) {
+            const tbody = document.getElementById('ai-table-body');
+            tbody.innerHTML = "";
+            items.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><textarea class="ai-name" rows="1">${item.name || ''}</textarea></td>
+                    <td><input type="text" class="ai-unit" value="${(item.unit || 'PCS').toUpperCase()}" style="text-align:center;"></td>
+                    <td><input type="number" class="ai-cost" value="${item.costPer || 0}" step="any"></td>
+                    <td><input type="number" class="ai-mrp" value="${item.mrp || 0}" step="any"></td>
+                    <td><input type="number" class="ai-gst" value="${item.gstRate || 0}"></td>
+                    <td><input type="text" class="ai-hsn" value="${item.hsn || ''}"></td>
+                    <td><input type="text" class="ai-dept" value="${item.department || ''}"></td>
+                    <td><input type="text" class="ai-cat" value="${item.category || ''}"></td>
+                    <td style="text-align:center;"><button onclick="this.closest('tr').remove()" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function addDevAiRow() {
+            const tbody = document.getElementById('ai-table-body');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><textarea class="ai-name" rows="1" placeholder="Item Name"></textarea></td>
+                <td><input type="text" class="ai-unit" value="PCS" style="text-align:center;"></td>
+                <td><input type="number" class="ai-cost" value="0" step="any"></td>
+                <td><input type="number" class="ai-mrp" value="0" step="any"></td>
+                <td><input type="number" class="ai-gst" value="0"></td>
+                <td><input type="text" class="ai-hsn" value=""></td>
+                <td><input type="text" class="ai-dept" value=""></td>
+                <td><input type="text" class="ai-cat" value=""></td>
+                <td style="text-align:center;"><button onclick="this.closest('tr').remove()" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        async function saveDevAiMasterData() {
+            if(!activeTargetPhone) return;
+            const btn = document.getElementById('dev-ai-save-btn');
+            btn.innerHTML = `<i class="bi bi-hourglass-split bi-spin"></i> Saving...`;
+            btn.disabled = true;
 
             try {
                 const db = firebase.firestore();
-                await db.collection('companies').doc(activeTargetPhone).update({ subscriptionTier: newTier, customFeeAmount: newFee });
-                alert("✅ Shop pricing updated! Daily rate recalculated automatically.");
-                closeFeeModal();
-            } catch (e) { alert("Error updating pricing: " + e.message); }
+                const batch = db.batch();
+
+                // 1. Save Supplier
+                const supName = document.getElementById('ai-sup-name').value.trim();
+                const supGst = document.getElementById('ai-sup-gst').value.trim();
+                const supPhone = document.getElementById('ai-sup-phone').value.trim();
+                
+                if (supName) {
+                    const supplierId = 'sup_' + Date.now();
+                    const supRef = db.collection('companies').doc(activeTargetPhone).collection('suppliers').doc(supplierId);
+                    batch.set(supRef, {
+                        id: supplierId,
+                        businessName: supName,
+                        gstin: supGst,
+                        phoneNumbers: supPhone ? [supPhone] : [],
+                        addedAt: new Date().toISOString()
+                    });
+                }
+
+                // 2. Save Items (Qty = 0)
+                const rows = document.querySelectorAll('#ai-table-body tr');
+                let savedCount = 0;
+
+                rows.forEach((tr, index) => {
+                    const name = tr.querySelector('.ai-name').value.trim();
+                    const unit = tr.querySelector('.ai-unit').value.trim().toUpperCase() || "PCS";
+                    const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0;
+                    const mrp = parseFloat(tr.querySelector('.ai-mrp').value) || 0;
+                    const gstRate = parseFloat(tr.querySelector('.ai-gst').value) || 0;
+                    const hsn = tr.querySelector('.ai-hsn').value.trim();
+                    const dept = tr.querySelector('.ai-dept').value.trim() || "General";
+                    const cat = tr.querySelector('.ai-cat').value.trim();
+
+                    if(name) {
+                        // Generate temporary system barcode for mapping later in "Unpack Mode"
+                        const barcode = `SYS_${Date.now()}_${index}_${Math.floor(Math.random()*1000)}`;
+                        const masterRef = db.collection('companies').doc(activeTargetPhone).collection('products_master').doc(barcode);
+                        
+                        batch.set(masterRef, {
+                            barcode: barcode,
+                            name: name,
+                            unit: unit,
+                            costPer: costPer,
+                            msp: mrp,
+                            gstRate: gstRate,
+                            hsnCode: hsn,
+                            department: dept,
+                            category: cat,
+                            isSystemBarcode: true,
+                            lastUpdated: new Date().toISOString()
+                        }, { merge: true });
+                        
+                        savedCount++;
+                    }
+                });
+
+                if(savedCount === 0 && !supName) {
+                    alert("Nothing to save.");
+                    return;
+                }
+
+                await batch.commit();
+                alert(`✅ Successfully saved Supplier and ${savedCount} Master Items.\n\nThe shopkeeper can now use 'Unpack Mode' to link physical barcodes to these items.`);
+                closeAiSetupModal();
+
+            } catch(e) {
+                console.error("Save Error:", e);
+                alert("Failed to save: " + e.message);
+            } finally {
+                btn.innerHTML = `<i class="bi bi-cloud-arrow-up-fill"></i> Save to Master Database`;
+                btn.disabled = false;
+            }
         }
 
-        // CUSTOM DATE MODAL
+        // ==========================================
+        // OTHER EXISTING DEV MODALS (FEE, DATE, FEEDBACK)
+        // ==========================================
+        
+        function openFeedbackModal() { document.getElementById('universal-feedback-modal').style.display = 'flex'; }
+        function closeFeedbackModal() { document.getElementById('universal-feedback-modal').style.display = 'none'; }
+        
         function openCustomDateModal(phone, shopName, currentStart, currentEnd) {
-            activeTargetPhone = phone;
-            document.getElementById('modal-shop-title').innerText = shopName;
-            
+            activeTargetPhone = phone; document.getElementById('modal-shop-title').innerText = shopName;
             const todayStr = new Date().toISOString().split('T')[0];
-            const startVal = currentStart ? new Date(currentStart).toISOString().split('T')[0] : todayStr;
-            
-            let defaultEnd = new Date();
-            defaultEnd.setDate(defaultEnd.getDate() + 30);
-            const endVal = currentEnd ? new Date(currentEnd).toISOString().split('T')[0] : defaultEnd.toISOString().split('T')[0];
-
-            document.getElementById('custom-start-date').value = startVal;
-            document.getElementById('custom-end-date').value = endVal;
+            document.getElementById('custom-start-date').value = currentStart ? new Date(currentStart).toISOString().split('T')[0] : todayStr;
+            let defaultEnd = new Date(); defaultEnd.setDate(defaultEnd.getDate() + 30);
+            document.getElementById('custom-end-date').value = currentEnd ? new Date(currentEnd).toISOString().split('T')[0] : defaultEnd.toISOString().split('T')[0];
             document.getElementById('custom-date-modal').style.display = 'flex';
         }
-
         function closeCustomDateModal() { document.getElementById('custom-date-modal').style.display = 'none'; activeTargetPhone = null; }
-
+        
         async function saveCustomDateRange() {
             if (!activeTargetPhone) return;
-
-            const startInput = document.getElementById('custom-start-date').value;
-            const endInput = document.getElementById('custom-end-date').value;
-
-            if (!startInput || !endInput) { alert("Please select both Start Date and End Date."); return; }
-
+            const startInput = document.getElementById('custom-start-date').value; const endInput = document.getElementById('custom-end-date').value;
+            if (!startInput || !endInput) return alert("Select both dates.");
             const startDate = new Date(startInput); startDate.setHours(0, 0, 0, 0);
             const endDate = new Date(endInput); endDate.setHours(23, 59, 59, 999);
-
-            if (endDate <= startDate) { alert("End Date must be after the Start Date!"); return; }
-
-            try {
-                const db = firebase.firestore();
-                await db.collection('companies').doc(activeTargetPhone).update({
-                    paymentStatus: "CUSTOM_TRIAL",
-                    status: "ACTIVE",
-                    lockReason: firebase.firestore.FieldValue.delete(),
-                    lockedAt: firebase.firestore.FieldValue.delete(),
-                    licenseStartsAt: startDate.toISOString(),
-                    licenseEndsAt: endDate.toISOString(),
-                    trialEndsAt: endDate.toISOString()
-                });
-                alert("Success! Custom dates set and daily rate updated automatically.");
-                closeCustomDateModal();
-            } catch (e) { alert("Error setting custom dates: " + e.message); }
-        }
-
-        // DEACTIVATE ACCOUNT
-        async function deactivateLicense(phone) {
-            const reason = prompt("Enter mandatory brief reason for locking this account (e.g., Unpaid Dues, Terms Violation):");
-            if (!reason || !reason.trim()) { alert("Locking cancelled. A mandatory reason is required."); return; }
+            if (endDate <= startDate) return alert("End Date must be after Start Date!");
 
             try {
-                const db = firebase.firestore();
-                const pastDate = new Date(Date.now() - 86400000).toISOString();
-
-                await db.collection('companies').doc(phone).update({
-                    paymentStatus: "UNPAID",
-                    status: "LOCKED",
-                    lockReason: reason.trim(),
-                    lockedAt: new Date().toISOString(),
-                    licenseEndsAt: pastDate,
-                    trialEndsAt: pastDate
+                await firebase.firestore().collection('companies').doc(activeTargetPhone).update({
+                    paymentStatus: "CUSTOM_TRIAL", status: "ACTIVE", lockReason: firebase.firestore.FieldValue.delete(), lockedAt: firebase.firestore.FieldValue.delete(),
+                    licenseStartsAt: startDate.toISOString(), licenseEndsAt: endDate.toISOString(), trialEndsAt: endDate.toISOString()
                 });
-                alert("Account successfully locked and reason recorded.");
+                alert("Success! Dates updated."); closeCustomDateModal();
             } catch (e) { alert("Error: " + e.message); }
         }
 
-        function openImageModal(url) { document.getElementById('modal-img-preview').src = url; document.getElementById('image-modal').style.display = 'flex'; }
-        function closeImageModal() { document.getElementById('image-modal').style.display = 'none'; }
-
-        function sendLoginDetails(phone, businessName, pin) {
-            const text = `Welcome to Business Saarthi, ${businessName}! 🎉\n\nYour ERP Workspace is ready.\n\n*Your Login Details:*\n📱 Login ID: ${phone}\n🔒 Secure PIN: ${pin}\n\nLogin here: https://business-saarthi.web.app/login.html`;
-            window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(text)}`, '_blank');
+        function openFeeModal(phone, shopName, currentTier, currentFee) {
+            activeTargetPhone = phone; document.getElementById('modal-fee-shop-title').innerText = shopName;
+            document.getElementById('fee-tier-input').value = currentTier || "Standard"; document.getElementById('fee-amount-input').value = currentFee || 10000;
+            document.getElementById('fee-modal').style.display = 'flex';
         }
-
-        // --- NEW REFUND CALCULATOR ENGINE ---
-        function openRefundCalc(fee, startISO, endISO) {
-            document.getElementById('calc-fee').value = fee || 0;
-            
-            const todayStr = new Date(new Date().getTime() - (new Date().getTimezoneOffset() * 60000)).toISOString().split('T')[0];
-            document.getElementById('calc-exit').value = todayStr;
-
-            document.getElementById('calc-start').value = startISO ? startISO.split('T')[0] : '';
-            document.getElementById('calc-end').value = endISO ? endISO.split('T')[0] : '';
-
-            document.getElementById('refund-calc-modal').style.display = 'flex';
-            calculateRefund();
-        }
-
-        function closeRefundCalc() { document.getElementById('refund-calc-modal').style.display = 'none'; }
-
-        function calculateRefund() {
-            const fee = parseFloat(document.getElementById('calc-fee').value) || 0;
-            const startStr = document.getElementById('calc-start').value;
-            const endStr = document.getElementById('calc-end').value;
-            const exitStr = document.getElementById('calc-exit').value;
-
-            if (!startStr || !endStr || !exitStr || fee <= 0) { resetOutputs(); return; }
-
-            const startDate = new Date(startStr); startDate.setHours(0,0,0,0);
-            const endDate = new Date(endStr); endDate.setHours(0,0,0,0);
-            const exitDate = new Date(exitStr); exitDate.setHours(0,0,0,0);
-
-            const msPerDay = 1000 * 60 * 60 * 24;
-            const totalDays = Math.round((endDate - startDate) / msPerDay) + 1;
-
-            if (totalDays <= 0) { document.getElementById('out-total-days').innerText = "Invalid Dates"; return; }
-
-            let attendedDays = Math.round((exitDate - startDate) / msPerDay) + 1;
-            if (attendedDays < 0) attendedDays = 0; 
-            if (attendedDays > totalDays) attendedDays = totalDays; 
-
-            const remainingDays = totalDays - attendedDays;
-            const perDayCost = fee / totalDays;
-            const consumedAmount = attendedDays * perDayCost;
-            const refundAmount = remainingDays * perDayCost;
-
-            document.getElementById('out-total-days').innerText = totalDays;
-            document.getElementById('out-per-day').innerText = `₹${perDayCost.toFixed(2)}`;
-            document.getElementById('out-attended').innerText = attendedDays;
-            document.getElementById('out-remaining').innerText = remainingDays;
-            document.getElementById('out-consumed-amt').innerText = `₹${consumedAmount.toFixed(2)}`;
-            document.getElementById('out-refund-amt').innerText = `₹${refundAmount.toFixed(2)}`;
-        }
-
-        function resetOutputs() {
-            document.getElementById('out-total-days').innerText = "0";
-            document.getElementById('out-per-day').innerText = "₹0.00";
-            document.getElementById('out-attended').innerText = "0";
-            document.getElementById('out-remaining').innerText = "0";
-            document.getElementById('out-consumed-amt').innerText = "₹0.00";
-            document.getElementById('out-refund-amt').innerText = "₹0.00";
+        function closeFeeModal() { document.getElementById('fee-modal').style.display = 'none'; activeTargetPhone = null; }
+        
+        async function saveCustomFeeSettings() {
+            if (!activeTargetPhone) return;
+            const newTier = document.getElementById('fee-tier-input').value.trim() || "Standard"; const newFee = parseFloat(document.getElementById('fee-amount-input').value);
+            if (isNaN(newFee) || newFee < 0) return alert("Invalid fee.");
+            try {
+                await firebase.firestore().collection('companies').doc(activeTargetPhone).update({ subscriptionTier: newTier, customFeeAmount: newFee });
+                alert("✅ Pricing updated."); closeFeeModal();
+            } catch (e) { alert("Error: " + e.message); }
         }
     </script>
 </body>
