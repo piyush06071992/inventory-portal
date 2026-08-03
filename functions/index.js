@@ -1,5 +1,10 @@
 const { onRequest, onCall, HttpsError } = require("firebase-functions/v2/https");
 const Razorpay = require("razorpay");
+const admin = require("firebase-admin");
+
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
 
 // --- RAZORPAY CONFIG ---
 const razorpay = new Razorpay({
@@ -7,9 +12,8 @@ const razorpay = new Razorpay({
   key_secret: "OEttx4UQdqk4rVwNUyhqFnGb",
 });
 
-// --- 1. RENT ORDER FUNCTION (SECURE SERVER-SIDE PRICING) ---
+// --- 1. RENT ORDER FUNCTION (SECURE SERVER-SIDE DYNAMIC PRICING) ---
 exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
-  // Handle preflight CORS requests from the browser
   if (req.method === "OPTIONS") {
     res.set("Access-Control-Allow-Origin", "*");
     res.set("Access-Control-Allow-Methods", "POST");
@@ -18,17 +22,24 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
     return;
   }
 
-  // Strictly accept POST requests
   if (req.method !== "POST") {
     return res.status(405).send("Method Not Allowed");
   }
 
   try {
-    // OFFICIAL SERVER-SIDE PRICE (Hardcoded to ₹700 so nobody can manipulate it via browser inspection)
-    const OFFICIAL_RENT_RUPEES = 700;
+    const { phone } = req.body;
+    let targetFeeRupees = 700; // Default monthly fallback fee
+
+    if (phone) {
+      // Securely fetch the shop's assigned package fee from Firestore (e.g., ₹700 monthly or ₹8,000 annual)
+      const doc = await admin.firestore().collection('companies').doc(phone).get();
+      if (doc.exists && doc.data().customFeeAmount) {
+        targetFeeRupees = parseFloat(doc.data().customFeeAmount);
+      }
+    }
 
     const options = {
-      amount: OFFICIAL_RENT_RUPEES * 100, // Converted to paise (70000 paise)
+      amount: Math.round(targetFeeRupees * 100), // Converted securely to paise on the server
       currency: "INR",
       receipt: "receipt_" + Math.random().toString(36).substring(7),
     };
@@ -50,7 +61,6 @@ exports.extractBill = onCall(async (request) => {
         const mimeType = data.mimeType;
         const taxonomyContext = data.taxonomyContext || "No taxonomy provided.";
         
-        // Your Gemini API Key
         const apiKey = "AQ.Ab8RN6KlOyoyiT1gxA-zvFoB8x_AlPM2iF25kqCiShNEL6guiQ"; 
 
         if (!base64Image || !mimeType) {
