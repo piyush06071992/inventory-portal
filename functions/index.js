@@ -7,7 +7,7 @@ const razorpay = new Razorpay({
   key_secret: "OEttx4UQdqk4rVwNUyhqFnGb",
 });
 
-// --- 1. RENT ORDER FUNCTION ---
+// --- 1. RENT ORDER FUNCTION (SECURE SERVER-SIDE PRICING) ---
 exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
   // Handle preflight CORS requests from the browser
   if (req.method === "OPTIONS") {
@@ -24,9 +24,11 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
   }
 
   try {
+    // OFFICIAL SERVER-SIDE PRICE (Hardcoded to ₹700 so nobody can manipulate it via browser inspection)
+    const OFFICIAL_RENT_RUPEES = 700;
+
     const options = {
-      // Amount in Paise (e.g. 1000 INR = 100000 Paise). Defaults to 1000 INR if missing.
-      amount: (req.body.amount || 1000) * 100, 
+      amount: OFFICIAL_RENT_RUPEES * 100, // Converted to paise (70000 paise)
       currency: "INR",
       receipt: "receipt_" + Math.random().toString(36).substring(7),
     };
@@ -55,7 +57,6 @@ exports.extractBill = onCall(async (request) => {
             throw new Error('Image data is missing from the request.');
         }
 
-        // UPGRADED PROMPT
         const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image or handwritten stock intake form. Different wholesalers use completely different layouts, column headers, and abbreviations.
 
 CRITICAL RULES:
@@ -94,7 +95,6 @@ Extract the details into this exact JSON structure. Do NOT include any markdown,
     ]
 }`;
 
-        // *** THE CRITICAL FIX: Changed to gemini-1.5-flash ***
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -117,7 +117,6 @@ Extract the details into this exact JSON structure. Do NOT include any markdown,
         }
 
         let jsonText = aiResult.candidates[0].content.parts[0].text;
-        // Clean up any markdown blocks if the AI accidentally includes them
         jsonText = jsonText.replace(/```json/g, '').replace(/```/g, '').trim();
 
         return JSON.parse(jsonText);
