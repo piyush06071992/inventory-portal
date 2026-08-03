@@ -39,9 +39,16 @@
         
         .back-link { margin-top: 20px; font-size: 12px; font-weight: 700; color: var(--text-light); cursor: pointer; text-decoration: none; display: inline-block; text-align: center; width: 100%;}
 
-        .crm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid var(--border); padding-bottom: 15px; flex-wrap: wrap; gap: 15px;}
+        .crm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 15px; flex-wrap: wrap; gap: 15px;}
         
-        .search-bar-wrapper { display: flex; align-items: center; background: var(--bg); border: 2px solid var(--border); border-radius: 12px; padding: 8px 15px; width: 100%; max-width: 400px; box-sizing: border-box; gap: 10px; }
+        /* UNIVERSAL PRICING PANEL */
+        .global-pricing-panel { background: #f8fafc; border: 2px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 25px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
+        .global-pricing-inputs { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; flex: 1; }
+        .global-input-group { display: flex; flex-direction: column; gap: 4px; }
+        .global-input-group label { font-size: 10px; font-weight: 900; color: var(--text-light); text-transform: uppercase; }
+        .global-input-group input { padding: 8px 12px; border: 2px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 800; width: 130px; outline: none; }
+
+        .search-bar-wrapper { display: flex; align-items: center; background: var(--bg); border: 2px solid var(--border); border-radius: 12px; padding: 8px 15px; width: 100%; max-width: 350px; box-sizing: border-box; gap: 10px; }
         .search-bar-wrapper input { border: none; background: transparent; outline: none; font-size: 14px; font-weight: 700; color: var(--navy); width: 100%; }
 
         .shops-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 20px; }
@@ -118,14 +125,9 @@
         <div class="crm-header">
             <div>
                 <h2><i class="bi bi-briefcase-fill text-primary"></i> Client CRM & Revenue Desk</h2>
-                <p class="subtitle" style="margin:0;">Manage Subscriptions, Dynamic Fees, Daily Revenue Breakdown & UTR Proofs</p>
+                <p class="subtitle" style="margin:0;">Manage Universal Pricing, Subscriptions, Daily Revenue & UTR Proofs</p>
             </div>
             <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                <div class="search-bar-wrapper">
-                    <i class="bi bi-search" style="color:var(--text-light);"></i>
-                    <input type="text" id="search-input" placeholder="Search shop name or number..." oninput="filterShopsGrid()">
-                </div>
-
                 <button class="btn-action btn-feedback-hub" onclick="openFeedbackModal()">
                     <i class="bi bi-chat-left-text-fill"></i> Issues & Suggestions (<span id="feedback-count">0</span>)
                 </button>
@@ -135,6 +137,31 @@
                 <button class="btn-action" style="background: transparent; border: 2px solid var(--danger); color: var(--danger); padding: 10px 16px;" onclick="logoutDeveloper()">
                     <i class="bi bi-box-arrow-right"></i> Logout
                 </button>
+            </div>
+        </div>
+
+        <!-- UNIVERSAL GLOBAL PRICING CONFIGURATION PANEL -->
+        <div class="global-pricing-panel">
+            <div>
+                <strong style="color:var(--navy); font-size:14px; display:block;"><i class="bi bi-sliders text-primary"></i> Master Universal Standard Pricing</strong>
+                <span style="font-size:11px; color:var(--text-light); font-weight:700;">Applies automatically to all shops unless a custom discount is set shopwise.</span>
+            </div>
+            <div class="global-pricing-inputs">
+                <div class="global-input-group">
+                    <label>Universal Monthly (₹)</label>
+                    <input type="number" id="global-monthly-fee" placeholder="700">
+                </div>
+                <div class="global-input-group">
+                    <label>Universal Annual (₹)</label>
+                    <input type="number" id="global-annual-fee" placeholder="8000">
+                </div>
+                <button class="btn-action btn-approve" style="padding: 10px 16px; margin-top:14px;" onclick="saveGlobalPricing()">
+                    <i class="bi bi-check-circle-fill"></i> Save Universal Fees
+                </button>
+            </div>
+            <div class="search-bar-wrapper" style="margin-top:0;">
+                <i class="bi bi-search" style="color:var(--text-light);"></i>
+                <input type="text" id="search-input" placeholder="Search shop name or number..." oninput="filterShopsGrid()">
             </div>
         </div>
 
@@ -184,33 +211,23 @@
         </div>
     </div>
 
-    <!-- DYNAMIC FEE MANAGEMENT MODAL (MONTHLY & ANNUAL PRESETS) -->
+    <!-- DYNAMIC FEE MANAGEMENT MODAL -->
     <div class="modal-overlay" id="fee-modal">
         <div class="modal-card">
-            <h3><i class="bi bi-cash-stack text-warning"></i> Configure Shop Pricing & Tier</h3>
+            <h3><i class="bi bi-cash-stack text-warning"></i> Configure Shop Discount / Override</h3>
             <p style="font-size:12px; font-weight:700; color:var(--text-light); margin-top:-5px; margin-bottom:15px;">
                 Update custom fee structure for: <strong id="modal-fee-shop-title" style="color:var(--navy);">...</strong>
             </p>
 
-            <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:6px;">Quick Package Presets</label>
-            <div style="display:flex; gap:8px; margin-bottom:15px;">
-                <button type="button" onclick="applyPreset('Monthly Subscription', 700)" style="flex:1; background:#f8fafc; border:2px solid var(--border); padding:10px; border-radius:8px; font-size:11px; font-weight:800; color:var(--navy); cursor:pointer; transition:0.2s;">
-                    ⚡ Monthly (₹700)
-                </button>
-                <button type="button" onclick="applyPreset('Annual Subscription', 8000)" style="flex:1; background:#f8fafc; border:2px solid var(--border); padding:10px; border-radius:8px; font-size:11px; font-weight:800; color:var(--navy); cursor:pointer; transition:0.2s;">
-                    🌟 Annual (₹8,000)
-                </button>
-            </div>
-
             <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Subscription Tier / Plan Name</label>
             <input type="text" id="fee-tier-input" class="modal-input" placeholder="e.g., Monthly Subscription">
 
-            <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Agreed Total Fee Amount (₹)</label>
-            <input type="number" id="fee-amount-input" class="modal-input" placeholder="e.g., 700">
+            <label style="font-size:11px; font-weight:800; color:var(--text-light); text-transform:uppercase; display:block; margin-bottom:4px;">Custom / Discounted Fee Amount (₹)</label>
+            <input type="number" id="fee-amount-input" class="modal-input" placeholder="e.g., 500">
 
             <div style="display:flex; gap:10px; margin-top:10px;">
                 <button class="btn-action btn-fee" style="flex:2; padding:12px; font-size:12px;" onclick="saveCustomFeeSettings()">
-                    <i class="bi bi-check-circle-fill"></i> Save Pricing Settings
+                    <i class="bi bi-check-circle-fill"></i> Save Custom Pricing
                 </button>
                 <button class="btn-action" style="flex:1; background:var(--bg); border:1px solid var(--border); color:var(--navy);" onclick="closeFeeModal()">
                     Cancel
@@ -313,6 +330,7 @@
         function showDashboard() {
             document.getElementById('dev-login-section').style.display = 'none';
             document.getElementById('dev-dashboard-section').style.display = 'block';
+            loadGlobalPricing();
             fetchFeedbackData();
             fetchCRMData();
         }
@@ -322,6 +340,44 @@
             firebase.auth().signOut();
             document.getElementById('dev-dashboard-section').style.display = 'none';
             document.getElementById('dev-login-section').style.display = 'block';
+        }
+
+        async function loadGlobalPricing() {
+            try {
+                const db = firebase.firestore();
+                const doc = await db.collection('settings').doc('pricing').get();
+                if (doc.exists) {
+                    document.getElementById('global-monthly-fee').value = doc.data().monthlyFee || 700;
+                    document.getElementById('global-annual-fee').value = doc.data().annualFee || 8000;
+                } else {
+                    document.getElementById('global-monthly-fee').value = 700;
+                    document.getElementById('global-annual-fee').value = 8000;
+                }
+            } catch (e) {
+                console.error("Error loading global pricing:", e);
+            }
+        }
+
+        async function saveGlobalPricing() {
+            const monthly = parseFloat(document.getElementById('global-monthly-fee').value);
+            const annual = parseFloat(document.getElementById('global-annual-fee').value);
+
+            if (isNaN(monthly) || isNaN(annual)) {
+                alert("Please enter valid numeric amounts for both fees.");
+                return;
+            }
+
+            try {
+                const db = firebase.firestore();
+                await db.collection('settings').doc('pricing').set({
+                    monthlyFee: monthly,
+                    annualFee: annual,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+                alert("✅ Universal Global Pricing updated successfully!");
+            } catch (e) {
+                alert("Error saving global pricing: " + e.message);
+            }
         }
 
         function fetchFeedbackData() {
@@ -349,13 +405,11 @@
 
         function filterShopsGrid() {
             const searchTerm = document.getElementById('search-input').value.toLowerCase().trim();
-            
             const filtered = rawCompaniesData.filter(data => {
                 const bName = (data.businessName || "").toLowerCase();
                 const phone = (data.phone || "").toLowerCase();
                 return bName.includes(searchTerm) || phone.includes(searchTerm);
             });
-
             renderShopsGrid(filtered);
         }
 
@@ -372,7 +426,7 @@
                 const phone = data.phone;
                 
                 let statusBadge = `<span class="badge badge-pending">Unpaid / Trial</span>`;
-                if (data.paymentStatus === "PAID" || data.paymentStatus === "PAID_MONTHLY") {
+                if (data.paymentStatus === "PAID" || data.paymentStatus === "PAID_MONTHLY" || data.paymentStatus === "PAID_ANNUAL") {
                     statusBadge = `<span class="badge badge-active" style="background:#dcfce7; color:#166534; border-color:#22c55e;">⚡ Active License</span>`;
                 } else if (data.paymentStatus === "CUSTOM_TRIAL") {
                     statusBadge = `<span class="badge badge-active" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc;">📅 Custom Period</span>`;
@@ -393,7 +447,7 @@
                 let screenshotThumb = data.paymentScreenshot ? `<img src="${data.paymentScreenshot}" class="screenshot-thumb" onclick="openImageModal('${data.paymentScreenshot}')" title="Click to view payment proof">` : '<span style="font-size:11px; color:#94a3b8;">No Image</span>';
 
                 const tier = data.subscriptionTier || "Monthly Subscription";
-                const fee = parseFloat(data.customFeeAmount || 700); 
+                const fee = parseFloat(data.customFeeAmount || document.getElementById('global-monthly-fee')?.value || 700); 
                 
                 let totalDays = 30; 
                 if (startDateObj && endDateObj) {
@@ -413,10 +467,10 @@
                     feedbackHtml += `</div>`;
                 }
 
-                const isPaid = (data.paymentStatus === "PAID" || data.paymentStatus === "PAID_MONTHLY");
+                const isPaid = (data.paymentStatus === "PAID" || data.paymentStatus === "PAID_MONTHLY" || data.paymentStatus === "PAID_ANNUAL");
                 let approveBtnHtml = isPaid ? '' : `<button class="btn-action btn-approve" onclick="approveMonthlyLicense('${phone}')"><i class="bi bi-check-circle-fill"></i> Approve 1-Month</button>`;
                 let customDateBtnHtml = isPaid ? '' : `<button class="btn-action btn-custom-date" onclick="openCustomDateModal('${phone}', '${(data.businessName || 'Shop').replace(/'/g, "\\'")}', '${data.licenseStartsAt || ''}', '${data.licenseEndsAt || ''}')"><i class="bi bi-calendar-range-fill"></i> Custom Dates</button>`;
-                let pricingBtnLabel = isPaid ? `<i class="bi bi-eye-fill"></i> View Pricing` : `<i class="bi bi-cash-stack"></i> Edit Pricing`;
+                let pricingBtnLabel = `<i class="bi bi-cash-stack"></i> Custom Discount`;
 
                 let shopNameSafe = (data.businessName || 'Shop').replace(/'/g, "\\'");
 
@@ -534,11 +588,6 @@
 
         function closeFeeModal() { document.getElementById('fee-modal').style.display = 'none'; activeTargetPhone = null; }
 
-        function applyPreset(tierName, amountVal) {
-            document.getElementById('fee-tier-input').value = tierName;
-            document.getElementById('fee-amount-input').value = amountVal;
-        }
-
         async function saveCustomFeeSettings() {
             if (!activeTargetPhone) return;
             const newTier = document.getElementById('fee-tier-input').value.trim() || "Monthly Subscription";
@@ -549,7 +598,7 @@
             try {
                 const db = firebase.firestore();
                 await db.collection('companies').doc(activeTargetPhone).update({ subscriptionTier: newTier, customFeeAmount: newFee });
-                alert("✅ Shop pricing updated successfully!");
+                alert("✅ Shop custom pricing/discount updated successfully!");
                 closeFeeModal();
             } catch (e) { alert("Error updating pricing: " + e.message); }
         }
