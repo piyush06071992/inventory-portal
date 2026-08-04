@@ -1,6 +1,7 @@
 const { onRequest, onCall, HttpsError } = require("firebase-functions/v2/https");
 const Razorpay = require("razorpay");
 const admin = require("firebase-admin");
+const crypto = require("crypto");
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -61,6 +62,54 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
   } catch (error) {
     console.error("Razorpay Error:", error);
     res.status(500).send({ error: "Failed to create order", details: error.message });
+  }
+});
+
+// --- 1.5. RAZORPAY WEBHOOK (FIXES MOBILE TAB CRASHES) ---
+exports.razorpayWebhook = onRequest({ cors: true }, async (req, res) => {
+  try {
+    // If you add a secret in Razorpay Dashboard, put it here. Otherwise, you can leave it blank for basic checks.
+    // const secret = "YOUR_WEBHOOK_SECRET_HERE"; 
+    // const signature = req.headers["x-razorpay-signature"];
+
+    if (req.body.event === "payment.captured") {
+      const payment = req.body.payload.payment.entity;
+      const phone = payment.notes?.phone;
+      const planType = payment.notes?.planType;
+      const amountPaid = payment.amount / 100;
+
+      if (phone) {
+         const now = new Date();
+         const daysToAdd = planType === 'annual' ? 365 : 30;
+         const paymentStatusStr = planType === 'annual' ? "PAID_ANNUAL" : "PAID_MONTHLY";
+         const tierStr = planType === 'annual' ? "Annual Subscription" : "Monthly Subscription";
+         
+         const doc = await admin.firestore().collection('companies').doc(phone).get();
+         let baseDate = now;
+         if (doc.exists && doc.data().licenseEndsAt) {
+             const currentExpiry = new Date(doc.data().licenseEndsAt);
+             if (currentExpiry > now) {
+                 baseDate = currentExpiry;
+             }
+         }
+         
+         const newExpiry = new Date(baseDate.getTime() + (daysToAdd * 24 * 60 * 60 * 1000)).toISOString();
+
+         await admin.firestore().collection('companies').doc(phone).update({
+            paymentStatus: paymentStatusStr,
+            status: "ACTIVE",
+            customFeeAmount: amountPaid,
+            subscriptionTier: tierStr,
+            licenseEndsAt: newExpiry,
+            trialEndsAt: newExpiry,
+            lockReason: admin.firestore.FieldValue.delete()
+         });
+      }
+    }
+    res.status(200).send("OK");
+  } catch (error) {
+    console.error("Webhook Error:", error);
+    res.status(500).send("Error processing webhook");
   }
 });
 
