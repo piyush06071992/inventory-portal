@@ -168,13 +168,13 @@
                 </div>
                 <div>
                     <label>Supplier *</label>
-                    <select id="supplier-select" onchange="handleSupplierDropdown(); autoSaveDraft();">
+                    <select id="supplier-select" onchange="handleSupplierDropdown(); checkDuplicateBill(); autoSaveDraft();">
                         <option value="">Loading...</option>
                     </select>
                 </div>
             </div>
             <div class="grid-3" style="margin-bottom: 5px;">
-                <div><label>Bill Number</label><input type="text" id="bill-num" placeholder="e.g. INV-204" style="margin-bottom:0;" onchange="autoSaveDraft()"></div>
+                <div><label>Bill Number</label><input type="text" id="bill-num" placeholder="e.g. INV-204" style="margin-bottom:0;" onchange="checkDuplicateBill(); autoSaveDraft()"></div>
                 <div><label>Printed Bill Date *</label><input type="date" id="bill-date" style="margin-bottom:0; color:#0f172a;" onchange="autoSaveDraft()"></div>
                 <div><label>Bill Photo (Archived)</label><input type="file" id="bill-image" accept="image/*" style="padding: 8px; margin-bottom:0;"></div>
             </div>
@@ -395,16 +395,8 @@
         <button class="modal-close" onclick="document.getElementById('save-config-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
         <h2 style="font-size: 16px; color: var(--navy); margin-bottom: 15px;"><i class="bi bi-shield-check"></i> Bill Finalization Options</h2>
         
-        <div style="margin-bottom: 15px;">
-            <label style="font-size: 12px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">1. Bill Mode / Type</label>
-            <select id="save-bill-mode" style="margin-bottom: 0;">
-                <option value="regular">Regular Purchase (Updates Inventory Qty & Adds Ledger)</option>
-                <option value="old_bill_no_stock">Catalog Setup / Opening Stock (Saves Name/Price, Qty remains 0)</option>
-            </select>
-        </div>
-
         <div style="margin-bottom: 20px;">
-            <label style="font-size: 12px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">2. Payment Status</label>
+            <label style="font-size: 12px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">Payment Status</label>
             <select id="save-payment-status" style="margin-bottom: 0;">
                 <option value="UNPAID">Unpaid (Credit / Add to Supplier Ledger)</option>
                 <option value="PAID">Paid (Cash / Bank Outflow)</option>
@@ -556,6 +548,21 @@
         });
     });
 
+    // --- DUPLICATE INVOICE CHECKER ---
+    async function checkDuplicateBill() {
+        const billNum = document.getElementById('bill-num').value.trim();
+        const supplierId = document.getElementById('supplier-select').value;
+        if (billNum && supplierId) {
+            try {
+                const db = firebase.firestore();
+                const dupCheck = await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').where('billNum', '==', billNum).get();
+                if (!dupCheck.empty) {
+                    alert(`⚠️ DUPLICATE INVOICE DETECTED!\n\nAn invoice with number "${billNum}" has already been processed for this supplier.\nPlease check your records to avoid double-counting inventory.`);
+                }
+            } catch(e) {}
+        }
+    }
+
     // --- UI WORKSPACE SWITCHING LOGIC ---
     window.selectMethod = function(method) {
         document.getElementById('method-selector-container').style.display = 'none';
@@ -616,7 +623,6 @@
                     const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
                     const dataUrl = canvas.toDataURL('image/jpeg', quality);
                     
-                    // Clear canvas to prevent memory leaks on low-end devices
                     canvas.width = 0; canvas.height = 0;
                     
                     var byteString = atob(dataUrl.split(',')[1]);
@@ -824,7 +830,7 @@
             unit: document.getElementById('sel-unit').value,
             qty: inputQty, 
             costPer: costPer, 
-            totalCost: total, // Excl. Tax
+            totalCost: total, 
             gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, 
             gstType: document.getElementById('gst-type').value,
             msp: msp, 
@@ -998,7 +1004,7 @@
                         unit: unitVal,
                         qty: qtyVal, 
                         costPer: cpVal, 
-                        totalCost: cpVal * qtyVal, // Excl. Tax
+                        totalCost: cpVal * qtyVal, 
                         gstRate: gstVal, 
                         gstType: 'single',
                         msp: mrpVal > 0 ? mrpVal : (existing ? existing.msp : 0),
@@ -1140,6 +1146,7 @@
                 <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal(); checkAiVerification();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
             `;
             tbody.appendChild(tr);
+            setTimeout(() => { const ta = tr.querySelector('textarea.ai-name'); if(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight) + 'px'; } }, 10);
         });
         
         updateAiGrandTotal();
@@ -1204,7 +1211,6 @@
             document.getElementById('ai-bill-num').value = extractedData.billInfo?.billNum || "";
             if (extractedData.billInfo?.billDate) document.getElementById('ai-bill-date').value = extractedData.billInfo.billDate;
 
-            // --- NEW: AUTO-STATE & GST LOGIC ---
             const taxMsgEl = document.getElementById('ai-tax-msg');
             const taxSelect = document.getElementById('ai-global-tax-type');
             const stateStr = (extractedData.supplier?.state || extractedData.supplier?.address || "").toUpperCase();
@@ -1232,33 +1238,6 @@
             throw error;
         }
     }
-
-    window.addAiRow = function() {
-        const tbody = document.getElementById('ai-table-body');
-        const tr = document.createElement('tr');
-        tr.dataset.aiMrp = 0; tr.dataset.aiDept = "General"; tr.dataset.aiCat = "";
-
-        tr.innerHTML = `
-            <td style="text-align:center;"><input type="checkbox" class="verify-box ai-row-verify" onchange="checkAiVerification()"></td>
-            <td>
-                <textarea class="ai-name" rows="1" placeholder="Item Name" oninput="autoGrowTextarea(this)"></textarea>
-                <div style="display:flex; gap:4px; margin-top:4px;">
-                    <input type="text" class="ai-batch" placeholder="Batch #" value="" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%; text-transform:uppercase;">
-                    <input type="text" class="ai-expiry" placeholder="Exp (MM/YY)" value="" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
-                </div>
-            </td>
-            <td><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)" step="any"></td>
-            <td><input type="text" class="ai-unit" list="unit-options" value="" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
-            <td><input type="number" class="ai-cost" value="0" oninput="calcAiRow(this)" step="any"></td>
-            <td><input type="number" class="ai-gst" value="0" oninput="calcAiRow(this)"></td>
-            <td><input type="number" class="ai-tax-amt" value="0.00" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
-            <td><input type="text" class="ai-hsn" value=""></td>
-            <td><input type="number" class="ai-total" value="0" oninput="calcAiRowTotal(this)" step="any" style="font-weight:800; color:var(--emerald);"></td>
-            <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal(); checkAiVerification();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
-        `;
-        tbody.appendChild(tr);
-        checkAiVerification();
-    };
 
     window.approveAiBill = function() {
         if(document.querySelectorAll('.ai-row-verify:not(:checked)').length > 0 || !document.getElementById('meta-verify-chk').checked) {
@@ -1299,7 +1278,7 @@
             const name = tr.querySelector('.ai-name').value.trim();
             const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
             const unit = tr.querySelector('.ai-unit').value.trim().toUpperCase() || "PCS";
-            const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0; // Excl. Tax
+            const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0; 
             const gst = parseFloat(tr.querySelector('.ai-gst').value) || 0;
             const hsn = tr.querySelector('.ai-hsn').value.trim();
             const aiMrp = parseFloat(tr.dataset.aiMrp) || 0;
@@ -1347,7 +1326,6 @@
 
     async function confirmAndSaveWholeBill(forceSave = false) {
         document.getElementById('save-config-modal').style.display = 'none';
-        const billMode = document.getElementById('save-bill-mode').value; 
         const paymentStatus = document.getElementById('save-payment-status').value;
 
         const branchId = document.getElementById('branch-select').value; 
@@ -1357,7 +1335,7 @@
 
         const db = firebase.firestore();
 
-        if (billMode === 'regular' && !supplierId) return alert("Supplier is mandatory for Regular Purchases.");
+        if (!supplierId) return alert("Supplier is mandatory for Purchases.");
 
         if (!forceSave && billNum && supplierId) {
             try {
@@ -1388,34 +1366,31 @@
             const systemEntryDate = new Date().toISOString(); 
             
             const opData = getOperatorData();
+            const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
+            
+            await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({ 
+                billNum: billNum || "N/A", 
+                amount: grandTotal, 
+                type: 'Purchase', 
+                billImageUrl: imageUrl || null, 
+                billDate: printedBillDate, 
+                entryDate: systemEntryDate, 
+                date: systemEntryDate, 
+                timestamp: systemEntryDate, 
+                enteredBy: opData.name, 
+                enteredByRole: opData.role,
+                enteredByPhone: opData.phone,
+                status: paymentStatus 
+            });
 
-            if (supplierId && billMode === 'regular') {
-                const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
-                
-                await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({ 
-                    billNum: billNum || "N/A", 
-                    amount: grandTotal, 
-                    type: 'Purchase', 
-                    billImageUrl: imageUrl || null, 
-                    billDate: printedBillDate, 
-                    entryDate: systemEntryDate, 
-                    date: systemEntryDate, 
-                    timestamp: systemEntryDate, 
-                    enteredBy: opData.name, 
-                    enteredByRole: opData.role,
-                    enteredByPhone: opData.phone,
-                    status: paymentStatus 
-                });
-
-                const expenseRef = db.collection('companies').doc(activeUserPhone).collection('expenses').doc(); 
-                await expenseRef.set({ 
-                    category: "COGS", amount: grandTotal, 
-                    vendor: `Supplier Bill ${billNum ? '#' + billNum : '(No Bill #)'} (${supplierName})`, 
-                    method: paymentStatus === 'PAID' ? "CASH/BANK" : "UNPAID", 
-                    status: "APPROVED", receiptUrl: imageUrl || null, 
-                    date: new Date().toISOString(), submittedBy: opData.name, isAuto: true 
-                });
-            }
+            const expenseRef = db.collection('companies').doc(activeUserPhone).collection('expenses').doc(); 
+            await expenseRef.set({ 
+                category: "COGS", amount: grandTotal, 
+                vendor: `Supplier Bill ${billNum ? '#' + billNum : '(No Bill #)'} (${supplierName})`, 
+                method: paymentStatus === 'PAID' ? "CASH/BANK" : "UNPAID", 
+                status: "APPROVED", receiptUrl: imageUrl || null, 
+                date: new Date().toISOString(), submittedBy: opData.name, isAuto: true 
+            });
             
             const batch = db.batch();
             for (const item of currentBillItems) {
@@ -1432,37 +1407,35 @@
                 };
                 batch.set(masterRef, masterData, { merge: true });
 
-                if (billMode === 'old_bill_no_stock') {
-                    if (!existingItem) {
-                        const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
-                        batch.set(invRef, { 
-                            ...item, qty: 0, 
-                            department: item.department || "General", category: item.category || "", 
-                            supplierId, billNum: billNum || "N/A", lastUpdated: new Date().toISOString() 
-                        });
+                if (existingItem) {
+                    const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
+                    const oldQty = parseFloat(existingItem.qty) || 0; 
+                    const oldCp = parseFloat(existingItem.costPer) || 0;
+                    const newQty = parseFloat(item.qty); 
+                    const newCp = parseFloat(item.costPer);
+                    
+                    let macCp = newCp;
+                    if(oldQty > 0 && oldCp > 0) { 
+                        macCp = ((oldQty * oldCp) + (newQty * newCp)) / (oldQty + newQty); 
+                    } else if (oldQty <= 0 && newQty > 0) {
+                        macCp = newCp; 
+                    } else if (newQty === 0) {
+                        macCp = oldCp;
                     }
-                } else {
-                    if (existingItem) {
-                        const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
-                        const oldQty = parseFloat(existingItem.qty) || 0; const oldCp = parseFloat(existingItem.costPer) || 0;
-                        const newQty = parseFloat(item.qty); const newCp = parseFloat(item.costPer);
-                        let macCp = newCp;
-                        if(oldQty > 0 && oldCp > 0) { macCp = ((oldQty * oldCp) + (newQty * newCp)) / (oldQty + newQty); }
 
-                        let updateData = { qty: firebase.firestore.FieldValue.increment(newQty), costPer: macCp, gstRate: item.gstRate, lastUpdated: new Date().toISOString() };
-                        if(item.msp > 0) updateData.msp = item.msp; 
-                        if (item.batch) updateData.batch = item.batch;
-                        if (item.expiryDate) { updateData.expiryDate = item.expiryDate; updateData.hasExpiry = true; }
-                        batch.update(invRef, updateData);
-                    } else {
-                        const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
-                        let isSystemBarcode = item.barcode.startsWith("SYS-") || item.barcode.startsWith("PENDING_");
-                        batch.set(invRef, { 
-                            ...item, department: item.department || "General", category: item.category || "", 
-                            supplierId, billNum: billNum || "N/A", hasExpiry: Boolean(item.expiryDate),
-                            isSystemBarcode: isSystemBarcode, lastUpdated: new Date().toISOString() 
-                        });
-                    }
+                    let updateData = { qty: firebase.firestore.FieldValue.increment(newQty), costPer: macCp, gstRate: item.gstRate, lastUpdated: new Date().toISOString() };
+                    if(item.msp > 0) updateData.msp = item.msp; 
+                    if (item.batch) updateData.batch = item.batch;
+                    if (item.expiryDate) { updateData.expiryDate = item.expiryDate; updateData.hasExpiry = true; }
+                    batch.update(invRef, updateData);
+                } else {
+                    const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
+                    let isSystemBarcode = item.barcode.startsWith("SYS-") || item.barcode.startsWith("PENDING_");
+                    batch.set(invRef, { 
+                        ...item, department: item.department || "General", category: item.category || "", 
+                        supplierId, billNum: billNum || "N/A", hasExpiry: Boolean(item.expiryDate),
+                        isSystemBarcode: isSystemBarcode, lastUpdated: new Date().toISOString() 
+                    });
                 }
             }
             await batch.commit(); clearDraft(); alert("Success! Bill Saved Successfully."); window.location.reload();
