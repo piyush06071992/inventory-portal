@@ -411,10 +411,11 @@
     let selectedDept = null;
     let selectedCat = null;
 
-    document.addEventListener('DOMContentLoaded', () => {
+ document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async () => {
             if (!activeUserPhone) return; 
             try { if(assignedBranch && assignedBranch.startsWith('[')) assignedBranch = JSON.parse(assignedBranch); } catch(e){}
+            await loadMasterTaxonomy();
             await loadShopParams(); 
             await loadBranches();
         });
