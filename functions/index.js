@@ -65,13 +65,25 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
   }
 });
 
-// --- 1.5. RAZORPAY WEBHOOK (FIXES MOBILE TAB CRASHES) ---
+// --- 1.5. RAZORPAY WEBHOOK (100% SECURED) ---
 exports.razorpayWebhook = onRequest({ cors: true }, async (req, res) => {
   try {
-    // If you add a secret in Razorpay Dashboard, put it here. Otherwise, you can leave it blank for basic checks.
-    // const secret = "YOUR_WEBHOOK_SECRET_HERE"; 
-    // const signature = req.headers["x-razorpay-signature"];
+    // This MUST exactly match the secret typed in the Razorpay Dashboard
+    const secret = "8262897555Ps$"; 
+    const signature = req.headers["x-razorpay-signature"];
 
+    // 1. Verify the signature to prevent hackers from faking payments
+    const expectedSignature = crypto
+      .createHmac("sha256", secret)
+      .update(JSON.stringify(req.body))
+      .digest("hex");
+
+    if (expectedSignature !== signature) {
+      console.error("HACK ATTEMPT BLOCK: Invalid Webhook Signature");
+      return res.status(400).send("Invalid signature");
+    }
+
+    // 2. Process the verified payment
     if (req.body.event === "payment.captured") {
       const payment = req.body.payload.payment.entity;
       const phone = payment.notes?.phone;
