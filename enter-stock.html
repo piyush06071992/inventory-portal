@@ -23,7 +23,7 @@
     <style>
         :root { --navy: #1e3a8a; --emerald: #10b981; --slate: #f8fafc; --text: #0f172a; --border: #e2e8f0; --primary: #3b82f6; --danger: #ef4444; }
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--text); }
-        .wrapper { padding: 16px; max-width: 800px; margin: auto; padding-bottom: 80px; }
+        .wrapper { padding: 16px; max-width: 850px; margin: auto; padding-bottom: 80px; }
         
         .card { background: white; padding: 20px; border-radius: 16px; margin-bottom: 16px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02);}
         h2 { font-size: 16px; margin: 0 0 15px 0; color: var(--navy); display: flex; align-items: center; gap: 8px; font-weight: 900; text-transform: uppercase;}
@@ -46,10 +46,10 @@
         
         /* 3 Big Buttons Style */
         .entry-method-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
-        .method-card { background: white; border: 2px solid var(--border); border-radius: 14px; padding: 20px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.02);}
+        .method-card { background: white; border: 2px solid var(--border); border-radius: 14px; padding: 25px 15px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.02);}
         .method-card:hover { border-color: var(--primary); transform: translateY(-3px); box-shadow: 0 8px 20px rgba(59,130,246,0.15); }
-        .method-card i { font-size: 32px; }
-        .method-title { font-size: 14px; font-weight: 900; color: var(--navy); }
+        .method-card i { font-size: 36px; }
+        .method-title { font-size: 15px; font-weight: 900; color: var(--navy); }
         .method-desc { font-size: 11px; font-weight: 600; color: #64748b; line-height: 1.3; }
 
         #scanner-container { display: none; margin-bottom: 15px; }
@@ -86,7 +86,7 @@
         /* FULL SCREEN AI TABLE STYLES */
         .modal-card.fullscreen { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; border-radius: 0; padding: 10px; display: flex; flex-direction: column; box-sizing: border-box; }
         .fs-table-wrap { flex-grow: 1; overflow-x: auto; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 8px; background: white; -webkit-overflow-scrolling: touch; }
-        .ai-table { width: 100%; min-width: 750px; border-collapse: collapse; font-size: 13px;}
+        .ai-table { width: 100%; min-width: 850px; border-collapse: collapse; font-size: 13px;}
         .ai-table th { background: var(--navy); color: white; padding: 10px 8px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5;}
         .ai-table td { padding: 4px 6px; border: 1px solid var(--border); vertical-align: middle; }
         .ai-table input, .ai-table textarea { padding: 8px 6px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 13px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy); border-radius:4px;}
@@ -154,12 +154,12 @@
     <!-- MAIN WORKSPACE SCREEN (HIDDEN INITIALLY) -->
     <div id="workspace-container" style="display: none;">
         
-        <button onclick="backToMethods()" style="background: white; border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 800; color: #475569; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 15px;">
+        <button onclick="backToMethods()" style="background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 10px; font-weight: 800; color: #475569; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 15px;">
             <i class="bi bi-arrow-left"></i> Change Entry Method
         </button>
 
-        <!-- 1. GLOBAL BILL DETAILS (Always visible in workspace) -->
-        <div class="card">
+        <!-- 1. GLOBAL BILL DETAILS -->
+        <div class="card" id="global-bill-details-section">
             <h2><i class="bi bi-receipt text-primary"></i> Global Bill Details</h2>
             <div class="grid-2">
                 <div>
@@ -323,19 +323,19 @@
             <p style="font-size: 12px; color: #475569; font-weight: 600; margin-bottom: 15px;">Upload a PDF or snap a Photo. The AI will instantly read items, Cost, GST, and auto-detect the Supplier & Bill Details directly from the paper.</p>
             
             <div class="grid-2">
-                <button class="btn-main btn-purple" onclick="document.getElementById('ai-bill-upload').click()">
-                    <i class="bi bi-file-earmark-pdf-fill"></i> Upload PDF / File
+                <button class="btn-main btn-purple" onclick="document.getElementById('ai-bill-upload-file').click()">
+                    <i class="bi bi-file-earmark-pdf-fill"></i> Upload File / PDF
                 </button>
                 <button class="btn-main btn-outline" style="border-color:#8b5cf6; color:#8b5cf6;" onclick="document.getElementById('ai-bill-upload-cam').click()">
-                    <i class="bi bi-camera-fill"></i> Open Camera
+                    <i class="bi bi-camera-fill"></i> Direct Camera Photo
                 </button>
             </div>
-            <input type="file" id="ai-bill-upload" accept="image/*,application/pdf" style="display:none;" onchange="processAIBill(this)">
+            <input type="file" id="ai-bill-upload-file" accept="image/*,application/pdf" style="display:none;" onchange="processAIBill(this)">
             <input type="file" id="ai-bill-upload-cam" accept="image/*" capture="environment" style="display:none;" onchange="processAIBill(this)">
         </div>
 
-        <!-- 3. CART SUMMARY (Always visible in workspace) -->
-        <div class="card">
+        <!-- 3. CART SUMMARY -->
+        <div class="card" id="bill-summary-section">
             <h2><i class="bi bi-cart-check text-primary"></i> Bill Summary Cart</h2>
             <div id="item-list" style="margin-bottom: 15px;">
                 <p style="text-align: center; color: #94a3b8; font-size: 14px; font-weight: 600; padding: 20px 0;">No items added yet.</p>
@@ -411,7 +411,7 @@
     </div>
 </div>
 
-<!-- FULL SCREEN AI Extraction Modal -->
+<!-- FULL SCREEN AI EXTRACTION REVIEW MODAL (WITH EXCL & INCL TAX BREAKDOWNS) -->
 <div class="modal-overlay" id="ai-table-modal" style="padding: 0;">
     <div class="modal-card fullscreen">
         <button class="modal-close" onclick="document.getElementById('ai-table-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
@@ -419,10 +419,12 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; padding-right:40px; flex-wrap:wrap; gap:6px;">
             <div>
                 <h2 style="font-size: 16px; color: #8b5cf6; margin: 0;"><i class="bi bi-magic"></i> AI Extracted Invoice Review</h2>
-                <span style="font-size: 11px; color: #64748b; font-weight: 700;">Please verify every row before approving.</span>
+                <span style="font-size: 11px; color: #64748b; font-weight: 700;">Verify supplier meta and check off rows before approving.</span>
             </div>
-            <div style="text-align:right;">
-                <h3 style="margin:0; color:var(--navy); font-size:18px; font-weight:900;">Total: <span id="ai-grand-total">₹0.00</span></h3>
+            <div style="text-align:right; display:flex; gap:15px;">
+                <div><span style="font-size:10px; color:#64748b; display:block;">Subtotal (Excl. Tax)</span><strong style="color:var(--navy); font-size:14px;" id="ai-base-subtotal">₹0.00</strong></div>
+                <div><span style="font-size:10px; color:#64748b; display:block;">Total Tax (GST)</span><strong style="color:#0284c7; font-size:14px;" id="ai-tax-subtotal">₹0.00</strong></div>
+                <div><span style="font-size:10px; color:#64748b; display:block;">Grand Total (Incl. Tax)</span><strong style="color:var(--emerald); font-size:16px;" id="ai-grand-total">₹0.00</strong></div>
             </div>
         </div>
 
@@ -441,6 +443,14 @@
                 <div><label style="font-size:9px; margin-bottom:2px;">Date</label><input type="date" id="ai-bill-date" style="margin:0; padding:6px; font-size:12px; border:1px solid #fde68a;"></div>
             </div>
         </div>
+
+        <div style="background:#e0f2fe; padding:6px 10px; border-radius:6px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:11px; color:#0369a1; font-weight:700;"><i class="bi bi-info-circle"></i> Tax Rule: Defaulting to Intra-State (CGST+SGST). Toggle if Interstate:</span>
+            <select id="ai-global-tax-type" style="margin:0; width:auto; border-color:#bae6fd; font-weight:800; color:#0284c7; padding: 4px 8px; font-size:11px;">
+                <option value="split">Intra-State (CGST + SGST)</option>
+                <option value="single">Inter-State (IGST)</option>
+            </select>
+        </div>
         
         <div class="fs-table-wrap">
             <table class="ai-table" id="ai-extracted-table">
@@ -450,10 +460,11 @@
                         <th>Product Name (As on Bill)</th>
                         <th width="65">Qty</th>
                         <th width="75">Unit</th>
-                        <th width="85">Cost/U (₹)</th>
+                        <th width="95">Cost/U (Excl. Tax ₹)</th>
                         <th width="55">GST%</th>
-                        <th width="75">HSN</th>
-                        <th width="90">Total (₹)</th>
+                        <th width="85">Tax Amt (₹)</th>
+                        <th width="70">HSN</th>
+                        <th width="105">Total (Incl. Tax ₹)</th>
                         <th width="35"></th>
                     </tr>
                 </thead>
@@ -539,7 +550,7 @@
         });
     });
 
-    // --- UI WORKSPACE LOGIC ---
+    // --- UI WORKSPACE SWITCHING LOGIC ---
     window.selectMethod = function(method) {
         document.getElementById('method-selector-container').style.display = 'none';
         document.getElementById('workspace-container').style.display = 'block';
@@ -560,12 +571,11 @@
 
     window.backToMethods = function() {
         if(currentBillItems.length > 0) {
-            if(!confirm("Warning: You have items in your cart. Going back won't delete them, but are you sure you want to change methods?")) return;
+            if(!confirm("Warning: You have items in your cart. Changing methods won't delete your cart, but do you want to continue?")) return;
         }
         document.getElementById('method-selector-container').style.display = 'block';
         document.getElementById('workspace-container').style.display = 'none';
     };
-
 
     function checkUnpackAlert() {
         const pendingInCart = currentBillItems.filter(i => i.barcode?.startsWith('PENDING') || !i.msp || parseFloat(i.msp) === 0);
@@ -646,7 +656,7 @@
                 currentBillItems = draft.items; 
                 renderCart(); 
                 document.getElementById('draft-indicator').style.display = 'inline-flex'; 
-                selectMethod('manual'); // Auto open workspace if items exist
+                selectMethod('manual'); 
             }
         }
         checkUnpackAlert();
@@ -746,8 +756,6 @@
         document.getElementById('sel-barcode').value = item.barcode; document.getElementById('sel-unit').value = item.unit || "PCS"; document.getElementById('sel-hsn').value = item.hsnCode || "";
         
         document.getElementById('qty').value = ""; 
-        
-        // AUTO FETCH LAST CP
         document.getElementById('cost-per').value = item.costPer || ""; 
         document.getElementById('total-cost').value = "";
         document.getElementById('msp').value = item.msp || ""; 
@@ -755,7 +763,6 @@
         document.getElementById('expiry-date').value = ""; 
         document.getElementById('batch-num').value = ""; 
 
-        // Auto Select Preferred Supplier if found
         if (item.supplierId) {
             const supSelect = document.getElementById('supplier-select');
             if ([...supSelect.options].some(o => o.value === item.supplierId)) { supSelect.value = item.supplierId; autoSaveDraft(); }
@@ -905,10 +912,9 @@
                 const sheetName = workbook.SheetNames[0];
                 const sheet = workbook.Sheets[sheetName];
                 
-                // Read Meta Details (Smart resolve typed vs cell ref)
                 const resolveMeta = (inputVal) => {
                     if(!inputVal) return "";
-                    const isCellRef = /^[a-zA-Z]{1,3}[0-9]{1,5}$/.test(inputVal); // Regex for valid Excel cells
+                    const isCellRef = /^[a-zA-Z]{1,3}[0-9]{1,5}$/.test(inputVal);
                     if(isCellRef && sheet[inputVal.toUpperCase()]) return String(sheet[inputVal.toUpperCase()].v).trim();
                     if(isCellRef && !sheet[inputVal.toUpperCase()]) return ""; 
                     return inputVal; 
@@ -933,7 +939,6 @@
                 }
                 if (invVal) document.getElementById('bill-num').value = invVal;
                 
-                // Read Table Range
                 const startRow = parseInt(document.getElementById('ex-start-row').value) || 2;
                 const colName = document.getElementById('ex-col-name').value.trim().toUpperCase() || 'A';
                 const colBar = document.getElementById('ex-col-bar').value.trim().toUpperCase();
@@ -951,7 +956,7 @@
 
                 for(let R = startRow - 1; R <= range.e.r; ++R) {
                     const nameCell = sheet[colName + (R+1)];
-                    if (!nameCell || !nameCell.v) continue; // Skip empty rows
+                    if (!nameCell || !nameCell.v) continue;
 
                     const nameVal = String(nameCell.v).trim().toUpperCase();
                     const barcodeVal = (colBar && sheet[colBar + (R+1)]) ? String(sheet[colBar + (R+1)].v).trim() : `PENDING_${Date.now()}_${R}`;
@@ -978,7 +983,7 @@
                         costPer: cpVal, 
                         totalCost: cpVal * qtyVal, 
                         gstRate: gstVal, 
-                        gstType: 'single', // Default assumption
+                        gstType: 'single',
                         msp: mrpVal > 0 ? mrpVal : (existing ? existing.msp : 0),
                         batch: batchVal,
                         expiryDate: expVal
@@ -989,7 +994,6 @@
                 if (addedCount > 0) {
                     renderCart(); autoSaveDraft();
                     alert(`✅ Successfully imported ${addedCount} items from Excel.`);
-                    document.getElementById('excel-modal').style.display = 'none';
                 } else {
                     alert("No valid rows found. Check your Start Row and Column mappings.");
                 }
@@ -1011,7 +1015,6 @@
         let allRowsChecked = true;
         rows.forEach(chk => {
             if (!chk.checked) allRowsChecked = false;
-            // Visual feedback for row
             const tr = chk.closest('tr');
             if (chk.checked) tr.classList.add('row-verified'); else tr.classList.remove('row-verified');
         });
@@ -1026,13 +1029,75 @@
         }
     };
 
+    window.calcAiRow = function(input) {
+        const tr = input.closest('tr');
+        const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
+        const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0; // Excl. Tax
+        const gstRate = parseFloat(tr.querySelector('.ai-gst').value) || 0;
+        
+        const baseTotal = qty * costPer;
+        const taxAmt = baseTotal * (gstRate / 100);
+        const lineTotal = baseTotal + taxAmt;
+        
+        tr.querySelector('.ai-tax-amt').value = taxAmt.toFixed(2);
+        tr.querySelector('.ai-total').value = lineTotal.toFixed(2);
+        updateAiGrandTotal();
+    };
+
+    window.calcAiRowTotal = function(input) {
+        const tr = input.closest('tr');
+        const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
+        const lineTotal = parseFloat(tr.querySelector('.ai-total').value) || 0; // Incl. Tax
+        const gstRate = parseFloat(tr.querySelector('.ai-gst').value) || 0;
+        
+        if (qty > 0) {
+            const baseTotal = lineTotal / (1 + (gstRate / 100));
+            const costPer = baseTotal / qty;
+            const taxAmt = lineTotal - baseTotal;
+            
+            tr.querySelector('.ai-cost').value = costPer.toFixed(2);
+            tr.querySelector('.ai-tax-amt').value = taxAmt.toFixed(2);
+        }
+        updateAiGrandTotal();
+    };
+
+    window.updateAiGrandTotal = function() {
+        let baseSum = 0;
+        let taxSum = 0;
+        let grandSum = 0;
+        
+        document.querySelectorAll('#ai-table-body tr').forEach(tr => {
+            const qty = parseFloat(tr.querySelector('.ai-qty')?.value) || 0;
+            const cost = parseFloat(tr.querySelector('.ai-cost')?.value) || 0;
+            const gst = parseFloat(tr.querySelector('.ai-gst')?.value) || 0;
+            
+            const lineBase = qty * cost;
+            const lineTax = lineBase * (gst / 100);
+            const lineTotal = lineBase + lineTax;
+            
+            baseSum += lineBase;
+            taxSum += lineTax;
+            grandSum += lineTotal;
+        });
+        
+        document.getElementById('ai-base-subtotal').innerText = `₹${baseSum.toFixed(2)}`;
+        document.getElementById('ai-tax-subtotal').innerText = `₹${taxSum.toFixed(2)}`;
+        document.getElementById('ai-grand-total').innerText = `₹${grandSum.toFixed(2)}`;
+    };
+
     function renderAiTable(dataArray) {
         const tbody = document.getElementById('ai-table-body');
-        tbody.innerHTML = ""; let grandTotal = 0;
+        tbody.innerHTML = ""; 
         dataArray.forEach((item, index) => {
-            grandTotal += item.total;
             const existingMatch = globalProductCatalog.find(p => p.name.toUpperCase().trim() === item.name.toUpperCase().trim());
             const resolvedUnit = existingMatch ? (existingMatch.unit || "") : (item.unit ? item.unit.toUpperCase().trim() : "");
+            
+            const qty = item.qty || 1;
+            const costExcl = item.costPer || 0;
+            const gst = item.gstRate || 0;
+            const baseTotal = qty * costExcl;
+            const taxAmt = baseTotal * (gst / 100);
+            const lineTotal = item.total || (baseTotal + taxAmt);
 
             const tr = document.createElement('tr');
             tr.dataset.aiMrp = item.mrp || 0;
@@ -1048,20 +1113,19 @@
                         <input type="text" class="ai-expiry" placeholder="Exp (MM/YY)" value="${item.expiry || ''}" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
                     </div>
                 </td>
-                <td><input type="number" class="ai-qty" value="${item.qty}" oninput="calcAiRow(this)" step="any"></td>
+                <td><input type="number" class="ai-qty" value="${qty}" oninput="calcAiRow(this)" step="any"></td>
                 <td><input type="text" class="ai-unit" list="unit-options" value="${resolvedUnit}" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
-                <td><input type="number" class="ai-cost" value="${item.costPer}" oninput="calcAiRow(this)" step="any"></td>
-                <td><input type="number" class="ai-gst" value="${item.gstRate}"></td>
-                <td><input type="text" class="ai-hsn" value="${item.hsn}"></td>
-                <td><input type="number" class="ai-total" value="${item.total}" oninput="calcAiRowTotal(this)" step="any"></td>
+                <td><input type="number" class="ai-cost" value="${costExcl.toFixed(2)}" oninput="calcAiRow(this)" step="any"></td>
+                <td><input type="number" class="ai-gst" value="${gst}" oninput="calcAiRow(this)"></td>
+                <td><input type="number" class="ai-tax-amt" value="${taxAmt.toFixed(2)}" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
+                <td><input type="text" class="ai-hsn" value="${item.hsn || ''}"></td>
+                <td><input type="number" class="ai-total" value="${lineTotal.toFixed(2)}" oninput="calcAiRowTotal(this)" step="any" style="font-weight:800; color:var(--emerald);"></td>
                 <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal(); checkAiVerification();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
             `;
             tbody.appendChild(tr);
-            setTimeout(() => { const ta = tr.querySelector('textarea.ai-name'); if(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight) + 'px'; } }, 10);
         });
-        document.getElementById('ai-grand-total').innerText = `₹${grandTotal.toFixed(2)}`;
         
-        // Reset verify states
+        updateAiGrandTotal();
         document.getElementById('meta-verify-chk').checked = false;
         checkAiVerification();
         document.getElementById('ai-table-modal').style.display = 'flex';
@@ -1147,34 +1211,14 @@
             <td><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)" step="any"></td>
             <td><input type="text" class="ai-unit" list="unit-options" value="" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
             <td><input type="number" class="ai-cost" value="0" oninput="calcAiRow(this)" step="any"></td>
-            <td><input type="number" class="ai-gst" value="0"></td>
+            <td><input type="number" class="ai-gst" value="0" oninput="calcAiRow(this)"></td>
+            <td><input type="number" class="ai-tax-amt" value="0.00" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
             <td><input type="text" class="ai-hsn" value=""></td>
-            <td><input type="number" class="ai-total" value="0" oninput="calcAiRowTotal(this)" step="any"></td>
+            <td><input type="number" class="ai-total" value="0" oninput="calcAiRowTotal(this)" step="any" style="font-weight:800; color:var(--emerald);"></td>
             <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal(); checkAiVerification();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
         `;
         tbody.appendChild(tr);
         checkAiVerification();
-    };
-
-    window.calcAiRow = function(input) {
-        const tr = input.closest('tr');
-        const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
-        const cost = parseFloat(tr.querySelector('.ai-cost').value) || 0;
-        tr.querySelector('.ai-total').value = (qty * cost).toFixed(2);
-        updateAiGrandTotal();
-    };
-
-    window.calcAiRowTotal = function(input) {
-        const tr = input.closest('tr');
-        const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
-        const total = parseFloat(tr.querySelector('.ai-total').value) || 0;
-        if(qty > 0) tr.querySelector('.ai-cost').value = (total / qty).toFixed(2);
-        updateAiGrandTotal();
-    };
-
-    window.updateAiGrandTotal = function() {
-        let gt = 0; document.querySelectorAll('.ai-total').forEach(inp => gt += (parseFloat(inp.value) || 0));
-        document.getElementById('ai-grand-total').innerText = `₹${gt.toFixed(2)}`;
     };
 
     window.approveAiBill = function() {
@@ -1187,6 +1231,9 @@
         const verifiedSupPhone = document.getElementById('ai-sup-phone').value.trim();
         const verifiedBillNum = document.getElementById('ai-bill-num').value.trim();
         const verifiedBillDate = document.getElementById('ai-bill-date').value;
+
+        // Ensure Workspace is active so cart is displayed
+        selectMethod('ai');
 
         document.getElementById('bill-num').value = verifiedBillNum;
         if (verifiedBillDate) document.getElementById('bill-date').value = verifiedBillDate;
@@ -1214,8 +1261,8 @@
             const name = tr.querySelector('.ai-name').value.trim();
             const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
             const unit = tr.querySelector('.ai-unit').value.trim().toUpperCase() || "PCS";
-            const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0;
-            const total = parseFloat(tr.querySelector('.ai-total').value) || 0;
+            const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0; // Excl. Tax
+            const total = parseFloat(tr.querySelector('.ai-total').value) || 0;  // Incl. Tax
             const gst = parseFloat(tr.querySelector('.ai-gst').value) || 0;
             const hsn = tr.querySelector('.ai-hsn').value.trim();
             const aiMrp = parseFloat(tr.dataset.aiMrp) || 0;
@@ -1296,7 +1343,6 @@
             const printedBillDate = document.getElementById('bill-date').value || new Date().toISOString().split('T')[0]; 
             const systemEntryDate = new Date().toISOString(); 
             
-            // OPERATOR AUDIT TRAIL DATA
             const opData = getOperatorData();
 
             if (supplierId && billMode === 'regular') {
