@@ -165,18 +165,18 @@
         </div>
     </div>
 
-    <!-- MAIN SEARCH & VIEW TOGGLES -->
+ <!-- MAIN SEARCH & VIEW TOGGLES -->
     <div style="padding: 0 10px; margin-bottom: 20px;">
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: white; padding: 10px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
-            <div style="flex: 1; min-width: 250px; position: relative;">
+            <div style="flex: 1 1 100%; min-width: 200px; position: relative;">
                 <i class="bi bi-search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-light); font-size:16px;"></i>
-                <input type="text" id="search-input" class="filter-input" placeholder="Deep Search Name, Barcode, Size..." oninput="renderInventory()" style="width:100%; padding-left:40px; border:none; background:#f8fafc; font-size:15px;">
+                <input type="text" id="search-input" class="filter-input" placeholder="Deep Search Name, Barcode, Size..." oninput="renderInventory()" style="width:100%; padding-left:40px; border:none; background:#f8fafc; font-size:15px; box-sizing: border-box;">
             </div>
-            <div style="display: flex; gap: 8px;">
-                <button class="btn-action" onclick="toggleViewMode()" id="view-mode-btn" style="background:#e0f2fe; color:#0284c7; border-color:#bae6fd;">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; justify-content: flex-end;">
+                <button class="btn-action" onclick="toggleViewMode()" id="view-mode-btn" style="background:#e0f2fe; color:#0284c7; border-color:#bae6fd; flex: 1 1 auto; white-space: nowrap;">
                     <i class="bi bi-table"></i> Table View
                 </button>
-                <button class="btn-action" onclick="exportToExcel()" style="background:#dcfce7; color:#166534; border-color:#bbf7d0;">
+                <button class="btn-action" onclick="exportToExcel()" style="background:#dcfce7; color:#166534; border-color:#bbf7d0; flex: 1 1 auto; white-space: nowrap;">
                     <i class="bi bi-file-earmark-excel-fill"></i> Download
                 </button>
             </div>
@@ -633,8 +633,13 @@
             html += '</div>';
             container.innerHTML = html;
         } 
-        else if (currentFolderView === 'categories') {
-            const cats = [...new Set(rawInventory.filter(i => (i.department || 'General') === selectedDept).map(i => i.category || 'General'))].sort();
+      else if (currentFolderView === 'categories') {
+            // Pull categories from Global Master DB + Local Inventory
+            const allTaxonomy = getCombinedTaxonomy();
+            const masterCats = allTaxonomy.filter(i => i.dept === selectedDept).map(i => i.cat).filter(Boolean);
+            const inventoryCats = rawInventory.filter(i => (i.department || 'General') === selectedDept).map(i => i.category || 'General');
+            const cats = [...new Set([...masterCats, ...inventoryCats])].sort();
+            
             let html = '<div class="folder-grid">';
             html += `
                 <div class="folder-card back-card" onclick="goBackFolder('departments')">
@@ -924,13 +929,14 @@
 
     function closeBlueprintModal() { stopBlueprintScanner(); document.getElementById('blueprint-modal').style.display = 'none'; editingBlueprintId = null; }
 
-    window.handleDropdownChange = function(level) {
+  window.handleDropdownChange = function(level) {
         if (level === 'dept') {
             const dept = document.getElementById('bp-dept').value;
             const catSelect = document.getElementById('bp-cat');
             catSelect.innerHTML = '<option value="">Select Category...</option><option value="ADD_NEW" style="color:var(--primary); font-weight:bold;">+ Add New Category</option>';
             if(dept && dept !== 'ADD_NEW') {
-                const uniqueCats = [...new Set(rawInventory.filter(i => i.department === dept).map(i => i.category).filter(Boolean))].sort();
+                const allTaxonomy = getCombinedTaxonomy();
+                const uniqueCats = [...new Set(allTaxonomy.filter(i => i.dept === dept).map(i => i.cat).filter(Boolean))].sort();
                 uniqueCats.forEach(c => { catSelect.innerHTML += `<option value="${c}">${c}</option>`; });
             }
         }
@@ -1135,7 +1141,57 @@
     };
     window.syncMrpToMsp = function() {};
     window.updateUnitLabels = function(val) {};
-    window.checkIfItemChanged = function() {};
+window.checkIfItemChanged = function() {};
+    
+    window.addNewParameterUI = function() {
+        const key = prompt("Enter Custom Attribute Name (e.g. SIZE, COLOR, MATERIAL, BRAND):");
+        if (!key) return;
+        const cleanKey = key.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+        
+        const container = document.getElementById('bp-dynamic-params');
+        container.style.display = 'block';
+        
+        let grid = document.getElementById('params-grid');
+        if(!grid) {
+            container.innerHTML = '<div class="resp-grid-3" id="params-grid"></div>';
+            grid = document.getElementById('params-grid');
+        }
+        
+        if(document.getElementById(`bp-param-${cleanKey}`)) return alert("Attribute already exists!");
+
+        grid.innerHTML += `
+            <div id="param-group-${cleanKey}">
+                <label>${key}</label>
+                <div style="display:flex; gap:4px;">
+                    <input type="text" class="modal-input bp-param-val" data-key="${cleanKey}" placeholder="Value" style="margin:0;" oninput="checkIfItemChanged()">
+                    <button onclick="this.parentElement.parentElement.remove(); checkIfItemChanged();" style="background:#fee2e2; border:1px solid #fecaca; color:#dc2626; border-radius:8px; padding:0 10px; cursor:pointer;"><i class="bi bi-trash"></i></button>
+                </div>
+            </div>
+        `;
+    };
+
+    window.addComboItemRow = function(targetDocId = "", qty = 1) {
+        const container = document.getElementById('combo-items-list');
+        const div = document.createElement('div');
+        div.className = "combo-row";
+        
+        let selectHtml = `<select class="modal-input combo-select" style="margin:0; flex:1;" onchange="checkIfItemChanged()"><option value="">Select Item from Inventory...</option>`;
+        rawInventory.forEach(i => {
+            selectHtml += `<option value="${i.docId}" ${i.docId === targetDocId ? 'selected' : ''}>${i.name} (Stk: ${i.qty})</option>`;
+        });
+        selectHtml += `</select>`;
+
+        div.innerHTML = `
+            ${selectHtml}
+            <input type="number" class="modal-input combo-qty" value="${qty}" style="margin:0; width:80px;" title="Qty required for 1 Combo" oninput="checkIfItemChanged()">
+            <button onclick="this.parentElement.remove(); checkIfItemChanged();" style="background:transparent; border:none; color:var(--danger); font-size:18px; cursor:pointer;"><i class="bi bi-x-circle-fill"></i></button>
+        `;
+        container.appendChild(div);
+    };
+
+    window.getCombinedTaxonomy = function() {
+        return [...masterTaxonomyList, ...localShopTaxonomy];
+    };
     
     // --- MANAGE BUTTON DROPDOWN FIX ---
     window.toggleActionMenu = function(event, docId) {
