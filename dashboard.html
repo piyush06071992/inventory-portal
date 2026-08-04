@@ -125,9 +125,15 @@
                style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); transition: 0.2s;">
                <i class="bi bi-credit-card-fill"></i> PAY MONTHLY (<span id="lbl-monthly-amt">₹700</span>)
             </button>
+            
+            <!-- PAY ADVANCE BUTTON (Sleek Sky Blue - Shows only when active) -->
+            <button onclick="initiateRazorpayPayment('monthly')" id="btn-pay-advance" class="btn-pay-rent"
+               style="background: linear-gradient(135deg, #0284c7, #0369a1); color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; border: none; cursor: pointer; display: none; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3); transition: 0.2s;">
+               <i class="bi bi-calendar-plus-fill"></i> PAY ADVANCE (<span id="lbl-advance-amt">₹700</span>)
+            </button>
 
-            <!-- PAY ANNUAL BUTTON (Sleek Indigo) -->
-            <button onclick="initiateRazorpayPayment('annual')" id="btn-pay-annual" class="btn-pay-rent"
+            <!-- PAY ANNUAL BUTTON (Sleek Indigo - Intercepted with Coming Soon Alert) -->
+            <button onclick="showComingSoon()" id="btn-pay-annual" class="btn-pay-rent"
                style="background: linear-gradient(135deg, #6366f1, #4338ca); color: white; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 900; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); transition: 0.2s;">
                <i class="bi bi-star-fill"></i> PAY ANNUAL (<span id="lbl-annual-amt">₹8,000</span>)
             </button>
@@ -197,8 +203,8 @@
             <i class="bi bi-credit-card-fill"></i> Pay Monthly Subscription (<span id="modal-lbl-monthly">₹700</span>)
         </button>
 
-        <!-- LOCK MODAL ANNUAL BUTTON -->
-        <button onclick="initiateRazorpayPayment('annual')" id="btn-lock-pay-annual" class="btn-pay-rent"
+        <!-- LOCK MODAL ANNUAL BUTTON (Intercepted with Coming Soon Alert) -->
+        <button onclick="showComingSoon()" id="btn-lock-pay-annual" class="btn-pay-rent"
            style="display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #6366f1, #4338ca); color: white; width: 100%; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 900; border: none; cursor: pointer; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3); text-transform: uppercase;">
             <i class="bi bi-star-fill"></i> Pay Annual Subscription (<span id="modal-lbl-annual">₹8,000</span>)
         </button>
@@ -290,6 +296,12 @@
 
     function openModal(id) { document.getElementById(id).style.display = 'flex'; }
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    
+    // Alert for disabled Annual Plan buttons
+    function showComingSoon() {
+        alert("🚀 Annual Subscriptions are coming soon! Please use the Monthly plan or Advance Monthly option for now.");
+    }
+
     function showLockAlert() { 
         if (cachedLockReason) {
             document.getElementById('lock-reason-text').innerText = `Your account has been locked. Reason: "${cachedLockReason}". Please contact support.`;
@@ -348,6 +360,7 @@
                         let baseDate = now;
                         if (cachedShopData?.licenseEndsAt) {
                             const currentExpiry = new Date(cachedShopData.licenseEndsAt);
+                            // MAGIC HAPPENS HERE: If they pay advance, 30 days are ADDED to their existing future date!
                             if (currentExpiry > now) {
                                 baseDate = currentExpiry;
                             }
@@ -372,7 +385,6 @@
                         
                         closeModal('lock-warning-modal');
                         closeModal('upi-modal');
-                        // Do NOT reload the page here. The onSnapshot listener will handle the UI update silently.
                         
                     } catch (err) {
                         console.error("Database update failed:", err);
@@ -417,6 +429,9 @@
         
         const btnAnnual = document.getElementById('btn-pay-annual');
         if(btnAnnual) { btnAnnual.innerHTML = `<i class="bi bi-star-fill"></i> PAY ANNUAL (₹${liveAnnual})`; btnAnnual.disabled = false; }
+        
+        const advanceBtn = document.getElementById('btn-pay-advance');
+        if(advanceBtn) { advanceBtn.innerHTML = `<i class="bi bi-calendar-plus-fill"></i> PAY ADVANCE (₹${liveMonthly})`; advanceBtn.disabled = false; }
 
         const lockMonthly = document.getElementById('btn-lock-pay-monthly');
         if(lockMonthly) { lockMonthly.innerHTML = `<i class="bi bi-credit-card-fill"></i> Pay Monthly Subscription (₹${liveMonthly})`; lockMonthly.disabled = false; }
@@ -681,7 +696,6 @@
                 msg.innerText = "SUCCESS! 7-Day Grace Period Activated & Proof Sent.";
                 setTimeout(() => {
                     closeModal('upi-modal');
-                    // Removed window.location.reload()
                 }, 2000);
             } catch (err) {
                 console.error(err);
@@ -732,11 +746,11 @@
         const dateText = document.getElementById('lic-date-text');
         const monthlyBtn = document.getElementById('btn-pay-monthly');
         const annualBtn = document.getElementById('btn-pay-annual');
+        const advanceBtn = document.getElementById('btn-pay-advance');
         const receiptBtn = document.getElementById('btn-download-receipt');
         
         cachedLockReason = lockReason || "";
         
-        // Fetch universal global pricing and apply shop-specific overrides
         let liveMonthly = 700;
         let liveAnnual = 8000;
 
@@ -758,13 +772,14 @@
         window.globalLiveMonthly = liveMonthly;
         window.globalLiveAnnual = liveAnnual;
 
-        document.getElementById('lbl-monthly-amt').innerText = `₹${liveMonthly}`;
-        document.getElementById('lbl-annual-amt').innerText = `₹${liveAnnual}`;
-        document.getElementById('modal-lbl-monthly').innerText = `₹${liveMonthly}`;
-        document.getElementById('modal-lbl-annual').innerText = `₹${liveAnnual}`;
+        if (document.getElementById('lbl-monthly-amt')) document.getElementById('lbl-monthly-amt').innerText = `₹${liveMonthly}`;
+        if (document.getElementById('lbl-annual-amt')) document.getElementById('lbl-annual-amt').innerText = `₹${liveAnnual}`;
+        if (document.getElementById('lbl-advance-amt')) document.getElementById('lbl-advance-amt').innerText = `₹${liveMonthly}`;
+        if (document.getElementById('modal-lbl-monthly')) document.getElementById('modal-lbl-monthly').innerText = `₹${liveMonthly}`;
+        if (document.getElementById('modal-lbl-annual')) document.getElementById('modal-lbl-annual').innerText = `₹${liveAnnual}`;
 
         const waBtn = document.getElementById('btn-wa-support');
-        waBtn.href = `https://wa.me/918278752771?text=` + encodeURIComponent(`Hello Support, I need assistance for shop: "${shopName}".`);
+        if (waBtn) waBtn.href = `https://wa.me/918278752771?text=` + encodeURIComponent(`Hello Support, I need assistance for shop: "${shopName}".`);
 
         const now = new Date();
         const isPaid = (paymentStatus === "PAID_ANNUAL" || paymentStatus === "PAID" || paymentStatus === "PAID_MONTHLY");
@@ -795,6 +810,7 @@
             dateText.innerText = "Status: Locked";
             monthlyBtn.style.display = "flex";
             annualBtn.style.display = "flex";
+            if (advanceBtn) advanceBtn.style.display = "none";
             renderDashboard(true);
             showLockAlert();
             return;
@@ -802,12 +818,17 @@
 
         if (isPaid && !isLocked) {
             const formattedDate = new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            
+            // Dynamic Active Plan Days Remaining Counter
+            const diffDaysActive = Math.ceil((new Date(licenseEndsAtStr) - now) / (1000 * 60 * 60 * 24));
+
             banner.className = "license-banner lic-active";
             icon.className = "bi bi-shield-check";
-            statusText.innerText = "⚡ Active Plan • Workspace Unlocked";
+            statusText.innerText = `⚡ Active Plan • ${diffDaysActive} Days Left`;
             dateText.innerText = `Valid until: ${formattedDate}`;
             monthlyBtn.style.display = "none";
             annualBtn.style.display = "none";
+            if (advanceBtn) advanceBtn.style.display = "flex"; // Activate Advance button
             renderDashboard(false);
             return;
         }
@@ -819,6 +840,7 @@
             dateText.innerText = licenseEndsAtStr ? `Expires: ${new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}` : "";
             monthlyBtn.style.display = "flex";
             annualBtn.style.display = "flex";
+            if (advanceBtn) advanceBtn.style.display = "none";
             renderDashboard(false);
             return;
         }
@@ -830,6 +852,7 @@
             dateText.innerText = "Status: Expired";
             monthlyBtn.style.display = "flex";
             annualBtn.style.display = "flex";
+            if (advanceBtn) advanceBtn.style.display = "none";
             renderDashboard(true);
             return;
         } else if (licenseEndsAtStr) {
@@ -839,6 +862,7 @@
             dateText.innerText = `Valid until: ${new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}`;
             monthlyBtn.style.display = "flex";
             annualBtn.style.display = "flex";
+            if (advanceBtn) advanceBtn.style.display = "none";
             renderDashboard(false);
         }
     }
@@ -852,8 +876,6 @@
         renderDashboard(true);
         const db = firebase.firestore();
         
-        // This onSnapshot perfectly replaces the old .get() method and the glitchy visibilitychange listener.
-        // It seamlessly, silently auto-updates the UI the moment a payment hits the database.
         db.collection('companies').doc(activeUserPhone).onSnapshot((doc) => {
             let sName = "MY SHOP DASHBOARD";
             let licEnds = null;
