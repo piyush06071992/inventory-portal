@@ -132,7 +132,6 @@ exports.extractBill = onCall(async (request) => {
         const data = request.data;
         const base64Image = data.image;
         const mimeType = data.mimeType;
-        const taxonomyContext = data.taxonomyContext || "No taxonomy provided.";
         
         const apiKey = "AQ.Ab8RN6KlOyoyiT1gxA-zvFoB8x_AlPM2iF25kqCiShNEL6guiQ"; 
 
@@ -148,12 +147,6 @@ CRITICAL RULES:
 3. COST PRICE EXCLUDING TAX: Check if the printed rate includes GST. Always output "costPer" as the BASE COST (Excluding GST). If the rate on the bill includes GST, you must mathematically remove the tax component to calculate the base costPer.
 4. Extract the "MRP" (Maximum Retail Price) if it is printed anywhere on the row. If not found, output 0.
 5. BATCH & EXPIRY: Look for item-level batch numbers, lot numbers, or expiry dates (often formatted as MM/YY, MM/YYYY, or DD/MM/YYYY) on each line row. If present, extract them as strings. If not found, output null or "".
-6. TAXONOMY MATCHING: I am providing you with my store's existing Taxonomy Dictionary. You MUST categorize each item by picking the best matching Department and Category from this list. 
-   - If nothing matches perfectly, you MUST output "" (an empty string). 
-   - DO NOT use "General" and DO NOT invent new categories.
-
-EXISTING STORE TAXONOMY:
-${taxonomyContext}
 
 Extract the details into this exact JSON structure. Do NOT include any markdown, backticks, or extra text. Return ONLY the JSON object.
 
@@ -172,13 +165,13 @@ Extract the details into this exact JSON structure. Do NOT include any markdown,
             "gstRate": number, 
             "hsn": "string", 
             "total": number,
-            "department": "Matched from Taxonomy or empty string",
-            "category": "Matched from Taxonomy or empty string"
+            "department": "",
+            "category": ""
         }
     ]
 }`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
