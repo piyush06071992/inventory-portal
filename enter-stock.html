@@ -1442,7 +1442,7 @@
         } catch (e) { console.error(e); alert("Database Error: " + e.message); btn.innerHTML = "SAVE COMPLETE BILL"; btn.disabled = false; }
     }
 
-    // --- VIEW HISTORY MODAL ---
+  // --- VIEW HISTORY MODAL ---
     async function openHistoryModal() {
         const container = document.getElementById('history-list-container');
         container.innerHTML = '<p style="text-align:center; font-weight:700; color:#94a3b8;"><i class="bi bi-hourglass-split"></i> Loading history...</p>';
@@ -1450,9 +1450,11 @@
 
         try {
             const db = firebase.firestore();
-            const snap = await db.collectionGroup('transactions')
-                                 .where('type', '==', 'Purchase')
-                                 .orderBy('timestamp', 'desc')
+            
+            // SECURITY FIX: Query local expenses instead of global collectionGroup
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('expenses')
+                                 .where('category', '==', 'COGS')
+                                 .orderBy('date', 'desc')
                                  .limit(20)
                                  .get();
             
@@ -1464,23 +1466,27 @@
             container.innerHTML = '';
             snap.forEach(doc => {
                 const txn = doc.data();
-                const dObj = new Date(txn.timestamp);
+                const dObj = new Date(txn.date);
                 const dateStr = dObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
                 
                 container.innerHTML += `
-                    <div style="background: #f8fafc; border: 1px solid var(--border); padding: 12px; border-radius: 12px;">
-                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                            <strong style="color:var(--navy); font-size:14px;">Bill #${txn.billNum || 'N/A'}</strong>
-                            <span style="font-weight:900; color:var(--emerald);">₹${txn.amount.toLocaleString('en-IN')}</span>
+                    <div style="background: #f8fafc; border: 1px solid var(--border); padding: 12px; border-radius: 12px; margin-bottom: 8px;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:4px; gap:10px;">
+                            <strong style="color:var(--navy); font-size:13px; line-height:1.3;">${txn.vendor || 'Stock Purchase'}</strong>
+                            <span style="font-weight:900; color:var(--emerald); font-size:14px;">₹${txn.amount.toLocaleString('en-IN')}</span>
                         </div>
                         <div style="font-size:11px; color:#64748b; margin-bottom:6px;"><i class="bi bi-calendar"></i> ${dateStr}</div>
-                        <div style="font-size:11px; color:#475569; font-weight:700;"><i class="bi bi-person-fill"></i> Entered By: ${txn.enteredBy || 'Admin'}</div>
+                        <div style="font-size:11px; color:#475569; font-weight:700;"><i class="bi bi-person-fill"></i> Entered By: ${txn.submittedBy || 'Admin'}</div>
                     </div>`;
             });
 
         } catch (error) {
             console.error("Error fetching history", error);
-            container.innerHTML = `<p style="color:var(--danger); font-size:12px;">Error loading history. Database indexes may be building.</p>`;
+            if (error.message.includes("requires an index")) {
+                container.innerHTML = `<p style="color:var(--danger); font-size:13px; text-align:center; font-weight:700;">Almost there!<br><br>Please check the Console (F12) and click the link to build the final safe index.</p>`;
+            } else {
+                container.innerHTML = `<p style="color:var(--danger); font-size:12px; text-align:center;">Error loading history: ${error.message}</p>`;
+            }
         }
     }
 
