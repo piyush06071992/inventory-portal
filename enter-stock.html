@@ -110,7 +110,7 @@
 </datalist>
 
 <div class="wrapper">
-    <!-- HEADER -->
+    <!-- TOP GLOBAL HEADER -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
         <div style="display: flex; align-items: center;">
             <h1 style="font-size: 20px; color: var(--navy); margin: 0; font-weight: 900;"><i class="bi bi-box-arrow-in-down"></i> Enter Stock</h1>
@@ -126,223 +126,249 @@
         </div>
     </div>
 
-   <!-- GLOBAL BILL DETAILS -->
-    <div class="card" id="global-bill-details-section" style="display: none;">
-        <h2><i class="bi bi-receipt text-primary"></i> Global Bill Details</h2>
-        <div class="grid-2">
-            <div>
-                <label>Branch</label>
-                <select id="branch-select" onchange="loadProductCatalog(); autoSaveDraft();"><option value="">Loading...</option></select>
+    <!-- METHOD SELECTION SCREEN (VISIBLE INITIALLY) -->
+    <div id="method-selector-container">
+        <h2 style="font-size: 14px; margin: 10px 0 15px 0; color: #64748b;"><i class="bi bi-cursor-fill"></i> Select Data Entry Method</h2>
+        <div class="entry-method-grid">
+            <!-- Manual -->
+            <div class="method-card" onclick="selectMethod('manual')">
+                <i class="bi bi-upc-scan" style="color: var(--primary);"></i>
+                <div class="method-title">Manual / Barcode Scan</div>
+                <div class="method-desc">Search or scan items one by one. Best for small intakes or opening stock.</div>
             </div>
-            <div>
-                <label>Supplier *</label>
-                <select id="supplier-select" onchange="handleSupplierDropdown(); autoSaveDraft();">
-                    <option value="">Loading...</option>
-                </select>
+            <!-- Excel -->
+            <div class="method-card" onclick="selectMethod('excel')">
+                <i class="bi bi-file-earmark-spreadsheet-fill" style="color: var(--emerald);"></i>
+                <div class="method-title">Excel / CSV Import</div>
+                <div class="method-desc">Map columns and import vendor spreadsheets locally (Zero AI Cost).</div>
             </div>
-        </div>
-        <div class="grid-3" style="margin-bottom: 5px;">
-            <div><label>Bill Number</label><input type="text" id="bill-num" placeholder="e.g. INV-204" style="margin-bottom:0;" onchange="autoSaveDraft()"></div>
-            <div><label>Printed Bill Date *</label><input type="date" id="bill-date" style="margin-bottom:0; color:#0f172a;" onchange="autoSaveDraft()"></div>
-            <div><label>Bill Photo (Archived)</label><input type="file" id="bill-image" accept="image/*" style="padding: 8px; margin-bottom:0;"></div>
+            <!-- AI Bill -->
+            <div class="method-card" onclick="selectMethod('ai')">
+                <i class="bi bi-magic" style="color: #8b5cf6;"></i>
+                <div class="method-title">AI Bill Reader</div>
+                <div class="method-desc">Snap a photo of a physical bill. Gemini extracts items and costs instantly.</div>
+            </div>
         </div>
     </div>
 
-   <!-- CHOOSE ENTRY METHOD -->
-    <h2 style="font-size: 14px; margin: 0 0 10px 0; color: #64748b;"><i class="bi bi-cursor-fill"></i> Select Data Entry Method</h2>
-    <div class="entry-method-grid">
-        <!-- Manual -->
-        <div class="method-card" onclick="revealBillSections(); document.getElementById('manual-entry-section').style.display='block'; document.getElementById('search-input').focus(); window.scrollTo(0, document.getElementById('manual-entry-section').offsetTop);">
-            <i class="bi bi-upc-scan" style="color: var(--primary);"></i>
-            <div class="method-title">Manual / Barcode Scan</div>
-            <div class="method-desc">Search or scan items one by one. Best for small intakes or opening stock.</div>
-        </div>
-        <!-- Excel -->
-        <div class="method-card" onclick="document.getElementById('excel-modal').style.display='flex'">
-            <i class="bi bi-file-earmark-spreadsheet-fill" style="color: var(--emerald);"></i>
-            <div class="method-title">Excel / CSV Import</div>
-            <div class="method-desc">Map columns and import vendor spreadsheets locally (Zero AI Cost).</div>
-        </div>
-        <!-- AI Bill -->
-        <div class="method-card" onclick="document.getElementById('ai-bill-upload').click()">
-            <i class="bi bi-magic" style="color: #8b5cf6;"></i>
-            <div class="method-title">AI Bill Reader</div>
-            <div class="method-desc">Snap a photo of a physical bill. Gemini extracts items and costs instantly.</div>
-            <input type="file" id="ai-bill-upload" accept="image/*,application/pdf" style="display:none;" onchange="processAIBill(this)">
-        </div>
-    </div>
-
-    <!-- 3. MANUAL ENTRY SECTION (Initially Hidden until selected) -->
-    <div class="card" id="manual-entry-section" style="display: none; border: 2px solid var(--primary);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-            <h2 style="margin:0;"><i class="bi bi-keyboard text-primary"></i> Manual Entry Panel</h2>
-            <button onclick="document.getElementById('manual-entry-section').style.display='none'" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:18px;"><i class="bi bi-x-circle-fill"></i></button>
-        </div>
+    <!-- MAIN WORKSPACE SCREEN (HIDDEN INITIALLY) -->
+    <div id="workspace-container" style="display: none;">
         
-        <div class="search-box-container">
-            <input type="text" id="search-input" class="search-input-lg" placeholder="🔍 Search Name, Barcode..." oninput="handleSmartSearch()" autocomplete="off">
-            <div id="search-suggestions"></div>
-        </div>
-
-        <button class="btn-main btn-outline" id="start-scan-btn" onclick="startScanner()" style="margin-bottom: 15px;">
-            <i class="bi bi-qr-code-scan"></i> Open Camera Scanner
+        <button onclick="backToMethods()" style="background: white; border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 800; color: #475569; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 15px;">
+            <i class="bi bi-arrow-left"></i> Change Entry Method
         </button>
 
-        <div id="scanner-container">
-            <div id="reader"></div>
-            <div class="grid-2" style="margin-top: 10px;">
-                <button class="btn-main btn-outline" onclick="switchCamera()"><i class="bi bi-camera-reverse"></i> Switch</button>
-                <button class="btn-main btn-outline" style="color: #ef4444; border-color: #fca5a5;" onclick="stopScanner()"><i class="bi bi-x-circle"></i> Stop</button>
+        <!-- 1. GLOBAL BILL DETAILS (Always visible in workspace) -->
+        <div class="card">
+            <h2><i class="bi bi-receipt text-primary"></i> Global Bill Details</h2>
+            <div class="grid-2">
+                <div>
+                    <label>Branch</label>
+                    <select id="branch-select" onchange="loadProductCatalog(); autoSaveDraft();"><option value="">Loading...</option></select>
+                </div>
+                <div>
+                    <label>Supplier *</label>
+                    <select id="supplier-select" onchange="handleSupplierDropdown(); autoSaveDraft();">
+                        <option value="">Loading...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid-3" style="margin-bottom: 5px;">
+                <div><label>Bill Number</label><input type="text" id="bill-num" placeholder="e.g. INV-204" style="margin-bottom:0;" onchange="autoSaveDraft()"></div>
+                <div><label>Printed Bill Date *</label><input type="date" id="bill-date" style="margin-bottom:0; color:#0f172a;" onchange="autoSaveDraft()"></div>
+                <div><label>Bill Photo (Archived)</label><input type="file" id="bill-image" accept="image/*" style="padding: 8px; margin-bottom:0;"></div>
             </div>
         </div>
 
-        <!-- ACTIVE ITEM BLOCK -->
-        <div id="active-entry-block">
-            <div class="selected-item-card">
-                <div class="sic-avatar" id="sel-avatar"></div>
-                <div class="sic-info">
-                    <h3 id="sel-name">Product Name</h3>
-                    <p id="sel-hierarchy">Dept > Category</p>
-                    <div id="sel-barcode-disp" style="font-family: monospace; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 6px; background: #e2e8f0; padding: 2px 8px; border-radius: 4px; display: inline-block;"></div>
-                    <div id="sel-params" style="display: flex; flex-wrap: wrap; gap: 4px;"></div>
-                </div>
-                <button onclick="clearSelection()" style="background:transparent; border:none; color:#dc2626; font-size:24px; cursor:pointer; padding:0; margin-top:-5px;"><i class="bi bi-x-circle-fill"></i></button>
+        <!-- 2A. MANUAL ENTRY PANEL -->
+        <div class="card" id="panel-manual" style="display: none; border: 2px solid var(--primary);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 style="margin:0;"><i class="bi bi-keyboard text-primary"></i> Manual Entry Panel</h2>
+            </div>
+            
+            <div class="search-box-container">
+                <input type="text" id="search-input" class="search-input-lg" placeholder="🔍 Search Name, Barcode..." oninput="handleSmartSearch()" autocomplete="off">
+                <div id="search-suggestions"></div>
             </div>
 
-            <input type="hidden" id="sel-barcode">
-            <input type="hidden" id="sel-hsn">
-            
-            <div class="grid-2">
-                <div>
-                    <label>Qty <span style="color:var(--primary); text-transform:none;">(Leave 0 for Catalog Setup)</span></label>
-                    <div style="display:flex; gap:5px;">
-                        <input type="number" id="qty" placeholder="0" step="any" style="width: 60%; margin-bottom: 0;">
-                        <input type="text" id="sel-unit" list="unit-options" placeholder="Unit" style="width: 40%; margin-bottom: 0; text-transform: uppercase;">
+            <button class="btn-main btn-outline" id="start-scan-btn" onclick="startScanner()" style="margin-bottom: 15px;">
+                <i class="bi bi-qr-code-scan"></i> Open Camera Scanner
+            </button>
+
+            <div id="scanner-container">
+                <div id="reader"></div>
+                <div class="grid-2" style="margin-top: 10px;">
+                    <button class="btn-main btn-outline" onclick="switchCamera()"><i class="bi bi-camera-reverse"></i> Switch</button>
+                    <button class="btn-main btn-outline" style="color: #ef4444; border-color: #fca5a5;" onclick="stopScanner()"><i class="bi bi-x-circle"></i> Stop</button>
+                </div>
+            </div>
+
+            <!-- ACTIVE ITEM BLOCK -->
+            <div id="active-entry-block">
+                <div class="selected-item-card">
+                    <div class="sic-avatar" id="sel-avatar"></div>
+                    <div class="sic-info">
+                        <h3 id="sel-name">Product Name</h3>
+                        <p id="sel-hierarchy">Dept > Category</p>
+                        <div id="sel-barcode-disp" style="font-family: monospace; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 6px; background: #e2e8f0; padding: 2px 8px; border-radius: 4px; display: inline-block;"></div>
+                    </div>
+                    <button onclick="clearSelection()" style="background:transparent; border:none; color:#dc2626; font-size:24px; cursor:pointer; padding:0; margin-top:-5px;"><i class="bi bi-x-circle-fill"></i></button>
+                </div>
+
+                <input type="hidden" id="sel-barcode">
+                <input type="hidden" id="sel-hsn">
+                
+                <div class="grid-2">
+                    <div>
+                        <label>Qty <span style="color:var(--primary); text-transform:none;">(Leave 0 for Catalog Setup)</span></label>
+                        <div style="display:flex; gap:5px;">
+                            <input type="number" id="qty" placeholder="0" step="any" style="width: 60%; margin-bottom: 0;">
+                            <input type="text" id="sel-unit" list="unit-options" placeholder="Unit" style="width: 40%; margin-bottom: 0; text-transform: uppercase;">
+                        </div>
+                    </div>
+                    <div>
+                        <label>Cost / Unit (₹) <span style="color:var(--primary); text-transform:none;">(Auto-fetched history)</span></label>
+                        <input type="number" id="cost-per" placeholder="0.00" step="any">
                     </div>
                 </div>
-                <div>
-                    <label>Cost / Unit (₹) <span style="color:var(--primary); text-transform:none;">(Auto-fetched history)</span></label>
-                    <input type="number" id="cost-per" placeholder="0.00" step="any">
-                </div>
-            </div>
-            
-            <div class="grid-2">
-                <div>
-                    <label>Total Cost (₹)</label>
-                    <input type="number" id="total-cost" placeholder="0.00" step="any">
-                </div>
-                <div>
-                    <label>Batch Number (Optional)</label>
-                    <input type="text" id="batch-num" placeholder="e.g. AI147" style="margin-bottom: 0; text-transform: uppercase;">
-                </div>
-            </div>
-            
-            <div class="grid-2" style="margin-top: 15px;">
-                <div>
-                    <label>Expiry Date (Optional)</label>
-                    <input type="text" id="expiry-date" placeholder="MM/YY or DD/MM/YYYY" style="color: #475569; margin-bottom: 0;">
-                </div>
-                <div>
-                    <label style="color:var(--emerald);">Sell Price (MRP) *</label>
-                    <input type="number" id="msp" placeholder="0.00" style="margin-bottom: 0;" step="any">
-                </div>
-            </div>
-
-            <div class="grid-2" style="background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin: 15px 0;">
-                <div>
-                    <label>GST Rate (%)</label>
-                    <div style="display:flex; gap:5px;">
-                        <input type="number" id="gst-rate" placeholder="0%" style="width: 50%; margin-bottom: 0;">
-                        <select id="gst-type" style="width: 50%; padding: 12px; margin-bottom: 0;">
-                            <option value="split">C+S</option>
-                            <option value="single">IGST</option>
-                        </select>
+                
+                <div class="grid-2">
+                    <div>
+                        <label>Total Cost (₹)</label>
+                        <input type="number" id="total-cost" placeholder="0.00" step="any">
+                    </div>
+                    <div>
+                        <label>Batch Number (Optional)</label>
+                        <input type="text" id="batch-num" placeholder="e.g. AI147" style="margin-bottom: 0; text-transform: uppercase;">
                     </div>
                 </div>
+                
+                <div class="grid-2" style="margin-top: 15px;">
+                    <div>
+                        <label>Expiry Date (Optional)</label>
+                        <input type="text" id="expiry-date" placeholder="MM/YY or DD/MM/YYYY" style="color: #475569; margin-bottom: 0;">
+                    </div>
+                    <div>
+                        <label style="color:var(--emerald);">Sell Price (MRP) *</label>
+                        <input type="number" id="msp" placeholder="0.00" style="margin-bottom: 0;" step="any">
+                    </div>
+                </div>
+
+                <div class="grid-2" style="background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin: 15px 0;">
+                    <div>
+                        <label>GST Rate (%)</label>
+                        <div style="display:flex; gap:5px;">
+                            <input type="number" id="gst-rate" placeholder="0%" style="width: 50%; margin-bottom: 0;">
+                            <select id="gst-type" style="width: 50%; padding: 12px; margin-bottom: 0;">
+                                <option value="split">C+S</option>
+                                <option value="single">IGST</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-main btn-outline" onclick="addItemToBill()" style="border-style: dashed;">
+                    <i class="bi bi-plus-circle-fill"></i> Add to Current Bill
+                </button>
+            </div>
+        </div>
+
+        <!-- 2B. EXCEL IMPORT PANEL -->
+        <div class="card" id="panel-excel" style="display: none; border: 2px solid var(--emerald);">
+            <h2 style="color: var(--emerald); margin-bottom: 10px;"><i class="bi bi-file-earmark-spreadsheet-fill"></i> Excel / CSV Bulk Import</h2>
+            <p style="font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 20px;">Parse vendor files entirely offline. Zero AI API cost.</p>
+
+            <div style="background: #f8fafc; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 15px;">
+                <label style="color: var(--navy);"><i class="bi bi-upload"></i> 1. Select File (.xlsx, .csv)</label>
+                <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" style="background: white; border: 1px dashed var(--emerald); padding: 10px; margin-bottom: 0;">
             </div>
 
-            <button class="btn-main btn-outline" onclick="addItemToBill()" style="border-style: dashed;">
-                <i class="bi bi-plus-circle-fill"></i> Add to Current Bill
+            <div style="background: white; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 15px;">
+                <label style="color: var(--navy); margin-bottom: 10px;"><i class="bi bi-geo-alt"></i> 2. Meta Details (Value or Cell Ref)</label>
+                <p style="font-size:10px; color:#64748b; margin-top:0;">Type the exact value directly, OR enter an Excel Cell reference (e.g. <b>B2</b>). If left empty, it uses the details from the main page.</p>
+                <div class="grid-3" style="gap: 8px;">
+                    <div><label>Supplier Name / Cell</label><input type="text" id="ex-cell-sup" placeholder="Name or Cell" style="padding:10px; font-size:12px;"></div>
+                    <div><label>Supplier GST / Cell</label><input type="text" id="ex-cell-gst" placeholder="GSTIN or Cell" style="padding:10px; font-size:12px;"></div>
+                    <div><label>Invoice No / Cell</label><input type="text" id="ex-cell-inv" placeholder="Inv# or Cell" style="padding:10px; font-size:12px;"></div>
+                </div>
+            </div>
+
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 15px; border-radius: 12px; margin-bottom: 20px;">
+                <label style="color: #166534; margin-bottom: 10px;"><i class="bi bi-table"></i> 3. Item Table Column Mapping</label>
+                <div class="grid-3" style="gap: 8px;">
+                    <div><label>Start Row #</label><input type="number" id="ex-start-row" value="2" style="padding:8px; font-size:12px;" title="Row number where item data begins"></div>
+                    <div><label>Name Col (Letter)</label><input type="text" id="ex-col-name" value="B" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Barcode Col</label><input type="text" id="ex-col-bar" placeholder="e.g. A" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Qty Col</label><input type="text" id="ex-col-qty" value="C" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Cost (CP) Col</label><input type="text" id="ex-col-cp" value="D" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Retail (MRP) Col</label><input type="text" id="ex-col-mrp" value="E" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Unit Col</label><input type="text" id="ex-col-unit" placeholder="e.g. F" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>GST % Col</label><input type="text" id="ex-col-gst" placeholder="e.g. G" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>HSN Col</label><input type="text" id="ex-col-hsn" placeholder="e.g. H" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Batch No Col</label><input type="text" id="ex-col-batch" placeholder="e.g. I" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Expiry Date Col</label><input type="text" id="ex-col-exp" placeholder="e.g. J" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                </div>
+            </div>
+
+            <button class="btn-main btn-emerald" onclick="processExcelFile()" id="btn-process-excel">
+                <i class="bi bi-gear-fill"></i> Read & Import Data
             </button>
         </div>
-    </div>
 
-<!-- CART SUMMARY -->
-    <div class="card" id="bill-summary-section" style="display: none;">
-        <h2><i class="bi bi-cart-check text-primary"></i> Bill Summary</h2>
-        <div id="item-list" style="margin-bottom: 15px;">
-            <p style="text-align: center; color: #94a3b8; font-size: 14px; font-weight: 600; padding: 20px 0;">No items added yet.</p>
+        <!-- 2C. AI BILL READER PANEL -->
+        <div class="card" id="panel-ai" style="display: none; border: 2px solid #8b5cf6;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 style="margin:0;"><i class="bi bi-magic" style="color:#8b5cf6;"></i> AI Bill Reader</h2>
+            </div>
+            <p style="font-size: 12px; color: #475569; font-weight: 600; margin-bottom: 15px;">Upload a PDF or snap a Photo. The AI will instantly read items, Cost, GST, and auto-detect the Supplier & Bill Details directly from the paper.</p>
+            
+            <div class="grid-2">
+                <button class="btn-main btn-purple" onclick="document.getElementById('ai-bill-upload').click()">
+                    <i class="bi bi-file-earmark-pdf-fill"></i> Upload PDF / File
+                </button>
+                <button class="btn-main btn-outline" style="border-color:#8b5cf6; color:#8b5cf6;" onclick="document.getElementById('ai-bill-upload-cam').click()">
+                    <i class="bi bi-camera-fill"></i> Open Camera
+                </button>
+            </div>
+            <input type="file" id="ai-bill-upload" accept="image/*,application/pdf" style="display:none;" onchange="processAIBill(this)">
+            <input type="file" id="ai-bill-upload-cam" accept="image/*" capture="environment" style="display:none;" onchange="processAIBill(this)">
         </div>
 
-        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 15px;">
-            <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 8px;">
-                <span>Subtotal (Taxable Value):</span>
-                <span id="summary-subtotal">₹0.00</span>
+        <!-- 3. CART SUMMARY (Always visible in workspace) -->
+        <div class="card">
+            <h2><i class="bi bi-cart-check text-primary"></i> Bill Summary Cart</h2>
+            <div id="item-list" style="margin-bottom: 15px;">
+                <p style="text-align: center; color: #94a3b8; font-size: 14px; font-weight: 600; padding: 20px 0;">No items added yet.</p>
             </div>
-            <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 8px;">
-                <span>Total GST:</span>
-                <span id="summary-gst">₹0.00</span>
+
+            <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 15px;">
+                <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 8px;">
+                    <span>Subtotal (Taxable Value):</span>
+                    <span id="summary-subtotal">₹0.00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 8px;">
+                    <span>Total GST:</span>
+                    <span id="summary-gst">₹0.00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 12px; border-top: 1px dashed var(--border); padding-top: 8px;">
+                    <span>Round Off (±):</span>
+                    <input type="number" id="round-off-input" value="0.00" step="any" style="width: 120px; margin-bottom: 0; padding: 6px 10px; text-align: right; font-size: 13px;" oninput="renderCart()">
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 2px solid var(--border); padding-top: 10px;">
+                    <span style="font-size: 16px; font-weight: 900; color: var(--navy);">Grand Total:</span>
+                    <span id="grand-total" style="color: var(--navy); font-size: 22px; font-weight: 900;">₹0.00</span>
+                </div>
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 12px; border-top: 1px dashed var(--border); padding-top: 8px;">
-                <span>Round Off (±):</span>
-                <input type="number" id="round-off-input" value="0.00" step="any" style="width: 120px; margin-bottom: 0; padding: 6px 10px; text-align: right; font-size: 13px;" oninput="renderCart()">
-            </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 2px solid var(--border); padding-top: 10px;">
-                <span style="font-size: 16px; font-weight: 900; color: var(--navy);">Grand Total:</span>
-                <span id="grand-total" style="color: var(--navy); font-size: 22px; font-weight: 900;">₹0.00</span>
-            </div>
+            
+            <button class="btn-main btn-emerald" onclick="openSaveBillModal()" id="save-bill-btn">
+                <i class="bi bi-cloud-arrow-up-fill"></i> SAVE COMPLETE BILL
+            </button>
         </div>
-        
-        <button class="btn-main btn-emerald" onclick="openSaveBillModal()" id="save-bill-btn">
-            <i class="bi bi-cloud-arrow-up-fill"></i> SAVE COMPLETE BILL
-        </button>
+
     </div>
 </div>
-
 
 <!-- ================= MODALS ================= -->
-
-<!-- EXCEL UPLOAD MODAL -->
-<div class="modal-overlay" id="excel-modal">
-    <div class="modal-card" style="max-width: 600px; text-align: left;">
-        <button class="modal-close" onclick="document.getElementById('excel-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
-        <h2 style="font-size: 18px; color: var(--emerald); margin-bottom: 10px;"><i class="bi bi-file-earmark-spreadsheet-fill"></i> Excel / CSV Bulk Import</h2>
-        <p style="font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 20px;">Parse vendor files entirely offline. Zero AI API cost.</p>
-
-        <div style="background: #f8fafc; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 15px;">
-            <label style="color: var(--navy);"><i class="bi bi-upload"></i> 1. Select File (.xlsx, .csv)</label>
-            <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" style="background: white; border: 1px dashed var(--primary); padding: 10px; margin-bottom: 0;">
-        </div>
-
-        <div style="background: white; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 15px;">
-            <label style="color: var(--navy); margin-bottom: 10px;"><i class="bi bi-geo-alt"></i> 2. Meta Details (Optional Cell Refs)</label>
-            <p style="font-size:10px; color:#64748b; margin-top:0;">If left blank, it uses the global Branch/Supplier/Bill details from the main page.</p>
-            <div class="grid-2">
-                <div><label>Supplier Cell (e.g. B2)</label><input type="text" id="ex-cell-sup" placeholder="Leave empty" style="padding:10px; font-size:12px;"></div>
-                <div><label>Invoice No Cell (e.g. D3)</label><input type="text" id="ex-cell-inv" placeholder="Leave empty" style="padding:10px; font-size:12px;"></div>
-            </div>
-        </div>
-
-        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 15px; border-radius: 12px; margin-bottom: 20px;">
-            <label style="color: #166534; margin-bottom: 10px;"><i class="bi bi-table"></i> 3. Item Table Column Mapping</label>
-            <div class="grid-3" style="gap: 8px;">
-                <div><label>Start Row #</label><input type="number" id="ex-start-row" value="2" style="padding:8px; font-size:12px;" title="Row number where item data begins"></div>
-                <div><label>Name Col (Letter)</label><input type="text" id="ex-col-name" value="B" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                <div><label>Barcode Col</label><input type="text" id="ex-col-bar" placeholder="e.g. A" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                <div><label>Qty Col</label><input type="text" id="ex-col-qty" value="C" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                <div><label>Cost (CP) Col</label><input type="text" id="ex-col-cp" value="D" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                <div><label>Retail (MRP) Col</label><input type="text" id="ex-col-mrp" value="E" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                <div><label>Unit Col</label><input type="text" id="ex-col-unit" placeholder="e.g. F" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                <div><label>GST % Col</label><input type="text" id="ex-col-gst" placeholder="e.g. G" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                <div><label>HSN Col</label><input type="text" id="ex-col-hsn" placeholder="e.g. H" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-            </div>
-        </div>
-
-        <button class="btn-main btn-emerald" onclick="processExcelFile()" id="btn-process-excel">
-            <i class="bi bi-gear-fill"></i> Read & Import Data
-        </button>
-    </div>
-</div>
 
 <!-- HISTORY MODAL -->
 <div class="modal-overlay" id="history-modal">
@@ -356,7 +382,6 @@
         </div>
     </div>
 </div>
-
 
 <!-- SAVE BILL CONFIGURATION MODAL -->
 <div class="modal-overlay" id="save-config-modal">
@@ -514,7 +539,72 @@
         });
     });
 
-    // ... [KEEP ALL EXISTING FUNCTIONS FOR CAMERA, FIREBASE LOADERS, DRAFT, ETC] ...
+    // --- UI WORKSPACE LOGIC ---
+    window.selectMethod = function(method) {
+        document.getElementById('method-selector-container').style.display = 'none';
+        document.getElementById('workspace-container').style.display = 'block';
+        
+        document.getElementById('panel-manual').style.display = 'none';
+        document.getElementById('panel-excel').style.display = 'none';
+        document.getElementById('panel-ai').style.display = 'none';
+
+        if(method === 'manual') {
+            document.getElementById('panel-manual').style.display = 'block';
+            setTimeout(() => { document.getElementById('search-input').focus(); }, 100);
+        } else if(method === 'excel') {
+            document.getElementById('panel-excel').style.display = 'block';
+        } else if(method === 'ai') {
+            document.getElementById('panel-ai').style.display = 'block';
+        }
+    };
+
+    window.backToMethods = function() {
+        if(currentBillItems.length > 0) {
+            if(!confirm("Warning: You have items in your cart. Going back won't delete them, but are you sure you want to change methods?")) return;
+        }
+        document.getElementById('method-selector-container').style.display = 'block';
+        document.getElementById('workspace-container').style.display = 'none';
+    };
+
+
+    function checkUnpackAlert() {
+        const pendingInCart = currentBillItems.filter(i => i.barcode?.startsWith('PENDING') || !i.msp || parseFloat(i.msp) === 0);
+        const alertBar = document.getElementById('unpack-alert');
+        if(alertBar) {
+            if(pendingInCart.length > 0) {
+                alertBar.style.display = 'flex';
+                document.getElementById('unpack-count').innerText = pendingInCart.length;
+            } else {
+                alertBar.style.display = 'none';
+            }
+        }
+    }
+
+    function compressImage(file, maxWidth, maxHeight, quality) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader(); reader.readAsDataURL(file);
+            reader.onload = event => {
+                const img = new Image(); img.src = event.target.result;
+                img.onload = () => {
+                    let width = img.width; let height = img.height;
+                    if (width > height) { if (width > maxWidth) { height = Math.round(height *= maxWidth / width); width = maxWidth; } } else { if (height > maxHeight) { width = Math.round(width *= maxHeight / height); height = maxHeight; } }
+                    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+                    const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    
+                    var byteString = atob(dataUrl.split(',')[1]);
+                    var mimeString = dataUrl.split(',')[0].split(':')[1].split(';')[0];
+                    var ab = new ArrayBuffer(byteString.length);
+                    var ia = new Uint8Array(ab);
+                    for (var i = 0; i < byteString.length; i++) { ia[i] = byteString.charCodeAt(i); }
+                    const blob = new Blob([ab], {type: mimeString});
+                    
+                    resolve({ blob: blob, base64: dataUrl.split(',')[1] });
+                }; img.onerror = error => reject(error);
+            }; reader.onerror = error => reject(error);
+        });
+    }
+
     function checkPendingExtractions() {
         const pendingB64 = localStorage.getItem('pendingAIBill');
         if (pendingB64) {
@@ -541,9 +631,10 @@
         const draft = { branchId: document.getElementById('branch-select').value, supplierId: document.getElementById('supplier-select').value, billNum: document.getElementById('bill-num').value, items: currentBillItems };
         localStorage.setItem(`enterStockDraft_${activeUserPhone}`, JSON.stringify(draft));
         document.getElementById('draft-indicator').style.display = 'inline-flex';
+        checkUnpackAlert();
     }
 
-  function restoreDraftState() {
+    function restoreDraftState() {
         const draftStr = localStorage.getItem(`enterStockDraft_${activeUserPhone}`);
         if (draftStr) {
             const draft = JSON.parse(draftStr);
@@ -551,13 +642,16 @@
             if (draft.supplierId) document.getElementById('supplier-select').value = draft.supplierId;
             if (draft.billNum) document.getElementById('bill-num').value = draft.billNum;
             
-            // Reveal sections if draft meta details exist
-            if (draft.branchId || draft.supplierId || draft.billNum) revealBillSections(); 
-            
-            if (draft.items && draft.items.length > 0) { currentBillItems = draft.items; renderCart(); document.getElementById('draft-indicator').style.display = 'inline-flex'; }
+            if (draft.items && draft.items.length > 0) { 
+                currentBillItems = draft.items; 
+                renderCart(); 
+                document.getElementById('draft-indicator').style.display = 'inline-flex'; 
+                selectMethod('manual'); // Auto open workspace if items exist
+            }
         }
         checkUnpackAlert();
     }
+    
     function clearDraft() { localStorage.removeItem(`enterStockDraft_${activeUserPhone}`); document.getElementById('draft-indicator').style.display = 'none'; }
 
     async function loadBranches() {
@@ -720,14 +814,8 @@
         autoSaveDraft();
     }
 
-  function revealBillSections() {
-        document.getElementById('global-bill-details-section').style.display = 'block';
-        document.getElementById('bill-summary-section').style.display = 'block';
-    }
-
     function renderCart() {
-        if (currentBillItems.length > 0) revealBillSections();
-        const list = document.getElementById('item-list'); list.innerHTML = "";
+        const list = document.getElementById('item-list'); list.innerHTML = ""; 
         let subtotal = 0; let totalCgst = 0; let totalSgst = 0;
 
         currentBillItems.forEach(item => {
@@ -785,7 +873,7 @@
         const cartItem = currentBillItems.find(i => i.id === id); if (!cartItem) return;
         removeItem(id);
         const catalogItem = globalProductCatalog.find(p => p.barcode === cartItem.barcode) || cartItem;
-        document.getElementById('manual-entry-section').style.display = 'block';
+        selectMethod('manual');
         selectItemForEntry(catalogItem);
         
         document.getElementById('qty').value = cartItem.qty; 
@@ -817,17 +905,33 @@
                 const sheetName = workbook.SheetNames[0];
                 const sheet = workbook.Sheets[sheetName];
                 
-                // Read Meta Details (Optional Single Cells)
-                const cSup = document.getElementById('ex-cell-sup').value.trim().toUpperCase();
-                const cInv = document.getElementById('ex-cell-inv').value.trim().toUpperCase();
+                // Read Meta Details (Smart resolve typed vs cell ref)
+                const resolveMeta = (inputVal) => {
+                    if(!inputVal) return "";
+                    const isCellRef = /^[a-zA-Z]{1,3}[0-9]{1,5}$/.test(inputVal); // Regex for valid Excel cells
+                    if(isCellRef && sheet[inputVal.toUpperCase()]) return String(sheet[inputVal.toUpperCase()].v).trim();
+                    if(isCellRef && !sheet[inputVal.toUpperCase()]) return ""; 
+                    return inputVal; 
+                };
+
+                const supVal = resolveMeta(document.getElementById('ex-cell-sup').value.trim());
+                const gstVal = resolveMeta(document.getElementById('ex-cell-gst').value.trim());
+                const invVal = resolveMeta(document.getElementById('ex-cell-inv').value.trim());
                 
-                if (cSup && sheet[cSup]) {
-                    // Try to quick add supplier
-                    const sName = sheet[cSup].v;
-                    const existingSup = globalSuppliers.find(s => s.businessName.toUpperCase() === String(sName).toUpperCase());
-                    if (existingSup) { document.getElementById('supplier-select').value = existingSup.id; }
+                if (supVal || gstVal) {
+                    let existingSup = null;
+                    if (gstVal) existingSup = globalSuppliers.find(s => s.gstin && s.gstin.toUpperCase() === gstVal.toUpperCase());
+                    if (!existingSup && supVal) existingSup = globalSuppliers.find(s => s.businessName.toUpperCase() === supVal.toUpperCase());
+                    
+                    if (existingSup) { 
+                        document.getElementById('supplier-select').value = existingSup.id; 
+                    } else if (supVal) {
+                        document.getElementById('quick-sup-name').value = supVal;
+                        document.getElementById('quick-sup-gst').value = gstVal || "";
+                        document.getElementById('quick-supplier-modal').style.display = 'flex';
+                    }
                 }
-                if (cInv && sheet[cInv]) document.getElementById('bill-num').value = sheet[cInv].v;
+                if (invVal) document.getElementById('bill-num').value = invVal;
                 
                 // Read Table Range
                 const startRow = parseInt(document.getElementById('ex-start-row').value) || 2;
@@ -839,6 +943,8 @@
                 const colUnit = document.getElementById('ex-col-unit').value.trim().toUpperCase();
                 const colGst = document.getElementById('ex-col-gst').value.trim().toUpperCase();
                 const colHsn = document.getElementById('ex-col-hsn').value.trim().toUpperCase();
+                const colBatch = document.getElementById('ex-col-batch').value.trim().toUpperCase();
+                const colExp = document.getElementById('ex-col-exp').value.trim().toUpperCase();
 
                 const range = XLSX.utils.decode_range(sheet['!ref']);
                 let addedCount = 0;
@@ -855,6 +961,9 @@
                     const unitVal = (colUnit && sheet[colUnit + (R+1)]) ? String(sheet[colUnit + (R+1)].v).trim().toUpperCase() : "PCS";
                     const gstVal = (colGst && sheet[colGst + (R+1)]) ? parseFloat(sheet[colGst + (R+1)].v) || 0 : 0;
                     const hsnVal = (colHsn && sheet[colHsn + (R+1)]) ? String(sheet[colHsn + (R+1)].v).trim() : "";
+                    
+                    const batchVal = (colBatch && sheet[colBatch + (R+1)]) ? String(sheet[colBatch + (R+1)].v).trim().toUpperCase() : "";
+                    const expVal = (colExp && sheet[colExp + (R+1)]) ? String(sheet[colExp + (R+1)].w || sheet[colExp + (R+1)].v).trim() : "";
 
                     const existing = globalProductCatalog.find(p => p.barcode === barcodeVal || p.name.toUpperCase() === nameVal);
                     const finalBarcode = existing ? existing.barcode : barcodeVal;
@@ -870,7 +979,9 @@
                         totalCost: cpVal * qtyVal, 
                         gstRate: gstVal, 
                         gstType: 'single', // Default assumption
-                        msp: mrpVal > 0 ? mrpVal : (existing ? existing.msp : 0)
+                        msp: mrpVal > 0 ? mrpVal : (existing ? existing.msp : 0),
+                        batch: batchVal,
+                        expiryDate: expVal
                     });
                     addedCount++;
                 }
@@ -956,7 +1067,6 @@
         document.getElementById('ai-table-modal').style.display = 'flex';
     }
 
-    // [KEEP EXISTING AI APPROVE, CAMERA, SAVE CONFIG FUNCTIONS EXACTLY]
     async function processAIBill(input) {
         if (!input.files || !input.files[0]) return;
         aiImageFile = input.files[0];
@@ -1068,7 +1178,6 @@
     };
 
     window.approveAiBill = function() {
-        // Double check verification
         if(document.querySelectorAll('.ai-row-verify:not(:checked)').length > 0 || !document.getElementById('meta-verify-chk').checked) {
             return alert("Please verify all fields and check the boxes before approving.");
         }
