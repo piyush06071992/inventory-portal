@@ -100,10 +100,14 @@
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 
+        .profit-preview-box { padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 1px dashed var(--border); background: #f8fafc; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;}
+        .combo-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; background: white; padding: 8px; border-radius: 6px; border: 1px solid var(--border); }
+
         /* Inbox Style */
         .inbox-container { background: #fff1f2; border: 2px dashed #fecaca; border-radius: 16px; padding: 20px; margin-bottom: 25px;}
         .inbox-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; color: #991b1b; }
         .inbox-header h3 { margin: 0; font-size: 16px; font-weight: 900; display: flex; align-items: center; gap: 8px;}
+        .missing-badge { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-size: 9px; padding: 2px 6px; border-radius: 4px; font-weight: 900; margin-top: 4px; display: inline-block;}
     </style>
 </head>
 <body>
@@ -127,7 +131,6 @@
     <h2 style="margin-top:0; font-weight:900; color:var(--navy);">Menu & Actions</h2>
     <button class="btn-action" style="width:100%; margin-bottom:10px; background:var(--navy); color:white;" onclick="toggleMenu(); openBlueprintModal()"><i class="bi bi-plus-circle-fill"></i> Add Manual Item</button>
     <button class="btn-action" style="width:100%; margin-bottom:10px; background:var(--emerald); color:white;" onclick="toggleMenu(); printWallCatalog()"><i class="bi bi-printer-fill"></i> Print Catalog</button>
-    <button class="btn-action" style="width:100%; margin-bottom:10px; background:#475569; color:white;" onclick="toggleMenu(); printIntakeForm()"><i class="bi bi-file-earmark-spreadsheet-fill"></i> Blank Intake Form</button>
     <button class="btn-action" style="width:100%; margin-bottom:20px; background:var(--warning); color:white;" onclick="toggleMenu(); openGlobalDealsModal()"><i class="bi bi-megaphone-fill"></i> Store Deals</button>
     
     <label>Active Branch</label>
@@ -140,7 +143,6 @@
 
     <button class="btn-action" id="filter-low-stock" onclick="toggleFilter('lowStock')" style="width:100%; margin-bottom:10px; justify-content:center;">Low Stock Only</button>
     <button class="btn-action" id="filter-pending" onclick="toggleFilter('pending')" style="width:100%; margin-bottom:10px; justify-content:center; color:var(--danger); border-color:#fca5a5;">Incomplete / Pending Items</button>
-    <button class="btn-action" id="filter-offers" onclick="toggleFilter('offers')" style="width:100%; justify-content:center;">Offered Items Only</button>
 </div>
 
 <div class="wrapper">
@@ -165,7 +167,7 @@
         </div>
     </div>
 
- <!-- MAIN SEARCH & VIEW TOGGLES -->
+    <!-- MAIN SEARCH & VIEW TOGGLES -->
     <div style="padding: 0 10px; margin-bottom: 20px;">
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: white; padding: 10px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
             <div style="flex: 1 1 100%; min-width: 200px; position: relative;">
@@ -270,7 +272,6 @@
             </div>
         </div>
 
-        <!-- Custom Attributes Fix -->
         <div style="background:#f0f9ff; padding:14px; border-radius:10px; border:1px dashed #38bdf8; margin-bottom:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <label style="color:#0369a1; margin:0; font-size:12px;"><i class="bi bi-sliders"></i> Custom Attributes & Varieties</label>
@@ -353,7 +354,7 @@
                 <option value="combo">Combo Box / Bundle (Contains separate individual items)</option>
             </select>
 
-          <div id="multi-unit-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
+            <div id="multi-unit-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
                 <div style="background: white; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 10px;">
                     <table style="width: 100%; border-collapse: collapse; text-align: left; margin: 0;">
                         <thead style="background: #f8fafc; border-bottom: 1px solid var(--border);">
@@ -387,6 +388,98 @@
     </div>
 </div>
 
+<!-- Promo, Wastage, Transfer, Print Modals -->
+<div class="modal-overlay" id="promo-modal">
+    <div class="modal-card" style="max-width: 450px;">
+        <button onclick="closePromoModal()" style="position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 10px 0; font-size:20px; font-weight:900;">🎁 Item Discount</h2>
+        <p id="promo-item-name" style="margin:0 0 15px 0; color:var(--primary); font-weight:800; font-size:14px;"></p>
+        <div class="grid-3" style="margin-bottom: 15px; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
+            <div><label>CP</label><span id="promo-base-cp" style="font-family:monospace;font-weight:800;"></span></div>
+            <div><label>GST</label><span id="promo-base-gst" style="font-family:monospace;font-weight:800;"></span></div>
+            <div><label>Base MRP</label><span id="promo-base-msp" style="font-family:monospace;font-weight:800;"></span></div>
+        </div>
+        <label>Offer Type</label>
+        <select id="promo-type" class="modal-input" onchange="togglePromoFields()">
+            <option value="">No Offer (Remove Promotion)</option>
+            <option value="discount">Direct Discount (% or Flat)</option>
+            <option value="volume">Volume Deal (Buy X for ₹Y)</option>
+            <option value="bogo">Same Item BOGO</option>
+            <option value="cross_bogo">Cross-Item BOGO</option>
+        </select>
+        <div id="promo-dynamic-fields"></div>
+        <div id="promo-profit-impact" class="profit-preview-box" style="display:none; background:#e0f2fe; border-color:#7dd3fc;">
+            <div><label>New Sell Price</label><strong id="impact-sell" style="font-size:14px; color:var(--navy);">₹0.00</strong></div>
+            <div style="text-align:right;"><label>New Profit</label><strong id="impact-profit" style="font-size:14px;">₹0.00 (0%)</strong></div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top: 5px;">
+            <div style="flex:1;"><label>Valid From</label><input type="datetime-local" id="promo-start" class="modal-input"></div>
+            <div style="flex:1;"><label>Valid Until</label><input type="datetime-local" id="promo-end" class="modal-input"></div>
+        </div>
+        <button class="btn-save-modal" id="btn-save-promo" onclick="savePromo()">Apply Offer</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="wastage-modal">
+    <div class="modal-card" style="max-width: 400px;">
+        <button onclick="closeWastageModal()" style="position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 5px 0; font-size:20px; font-weight:900; color:var(--danger);"><i class="bi bi-trash-fill"></i> Mark Wastage</h2>
+        <p id="waste-item-name" style="margin:0 0 15px 0; font-weight:700; font-size:13px;"></p>
+        <label>Quantity to Write-Off <span id="waste-max-qty" style="color: var(--danger);"></span></label>
+        <input type="number" id="waste-qty" class="modal-input" min="0.01" step="0.01" oninput="validateWasteQty()">
+        <label>Reason</label>
+        <select id="waste-reason" class="modal-input"><option value="Expired">Expired</option><option value="Damaged">Damaged</option><option value="Lost/Theft">Lost/Theft</option><option value="Internal Use">Internal Use</option><option value="Other">Other</option></select>
+        <button class="btn-save-modal" style="background:var(--danger);" id="btn-save-waste" onclick="saveWastage()">Confirm Write-Off</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="move-modal">
+    <div class="modal-card" style="max-width: 400px;">
+        <button onclick="closeMoveModal()" style="position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 5px 0; font-size:20px; font-weight:900;"><i class="bi bi-truck"></i> Transfer Stock</h2>
+        <p id="move-item-name" style="margin:0 0 15px 0; color:var(--primary); font-weight:800;"></p>
+        <label>Quantity to Move <span id="move-max-qty" style="color: var(--danger);"></span></label>
+        <input type="number" id="move-qty" class="modal-input" min="1" step="0.01" oninput="validateMoveQty()">
+        <label>Destination Branch</label>
+        <select id="move-target-branch" class="modal-input"></select>
+        <button class="btn-save-modal" id="btn-save-move" onclick="saveMove()">Confirm Transfer</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="global-modal">
+    <div class="modal-card">
+        <button onclick="closeGlobalDealsModal()" style="position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 5px 0; font-size:20px; font-weight:900; color:var(--warning);">📢 Store Deals</h2>
+        <p style="margin:0 0 15px 0; color:var(--text-light); font-size:12px;">Rules applied automatically to the customer bill.</p>
+        <label>Deal Type</label>
+        <select id="global-type" class="modal-input" onchange="toggleGlobalFields()">
+            <option value="">No Global Deals</option>
+            <option value="cart_min">Cart Minimum Discount</option>
+        </select>
+        <div id="global-dynamic-fields"></div>
+        <button class="btn-save-modal" style="background:var(--warning); color:#fff;" onclick="saveGlobalDeals()">Save Store Deal</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="barcode-print-modal">
+    <div class="modal-card" style="max-width: 400px;">
+        <button onclick="closeBarcodePrintModal()" style="position:absolute; top:12px; right:12px; background:#f1f5f9; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 5px 0; font-size:18px; font-weight:900; color:var(--primary);"><i class="bi bi-printer-fill"></i> Print Thermal Barcode</h2>
+        <p id="bc-modal-item-name" style="margin:0 0 15px 0; font-weight:800; font-size:14px; color:var(--navy);"></p>
+        <label>Number of Stickers to Print</label>
+        <input type="number" id="bc-print-count" class="modal-input" min="1" max="500" value="1" style="margin-bottom: 15px;">
+        <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:700; color:var(--navy); text-transform:none; margin:0;">
+                <input type="checkbox" id="bc-check-mrp" checked style="width:18px; height:18px; accent-color:var(--primary);"> Print Box MRP <span id="bc-lbl-mrp" style="color:var(--text-light); font-weight:600;"></span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:700; color:var(--primary); text-transform:none; margin:0;">
+                <input type="checkbox" id="bc-check-sp" checked style="width:18px; height:18px; accent-color:var(--primary);"> Print Retail SP <span id="bc-lbl-sp" style="font-weight:800;"></span>
+            </label>
+        </div>
+        <button class="btn-save-modal" onclick="confirmAndPrintBarcode()"><i class="bi bi-printer"></i> Generate & Print Tags</button>
+    </div>
+</div>
+
 <!-- ================= JAVASCRIPT ================= -->
 <script>
     try { firebase.firestore().enablePersistence({ synchronizeTabs: true }); } catch(e) {}
@@ -395,7 +488,7 @@
     let assignedBranch = localStorage.getItem("assignedBranch");
     const activeStaffId = localStorage.getItem("activeStaffId");
 
-   let rawInventory = []; 
+    let rawInventory = []; 
     let globalBranches = []; 
     let activeShopDepartments = []; 
     let currentMoveItem = null; let currentWasteItem = null;
@@ -411,7 +504,7 @@
     let selectedDept = null;
     let selectedCat = null;
 
- document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async () => {
             if (!activeUserPhone) return; 
             try { if(assignedBranch && assignedBranch.startsWith('[')) assignedBranch = JSON.parse(assignedBranch); } catch(e){}
@@ -445,6 +538,21 @@
     }
 
     function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem.value = inputElem.value.toUpperCase().replace(/\s{2,}/g, ' ').trim(); }
+
+    async function loadMasterTaxonomy() {
+        try {
+            const db = firebase.firestore();
+            const masterDoc = await db.collection('admin_settings').doc('master_taxonomy').get();
+            if(masterDoc.exists && masterDoc.data().dictionary) masterTaxonomyList = masterDoc.data().dictionary;
+            
+            const localDoc = await db.collection('companies').doc(activeUserPhone).collection('settings').doc('local_taxonomy').get();
+            if(localDoc.exists && localDoc.data().dictionary) localShopTaxonomy = localDoc.data().dictionary;
+        } catch(e) { console.warn("Taxonomy load error:", e); }
+    }
+
+    window.getCombinedTaxonomy = function() {
+        return [...masterTaxonomyList, ...localShopTaxonomy];
+    };
 
     async function loadShopParams() {
         try {
@@ -606,7 +714,6 @@
 
         // --- RENDER FOLDERS UI ---
         if (currentFolderView === 'departments') {
-            // ONLY SHOW INBOX ON MAIN PAGE IF THERE ARE ITEMS
             let inboxHtml = '';
             if (unassignedItems.length > 0) {
                 inboxHtml = `
@@ -636,8 +743,7 @@
             html += '</div>';
             container.innerHTML = html;
         } 
-      else if (currentFolderView === 'categories') {
-            // Pull categories from Global Master DB + Local Inventory
+        else if (currentFolderView === 'categories') {
             const allTaxonomy = getCombinedTaxonomy();
             const masterCats = allTaxonomy.filter(i => i.dept === selectedDept).map(i => i.cat).filter(Boolean);
             const inventoryCats = rawInventory.filter(i => (i.department || 'General') === selectedDept).map(i => i.category || 'General');
@@ -674,13 +780,11 @@
         }
     };
 
-    // Reusable function to build the actual ledger rows (Grid OR Table view)
     function buildLedgerHTML(itemsList, isInbox = false) {
         if (itemsList.length === 0) return `<div style="text-align:center; padding:60px; color:#64748b;"><h3>No items in this view.</h3></div>`;
         const cleanStr = (str) => str ? String(str).replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
         
         if (isTableView && !isInbox) {
-            // EXCEL TABLE VIEW
             let html = `
             <div class="excel-table-wrapper">
                 <table class="excel-table">
@@ -729,7 +833,6 @@
             html += `</tbody></table></div>`;
             return html;
         } else {
-            // GRID/LIST VIEW
             let html = `<div class="ledger-container">`;
             let sno = 1;
             itemsList.forEach(item => {
@@ -806,7 +909,7 @@
         }
     }
 
-    // --- BLUEPRINT / DETAILS LOGICS (FIXED CUSTOM PARAMS & COMBO) ---
+    // --- BLUEPRINT / DETAILS LOGICS ---
     function generateStrictNumericSku() { return Math.floor(1000000000000 + Math.random() * 9000000000000).toString(); }
 
     window.addNewParameterUI = function() {
@@ -823,7 +926,6 @@
             grid = document.getElementById('params-grid');
         }
         
-        // Prevent duplicate keys
         if(document.getElementById(`bp-param-${cleanKey}`)) return alert("Attribute already exists!");
 
         grid.innerHTML += `
@@ -863,7 +965,7 @@
         deptSelect.innerHTML = '<option value="">Select Department...</option>';
         activeShopDepartments.sort().forEach(d => { deptSelect.innerHTML += `<option value="${d}">${d}</option>`; });
         
-        const saveAsNewBtn = document.getElementById('btn-save-as-new'); const saveBlueprintBtn = document.getElementById('btn-save-blueprint'); const deleteContainer = document.getElementById('delete-btn-container');
+        const deleteContainer = document.getElementById('delete-btn-container');
 
         if (docId) {
             if (deleteContainer) { if (!activeStaffId || assignedBranch === "admin") { deleteContainer.style.display = 'block'; } else { deleteContainer.style.display = 'none'; } }
@@ -932,7 +1034,7 @@
 
     function closeBlueprintModal() { stopBlueprintScanner(); document.getElementById('blueprint-modal').style.display = 'none'; editingBlueprintId = null; }
 
-  window.handleDropdownChange = function(level) {
+    window.handleDropdownChange = function(level) {
         if (level === 'dept') {
             const dept = document.getElementById('bp-dept').value;
             const catSelect = document.getElementById('bp-cat');
@@ -1043,13 +1145,12 @@
         historyContainer.innerHTML = '<p style="text-align:center; padding:20px; font-weight:700; color:#94a3b8;"><i class="bi bi-hourglass-split"></i> Loading movement history...</p>';
         document.getElementById('stock-ledger-modal').style.display = 'flex';
 
-        // Query Purchases (Inwards) and Sales (Outwards) where barcode matches to build a ledger
         try {
             const db = firebase.firestore();
             const branchId = document.getElementById('filter-branch').value;
             let ledgerEntries = [];
 
-            // 1. Fetch Sales
+            // Fetch Sales
             const salesSnap = await db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('sales').orderBy('timestamp', 'desc').limit(20).get();
             salesSnap.forEach(doc => {
                 const sale = doc.data();
@@ -1065,9 +1166,6 @@
                     }
                 }
             });
-
-            // 2. Fetch Supplier Transactions (We assume entered bills have items stored in a subcollection or we just query global expenses)
-            // Note: Since detailed line-item history per barcode requires a specific schema, if it's missing, we show the aggregated entries we found.
             
             ledgerEntries.sort((a,b) => b.date - a.date);
 
@@ -1124,7 +1222,7 @@
         XLSX.writeFile(wb, `Inventory_${branchName.replace(/\s+/g, '_')}_${new Date().toLocaleDateString('en-IN').replace(/\//g,'-')}.xlsx`);
     };
 
-    // --- STUBS FOR OTHER WORKING FEATURES ---
+    // --- UTILITIES & MODAL HELPERS ---
     window.onItemTypeChange = function() {
         const val = document.getElementById('bp-item-type')?.value;
         document.getElementById('multi-unit-section').style.display = val === 'multi_unit' ? 'block' : 'none';
@@ -1142,61 +1240,65 @@
         if (dispProfit) { dispProfit.innerText = `₹${profit.toFixed(2)}`; dispProfit.style.color = profit >= 0 ? "var(--primary)" : "var(--danger)"; }
         if (dispMargin) { dispMargin.innerText = `${margin.toFixed(1)}% Mg / ${markup.toFixed(1)}% Mk`; dispMargin.style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)"; }
     };
-    window.syncMrpToMsp = function() {};
-    window.updateUnitLabels = function(val) {};
-window.checkIfItemChanged = function() {};
-    
-    window.addNewParameterUI = function() {
-        const key = prompt("Enter Custom Attribute Name (e.g. SIZE, COLOR, MATERIAL, BRAND):");
-        if (!key) return;
-        const cleanKey = key.toUpperCase().replace(/[^A-Z0-9]/g, '_');
-        
-        const container = document.getElementById('bp-dynamic-params');
-        container.style.display = 'block';
-        
-        let grid = document.getElementById('params-grid');
-        if(!grid) {
-            container.innerHTML = '<div class="resp-grid-3" id="params-grid"></div>';
-            grid = document.getElementById('params-grid');
+    window.syncMrpToMsp = function() {
+        const mrpPrint = document.getElementById('bp-mrp-print')?.value;
+        const mspInput = document.getElementById('bp-msp');
+        if (mspInput && (!mspInput.value || mspInput.getAttribute('data-synced') === 'true')) {
+            mspInput.value = mrpPrint;
+            mspInput.setAttribute('data-synced', 'true');
         }
-        
-        if(document.getElementById(`bp-param-${cleanKey}`)) return alert("Attribute already exists!");
-
-        grid.innerHTML += `
-            <div id="param-group-${cleanKey}">
-                <label>${key}</label>
-                <div style="display:flex; gap:4px;">
-                    <input type="text" class="modal-input bp-param-val" data-key="${cleanKey}" placeholder="Value" style="margin:0;" oninput="checkIfItemChanged()">
-                    <button onclick="this.parentElement.parentElement.remove(); checkIfItemChanged();" style="background:#fee2e2; border:1px solid #fecaca; color:#dc2626; border-radius:8px; padding:0 10px; cursor:pointer;"><i class="bi bi-trash"></i></button>
-                </div>
-            </div>
-        `;
     };
-
-    window.addComboItemRow = function(targetDocId = "", qty = 1) {
-        const container = document.getElementById('combo-items-list');
-        const div = document.createElement('div');
-        div.className = "combo-row";
-        
-        let selectHtml = `<select class="modal-input combo-select" style="margin:0; flex:1;" onchange="checkIfItemChanged()"><option value="">Select Item from Inventory...</option>`;
-        rawInventory.forEach(i => {
-            selectHtml += `<option value="${i.docId}" ${i.docId === targetDocId ? 'selected' : ''}>${i.name} (Stk: ${i.qty})</option>`;
-        });
-        selectHtml += `</select>`;
-
-        div.innerHTML = `
-            ${selectHtml}
-            <input type="number" class="modal-input combo-qty" value="${qty}" style="margin:0; width:80px;" title="Qty required for 1 Combo" oninput="checkIfItemChanged()">
-            <button onclick="this.parentElement.remove(); checkIfItemChanged();" style="background:transparent; border:none; color:var(--danger); font-size:18px; cursor:pointer;"><i class="bi bi-x-circle-fill"></i></button>
-        `;
-        container.appendChild(div);
+    window.updateUnitLabels = function(val) {
+        const el = document.getElementById('lbl-unit-price');
+        if (el) el.innerText = val || "Unit";
     };
-
-    window.getCombinedTaxonomy = function() {
-        return [...masterTaxonomyList, ...localShopTaxonomy];
-    };
+    window.checkIfItemChanged = function() {};
     
-    // --- MANAGE BUTTON DROPDOWN FIX ---
+    // BLUEPRINT SCANNER
+    let html5QrCodeBlueprint = null;
+    let currentFacingModeBlueprint = "environment";
+    
+    window.startBlueprintScanner = function() { 
+        document.getElementById('bp-scanner-container').style.display = 'block'; 
+        if (!html5QrCodeBlueprint) html5QrCodeBlueprint = new Html5Qrcode("bp-reader"); 
+        html5QrCodeBlueprint.start( 
+            { facingMode: currentFacingModeBlueprint }, 
+            { fps: 10, qrbox: { width: 250, height: 150 } }, 
+            (decodedText) => { 
+                document.getElementById('bp-barcode').value = decodedText; 
+                stopBlueprintScanner(); 
+                checkIfItemChanged(); 
+            }, 
+            (errorMessage) => { } 
+        ).catch(err => { 
+            if (currentFacingModeBlueprint === "environment") { 
+                currentFacingModeBlueprint = "user"; 
+                startBlueprintScanner(); 
+            } else { 
+                alert("Camera Error."); 
+                stopBlueprintScanner(); 
+            } 
+        }); 
+    };
+    window.stopBlueprintScanner = function() { 
+        if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { 
+            html5QrCodeBlueprint.stop().then(() => { 
+                document.getElementById('bp-scanner-container').style.display = 'none'; 
+            }).catch(err => console.error(err)); 
+        } else { 
+            document.getElementById('bp-scanner-container').style.display = 'none'; 
+        } 
+    };
+    window.switchBlueprintCamera = function() { 
+        if (html5QrCodeBlueprint && html5QrCodeBlueprint.isScanning) { 
+            html5QrCodeBlueprint.stop().then(() => { 
+                currentFacingModeBlueprint = (currentFacingModeBlueprint === "environment") ? "user" : "environment"; 
+                startBlueprintScanner(); 
+            }); 
+        } 
+    };
+
+    // MANAGE BUTTON DROPDOWN FIX
     window.toggleActionMenu = function(event, docId) {
         event.stopPropagation();
         document.querySelectorAll('.action-menu-content').forEach(el => { if (el.id !== `action-menu-${docId}`) el.classList.remove('show'); });
