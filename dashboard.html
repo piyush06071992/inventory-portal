@@ -34,10 +34,8 @@
         .lic-active { background: #ecfdf5; color: #065f46; border: 2px solid #a7f3d0; }
         .lic-notice { background: #fffbeb; color: #b45309; border: 2px solid #fde68a; }
         .lic-urgent { background: #fff5f5; color: #991b1b; border: 2px solid #fecaca; }
-        /* Professional Slate/Dark Banner Pattern instead of harsh solid red */
         .lic-expired { background: linear-gradient(135deg, #1e293b, #0f172a); color: #ffffff; border: 2px solid #475569; box-shadow: 0 8px 25px rgba(15, 23, 42, 0.25); }
 
-        /* LIVE STOCK TICKER TAPE */
         .stock-ticker-bar { width: 100%; max-width: 1150px; background: #fffbeb; border: 2px solid #fcd34d; border-radius: 14px; padding: 12px 16px; margin-bottom: 25px; box-sizing: border-box; display: none; align-items: center; gap: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.03); cursor: pointer; transition: 0.2s; }
         .stock-ticker-bar:hover { background: #fef3c7; border-color: #f59e0b; transform: translateY(-1px); }
         .ticker-badge { background: #ef4444; color: white; font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; flex-shrink: 0; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.3); }
@@ -339,6 +337,7 @@
                 name: "Business Saarthi",
                 description: planType === 'annual' ? "Annual ERP Subscription" : "Monthly ERP Subscription",
                 order_id: orderData.id,
+                notes: { phone: activePhone, planType: planType },
                 handler: async function (response) {
                     try {
                         buttons.forEach(btn => { btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> UNLOCKING...'; });
@@ -356,7 +355,6 @@
 
                         const daysToAdd = planType === 'annual' ? 365 : 30;
                         const newExpiry = new Date(baseDate.getTime() + (daysToAdd * 24 * 60 * 60 * 1000)).toISOString();
-                        
                         const paymentStatusStr = planType === 'annual' ? "PAID_ANNUAL" : "PAID_MONTHLY";
 
                         await db.collection('companies').doc(activePhone).update({
@@ -370,22 +368,12 @@
                             lockReason: firebase.firestore.FieldValue.delete()
                         });
 
-                        // SILENT IN-MEMORY UI UPDATE (Fixes mobile app-switch PWA logout bug)
                         alert(`Payment Successful! Your subscription has been successfully extended by ${daysToAdd} days.`);
                         
                         closeModal('lock-warning-modal');
                         closeModal('upi-modal');
-                        resetPayButtons();
+                        // Do NOT reload the page here. The onSnapshot listener will handle the UI update silently.
                         
-                        if (cachedShopData) {
-                            cachedShopData.paymentStatus = paymentStatusStr;
-                            cachedShopData.status = "ACTIVE";
-                            cachedShopData.licenseEndsAt = newExpiry;
-                            cachedShopData.lockReason = "";
-                        }
-
-                        renderLicenseBanner(newExpiry, paymentStatusStr, cachedShopData?.businessName || "My Shop", "ACTIVE", "");
-
                     } catch (err) {
                         console.error("Database update failed:", err);
                         alert("Payment succeeded, but we couldn't update your dashboard automatically. Please contact support.");
@@ -693,7 +681,7 @@
                 msg.innerText = "SUCCESS! 7-Day Grace Period Activated & Proof Sent.";
                 setTimeout(() => {
                     closeModal('upi-modal');
-                    window.location.reload();
+                    // Removed window.location.reload()
                 }, 2000);
             } catch (err) {
                 console.error(err);
@@ -748,6 +736,7 @@
         
         cachedLockReason = lockReason || "";
         
+        // Fetch universal global pricing and apply shop-specific overrides
         let liveMonthly = 700;
         let liveAnnual = 8000;
 
@@ -862,26 +851,32 @@
 
         renderDashboard(true);
         const db = firebase.firestore();
-        db.collection('companies').doc(activeUserPhone).get()
-            .then((doc) => {
-                let sName = "MY SHOP DASHBOARD";
-                let licEnds = null;
-                let payStat = "UNPAID";
-                let compStatus = "ACTIVE";
-                let lockReason = "";
-                if (doc.exists) {
-                    cachedShopData = doc.data();
-                    const data = cachedShopData;
-                    if (data.businessName) sName = data.businessName;
-                    licEnds = data.licenseEndsAt || data.trialEndsAt || null;
-                    payStat = data.paymentStatus || "UNPAID";
-                    compStatus = data.status || "ACTIVE";
-                    lockReason = data.lockReason || "";
-                }
-                document.getElementById("display-shop-name").innerText = sName;
-                renderLicenseBanner(licEnds, payStat, sName, compStatus, lockReason);
-            })
-            .catch(() => { renderLicenseBanner(null, "UNPAID", "My Shop", "ACTIVE", ""); });
+        
+        // This onSnapshot perfectly replaces the old .get() method and the glitchy visibilitychange listener.
+        // It seamlessly, silently auto-updates the UI the moment a payment hits the database.
+        db.collection('companies').doc(activeUserPhone).onSnapshot((doc) => {
+            let sName = "MY SHOP DASHBOARD";
+            let licEnds = null;
+            let payStat = "UNPAID";
+            let compStatus = "ACTIVE";
+            let lockReason = "";
+            
+            if (doc.exists) {
+                cachedShopData = doc.data();
+                const data = cachedShopData;
+                if (data.businessName) sName = data.businessName;
+                licEnds = data.licenseEndsAt || data.trialEndsAt || null;
+                payStat = data.paymentStatus || "UNPAID";
+                compStatus = data.status || "ACTIVE";
+                lockReason = data.lockReason || "";
+            }
+            
+            document.getElementById("display-shop-name").innerText = sName;
+            renderLicenseBanner(licEnds, payStat, sName, compStatus, lockReason);
+        }, (error) => {
+            console.error("Dashboard Listener Error:", error);
+            renderLicenseBanner(null, "UNPAID", "My Shop", "ACTIVE", "");
+        });
     });
 </script>
 </body>
