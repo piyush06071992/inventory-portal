@@ -120,8 +120,8 @@
             <button onclick="openHistoryModal()" style="background: #e0f2fe; border: 1px solid #bae6fd; padding: 8px 12px; border-radius: 10px; font-weight: 800; color: #0284c7; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                 <i class="bi bi-clock-history"></i> History
             </button>
-            <button onclick="window.location.href='/dashboard.html'" style="background: white; border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 800; color: #475569; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                <i class="bi bi-x-lg"></i> Exit
+            <button onclick="handleTopBack()" style="background: white; border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-weight: 800; color: #475569; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                <i class="bi bi-arrow-left"></i> Back
             </button>
         </div>
     </div>
@@ -320,6 +320,12 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                 <h2 style="margin:0;"><i class="bi bi-magic" style="color:#8b5cf6;"></i> AI Bill Reader</h2>
             </div>
+            
+            <div style="background: #fffbeb; border: 1px solid #fcd34d; padding: 12px; border-radius: 8px; margin-bottom: 15px; font-size: 12px; font-weight: 700; color: #b45309; display: flex; align-items: flex-start; gap: 8px;">
+                <i class="bi bi-exclamation-triangle-fill" style="font-size: 16px;"></i>
+                <div><strong>Disclaimer:</strong> AI extraction may not be 100% accurate. You must carefully verify the Supplier State (for IGST vs CGST/SGST), HSN codes, and every line item's price and tax rate before final approval.</div>
+            </div>
+
             <p style="font-size: 12px; color: #475569; font-weight: 600; margin-bottom: 15px;">Upload a PDF or snap a Photo. The AI will instantly read items, Cost, GST, and auto-detect the Supplier & Bill Details directly from the paper.</p>
             
             <div class="grid-2">
@@ -411,7 +417,7 @@
     </div>
 </div>
 
-<!-- FULL SCREEN AI EXTRACTION REVIEW MODAL (WITH EXCL & INCL TAX BREAKDOWNS) -->
+<!-- FULL SCREEN AI EXTRACTION REVIEW MODAL -->
 <div class="modal-overlay" id="ai-table-modal" style="padding: 0;">
     <div class="modal-card fullscreen">
         <button class="modal-close" onclick="document.getElementById('ai-table-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
@@ -445,7 +451,7 @@
         </div>
 
         <div style="background:#e0f2fe; padding:6px 10px; border-radius:6px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:11px; color:#0369a1; font-weight:700;"><i class="bi bi-info-circle"></i> Tax Rule: Defaulting to Intra-State (CGST+SGST). Toggle if Interstate:</span>
+            <span style="font-size:11px; color:#0369a1; font-weight:700;" id="ai-tax-msg"><i class="bi bi-info-circle"></i> Tax Rule: Defaulting to Intra-State (CGST+SGST). Toggle if Interstate:</span>
             <select id="ai-global-tax-type" style="margin:0; width:auto; border-color:#bae6fd; font-weight:800; color:#0284c7; padding: 4px 8px; font-size:11px;">
                 <option value="split">Intra-State (CGST + SGST)</option>
                 <option value="single">Inter-State (IGST)</option>
@@ -577,6 +583,14 @@
         document.getElementById('workspace-container').style.display = 'none';
     };
 
+    window.handleTopBack = function() {
+        if (document.getElementById('workspace-container').style.display === 'block') {
+            backToMethods();
+        } else {
+            window.location.href = '/dashboard.html';
+        }
+    };
+
     function checkUnpackAlert() {
         const pendingInCart = currentBillItems.filter(i => i.barcode?.startsWith('PENDING') || !i.msp || parseFloat(i.msp) === 0);
         const alertBar = document.getElementById('unpack-alert');
@@ -601,6 +615,9 @@
                     const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
                     const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
                     const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    
+                    // Clear canvas to prevent memory leaks on low-end devices
+                    canvas.width = 0; canvas.height = 0;
                     
                     var byteString = atob(dataUrl.split(',')[1]);
                     var mimeString = dataUrl.split(',')[0].split(':')[1].split(';')[0];
@@ -807,7 +824,7 @@
             unit: document.getElementById('sel-unit').value,
             qty: inputQty, 
             costPer: costPer, 
-            totalCost: total, 
+            totalCost: total, // Excl. Tax
             gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, 
             gstType: document.getElementById('gst-type').value,
             msp: msp, 
@@ -981,7 +998,7 @@
                         unit: unitVal,
                         qty: qtyVal, 
                         costPer: cpVal, 
-                        totalCost: cpVal * qtyVal, 
+                        totalCost: cpVal * qtyVal, // Excl. Tax
                         gstRate: gstVal, 
                         gstType: 'single',
                         msp: mrpVal > 0 ? mrpVal : (existing ? existing.msp : 0),
@@ -1131,6 +1148,11 @@
         document.getElementById('ai-table-modal').style.display = 'flex';
     }
 
+    window.autoGrowTextarea = function(el) {
+        el.style.height = 'auto'; 
+        el.style.height = (el.scrollHeight) + 'px';
+    };
+
     async function processAIBill(input) {
         if (!input.files || !input.files[0]) return;
         aiImageFile = input.files[0];
@@ -1182,6 +1204,23 @@
             document.getElementById('ai-bill-num').value = extractedData.billInfo?.billNum || "";
             if (extractedData.billInfo?.billDate) document.getElementById('ai-bill-date').value = extractedData.billInfo.billDate;
 
+            // --- NEW: AUTO-STATE & GST LOGIC ---
+            const taxMsgEl = document.getElementById('ai-tax-msg');
+            const taxSelect = document.getElementById('ai-global-tax-type');
+            const stateStr = (extractedData.supplier?.state || extractedData.supplier?.address || "").toUpperCase();
+            const gstStr = (extractedData.supplier?.gst || "").toUpperCase();
+
+            if (stateStr.includes("HIMACHAL") || stateStr.includes("HP") || gstStr.startsWith("02")) {
+                taxMsgEl.innerHTML = "<i class='bi bi-info-circle'></i> Local Supplier Detected (Himachal Pradesh). Applying CGST + SGST.";
+                taxSelect.value = "split"; 
+            } else if (gstStr || stateStr) {
+                taxMsgEl.innerHTML = "<i class='bi bi-info-circle'></i> Interstate Supplier Detected. Applying IGST.";
+                taxSelect.value = "single"; 
+            } else {
+                taxMsgEl.innerHTML = "<i class='bi bi-info-circle'></i> Could not auto-detect state. Please select Tax Type manually.";
+                taxSelect.value = "split";
+            }
+
             renderAiTable(extractedData.items || []);
             autoSaveDraft();
             
@@ -1232,7 +1271,6 @@
         const verifiedBillNum = document.getElementById('ai-bill-num').value.trim();
         const verifiedBillDate = document.getElementById('ai-bill-date').value;
 
-        // Ensure Workspace is active so cart is displayed
         selectMethod('ai');
 
         document.getElementById('bill-num').value = verifiedBillNum;
@@ -1262,7 +1300,6 @@
             const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
             const unit = tr.querySelector('.ai-unit').value.trim().toUpperCase() || "PCS";
             const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0; // Excl. Tax
-            const total = parseFloat(tr.querySelector('.ai-total').value) || 0;  // Incl. Tax
             const gst = parseFloat(tr.querySelector('.ai-gst').value) || 0;
             const hsn = tr.querySelector('.ai-hsn').value.trim();
             const aiMrp = parseFloat(tr.dataset.aiMrp) || 0;
@@ -1275,11 +1312,14 @@
                 const rowBatch = tr.querySelector('.ai-batch') ? tr.querySelector('.ai-batch').value.trim().toUpperCase() : "";
                 const rowExpiry = tr.querySelector('.ai-expiry') ? tr.querySelector('.ai-expiry').value.trim() : "";
                 
+                const totalExclTax = qty * costPer;
+
                 currentBillItems.push({
                     id: Date.now().toString() + addedCount, 
                     barcode: barcode, name: name, hsnCode: hsn,
                     unit: existing ? (existing.unit || "PCS") : unit,
-                    qty: qty, costPer: costPer, totalCost: total,
+                    qty: qty, costPer: costPer, 
+                    totalCost: totalExclTax, 
                     gstRate: gst, gstType: globalGstType, 
                     msp: existing ? existing.msp : aiMrp,
                     department: existing ? existing.department : aiDept,
@@ -1290,7 +1330,11 @@
             }
         });
 
-        if(addedCount > 0) { renderCart(); autoSaveDraft(); document.getElementById('ai-table-modal').style.display = 'none'; } 
+        if(addedCount > 0) { 
+            renderCart(); 
+            autoSaveDraft(); 
+            document.getElementById('ai-table-modal').style.display = 'none'; 
+        } 
         else { alert("No valid items to add."); }
     };
 
