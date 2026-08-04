@@ -126,9 +126,9 @@
         </div>
     </div>
 
-    <!-- 1. GLOBAL BILL DETAILS -->
-    <div class="card">
-        <h2><i class="bi bi-receipt text-primary"></i> 1. Global Bill Details</h2>
+   <!-- GLOBAL BILL DETAILS -->
+    <div class="card" id="global-bill-details-section" style="display: none;">
+        <h2><i class="bi bi-receipt text-primary"></i> Global Bill Details</h2>
         <div class="grid-2">
             <div>
                 <label>Branch</label>
@@ -148,11 +148,11 @@
         </div>
     </div>
 
-    <!-- 2. CHOOSE ENTRY METHOD -->
-    <h2 style="font-size: 14px; margin: 20px 0 10px 0; color: #64748b;"><i class="bi bi-cursor-fill"></i> 2. Choose Data Entry Method</h2>
+   <!-- CHOOSE ENTRY METHOD -->
+    <h2 style="font-size: 14px; margin: 0 0 10px 0; color: #64748b;"><i class="bi bi-cursor-fill"></i> Select Data Entry Method</h2>
     <div class="entry-method-grid">
         <!-- Manual -->
-        <div class="method-card" onclick="document.getElementById('manual-entry-section').style.display='block'; document.getElementById('search-input').focus(); window.scrollTo(0, document.getElementById('manual-entry-section').offsetTop);">
+        <div class="method-card" onclick="revealBillSections(); document.getElementById('manual-entry-section').style.display='block'; document.getElementById('search-input').focus(); window.scrollTo(0, document.getElementById('manual-entry-section').offsetTop);">
             <i class="bi bi-upc-scan" style="color: var(--primary);"></i>
             <div class="method-title">Manual / Barcode Scan</div>
             <div class="method-desc">Search or scan items one by one. Best for small intakes or opening stock.</div>
@@ -267,9 +267,9 @@
         </div>
     </div>
 
-    <!-- 4. CART SUMMARY -->
-    <div class="card">
-        <h2><i class="bi bi-cart-check text-primary"></i> 3. Bill Summary</h2>
+<!-- CART SUMMARY -->
+    <div class="card" id="bill-summary-section" style="display: none;">
+        <h2><i class="bi bi-cart-check text-primary"></i> Bill Summary</h2>
         <div id="item-list" style="margin-bottom: 15px;">
             <p style="text-align: center; color: #94a3b8; font-size: 14px; font-weight: 600; padding: 20px 0;">No items added yet.</p>
         </div>
@@ -543,15 +543,20 @@
         document.getElementById('draft-indicator').style.display = 'inline-flex';
     }
 
-    function restoreDraftState() {
+  function restoreDraftState() {
         const draftStr = localStorage.getItem(`enterStockDraft_${activeUserPhone}`);
         if (draftStr) {
             const draft = JSON.parse(draftStr);
             if (draft.branchId) document.getElementById('branch-select').value = draft.branchId;
             if (draft.supplierId) document.getElementById('supplier-select').value = draft.supplierId;
             if (draft.billNum) document.getElementById('bill-num').value = draft.billNum;
+            
+            // Reveal sections if draft meta details exist
+            if (draft.branchId || draft.supplierId || draft.billNum) revealBillSections(); 
+            
             if (draft.items && draft.items.length > 0) { currentBillItems = draft.items; renderCart(); document.getElementById('draft-indicator').style.display = 'inline-flex'; }
         }
+        checkUnpackAlert();
     }
     function clearDraft() { localStorage.removeItem(`enterStockDraft_${activeUserPhone}`); document.getElementById('draft-indicator').style.display = 'none'; }
 
@@ -715,8 +720,14 @@
         autoSaveDraft();
     }
 
+  function revealBillSections() {
+        document.getElementById('global-bill-details-section').style.display = 'block';
+        document.getElementById('bill-summary-section').style.display = 'block';
+    }
+
     function renderCart() {
-        const list = document.getElementById('item-list'); list.innerHTML = ""; 
+        if (currentBillItems.length > 0) revealBillSections();
+        const list = document.getElementById('item-list'); list.innerHTML = "";
         let subtotal = 0; let totalCgst = 0; let totalSgst = 0;
 
         currentBillItems.forEach(item => {
