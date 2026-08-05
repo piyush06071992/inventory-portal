@@ -897,7 +897,7 @@
         window.scrollTo({ top: document.getElementById('active-entry-block').offsetTop - 50, behavior: 'smooth' });
     }
 
-    // --- EXCEL BULK IMPORTER ---
+  // --- EXCEL BULK IMPORTER ---
     window.processExcelFile = function() {
         const fileInput = document.getElementById('excel-file-input');
         if (!fileInput.files || fileInput.files.length === 0) return alert("Please select an Excel or CSV file first.");
@@ -908,7 +908,7 @@
         const file = fileInput.files[0];
         const reader = new FileReader();
 
-        reader.onload = function(e) {
+        reader.onload = async function(e) {
             try {
                 const data = new Uint8Array(e.target.result);
                 const workbook = XLSX.read(data, {type: 'array'});
@@ -1211,7 +1211,7 @@
         }
     }
 
-    window.approveAiBill = function() {
+    window.approveAiBill = async function() {
         if(document.querySelectorAll('.ai-row-verify:not(:checked)').length > 0 || !document.getElementById('meta-verify-chk').checked) {
             return alert("Please verify all fields and check the boxes before approving.");
         }
@@ -1227,12 +1227,12 @@
         document.getElementById('bill-num').value = verifiedBillNum;
         if (verifiedBillDate) document.getElementById('bill-date').value = verifiedBillDate;
 
-        if (currentBillItems.length > 0) {
+     if (currentBillItems.length > 0) {
             const replaceCart = confirm(`⚠️ Cart is already not empty!\n\nDo you want to CLEAR the current cart and load this new AI extraction?`);
             if (replaceCart) currentBillItems = []; else return;
         }
 
-     if (verifiedSupName) {
+        if (verifiedSupName) {
             const autoId = await autoRegisterSupplier(verifiedSupName, verifiedSupGst, verifiedSupPhone);
             if (autoId) {
                 document.getElementById('supplier-select').value = autoId;
