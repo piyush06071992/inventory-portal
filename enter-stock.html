@@ -1368,6 +1368,7 @@
             const opData = getOperatorData();
             const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
             
+          // 1. Log the Purchase Bill (Increases Debt)
             await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({ 
                 billNum: billNum || "N/A", 
                 amount: grandTotal, 
@@ -1382,6 +1383,23 @@
                 enteredByPhone: opData.phone,
                 status: paymentStatus 
             });
+
+            // 2. AUTO-BALANCING LEDGER LOGIC
+            // If the shopkeeper marked it as PAID, automatically create a matching Payment transaction (Decreases Debt)
+            if (paymentStatus === 'PAID') {
+                await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({
+                    type: 'Payment',
+                    amount: grandTotal,
+                    date: systemEntryDate,
+                    mode: 'Cash / Paid on Entry',
+                    refId: `Auto-paid for Bill #${billNum || "N/A"}`,
+                    enteredBy: opData.name,
+                    enteredByRole: opData.role,
+                    enteredByPhone: opData.phone,
+                    // Add 1000ms (1 second) to the timestamp so the payment always shows UP ABOVE the bill in the ledger list
+                    timestamp: new Date(new Date(systemEntryDate).getTime() + 1000).toISOString() 
+                });
+            }
 
             const expenseRef = db.collection('companies').doc(activeUserPhone).collection('expenses').doc(); 
             await expenseRef.set({ 
