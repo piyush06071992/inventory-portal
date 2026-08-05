@@ -1203,7 +1203,7 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
         catch (e) { alert("Error deleting: " + e.message); btn.disabled = false; }
     };
 
-  // --- CATALOG PRINTING LOGIC ---
+ // --- CATALOG PRINTING LOGIC ---
     window.printWallCatalog = function() {
         if(rawInventory.length === 0) return alert("Inventory is empty!");
         
@@ -1232,9 +1232,9 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
                     .dept-title { font-size: 13px; font-weight: 900; color: #1e3a8a; margin-top: 15px; text-transform: uppercase; background: #e0f2fe; padding: 4px 8px; border-radius: 4px; page-break-after: avoid; }
                     .cat-title { font-size: 11px; font-weight: 800; color: #0f172a; margin: 10px 0 6px 0; text-transform: uppercase; border-left: 3px solid #10b981; padding-left: 6px; page-break-after: avoid; }
                     .item-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 10px; }
-                    .item-card { border: 1.5px solid #64748b; border-radius: 6px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; text-align: center; background: #fff; page-break-inside: avoid; min-height: 85px; justify-content: space-between; }
+                    .item-card { border: 1.5px solid #64748b; border-radius: 6px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; text-align: center; background: #fff; page-break-inside: avoid; min-height: 80px; justify-content: space-between; }
                     .item-name { font-size: 11px; font-weight: 900; margin-bottom: 6px; text-transform: uppercase; line-height: 1.2; max-height: 26px; overflow: hidden; }
-                    svg { max-width: 100%; height: 42px; display: block; margin: 2px auto; }
+                    svg { max-width: 100%; height: 40px; display: block; margin: 2px auto; }
                 </style>
             </head>
             <body>
@@ -1244,43 +1244,62 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
                 </div>
         `;
 
+        let barcodeRegistry = [];
+        let cardIdx = 0;
+
         Object.keys(groups).sort().forEach(dept => {
             html += `<div class="dept-title">📁 Department: ${dept}</div>`;
             Object.keys(groups[dept]).sort().forEach(cat => {
                 html += `<div class="cat-title">🏷️ Category: ${cat}</div><div class="item-grid">`;
                 groups[dept][cat].sort((a,b)=>a.name.localeCompare(b.name)).forEach((item) => {
                     let barcodeVal = item.barcode && !item.barcode.startsWith('PENDING') ? item.barcode : '123456789';
-                    let skuId = `bc_${Math.random().toString(36).substring(2,9)}`;
+                    let skuId = `bc_catalog_${cardIdx++}`;
+                    barcodeRegistry.push({ id: skuId, val: barcodeVal });
 
                     html += `
                         <div class="item-card">
                             <div class="item-name">${item.name}</div>
                             <svg id="${skuId}"></svg>
                         </div>
-                        <script>
-                            try {
-                                JsBarcode("#${skuId}", "${barcodeVal}", {format: "CODE128", width: 1.2, height: 35, displayValue: true, fontSize: 10, margin: 2});
-                            } catch(e) {}
-                        <\/script>
                     `;
                 });
                 html += `</div>`;
             });
         });
 
-        html += `</body></html>`;
+        html += `
+            <script>
+                window.onload = function() {
+                    const barcodes = ${JSON.stringify(barcodeRegistry)};
+                    barcodes.forEach(b => {
+                        try {
+                            JsBarcode("#" + b.id, b.val, {format: "CODE128", width: 1.2, height: 35, displayValue: true, fontSize: 10, margin: 2});
+                        } catch(e) {}
+                    });
+                    setTimeout(() => { window.print(); }, 600);
+                }
+            <\/script>
+            </body></html>
+        `;
+
         printWindow.document.write(html);
         printWindow.document.close();
-        setTimeout(() => { printWindow.print(); }, 800);
     };
 
     window.printBarcode = function(docId) {
         const item = rawInventory.find(i => i.docId === docId);
         if(!item) return;
         
+        let copies = prompt("Enter number of barcode labels to print:", item.qty > 0 ? item.qty : 1);
+        if (!copies) return;
+        copies = parseInt(copies) || 1;
+
+        let format = prompt("Select Printer Format:\nType 'T' for Thermal Roll (Single Label)\nType 'A' for A4 Sheet Grid", "T");
+        if (!format) return;
+        format = format.trim().toUpperCase();
+
         let printWindow = window.open('', '_blank');
         let barcodeVal = item.barcode && !item.barcode.startsWith('PENDING') ? item.barcode : '123456789';
-        let skuId = `bc_${Date.now()}`;
 
         let html = `
             <!DOCTYPE html>
@@ -1289,22 +1308,37 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
                 <title>Barcode - ${item.name}</title>
                 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@11.5.0/dist/JsBarcode.all.min.js"><\/script>
                 <style>
-                    body { font-family: 'Inter', sans-serif; text-align: center; padding: 10px; margin: 0; }
-                    .tag { display: inline-block; padding: 8px; background: #fff; width: 220px; }
-                    .name { font-size: 12px; font-weight: 900; margin-bottom: 6px; text-transform: uppercase; word-break: break-word; }
-                    svg { width: 100%; height: 50px; display: block; margin: 0 auto; }
+                    body { font-family: 'Inter', sans-serif; text-align: center; margin: 0; padding: 10px; }
+                    .grid { display: ${format === 'A4' ? 'grid' : 'block'}; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+                    .tag { display: inline-block; border: 1.5px dashed #64748b; border-radius: 6px; padding: 8px; background: #fff; width: ${format === 'A4' ? '180px' : '220px'}; margin: 4px; page-break-inside: avoid; }
+                    .name { font-size: 11px; font-weight: 900; margin-bottom: 4px; text-transform: uppercase; word-break: break-word; }
+                    svg { width: 100%; height: 45px; display: block; margin: 0 auto; }
                 </style>
             </head>
             <body>
+                <div class="grid">
+        `;
+
+        for (let i = 0; i < copies; i++) {
+            html += `
                 <div class="tag">
                     <div class="name">${item.name}</div>
-                    <svg id="${skuId}"></svg>
+                    <svg id="bc_single_${i}"></svg>
+                </div>
+            `;
+        }
+
+        html += `
                 </div>
                 <script>
-                    try {
-                        JsBarcode("#${skuId}", "${barcodeVal}", {format: "CODE128", width: 1.5, height: 45, displayValue: true, fontSize: 11, margin: 2});
-                    } catch(e) {}
-                    window.onload = function() { window.print(); }
+                    window.onload = function() {
+                        for (let i = 0; i < ${copies}; i++) {
+                            try {
+                                JsBarcode("#bc_single_" + i, "${barcodeVal}", {format: "CODE128", width: 1.5, height: 42, displayValue: true, fontSize: 10, margin: 2});
+                            } catch(e) {}
+                        }
+                        setTimeout(() => { window.print(); }, 600);
+                    }
                 <\/script>
             </body>
             </html>
