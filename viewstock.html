@@ -625,12 +625,12 @@
         renderInventory();
     }
 
-    function formatStockDisplay(qtyNum, item) {
+   function formatStockDisplay(qtyNum, item) {
         const packSize = parseFloat(item.bulkMultiplier || item.packSize || 0); const outerUnit = (item.bulkUnitName || item.packUnit || "").toUpperCase(); const baseUnit = (item.unit || "PCS").toUpperCase();
-        if (item.isCombo || item.itemType === 'combo') return `${qtyNum} BOXES`;
-        if ((!item.isBulk && item.itemType !== 'multi_unit') || packSize <= 1 || Number.isInteger(qtyNum)) return `${qtyNum} ${outerUnit || baseUnit}`;
+        if (item.isCombo || item.itemType === 'combo') return `Qty: ${qtyNum} | Unit: BOXES`;
+        if ((!item.isBulk && item.itemType !== 'multi_unit') || packSize <= 1 || Number.isInteger(qtyNum)) return `Qty: ${qtyNum} | Unit: ${outerUnit || baseUnit}`;
         const wholePacks = Math.floor(qtyNum); const looseUnits = Math.round((qtyNum - wholePacks) * packSize);
-        if (wholePacks === 0) return `${looseUnits} ${baseUnit}`; else if (looseUnits === 0) return `${wholePacks} ${outerUnit}`; else return `${wholePacks} ${outerUnit} + ${looseUnits} ${baseUnit}`;
+        if (wholePacks === 0) return `Qty: ${looseUnits} | Unit: ${baseUnit}`; else if (looseUnits === 0) return `Qty: ${wholePacks} | Unit: ${outerUnit}`; else return `Qty: ${wholePacks} ${outerUnit} + ${looseUnits} ${baseUnit}`;
     }
 
     window.openDeptFolder = function(d) { selectedDept = d; currentFolderView = 'categories'; renderInventory(); }
