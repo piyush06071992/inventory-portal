@@ -369,9 +369,28 @@
             </div>
         </div>
 
-        <div style="margin-bottom: 12px;">
-            <label>Special Offer / Discount Tag (Optional)</label>
-            <input type="text" id="bp-offer" class="modal-input" placeholder="E.G. 10% OFF, BUY 1 GET 1, FESTIVE DISCOUNT" style="margin-bottom:0; text-transform:uppercase;" oninput="checkIfItemChanged()">
+       <div style="background: #fdf2f8; padding: 12px; border-radius: 8px; border: 1px dashed #fbcfe8; margin-bottom: 12px;">
+            <label style="color: #db2777; font-size: 11px; font-weight: 900; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
+                <i class="bi bi-tag-fill"></i> Structured Item Offer / Discount Engine
+            </label>
+            <select id="bp-offer-type" class="modal-input" style="margin-bottom:8px; font-weight:800; background:white;" onchange="onOfferTypeChange()">
+                <option value="none">No Offer / Normal Pricing</option>
+                <option value="discount">Flat Discount (Percentage % or Rupee ₹)</option>
+                <option value="bogo">Buy X Get Y Free (BOGO / Quantity Bundle)</option>
+            </select>
+            
+            <div id="offer-discount-fields" style="display:none; display:flex; gap:8px;">
+                <select id="bp-disc-mode" class="modal-input" style="margin-bottom:0; flex:1; font-weight:800;">
+                    <option value="pct">Percentage Off (%)</option>
+                    <option value="flat">Flat Amount Off (₹)</option>
+                </select>
+                <input type="number" id="bp-disc-val" class="modal-input" placeholder="Enter Value (e.g. 10)" style="margin-bottom:0; flex:1;" step="any">
+            </div>
+
+            <div id="offer-bogo-fields" style="display:none; display:flex; gap:8px;">
+                <div style="flex:1;"><label style="font-size:9px;">Buy Qty (X)</label><input type="number" id="bp-bogo-req" class="modal-input" placeholder="1" style="margin-bottom:0;" min="1" value="1"></div>
+                <div style="flex:1;"><label style="font-size:9px;">Get Free Qty (Y)</label><input type="number" id="bp-bogo-free" class="modal-input" placeholder="1" style="margin-bottom:0;" min="1" value="1"></div>
+            </div>
         </div>
         
         <!-- NEW: Extra Charges (Landed Cost) -->
@@ -859,8 +878,11 @@
                 const profit = preTaxMsp - landedCp; const marginPct = preTaxMsp > 0 ? (profit / preTaxMsp) * 100 : 0;
                 let marginColor = profit >= 0 ? 'var(--emerald)' : 'var(--danger)';
 
-             let tagsHtml = '';
-                if (item.offer) tagsHtml += `<span class="ledger-tag" style="background:#fdf2f8; color:#db2777; border-color:#fbcfe8;">[🔥 ${item.offer}]</span>`;
+          let tagsHtml = '';
+                if (item.offer) {
+                    let offerTxt = item.offer.type === 'discount' ? (item.offer.pctOff > 0 ? `${item.offer.pctOff}% OFF` : `₹${item.offer.flatOff} OFF`) : `BUY ${item.offer.reqQty} GET ${item.offer.freeQty} FREE`;
+                    tagsHtml += `<span class="ledger-tag" style="background:#fdf2f8; color:#db2777; border-color:#fbcfe8;">[🔥 ${offerTxt}]</span>`;
+                }
                 if (item.hasExpiry) tagsHtml += `<span class="ledger-tag ledger-tag-expiry">[⏳ Tracks Expiry]</span>`;
                 if (item.isBulk || item.itemType === 'multi_unit') tagsHtml += `<span class="ledger-tag">[📦 1 ${item.bulkUnitName || 'PACK'} = ${item.bulkMultiplier} ${item.unit || 'PCS'}]</span>`;
                 if (item.isCombo || item.itemType === 'combo') tagsHtml += `<span class="ledger-tag" style="background:#fef3c7; color:#b45309; border-color:#fde68a;">[🎁 COMBO]</span>`;
@@ -993,8 +1015,23 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
             if (item) {
                 const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
                 setVal('bp-barcode', item.barcode || ""); setVal('bp-name', item.name || ""); setVal('bp-hsn', item.hsnCode || ""); setVal('bp-gst', item.gstRate || "0"); setVal('bp-cost', item.costPer || "0"); setVal('bp-mrp-print', item.mrpPrint || item.msp || "0");
-               const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; }
+           const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; }
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
+
+                // Load Structured Offer
+                if (item.offer && item.offer.type === 'discount') {
+                    document.getElementById('bp-offer-type').value = 'discount';
+                    document.getElementById('bp-disc-mode').value = item.offer.pctOff > 0 ? 'pct' : 'flat';
+                    document.getElementById('bp-disc-val').value = item.offer.pctOff > 0 ? item.offer.pctOff : item.offer.flatOff;
+                } else if (item.offer && item.offer.type === 'bogo') {
+                    document.getElementById('bp-offer-type').value = 'bogo';
+                    document.getElementById('bp-bogo-req').value = item.offer.reqQty || 1;
+                    document.getElementById('bp-bogo-free').value = item.offer.freeQty || 1;
+                } else {
+                    document.getElementById('bp-offer-type').value = 'none';
+                    document.getElementById('bp-disc-val').value = '';
+                }
+                onOfferTypeChange();
                 setVal('bp-offer', item.offer || "");
                 
                 // Extra Charges
@@ -1035,9 +1072,14 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
 
                 setVal('bp-unit', item.unit || "PCS"); updateUnitLabels(item.unit || "PCS");
             }
-   } else {
+  } else {
             const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; }; 
-            setVal('bp-name', ""); setVal('bp-dept', ""); setVal('bp-cat', ""); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', ""); setVal('bp-offer', "");
+            setVal('bp-name', ""); setVal('bp-dept', ""); setVal('bp-cat', ""); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', "");
+            document.getElementById('bp-offer-type').value = 'none';
+            document.getElementById('bp-disc-val').value = '';
+            document.getElementById('bp-bogo-req').value = '1';
+            document.getElementById('bp-bogo-free').value = '1';
+            onOfferTypeChange();
             document.getElementById('bp-dynamic-params').style.display = 'none';
             document.getElementById('bp-extra-charges-list').innerHTML = '';
             setVal('bp-item-type', 'standard'); document.getElementById('multi-unit-tbody').innerHTML = ''; document.getElementById('combo-items-list').innerHTML = ''; document.getElementById('recipe-items-list').innerHTML = ''; onItemTypeChange();
@@ -1169,11 +1211,32 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
 
         const btn = document.getElementById('btn-save-blueprint'); const originalText = btn.innerText; btn.innerText = "SAVING..."; btn.disabled = true;
 
-     try {
-            const offer = document.getElementById('bp-offer').value.trim().toUpperCase();
+try {
+            const offerType = document.getElementById('bp-offer-type').value;
+            let structuredOffer = null;
+            if (offerType === 'discount') {
+                const mode = document.getElementById('bp-disc-mode').value;
+                const val = parseFloat(document.getElementById('bp-disc-val').value) || 0;
+                if (val > 0) {
+                    structuredOffer = {
+                        type: 'discount',
+                        pctOff: mode === 'pct' ? val : 0,
+                        flatOff: mode === 'flat' ? val : 0
+                    };
+                }
+            } else if (offerType === 'bogo') {
+                const req = parseInt(document.getElementById('bp-bogo-req').value) || 1;
+                const free = parseInt(document.getElementById('bp-bogo-free').value) || 1;
+                structuredOffer = {
+                    type: 'bogo',
+                    reqQty: req,
+                    freeQty: free
+                };
+            }
+
             const itemData = { 
                 barcode: inputBarcode, name, hsnCode, department, category, gstRate, unit, minStock, msp, mrpPrint, 
-                offer: offer || null, customParams, extraCharges, hasExpiry, itemType, isBulk, multiUnits: isBulk ? multiUnits : null, 
+                offer: structuredOffer, customParams, extraCharges, hasExpiry, itemType, isBulk, multiUnits: isBulk ? multiUnits : null, 
                 isCombo, comboItems: isCombo ? comboItems : null, recipeItems: isRecipe ? recipeItems : null, lastUpdated: new Date().toISOString() 
             };
             
@@ -1651,10 +1714,18 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
             mspInput.setAttribute('data-synced', 'true');
         }
     };
-    window.updateUnitLabels = function(val) {
+  window.updateUnitLabels = function(val) {
         const el = document.getElementById('lbl-unit-price');
         if (el) el.innerText = val || "Unit";
         document.querySelectorAll('.lbl-recipe-unit').forEach(l => l.innerText = val || "Unit");
+    };
+
+    window.onOfferTypeChange = function() {
+        const val = document.getElementById('bp-offer-type').value;
+        const discFields = document.getElementById('offer-discount-fields');
+        const bogoFields = document.getElementById('offer-bogo-fields');
+        if (discFields) discFields.style.display = val === 'discount' ? 'flex' : 'none';
+        if (bogoFields) bogoFields.style.display = val === 'bogo' ? 'flex' : 'none';
     };
     window.checkIfItemChanged = function() {};
     
