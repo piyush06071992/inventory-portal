@@ -1030,7 +1030,7 @@
 
     function closeBlueprintModal() { stopBlueprintScanner(); document.getElementById('blueprint-modal').style.display = 'none'; editingBlueprintId = null; }
 
-  window.handleDropdownChange = function(level) {
+window.handleDropdownChange = async function(level) {
         if (level === 'dept') {
             const deptSelect = document.getElementById('bp-dept');
             const dept = deptSelect.value;
@@ -1046,6 +1046,45 @@
                 const uniqueCats = [...new Set(allTaxonomy.filter(i => i.dept === dept).map(i => i.cat).filter(Boolean))].sort();
                 uniqueCats.forEach(c => { catSelect.innerHTML += `<option value="${c}">${c}</option>`; });
             }
+        } else if (level === 'cat') {
+            const dept = document.getElementById('bp-dept').value;
+            const catSelect = document.getElementById('bp-cat');
+            
+            if (catSelect.value === 'ADD_NEW') {
+                if (!dept || dept === 'MANAGE_TAXONOMY') {
+                    alert("Please select a Department first.");
+                    catSelect.value = "";
+                    return;
+                }
+                
+                let newCat = prompt(`Enter new category for ${dept}:`);
+                if (!newCat) {
+                    catSelect.value = ""; // User cancelled
+                    return;
+                }
+                
+                newCat = newCat.trim().toUpperCase().replace(/\s{2,}/g, ' '); // Force all uppercase
+                
+                const allTaxonomy = getCombinedTaxonomy();
+                const exists = allTaxonomy.some(t => t.dept === dept && t.cat === newCat);
+                
+                if (exists) {
+                    alert(`Warning: Category "${newCat}" already exists in ${dept}!`);
+                    catSelect.value = newCat; // Select it if it was already there
+                    return;
+                }
+                
+                // Save exclusively to the shop's local taxonomy
+                localShopTaxonomy.push({ dept: dept, cat: newCat });
+                try {
+                    await firebase.firestore().collection('companies').doc(activeUserPhone).collection('settings').doc('local_taxonomy').set({ dictionary: localShopTaxonomy }, {merge:true});
+                    catSelect.add(new Option(newCat, newCat)); // Add to dropdown
+                    catSelect.value = newCat; // Instantly select it
+                } catch(e) {
+                    alert("Error saving category: " + e.message);
+                    catSelect.value = "";
+                }
+            }
         }
     };
 
@@ -1055,11 +1094,11 @@
 
         const name = document.getElementById('bp-name').value.trim().toUpperCase().replace(/\s{2,}/g, ' '); 
         const hsnCode = document.getElementById('bp-hsn').value.trim(); 
-        let department = document.getElementById('bp-dept').value; 
+       let department = document.getElementById('bp-dept').value; 
         let category = document.getElementById('bp-cat').value; 
-        if (category === 'ADD_NEW') { category = prompt("Enter new category name:"); if (!category) return; category = category.toUpperCase(); }
+        if (category === 'ADD_NEW') return alert("Please specify a valid category.");
         
-        const gstRate = parseFloat(document.getElementById('bp-gst').value) || 0; const unit = document.getElementById('bp-unit').value.trim().toUpperCase() || "PCS"; 
+        const gstRate = parseFloat(document.getElementById('bp-gst').value) || 0; const unit = document.getElementById('bp-unit').value.trim().toUpperCase() || "PCS";
         const mrpPrint = parseFloat(document.getElementById('bp-mrp-print').value) || 0; const msp = parseFloat(document.getElementById('bp-msp').value) || 0;
         const minStock = parseFloat(document.getElementById('bp-min').value) || 0; const branchId = document.getElementById('filter-branch').value; 
         const hasExpiry = document.getElementById('bp-has-expiry')?.checked || false;
