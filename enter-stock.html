@@ -927,17 +927,10 @@
                 const gstVal = resolveMeta(document.getElementById('ex-cell-gst').value.trim());
                 const invVal = resolveMeta(document.getElementById('ex-cell-inv').value.trim());
                 
-                if (supVal || gstVal) {
-                    let existingSup = null;
-                    if (gstVal) existingSup = globalSuppliers.find(s => s.gstin && s.gstin.toUpperCase() === gstVal.toUpperCase());
-                    if (!existingSup && supVal) existingSup = globalSuppliers.find(s => s.businessName.toUpperCase() === supVal.toUpperCase());
-                    
-                    if (existingSup) { 
-                        document.getElementById('supplier-select').value = existingSup.id; 
-                    } else if (supVal) {
-                        document.getElementById('quick-sup-name').value = supVal;
-                        document.getElementById('quick-sup-gst').value = gstVal || "";
-                        document.getElementById('quick-supplier-modal').style.display = 'flex';
+             if (supVal) {
+                    const autoId = await autoRegisterSupplier(supVal, gstVal, "");
+                    if (autoId) {
+                        document.getElementById('supplier-select').value = autoId;
                     }
                 }
                 if (invVal) document.getElementById('bill-num').value = invVal;
@@ -1240,14 +1233,11 @@
             if (replaceCart) currentBillItems = []; else return;
         }
 
-        let matchedSupplier = globalSuppliers.find(s => s.gstin === verifiedSupGst) || globalSuppliers.find(s => s.phoneNumbers && s.phoneNumbers.includes(verifiedSupPhone));
-        if (matchedSupplier) {
-            document.getElementById('supplier-select').value = matchedSupplier.id;
-        } else if (verifiedSupName) {
-            document.getElementById('quick-sup-name').value = verifiedSupName;
-            document.getElementById('quick-sup-gst').value = verifiedSupGst;
-            document.getElementById('quick-sup-phone').value = verifiedSupPhone;
-            document.getElementById('quick-supplier-modal').style.display = 'flex';
+     if (verifiedSupName) {
+            const autoId = await autoRegisterSupplier(verifiedSupName, verifiedSupGst, verifiedSupPhone);
+            if (autoId) {
+                document.getElementById('supplier-select').value = autoId;
+            }
         }
 
         const rows = document.querySelectorAll('#ai-table-body tr');
@@ -1473,9 +1463,50 @@
         }
     }
 
-    // --- QUICK SUPPLIER HANDLING ---
+  // --- QUICK & AUTO SUPPLIER HANDLING ---
     function handleSupplierDropdown() { const select = document.getElementById('supplier-select'); if (select.value === 'QUICK_ADD') { document.getElementById('quick-supplier-modal').style.display = 'flex'; select.selectedIndex = 0; } }
     function closeQuickSupplier() { document.getElementById('quick-supplier-modal').style.display = 'none'; document.getElementById('quick-sup-name').value = ''; document.getElementById('quick-sup-gst').value = ''; document.getElementById('quick-sup-phone').value = ''; }
+    
+    async function autoRegisterSupplier(name, gst, phone) {
+        if (!name) return "";
+        name = name.toUpperCase().trim();
+        gst = gst ? gst.toUpperCase().trim() : "";
+        phone = phone ? String(phone).trim() : "";
+
+        // Duplicate check via GSTIN, phone, or exact business name
+        let match = globalSuppliers.find(s => 
+            (gst && s.gstin && s.gstin.toUpperCase() === gst) || 
+            (phone && s.phoneNumbers && s.phoneNumbers.includes(phone)) || 
+            (s.businessName.toUpperCase() === name)
+        );
+
+        if (match) {
+            return match.id; // Return existing supplier ID
+        }
+
+        // Automatically create new supplier profile
+        const supplierId = 'sup_' + Date.now();
+        const newSupData = {
+            id: supplierId,
+            businessName: name,
+            gstin: gst,
+            phoneNumbers: phone ? [phone] : [],
+            addedAt: new Date().toISOString()
+        };
+
+        try {
+            const db = firebase.firestore();
+            await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).set(newSupData);
+            globalSuppliers.push(newSupData);
+            await loadSuppliers(); // Refresh dropdown list
+            alert(`✨ New supplier '${name}' automatically added to your directory!`);
+            return supplierId;
+        } catch(e) {
+            console.error("Auto-register supplier error:", e);
+            return "";
+        }
+    }
+
     async function saveQuickSupplier() {
         const name = document.getElementById('quick-sup-name').value.trim(); const gst = document.getElementById('quick-sup-gst').value.trim(); const phone = document.getElementById('quick-sup-phone').value.trim(); 
         if (!name) return alert("Business Name is mandatory.");
