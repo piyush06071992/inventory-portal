@@ -19,14 +19,15 @@
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: #0f172a; }
         .wrapper { display: flex; flex-direction: column; align-items: center; min-height: 100vh; width: 100%; padding: 20px 12px; box-sizing: border-box; }
         
-        .header-section { width: 100%; max-width: 700px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        /* Expanded max-width for better desktop table views */
+        .header-section { width: 100%; max-width: 1000px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .header-section h1 { font-size: 22px; font-weight: 900; color: #1e3a8a; margin: 0; display: flex; align-items: center; gap: 8px;}
         
         .btn-top-action { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; border: none; padding: 12px 20px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
         .btn-top-action-back { background: #ffffff; color: #475569; border: 2px solid #cbd5e1; padding: 10px 16px; border-radius: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px;}
 
         /* Form Container */
-        .form-card { width: 100%; max-width: 700px; background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); margin-bottom: 20px; border: 1px solid #e2e8f0; display: none; box-sizing: border-box; }
+        .form-card { width: 100%; max-width: 1000px; background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); margin-bottom: 20px; border: 1px solid #e2e8f0; display: none; box-sizing: border-box; }
         .form-group { margin-bottom: 15px; text-align: left; }
         .form-group label { display: block; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 6px; text-transform: uppercase; }
         .form-control-custom { width: 100%; padding: 12px; font-size: 15px; border: 2px solid #cbd5e1; border-radius: 10px; box-sizing: border-box; background-color: #fff; color: #0f172a; font-weight: 600; }
@@ -43,7 +44,7 @@
         .btn-cancel { flex: 1; background-color: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; padding: 16px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 15px; }
 
         /* Supplier Cards with Accordion */
-        .supplier-list-container { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 16px; }
+        .supplier-list-container { width: 100%; max-width: 1000px; display: flex; flex-direction: column; gap: 16px; }
         .supplier-card { background: #ffffff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04); border: 1px solid #e2e8f0; transition: all 0.2s ease; box-sizing: border-box; }
         
         /* Clickable Header */
@@ -70,7 +71,8 @@
         
         /* Ledger UI & Balances */
         .ledger-container { display: none; margin-top: 15px; border-top: 2px dashed #cbd5e1; padding-top: 15px; }
-        .ledger-balance-badge { background: #fee2e2; color: #ef4444; padding: 12px; border-radius: 10px; font-weight: 900; text-align: center; margin-bottom: 15px; font-size: 16px; border: 1px solid #fca5a5;}
+        .ledger-balance-badge { padding: 12px; border-radius: 10px; font-weight: 900; text-align: center; margin-bottom: 15px; font-size: 16px; border: 1px solid;}
+        
         .ledger-item { background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-start; }
         .ledger-item.payment { border-left: 5px solid #10b981; }
         .ledger-item.purchase { border-left: 5px solid #ef4444; }
@@ -82,6 +84,22 @@
         .btn-view-bill { background: #e0e7ff; color: #4f46e5; border: none; padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
         
         .audit-badge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; display: inline-block; margin-top: 4px; border: 1px solid; }
+
+        /* Excel Table Styles for Desktop Ledger */
+        .desktop-ledger { display: none; margin-top: 15px; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
+        .excel-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+        .excel-table th { background: #1e3a8a; color: white; padding: 12px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+        .excel-table td { padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+        
+        /* Desktop vs Mobile Toggle */
+        @media (min-width: 769px) {
+            .desktop-ledger { display: block; }
+            .mobile-ledger { display: none; }
+        }
+        @media (max-width: 768px) {
+            .desktop-ledger { display: none; }
+            .mobile-ledger { display: block; }
+        }
 
         /* Modals */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
@@ -178,7 +196,7 @@
     <div class="modal-overlay" id="pay-modal">
         <div class="modal-card">
             <button class="modal-close" onclick="closeModal('pay-modal')"><i class="bi bi-x-lg"></i></button>
-            <h2 style="margin-top:0; color:var(--navy); font-size:18px; font-weight:900;"><i class="bi bi-wallet2"></i> Record Payment</h2>
+            <h2 style="margin-top:0; color:#1e3a8a; font-size:18px; font-weight:900;"><i class="bi bi-wallet2"></i> Record Payment</h2>
             <h4 id="pay-sup-name" style="color:#64748b; margin-bottom:15px; margin-top:5px; font-weight:800;"></h4>
             
             <div class="ledger-balance-badge" id="pay-current-balance">Total Pending: ₹0.00</div>
@@ -209,7 +227,7 @@
                 <input type="text" id="pay-ref" class="form-control-custom" placeholder="Enter Ref ID">
             </div>
             
-            <button class="btn-main btn-emerald" style="width:100%; padding:16px; border:none; border-radius:12px; color:white; font-size:15px; font-weight:900; cursor:pointer;" onclick="submitPayment()" id="btn-submit-pay">
+            <button class="btn-main btn-emerald" style="width:100%; padding:16px; border:none; border-radius:12px; color:white; font-size:15px; font-weight:900; background:#10b981; cursor:pointer;" onclick="submitPayment()" id="btn-submit-pay">
                 <i class="bi bi-check-circle"></i> Save Payment & Notify
             </button>
         </div>
@@ -460,10 +478,26 @@
     try {
             // Sort by timestamp so newly entered stock bills and payments ALWAYS appear at the very top
             const snap = await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').orderBy('timestamp', 'desc').get();
-                                                  
+                                                          
             if (snap.empty) { ledgerDiv.innerHTML = '<p style="text-align:center; font-size:13px; color:#64748b; font-weight:700;">No transactions found.</p>'; return; }
             
-            let html = ''; let totalPurchases = 0; let totalPayments = 0; let listHtml = '';
+            let html = ''; let totalPurchases = 0; let totalPayments = 0; 
+            
+            let mobileHtml = `<div class="mobile-ledger">`;
+            let desktopHtml = `<div class="desktop-ledger">
+                                <div style="overflow-x:auto;">
+                                    <table class="excel-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Type</th>
+                                                <th>Ref / Bill #</th>
+                                                <th>Entered By</th>
+                                                <th style="text-align:right;">Amount (₹)</th>
+                                                <th style="text-align:center;">Bill View</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>`;
             
             snap.forEach(doc => {
                 const data = doc.data();
@@ -476,10 +510,12 @@
                 
                 // --- AUDIT BADGE (SHOWS WHO ENTERED OR PAID) ---
                 let operatorBadge = '';
+                let deskOpBadge = '';
                 if (data.enteredBy) {
                     const icon = isPayment ? '👤 Paid by:' : '📦 Entered:';
                     const style = isPayment ? 'background:#dcfce7; color:#166534; border-color:#86efac;' : 'background:#f1f5f9; color:#334155; border-color:#cbd5e1;';
                     operatorBadge = `<span class="audit-badge" style="${style}">${icon} ${data.enteredBy}</span>`;
+                    deskOpBadge = `<span style="font-size:11px; font-weight:800; color:#475569;">${data.enteredBy}</span>`;
                 }
 
                 // --- CLEAN NON-CLICKABLE TYPE TAG ---
@@ -490,7 +526,8 @@
                     statusTag = `<span style="background:#dcfce7; color:#059669; border-color:#86efac; font-size:10px; font-weight:900; padding:3px 8px; border-radius:6px; display:inline-block; margin-bottom:4px; border:1px solid;">🟢 PAYMENT SENT</span>`;
                 }
                 
-                listHtml += `
+                // Construct Mobile Card
+                mobileHtml += `
                     <div class="ledger-item ${isPayment ? 'payment' : 'purchase'}">
                         <div class="ledger-item-left">
                             <p style="margin-bottom:2px;"><i class="bi bi-calendar3"></i> <strong>${dateStr}</strong> | ${isPayment ? data.mode : 'Invoice'}</p>
@@ -507,13 +544,50 @@
                         </div>
                     </div>
                 `;
+
+                // Construct Desktop Table Row
+                desktopHtml += `
+                    <tr style="background: ${isPayment ? '#f0fdf4' : '#fff'};">
+                        <td style="font-weight:700; color:#475569; white-space:nowrap;">${dateStr}</td>
+                        <td>${statusTag}</td>
+                        <td style="font-weight:800; color:#0f172a;">
+                            ${isPayment ? data.mode + (data.refId ? '<br><span style="font-size:11px; color:#64748b; font-weight:600;">Ref: '+data.refId+'</span>' : '') : 'Bill #' + (data.billNum || 'N/A')}
+                        </td>
+                        <td>${deskOpBadge}</td>
+                        <td style="text-align:right; font-weight:900; font-size:15px; color:${isPayment ? '#10b981' : '#ef4444'};">
+                            ${isPayment ? '-' : '+'} ₹${amt.toFixed(2)}
+                        </td>
+                        <td style="text-align:center;">
+                            ${data.billImageUrl ? `<button class="btn-view-bill" onclick="openImageModal('${data.billImageUrl}')"><i class="bi bi-image"></i> View</button>` : '-'}
+                        </td>
+                    </tr>
+                `;
             });
             
+            mobileHtml += `</div>`;
+            desktopHtml += `</tbody></table></div></div>`;
+
             const pending = totalPurchases - totalPayments;
-            html = `<div class="ledger-balance-badge" style="background:${pending <= 0 ? '#dcfce7' : '#fee2e2'}; color:${pending <= 0 ? '#166534' : '#ef4444'}; border-color:${pending <= 0 ? '#bbf7d0' : '#fca5a5'};">
-                        Net Balance Pending: ₹${Math.max(0, pending).toFixed(2)}
+            
+            // Dynamic Pending Color Logic
+            let badgeStyle = '';
+            let badgeText = '';
+            if (pending > 0) {
+                badgeStyle = 'background:#fffbeb; color:#d97706; border-color:#fde68a;'; // Orange Warning
+                badgeText = `To Pay / Pending: ₹${pending.toFixed(2)}`;
+            } else if (pending < 0) {
+                badgeStyle = 'background:#dcfce7; color:#166534; border-color:#bbf7d0;'; // Green Advance
+                badgeText = `Advance Paid: ₹${Math.abs(pending).toFixed(2)}`;
+            } else {
+                badgeStyle = 'background:#f1f5f9; color:#475569; border-color:#cbd5e1;'; // Neutral Gray
+                badgeText = `Account Settled: ₹0.00`;
+            }
+
+            html = `<div class="ledger-balance-badge" style="${badgeStyle}">
+                        ${badgeText}
                     </div>`;
-            ledgerDiv.innerHTML = html + listHtml;
+
+            ledgerDiv.innerHTML = html + desktopHtml + mobileHtml;
             
         } catch (error) { ledgerDiv.innerHTML = '<p style="text-align:center; color:#ef4444; font-size:13px; font-weight:800;">Error loading ledger.</p>'; }
     }
