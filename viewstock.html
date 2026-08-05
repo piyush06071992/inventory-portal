@@ -1555,22 +1555,87 @@
         document.getElementById('print-copies-input').value = num;
     };
 
-    window.selectPrinterFormat = function(fmt) {
-        document.getElementById('selected-print-format').value = fmt;
-        const thermalCard = document.getElementById('fmt-card-thermal');
-        const a4Card = document.getElementById('fmt-card-a4');
+// --- CATALOG PRINTING LOGIC ---
+    window.printWallCatalog = function() {
+        if(rawInventory.length === 0) return alert("Inventory is empty!");
         
-        if (fmt === 'T') {
-            thermalCard.style.borderColor = 'var(--primary)';
-            thermalCard.style.background = '#f0fdf4';
-            a4Card.style.borderColor = 'var(--border)';
-            a4Card.style.background = 'white';
-        } else {
-            a4Card.style.borderColor = 'var(--primary)';
-            a4Card.style.background = '#f5f3ff';
-            thermalCard.style.borderColor = 'var(--border)';
-            thermalCard.style.background = 'white';
-        }
+        let printWindow = window.open('', '_blank');
+        let branchName = document.getElementById('filter-branch').options[document.getElementById('filter-branch').selectedIndex].text;
+        
+        let groups = {};
+        rawInventory.forEach(item => {
+            let dept = item.department || "GENERAL";
+            let cat = item.category || "GENERAL";
+            if(!groups[dept]) groups[dept] = {};
+            if(!groups[dept][cat]) groups[dept][cat] = [];
+            groups[dept][cat].push(item);
+        });
+
+        let html = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Store Catalog - ${branchName}</title>
+                <script src="https://cdn.jsdelivr.net/npm/jsbarcode@11.5.0/dist/JsBarcode.all.min.js" onload="runCatalogPrint()"><\/script>
+                <style>
+                    @page { size: A4 portrait; margin: 10mm; }
+                    body { font-family: 'Inter', sans-serif; color: #0f172a; margin: 0; padding: 0; font-size: 11px; }
+                    .catalog-header { text-align: center; margin-bottom: 15px; border-bottom: 2px solid #0f172a; padding-bottom: 5px; }
+                    .dept-title { font-size: 13px; font-weight: 900; color: #1e3a8a; margin-top: 15px; text-transform: uppercase; background: #e0f2fe; padding: 4px 8px; border-radius: 4px; page-break-after: avoid; }
+                    .cat-title { font-size: 11px; font-weight: 800; color: #0f172a; margin: 10px 0 6px 0; text-transform: uppercase; border-left: 3px solid #10b981; padding-left: 6px; page-break-after: avoid; }
+                    .item-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 10px; }
+                    .item-card { border: 1.5px solid #64748b; border-radius: 6px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; text-align: center; background: #fff; page-break-inside: avoid; min-height: 80px; justify-content: space-between; }
+                    .item-name { font-size: 11px; font-weight: 900; margin-bottom: 6px; text-transform: uppercase; line-height: 1.2; max-height: 26px; overflow: hidden; }
+                    svg { max-width: 100%; height: 40px; display: block; margin: 2px auto; }
+                </style>
+            </head>
+            <body>
+                <div class="catalog-header">
+                    <h1 style="margin:0; font-size:15px;">STORE BARCODE CATALOG</h1>
+                    <div style="font-size:10px; font-weight:700; color:#475569;">Branch: ${branchName} | Date: ${new Date().toLocaleDateString('en-IN')}</div>
+                </div>
+        `;
+
+        let barcodeRegistry = [];
+        let cardIdx = 0;
+
+        Object.keys(groups).sort().forEach(dept => {
+            html += `<div class="dept-title">📁 Department: ${dept}</div>`;
+            Object.keys(groups[dept]).sort().forEach(cat => {
+                html += `<div class="cat-title">🏷️ Category: ${cat}</div><div class="item-grid">`;
+                groups[dept][cat].sort((a,b)=>a.name.localeCompare(b.name)).forEach((item) => {
+                    let barcodeVal = item.barcode && !item.barcode.startsWith('PENDING') ? item.barcode : '123456789';
+                    let skuId = `bc_catalog_${cardIdx++}`;
+                    barcodeRegistry.push({ id: skuId, val: barcodeVal });
+
+                    html += `
+                        <div class="item-card">
+                            <div class="item-name">${item.name}</div>
+                            <svg id="${skuId}"></svg>
+                        </div>
+                    `;
+                });
+                html += `</div>`;
+            });
+        });
+
+        html += `
+            <script>
+                const barcodes = ${JSON.stringify(barcodeRegistry)};
+                function runCatalogPrint() {
+                    barcodes.forEach(b => {
+                        try {
+                            JsBarcode("#" + b.id, b.val, {format: "CODE128", width: 1.2, height: 35, displayValue: true, fontSize: 10, margin: 2});
+                        } catch(e) {}
+                    });
+                    setTimeout(() => { window.print(); }, 500);
+                }
+            <\/script>
+            </body></html>
+        `;
+
+        printWindow.document.write(html);
+        printWindow.document.close();
     };
 
     window.executeBarcodePrint = function() {
@@ -1590,7 +1655,7 @@
             <html>
             <head>
                 <title>Barcode - ${item.name}</title>
-                <script src="https://cdn.jsdelivr.net/npm/jsbarcode@11.5.0/dist/JsBarcode.all.min.js"><\/script>
+                <script src="https://cdn.jsdelivr.net/npm/jsbarcode@11.5.0/dist/JsBarcode.all.min.js" onload="runPrint()"><\/script>
                 <style>
                     body { font-family: 'Inter', sans-serif; text-align: center; margin: 0; padding: 10px; }
                     .grid { display: ${format === 'A4' ? 'grid' : 'block'}; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -1615,13 +1680,13 @@
         html += `
                 </div>
                 <script>
-                    window.onload = function() {
+                    function runPrint() {
                         for (let i = 0; i < ${copies}; i++) {
                             try {
                                 JsBarcode("#bc_single_" + i, "${barcodeVal}", {format: "CODE128", width: 1.5, height: 42, displayValue: true, fontSize: 10, margin: 2});
                             } catch(e) {}
                         }
-                        setTimeout(() => { window.print(); }, 600);
+                        setTimeout(() => { window.print(); }, 500);
                     }
                 <\/script>
             </body>
