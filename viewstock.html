@@ -125,7 +125,7 @@
 <div id="control-panel-overlay" onclick="toggleMenu()"></div>
 <div id="control-panel">
     <h2 style="margin-top:0; font-weight:900; color:var(--navy);">Menu & Actions</h2>
-   <button class="btn-action" style="width:100%; margin-bottom:10px; background:var(--navy); color:white;" onclick="toggleMenu(); openBlueprintModal()"><i class="bi bi-plus-circle-fill"></i> Add Manual Item</button>
+    <button class="btn-action" style="width:100%; margin-bottom:10px; background:var(--navy); color:white;" onclick="toggleMenu(); openBlueprintModal()"><i class="bi bi-plus-circle-fill"></i> Add Manual Item</button>
     <button class="btn-action" style="width:100%; margin-bottom:10px; background:var(--emerald); color:white;" onclick="toggleMenu(); printWallCatalog()"><i class="bi bi-printer-fill"></i> Print Catalog</button>
     
     <label>Active Branch</label>
@@ -624,7 +624,7 @@
         renderInventory();
     }
 
-   function formatStockDisplay(qtyNum, item) {
+    function formatStockDisplay(qtyNum, item) {
         const packSize = parseFloat(item.bulkMultiplier || item.packSize || 0); const outerUnit = (item.bulkUnitName || item.packUnit || "").toUpperCase(); const baseUnit = (item.unit || "PCS").toUpperCase();
         if (item.isCombo || item.itemType === 'combo') return `Qty: ${qtyNum} | Unit: BOXES`;
         if ((!item.isBulk && item.itemType !== 'multi_unit') || packSize <= 1 || Number.isInteger(qtyNum)) return `Qty: ${qtyNum} | Unit: ${outerUnit || baseUnit}`;
@@ -1030,13 +1030,13 @@
 
     function closeBlueprintModal() { stopBlueprintScanner(); document.getElementById('blueprint-modal').style.display = 'none'; editingBlueprintId = null; }
 
-window.handleDropdownChange = async function(level) {
+    window.handleDropdownChange = async function(level) {
         if (level === 'dept') {
             const deptSelect = document.getElementById('bp-dept');
             const dept = deptSelect.value;
             if (dept === 'MANAGE_TAXONOMY') {
-                deptSelect.value = ""; // Reset dropdown
-                openTaxonomyManager(); // Open the manager modal
+                deptSelect.value = ""; 
+                openTaxonomyManager(); 
                 return;
             }
             const catSelect = document.getElementById('bp-cat');
@@ -1059,27 +1059,26 @@ window.handleDropdownChange = async function(level) {
                 
                 let newCat = prompt(`Enter new category for ${dept}:`);
                 if (!newCat) {
-                    catSelect.value = ""; // User cancelled
+                    catSelect.value = ""; 
                     return;
                 }
                 
-                newCat = newCat.trim().toUpperCase().replace(/\s{2,}/g, ' '); // Force all uppercase
+                newCat = newCat.trim().toUpperCase().replace(/\s{2,}/g, ' '); 
                 
                 const allTaxonomy = getCombinedTaxonomy();
                 const exists = allTaxonomy.some(t => t.dept === dept && t.cat === newCat);
                 
                 if (exists) {
                     alert(`Warning: Category "${newCat}" already exists in ${dept}!`);
-                    catSelect.value = newCat; // Select it if it was already there
+                    catSelect.value = newCat; 
                     return;
                 }
                 
-                // Save exclusively to the shop's local taxonomy
                 localShopTaxonomy.push({ dept: dept, cat: newCat });
                 try {
                     await firebase.firestore().collection('companies').doc(activeUserPhone).collection('settings').doc('local_taxonomy').set({ dictionary: localShopTaxonomy }, {merge:true});
-                    catSelect.add(new Option(newCat, newCat)); // Add to dropdown
-                    catSelect.value = newCat; // Instantly select it
+                    catSelect.add(new Option(newCat, newCat)); 
+                    catSelect.value = newCat; 
                 } catch(e) {
                     alert("Error saving category: " + e.message);
                     catSelect.value = "";
@@ -1094,7 +1093,7 @@ window.handleDropdownChange = async function(level) {
 
         const name = document.getElementById('bp-name').value.trim().toUpperCase().replace(/\s{2,}/g, ' '); 
         const hsnCode = document.getElementById('bp-hsn').value.trim(); 
-       let department = document.getElementById('bp-dept').value; 
+        let department = document.getElementById('bp-dept').value; 
         let category = document.getElementById('bp-cat').value; 
         if (category === 'ADD_NEW') return alert("Please specify a valid category.");
         
@@ -1106,7 +1105,6 @@ window.handleDropdownChange = async function(level) {
         const itemType = document.getElementById('bp-item-type').value; 
         const isBulk = (itemType === 'multi_unit'); const isCombo = (itemType === 'combo'); const isRecipe = (itemType === 'recipe');
         
-        // Extract Extra Charges
         let extraCharges = {};
         document.querySelectorAll('.extra-charge-row').forEach(row => {
             const cName = row.querySelector('.ec-name').value.trim();
@@ -1187,6 +1185,149 @@ window.handleDropdownChange = async function(level) {
         catch (e) { alert("Error deleting: " + e.message); btn.disabled = false; }
     };
 
+    // --- CATALOG PRINTING LOGIC ---
+    window.printWallCatalog = function() {
+        if(rawInventory.length === 0) return alert("Inventory is empty!");
+        
+        let printWindow = window.open('', '_blank');
+        let branchName = document.getElementById('filter-branch').options[document.getElementById('filter-branch').selectedIndex].text;
+        
+        let groups = {};
+        rawInventory.forEach(item => {
+            let dept = item.department || "GENERAL";
+            let cat = item.category || "GENERAL";
+            if(!groups[dept]) groups[dept] = {};
+            if(!groups[dept][cat]) groups[dept][cat] = [];
+            groups[dept][cat].push(item);
+        });
+
+        let html = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Store Catalog - ${branchName}</title>
+                <script src="https://cdn.jsdelivr.net/npm/jsbarcode@11.5.0/dist/JsBarcode.all.min.js"><\/script>
+                <style>
+                    body { font-family: 'Inter', sans-serif; padding: 20px; color: #0f172a; margin: 0; }
+                    .catalog-header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid #0f172a; padding-bottom: 10px; }
+                    .dept-title { font-size: 22px; font-weight: 900; color: #1e3a8a; margin-top: 30px; text-transform: uppercase; background: #e0f2fe; padding: 8px 12px; border-radius: 6px; }
+                    .cat-title { font-size: 16px; font-weight: 800; color: #0f172a; margin: 15px 0 10px 0; text-transform: uppercase; border-left: 4px solid #10b981; padding-left: 8px; }
+                    .item-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; page-break-inside: avoid; }
+                    .item-card { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; align-items: center; text-align: center; background: #fff; page-break-inside: avoid; margin-bottom: 10px; }
+                    .item-name { font-size: 14px; font-weight: 900; margin-bottom: 4px; text-transform: uppercase; }
+                    .item-price { font-size: 15px; font-weight: 900; color: #0284c7; margin-bottom: 8px; }
+                    .item-meta { font-size: 10px; color: #64748b; margin-bottom: 6px; font-weight: 700; }
+                    svg { max-width: 100%; height: 50px; margin: 6px 0; }
+                    @media print { body { padding: 0; } .item-card { border: 1px solid #94a3b8; } }
+                </style>
+            </head>
+            <body>
+                <div class="catalog-header">
+                    <h1 style="margin:0; font-size:24px;">STORE INVENTORY CATALOG</h1>
+                    <div style="font-size:14px; font-weight:700; color:#475569; margin-top:4px;">Branch: ${branchName} | Generated: ${new Date().toLocaleDateString('en-IN')}</div>
+                </div>
+        `;
+
+        Object.keys(groups).sort().forEach(dept => {
+            html += `<div class="dept-title">📁 Department: ${dept}</div>`;
+            Object.keys(groups[dept]).sort().forEach(cat => {
+                html += `<div class="cat-title">🏷️ Category: ${cat}</div><div class="item-grid">`;
+                groups[dept][cat].sort((a,b)=>a.name.localeCompare(b.name)).forEach((item, idx) => {
+                    let barcodeVal = item.barcode && !item.barcode.startsWith('PENDING') ? item.barcode : '123456789';
+                    let skuId = `barcode_${Math.random().toString(36).substring(2,9)}`;
+                    let msp = parseFloat(item.msp || 0).toFixed(2);
+                    let mrp = parseFloat(item.mrpPrint || item.msp || 0).toFixed(2);
+                    
+                    let paramsStr = '';
+                    if(item.customParams) {
+                        let parts = [];
+                        Object.entries(item.customParams).forEach(([k,v]) => parts.push(`${k}: ${v}`));
+                        if(parts.length > 0) paramsStr = `<div class="item-meta">${parts.join(' | ')}</div>`;
+                    }
+
+                    // Multi-unit pricing/barcodes check
+                    let subBarcodesHtml = '';
+                    if(item.multiUnits && item.multiUnits.length > 0) {
+                        item.multiUnits.forEach((mu, mIdx) => {
+                            let subSkuId = `sub_bc_${idx}_${mIdx}`;
+                            let subBarcodeVal = item.barcode && !item.barcode.startsWith('PENDING') ? item.barcode + (mIdx+1) : '123456789';
+                            let subPrice = mu.price ? `₹${parseFloat(mu.price).toFixed(2)}` : `₹${msp}`;
+                            subBarcodesHtml += `
+                                <div style="margin-top:8px; border-top:1px dotted #e2e8f0; padding-top:4px; width:100%;">
+                                    <div style="font-size:11px; font-weight:800; color:#334155;">📦 Pack: ${mu.name} (${mu.qty} ${item.unit || 'PCS'}) — <span style="color:#0284c7;">${subPrice}</span></div>
+                                    <svg id="${subSkuId}"></svg>
+                                </div>
+                                <script>try{JsBarcode("#${subSkuId}", "${subBarcodeVal}", {format: "CODE128", width: 1.3, height: 35, displayValue: true, fontSize: 10});}catch(e){}<\/script>
+                            `;
+                        });
+                    }
+
+                    html += `
+                        <div class="item-card">
+                            <div class="item-name">${item.name}</div>
+                            <div class="item-price">MRP: ₹${mrp} | SP: ₹${msp}</div>
+                            ${paramsStr}
+                            <svg id="${skuId}"></svg>
+                            <div style="font-family:monospace; font-size:10px; font-weight:800;">SKU: ${barcodeVal}</div>
+                            ${subBarcodesHtml}
+                        </div>
+                        <script>try{JsBarcode("#${skuId}", "${barcodeVal}", {format: "CODE128", width: 1.4, height: 40, displayValue: true, fontSize: 11});}catch(e){}<\/script>
+                    `;
+                });
+                html += `</div>`;
+            });
+        });
+
+        html += `</body></html>`;
+        printWindow.document.write(html);
+        printWindow.document.close();
+        setTimeout(() => { printWindow.print(); }, 800);
+    };
+
+    window.printBarcode = function(docId) {
+        const item = rawInventory.find(i => i.docId === docId);
+        if(!item) return;
+        
+        let printWindow = window.open('', '_blank');
+        let barcodeVal = item.barcode && !item.barcode.startsWith('PENDING') ? item.barcode : '123456789';
+        let skuId = `bc_${Date.now()}`;
+        let msp = parseFloat(item.msp || 0).toFixed(2);
+        let mrp = parseFloat(item.mrpPrint || item.msp || 0).toFixed(2);
+
+        let html = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Barcode - ${item.name}</title>
+                <script src="https://cdn.jsdelivr.net/npm/jsbarcode@11.5.0/dist/JsBarcode.all.min.js"><\/script>
+                <style>
+                    body { font-family: 'Inter', sans-serif; text-align: center; padding: 20px; }
+                    .tag { display: inline-block; border: 1px solid #0f172a; border-radius: 8px; padding: 15px; background: #fff; width: 250px; }
+                    .name { font-size: 14px; font-weight: 900; margin-bottom: 4px; text-transform: uppercase; }
+                    .price { font-size: 16px; font-weight: 900; color: #0284c7; margin-bottom: 8px; }
+                    svg { width: 100%; height: 60px; margin: 6px 0; }
+                </style>
+            </head>
+            <body>
+                <div class="tag">
+                    <div class="name">${item.name}</div>
+                    <div class="price">MRP: ₹${mrp} | SP: ₹${msp}</div>
+                    <svg id="${skuId}"></svg>
+                    <div style="font-family:monospace; font-size:11px; font-weight:800;">SKU: ${barcodeVal}</div>
+                </div>
+                <script>
+                    try {
+                        JsBarcode("#${skuId}", "${barcodeVal}", {format: "CODE128", width: 1.8, height: 50, displayValue: true, fontSize: 12});
+                    } catch(e) {}
+                    window.onload = function() { window.print(); }
+                <\/script>
+            </body>
+            </html>
+        `;
+        printWindow.document.write(html);
+        printWindow.document.close();
+    };
+
     // --- MANUFACTURE LOGIC ---
     window.openManufactureModal = function(docId) {
         const item = rawInventory.find(i => i.docId === docId);
@@ -1235,8 +1376,6 @@ window.handleDropdownChange = async function(level) {
                 const deduction = qtyToMake * ri.qty;
                 batch.update(branchRef.collection('inventory').doc(ri.docId), { qty: firebase.firestore.FieldValue.increment(-deduction) });
             });
-
-            // Note: A full scale app would write 'movement' logs here. Keeping it simple per token limits.
             
             await batch.commit();
             document.getElementById('manufacture-modal').style.display = 'none';
@@ -1271,7 +1410,6 @@ window.handleDropdownChange = async function(level) {
             
             await invRef.update({ qty: newQty, lastUpdated: new Date().toISOString() });
             
-            // Save to logs
             const diff = newQty - (parseFloat(item.qty)||0);
             if(diff !== 0) {
                 await db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('stock_adjustments').add({
@@ -1292,7 +1430,7 @@ window.handleDropdownChange = async function(level) {
         document.getElementById('ledger-item-name').innerText = item.name;
         document.getElementById('ledger-curr-qty').innerText = `${item.qty} ${item.unit}`;
         document.getElementById('ledger-cp').innerText = `₹${parseFloat(item.costPer||0).toFixed(2)}`;
-        const totalVal = (parseFloat(item.qty)||0) * (parseFloat(item.costPer)||0);
+        const totalVal = (parseFloat(item.qty)||0) * (parseFloat(item.costPer||0));
         document.getElementById('ledger-val').innerText = `₹${totalVal.toFixed(2)}`;
         
         const historyContainer = document.getElementById('ledger-history-list');
@@ -1320,15 +1458,12 @@ window.handleDropdownChange = async function(level) {
                 }
             });
             
-            // Note: For a true comprehensive ledger, you would also query 'stock_adjustments' and Purchase 'transactions' here.
-            
             ledgerEntries.sort((a,b) => b.date - a.date);
 
             if (ledgerEntries.length === 0) {
                 historyContainer.innerHTML = '<p style="text-align:center; font-weight:700; color:#64748b; padding:15px;">No recent sales or return logs found for this item.</p>';
             } else {
                 let html = '';
-                // Calculate Running Balance Backwards
                 let currentBal = parseFloat(item.qty || 0);
                 
                 ledgerEntries.forEach(entry => {
@@ -1340,7 +1475,7 @@ window.handleDropdownChange = async function(level) {
                     let qtyChange = isOut ? -entry.qty : entry.qty;
                     let closing = currentBal;
                     let opening = currentBal - qtyChange;
-                    currentBal = opening; // Set for next loop
+                    currentBal = opening; 
                     
                     html += `
                         <div style="background:#f8fafc; border:1px solid var(--border); padding:10px; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
