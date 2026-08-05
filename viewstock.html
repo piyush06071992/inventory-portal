@@ -671,12 +671,13 @@
             for (const [pk, pval] of Object.entries(activeParamFilters)) { 
                 if (!item.customParams || String(item.customParams[pk]).toUpperCase().trim() !== pval) return false; 
             }
-            if (query) { 
+          if (query) { 
                 const n = (item.name || "").toLowerCase(); 
                 const b = (item.barcode || "").toLowerCase(); 
+                const dept = (item.department || "").toLowerCase();
                 const cat = (item.category || "").toLowerCase(); 
                 const paramValues = Object.values(item.customParams || {}).join(' ').toLowerCase(); 
-                return n.includes(query) || b.includes(query) || cat.includes(query) || paramValues.includes(query); 
+                return n.includes(query) || b.includes(query) || dept.includes(query) || cat.includes(query) || paramValues.includes(query); 
             }
             if (!hasActiveFilters && currentFolderView === 'items') {
                 const d = item.department || "General";
@@ -715,7 +716,8 @@
                     <div style="font-weight:900; font-size:15px; color:#991b1b;">Unassigned Inbox</div>
                 </div>`;
             }
-            const depts = activeShopDepartments.length > 0 ? activeShopDepartments : [...new Set(rawInventory.map(i => i.department || 'General'))].sort();
+           const inventoryDepts = rawInventory.map(i => i.department || 'General');
+            const depts = [...new Set([...activeShopDepartments, ...inventoryDepts])].sort();
             depts.forEach(d => {
                 const count = rawInventory.filter(i => i.department === d).length;
                 html += `
