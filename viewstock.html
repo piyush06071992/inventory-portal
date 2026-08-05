@@ -304,7 +304,7 @@
         <div class="modal-section-title"><i class="bi bi-tag-fill"></i> 1. Identity & Classification</div>
         <div class="resp-grid-2" style="margin-bottom: 12px;">
             <div>
-                <label>SKU / Barcode <span style="text-transform:none; color:var(--primary); cursor:pointer;" onclick="document.getElementById('bp-barcode').value = generateStrictNumericSku(); checkIfItemChanged();">[Auto Gen]</span></label>
+                <label>SKU / Barcode <span style="text-transform:none; color:var(--primary); cursor:pointer;" onclick="handleAutoGen()">[Auto Gen]</span></label>
              <div style="display: flex; gap: 6px; align-items: center;">
                     <input type="text" id="bp-barcode" class="modal-input" placeholder="Scan or empty for auto" style="margin-bottom: 0; font-family:monospace; font-weight:800; flex: 1;">
                     <button type="button" onclick="startBlueprintScanner()" style="background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; border-radius:8px; padding: 10px 14px; cursor:pointer; font-weight:800; display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;"><i class="bi bi-upc-scan" style="font-size: 16px;"></i> Scan</button>
@@ -912,7 +912,14 @@
     }
 
     // --- BLUEPRINT / DETAILS LOGICS ---
-    function generateStrictNumericSku() { return Math.floor(1000000000000 + Math.random() * 9000000000000).toString(); }
+function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math.random() * 9000000000000).toString(); }
+
+    window.handleAutoGen = function() {
+        if (confirm("⚠️ IMPORTANT WARNING:\n\nOnly auto-generate a custom SKU if this item has NO original brand barcode on its packaging.\n\nUsing auto-generated codes for branded items will prevent you from scanning them with a physical barcode gun during billing. Proceed?")) {
+            document.getElementById('bp-barcode').value = generateStrictNumericSku();
+            checkIfItemChanged();
+        }
+    };
 
     window.addNewParameterUI = function() {
         const key = prompt("Enter Custom Attribute Name (e.g. SIZE, COLOR, MATERIAL, BRAND):");
