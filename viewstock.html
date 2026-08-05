@@ -1203,7 +1203,7 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
         catch (e) { alert("Error deleting: " + e.message); btn.disabled = false; }
     };
 
-    // --- CATALOG PRINTING LOGIC ---
+  // --- CATALOG PRINTING LOGIC ---
     window.printWallCatalog = function() {
         if(rawInventory.length === 0) return alert("Inventory is empty!");
         
@@ -1226,23 +1226,21 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
                 <title>Store Catalog - ${branchName}</title>
                 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@11.5.0/dist/JsBarcode.all.min.js"><\/script>
                 <style>
-                    body { font-family: 'Inter', sans-serif; padding: 20px; color: #0f172a; margin: 0; }
-                    .catalog-header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid #0f172a; padding-bottom: 10px; }
-                    .dept-title { font-size: 22px; font-weight: 900; color: #1e3a8a; margin-top: 30px; text-transform: uppercase; background: #e0f2fe; padding: 8px 12px; border-radius: 6px; }
-                    .cat-title { font-size: 16px; font-weight: 800; color: #0f172a; margin: 15px 0 10px 0; text-transform: uppercase; border-left: 4px solid #10b981; padding-left: 8px; }
-                    .item-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; page-break-inside: avoid; }
-                    .item-card { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; align-items: center; text-align: center; background: #fff; page-break-inside: avoid; margin-bottom: 10px; }
-                    .item-name { font-size: 14px; font-weight: 900; margin-bottom: 4px; text-transform: uppercase; }
-                    .item-price { font-size: 15px; font-weight: 900; color: #0284c7; margin-bottom: 8px; }
-                    .item-meta { font-size: 10px; color: #64748b; margin-bottom: 6px; font-weight: 700; }
-                    svg { max-width: 100%; height: 50px; margin: 6px 0; }
-                    @media print { body { padding: 0; } .item-card { border: 1px solid #94a3b8; } }
+                    @page { size: A4 portrait; margin: 10mm; }
+                    body { font-family: 'Inter', sans-serif; color: #0f172a; margin: 0; padding: 0; font-size: 11px; }
+                    .catalog-header { text-align: center; margin-bottom: 15px; border-bottom: 2px solid #0f172a; padding-bottom: 5px; }
+                    .dept-title { font-size: 13px; font-weight: 900; color: #1e3a8a; margin-top: 15px; text-transform: uppercase; background: #e0f2fe; padding: 4px 8px; border-radius: 4px; page-break-after: avoid; }
+                    .cat-title { font-size: 11px; font-weight: 800; color: #0f172a; margin: 10px 0 6px 0; text-transform: uppercase; border-left: 3px solid #10b981; padding-left: 6px; page-break-after: avoid; }
+                    .item-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 10px; }
+                    .item-card { border: 1.5px solid #64748b; border-radius: 6px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; text-align: center; background: #fff; page-break-inside: avoid; min-height: 85px; justify-content: space-between; }
+                    .item-name { font-size: 11px; font-weight: 900; margin-bottom: 6px; text-transform: uppercase; line-height: 1.2; max-height: 26px; overflow: hidden; }
+                    svg { max-width: 100%; height: 42px; display: block; margin: 2px auto; }
                 </style>
             </head>
             <body>
                 <div class="catalog-header">
-                    <h1 style="margin:0; font-size:24px;">STORE INVENTORY CATALOG</h1>
-                    <div style="font-size:14px; font-weight:700; color:#475569; margin-top:4px;">Branch: ${branchName} | Generated: ${new Date().toLocaleDateString('en-IN')}</div>
+                    <h1 style="margin:0; font-size:15px;">STORE BARCODE CATALOG</h1>
+                    <div style="font-size:10px; font-weight:700; color:#475569;">Branch: ${branchName} | Date: ${new Date().toLocaleDateString('en-IN')}</div>
                 </div>
         `;
 
@@ -1250,46 +1248,20 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
             html += `<div class="dept-title">📁 Department: ${dept}</div>`;
             Object.keys(groups[dept]).sort().forEach(cat => {
                 html += `<div class="cat-title">🏷️ Category: ${cat}</div><div class="item-grid">`;
-                groups[dept][cat].sort((a,b)=>a.name.localeCompare(b.name)).forEach((item, idx) => {
+                groups[dept][cat].sort((a,b)=>a.name.localeCompare(b.name)).forEach((item) => {
                     let barcodeVal = item.barcode && !item.barcode.startsWith('PENDING') ? item.barcode : '123456789';
-                    let skuId = `barcode_${Math.random().toString(36).substring(2,9)}`;
-                    let msp = parseFloat(item.msp || 0).toFixed(2);
-                    let mrp = parseFloat(item.mrpPrint || item.msp || 0).toFixed(2);
-                    
-                    let paramsStr = '';
-                    if(item.customParams) {
-                        let parts = [];
-                        Object.entries(item.customParams).forEach(([k,v]) => parts.push(`${k}: ${v}`));
-                        if(parts.length > 0) paramsStr = `<div class="item-meta">${parts.join(' | ')}</div>`;
-                    }
-
-                    // Multi-unit pricing/barcodes check
-                    let subBarcodesHtml = '';
-                    if(item.multiUnits && item.multiUnits.length > 0) {
-                        item.multiUnits.forEach((mu, mIdx) => {
-                            let subSkuId = `sub_bc_${idx}_${mIdx}`;
-                            let subBarcodeVal = item.barcode && !item.barcode.startsWith('PENDING') ? item.barcode + (mIdx+1) : '123456789';
-                            let subPrice = mu.price ? `₹${parseFloat(mu.price).toFixed(2)}` : `₹${msp}`;
-                            subBarcodesHtml += `
-                                <div style="margin-top:8px; border-top:1px dotted #e2e8f0; padding-top:4px; width:100%;">
-                                    <div style="font-size:11px; font-weight:800; color:#334155;">📦 Pack: ${mu.name} (${mu.qty} ${item.unit || 'PCS'}) — <span style="color:#0284c7;">${subPrice}</span></div>
-                                    <svg id="${subSkuId}"></svg>
-                                </div>
-                                <script>try{JsBarcode("#${subSkuId}", "${subBarcodeVal}", {format: "CODE128", width: 1.3, height: 35, displayValue: true, fontSize: 10});}catch(e){}<\/script>
-                            `;
-                        });
-                    }
+                    let skuId = `bc_${Math.random().toString(36).substring(2,9)}`;
 
                     html += `
                         <div class="item-card">
                             <div class="item-name">${item.name}</div>
-                            <div class="item-price">MRP: ₹${mrp} | SP: ₹${msp}</div>
-                            ${paramsStr}
                             <svg id="${skuId}"></svg>
-                            <div style="font-family:monospace; font-size:10px; font-weight:800;">SKU: ${barcodeVal}</div>
-                            ${subBarcodesHtml}
                         </div>
-                        <script>try{JsBarcode("#${skuId}", "${barcodeVal}", {format: "CODE128", width: 1.4, height: 40, displayValue: true, fontSize: 11});}catch(e){}<\/script>
+                        <script>
+                            try {
+                                JsBarcode("#${skuId}", "${barcodeVal}", {format: "CODE128", width: 1.2, height: 35, displayValue: true, fontSize: 10, margin: 2});
+                            } catch(e) {}
+                        <\/script>
                     `;
                 });
                 html += `</div>`;
@@ -1309,8 +1281,6 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
         let printWindow = window.open('', '_blank');
         let barcodeVal = item.barcode && !item.barcode.startsWith('PENDING') ? item.barcode : '123456789';
         let skuId = `bc_${Date.now()}`;
-        let msp = parseFloat(item.msp || 0).toFixed(2);
-        let mrp = parseFloat(item.mrpPrint || item.msp || 0).toFixed(2);
 
         let html = `
             <!DOCTYPE html>
@@ -1319,23 +1289,20 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
                 <title>Barcode - ${item.name}</title>
                 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@11.5.0/dist/JsBarcode.all.min.js"><\/script>
                 <style>
-                    body { font-family: 'Inter', sans-serif; text-align: center; padding: 20px; }
-                    .tag { display: inline-block; border: 1px solid #0f172a; border-radius: 8px; padding: 15px; background: #fff; width: 250px; }
-                    .name { font-size: 14px; font-weight: 900; margin-bottom: 4px; text-transform: uppercase; }
-                    .price { font-size: 16px; font-weight: 900; color: #0284c7; margin-bottom: 8px; }
-                    svg { width: 100%; height: 60px; margin: 6px 0; }
+                    body { font-family: 'Inter', sans-serif; text-align: center; padding: 10px; margin: 0; }
+                    .tag { display: inline-block; padding: 8px; background: #fff; width: 220px; }
+                    .name { font-size: 12px; font-weight: 900; margin-bottom: 6px; text-transform: uppercase; word-break: break-word; }
+                    svg { width: 100%; height: 50px; display: block; margin: 0 auto; }
                 </style>
             </head>
             <body>
                 <div class="tag">
                     <div class="name">${item.name}</div>
-                    <div class="price">MRP: ₹${mrp} | SP: ₹${msp}</div>
                     <svg id="${skuId}"></svg>
-                    <div style="font-family:monospace; font-size:11px; font-weight:800;">SKU: ${barcodeVal}</div>
                 </div>
                 <script>
                     try {
-                        JsBarcode("#${skuId}", "${barcodeVal}", {format: "CODE128", width: 1.8, height: 50, displayValue: true, fontSize: 12});
+                        JsBarcode("#${skuId}", "${barcodeVal}", {format: "CODE128", width: 1.5, height: 45, displayValue: true, fontSize: 11, margin: 2});
                     } catch(e) {}
                     window.onload = function() { window.print(); }
                 <\/script>
