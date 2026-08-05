@@ -389,26 +389,6 @@
     </div>
 </div>
 
-<!-- SAVE BILL CONFIGURATION MODAL -->
-<div class="modal-overlay" id="save-config-modal">
-    <div class="modal-card" style="text-align: left;">
-        <button class="modal-close" onclick="document.getElementById('save-config-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
-        <h2 style="font-size: 16px; color: var(--navy); margin-bottom: 15px;"><i class="bi bi-shield-check"></i> Bill Finalization Options</h2>
-        
-        <div style="margin-bottom: 20px;">
-            <label style="font-size: 12px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">Payment Status</label>
-            <select id="save-payment-status" style="margin-bottom: 0;">
-                <option value="UNPAID">Unpaid (Credit / Add to Supplier Ledger)</option>
-                <option value="PAID">Paid (Cash / Bank Outflow)</option>
-            </select>
-        </div>
-
-        <button class="btn-main btn-emerald" onclick="confirmAndSaveWholeBill()" id="confirm-save-btn">
-            <i class="bi bi-check-circle-fill"></i> Confirm & Save Bill
-        </button>
-    </div>
-</div>
-
 <!-- FULL SCREEN AI EXTRACTION REVIEW MODAL -->
 <div class="modal-overlay" id="ai-table-modal" style="padding: 0;">
     <div class="modal-card fullscreen">
@@ -1321,14 +1301,17 @@
         if (currentBillItems.length === 0) return alert("Add items to the bill first.");
         const branchId = document.getElementById('branch-select').value; 
         if (!branchId) return alert("Branch is mandatory!");
-        document.getElementById('save-config-modal').style.display = 'flex';
+        
+        if(confirm("Confirm adding these items to stock?\n\n(The bill total will be routed to the Supplier Ledger for payment tracking)")) {
+            confirmAndSaveWholeBill();
+        }
     }
 
     async function confirmAndSaveWholeBill(forceSave = false) {
-        document.getElementById('save-config-modal').style.display = 'none';
-        const paymentStatus = document.getElementById('save-payment-status').value;
+        // Automatically default to UNPAID so it hits the supplier ledger
+        const paymentStatus = 'UNPAID';
 
-        const branchId = document.getElementById('branch-select').value; 
+        const branchId = document.getElementById('branch-select').value;
         const supplierId = document.getElementById('supplier-select').value; 
         const billNum = document.getElementById('bill-num').value.trim(); 
         const fileInput = document.getElementById('bill-image').files[0];
@@ -1368,8 +1351,7 @@
             const opData = getOperatorData();
             const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
             
-          // 1. Log the Purchase Bill (Increases Debt)
-            await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({ 
+         await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({ 
                 billNum: billNum || "N/A", 
                 amount: grandTotal, 
                 type: 'Purchase', 
@@ -1381,25 +1363,8 @@
                 enteredBy: opData.name, 
                 enteredByRole: opData.role,
                 enteredByPhone: opData.phone,
-                status: paymentStatus 
+                status: 'UNPAID' 
             });
-
-            // 2. AUTO-BALANCING LEDGER LOGIC
-            // If the shopkeeper marked it as PAID, automatically create a matching Payment transaction (Decreases Debt)
-            if (paymentStatus === 'PAID') {
-                await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({
-                    type: 'Payment',
-                    amount: grandTotal,
-                    date: systemEntryDate,
-                    mode: 'Cash / Paid on Entry',
-                    refId: `Auto-paid for Bill #${billNum || "N/A"}`,
-                    enteredBy: opData.name,
-                    enteredByRole: opData.role,
-                    enteredByPhone: opData.phone,
-                    // Add 1000ms (1 second) to the timestamp so the payment always shows UP ABOVE the bill in the ledger list
-                    timestamp: new Date(new Date(systemEntryDate).getTime() + 1000).toISOString() 
-                });
-            }
 
             const expenseRef = db.collection('companies').doc(activeUserPhone).collection('expenses').doc(); 
             await expenseRef.set({ 
