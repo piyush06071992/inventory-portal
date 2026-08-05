@@ -38,11 +38,16 @@
 
         #inventory-racks-container { min-height: 100vh; padding: 0 10px 30px 10px; }
         
-        /* FOLDER UI STYLES */
-        .folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; margin-bottom: 20px;}
-        .folder-card { background: white; border: 2px solid var(--border); border-radius: 16px; padding: 25px 15px; text-align: center; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.02); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;}
-        .folder-card:hover { border-color: var(--primary); transform: translateY(-4px); box-shadow: 0 10px 20px rgba(59,130,246,0.15); }
-        .folder-count-badge { position: absolute; top: -10px; right: -10px; background: var(--navy); color: white; font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 20px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.2);}
+        /* ACCORDION TABLE VIEW STYLES */
+        .accordion-dept-card { background: white; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .accordion-dept-header { background: #f8fafc; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 900; font-size: 15px; color: var(--navy); border-bottom: 1px solid var(--border); transition: 0.2s; }
+        .accordion-dept-header:hover { background: #f1f5f9; color: var(--primary); }
+        .accordion-body { padding: 10px 15px; background: white; display: none; }
+        .accordion-body.open { display: block; }
+        
+        .accordion-cat-box { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+        .accordion-cat-header { background: #f1f5f9; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 800; font-size: 13px; color: #334155; }
+        .accordion-cat-header:hover { background: #e2e8f0; }
 
         /* LEDGER LIST VIEW */
         .ledger-container { display: flex; flex-direction: column; gap: 8px; }
@@ -59,7 +64,6 @@
 
         .ledger-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
         .ledger-tag { background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 4px; padding: 1px 6px; font-size: 10px; font-weight: 800; color: #334155; }
-        .ledger-tag-wholesale { background: #fef3c7; color: #d97706; border-color: #fde68a; }
         .ledger-tag-expiry { background: #fee2e2; color: #dc2626; border-color: #fecaca; }
 
         .stock-badge { padding: 4px 8px; border-radius: 6px; font-weight: 900; font-size: 12px; display: inline-block; text-align: center; }
@@ -136,7 +140,7 @@
         <div id="dynamic-param-filters"></div>
     </div>
 
- <button class="btn-action" id="filter-low-stock" onclick="toggleFilter('lowStock')" style="width:100%; margin-bottom:10px; justify-content:center;">Low Stock Only</button>
+    <button class="btn-action" id="filter-low-stock" onclick="toggleFilter('lowStock')" style="width:100%; margin-bottom:10px; justify-content:center;">Low Stock Only</button>
     <button class="btn-action" id="filter-offers" onclick="toggleFilter('offers')" style="width:100%; margin-bottom:10px; justify-content:center; color:#d97706; border-color:#fde68a;">Active Offers Only</button>
     <button class="btn-action" id="filter-pending" onclick="toggleFilter('pending')" style="width:100%; margin-bottom:10px; justify-content:center; color:var(--danger); border-color:#fca5a5;">Incomplete / Pending Items</button>
 </div>
@@ -188,6 +192,42 @@
 </div>
 
 <!-- ================= MODALS ================= -->
+
+<!-- BARCODE PRINT OPTIONS MODAL -->
+<div class="modal-overlay" id="barcode-print-modal">
+    <div class="modal-card" style="max-width: 440px; text-align: left;">
+        <button onclick="document.getElementById('barcode-print-modal').style.display='none'" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 5px 0; font-size:22px; font-weight:900; color:var(--navy);"><i class="bi bi-printer-fill text-primary"></i> Print Barcode Labels</h2>
+        <p style="margin:0 0 20px 0; font-size:12px; color:var(--text-light); font-weight:600;" id="print-modal-item-name">Select quantity and printer output format.</p>
+        
+        <input type="hidden" id="print-modal-doc-id">
+
+        <label style="margin-bottom:6px;">Number of Copies</label>
+        <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+            <input type="number" id="print-copies-input" class="modal-input" value="1" min="1" style="margin-bottom:0; flex: 2; font-size: 16px; font-weight: 900;">
+            <button type="button" class="btn-action" style="flex: 1; background: #e0f2fe; color: #0284c7; border-color: #bae6fd;" onclick="setPrintCopies(1)">1x</button>
+            <button type="button" class="btn-action" style="flex: 1; background: #e0f2fe; color: #0284c7; border-color: #bae6fd;" onclick="setPrintCopies(10)">10x</button>
+            <button type="button" class="btn-action" style="flex: 1; background: #e0f2fe; color: #0284c7; border-color: #bae6fd;" onclick="setPrintCopies(50)">50x</button>
+        </div>
+
+        <label style="margin-bottom:8px;">Printer Format</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+            <div id="fmt-card-thermal" onclick="selectPrinterFormat('T')" style="border: 2px solid var(--primary); background: #f0fdf4; border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; transition: 0.2s;">
+                <i class="bi bi-receipt" style="font-size: 32px; color: #059669; display: block; margin-bottom: 8px;"></i>
+                <div style="font-weight: 900; font-size: 14px; color: #065f46;">Thermal Roll</div>
+                <div style="font-size: 10px; color: var(--text-light); font-weight: 700; margin-top: 2px;">3-Inch Continuous Slip</div>
+            </div>
+            <div id="fmt-card-a4" onclick="selectPrinterFormat('A4')" style="border: 2px solid var(--border); background: white; border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; transition: 0.2s;">
+                <i class="bi bi-file-earmark-ruled" style="font-size: 32px; color: #8b5cf6; display: block; margin-bottom: 8px;"></i>
+                <div style="font-weight: 900; font-size: 14px; color: #581c87;">A4 Sheet Grid</div>
+                <div style="font-size: 10px; color: var(--text-light); font-weight: 700; margin-top: 2px;">Standard Label Sheet</div>
+            </div>
+        </div>
+        <input type="hidden" id="selected-print-format" value="T">
+
+        <button class="btn-save-modal" style="background:var(--emerald); font-size:15px; padding:14px;" onclick="executeBarcodePrint()"><i class="bi bi-printer-fill"></i> Print Labels Now</button>
+    </div>
+</div>
 
 <!-- ITEM STOCK LEDGER MODAL -->
 <div class="modal-overlay" id="stock-ledger-modal">
@@ -306,7 +346,7 @@
         <div class="resp-grid-2" style="margin-bottom: 12px;">
             <div>
                 <label>SKU / Barcode <span style="text-transform:none; color:var(--primary); cursor:pointer;" onclick="handleAutoGen()">[Auto Gen]</span></label>
-             <div style="display: flex; gap: 6px; align-items: center;">
+                <div style="display: flex; gap: 6px; align-items: center;">
                     <input type="text" id="bp-barcode" class="modal-input" placeholder="Scan or empty for auto" style="margin-bottom: 0; font-family:monospace; font-weight:800; flex: 1;">
                     <button type="button" onclick="startBlueprintScanner()" style="background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; border-radius:8px; padding: 10px 14px; cursor:pointer; font-weight:800; display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;"><i class="bi bi-upc-scan" style="font-size: 16px;"></i> Scan</button>
                 </div>
@@ -354,7 +394,7 @@
         </div>
 
         <div class="modal-section-title"><i class="bi bi-cash-stack"></i> 2. Pricing & Landed Costs</div>
-     <div class="resp-grid-3" style="margin-bottom: 12px;">
+        <div class="resp-grid-3" style="margin-bottom: 12px;">
             <div>
                 <label>Base Cost Price (CP) <span style="color:var(--danger); text-transform:none;">(Read-Only)</span></label>
                 <input type="number" id="bp-cost" class="modal-input" disabled style="margin-bottom:0; background:#f1f5f9; font-weight:900; color:#475569;" value="0">
@@ -369,7 +409,7 @@
             </div>
         </div>
 
-       <div style="background: #fdf2f8; padding: 12px; border-radius: 8px; border: 1px dashed #fbcfe8; margin-bottom: 12px;">
+        <div style="background: #fdf2f8; padding: 12px; border-radius: 8px; border: 1px dashed #fbcfe8; margin-bottom: 12px;">
             <label style="color: #db2777; font-size: 11px; font-weight: 900; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
                 <i class="bi bi-tag-fill"></i> Structured Item Offer / Discount Engine
             </label>
@@ -521,9 +561,6 @@
     let unsubscribeInventory = null;
     let activeParamFilters = {};
     let isTableView = false; 
-    let currentFolderView = 'departments'; 
-    let selectedDept = null;
-    let selectedCat = null;
 
     document.addEventListener('DOMContentLoaded', () => {
         firebase.auth().onAuthStateChanged(async () => {
@@ -657,10 +694,29 @@
         if (wholePacks === 0) return `Qty: ${looseUnits} | Unit: ${baseUnit}`; else if (looseUnits === 0) return `Qty: ${wholePacks} | Unit: ${outerUnit}`; else return `Qty: ${wholePacks} ${outerUnit} + ${looseUnits} ${baseUnit}`;
     }
 
-    window.openDeptFolder = function(d) { selectedDept = d; currentFolderView = 'categories'; renderInventory(); }
-    window.openCatFolder = function(c) { selectedCat = c; currentFolderView = 'items'; renderInventory(); }
-    window.goBackFolder = function(view) { currentFolderView = view; renderInventory(); }
-    window.openInbox = function() { currentFolderView = 'inbox'; renderInventory(); }
+    window.toggleAccordion = function(deptId) {
+        const body = document.getElementById(`dept-body-${deptId}`);
+        const icon = document.getElementById(`dept-icon-${deptId}`);
+        if (body.classList.contains('open')) {
+            body.classList.remove('open');
+            if(icon) icon.className = "bi bi-chevron-down";
+        } else {
+            body.classList.add('open');
+            if(icon) icon.className = "bi bi-chevron-up";
+        }
+    };
+
+    window.toggleCatAccordion = function(catId) {
+        const body = document.getElementById(`cat-body-${catId}`);
+        const icon = document.getElementById(`cat-icon-${catId}`);
+        if (body.classList.contains('open')) {
+            body.classList.remove('open');
+            if(icon) icon.className = "bi bi-chevron-right";
+        } else {
+            body.classList.add('open');
+            if(icon) icon.className = "bi bi-chevron-down";
+        }
+    };
 
     window.renderInventory = function() {
         const container = document.getElementById('inventory-racks-container'); 
@@ -696,18 +752,13 @@
             for (const [pk, pval] of Object.entries(activeParamFilters)) { 
                 if (!item.customParams || String(item.customParams[pk]).toUpperCase().trim() !== pval) return false; 
             }
-          if (query) { 
+            if (query) { 
                 const n = (item.name || "").toLowerCase(); 
                 const b = (item.barcode || "").toLowerCase(); 
                 const dept = (item.department || "").toLowerCase();
                 const cat = (item.category || "").toLowerCase(); 
                 const paramValues = Object.values(item.customParams || {}).join(' ').toLowerCase(); 
                 return n.includes(query) || b.includes(query) || dept.includes(query) || cat.includes(query) || paramValues.includes(query); 
-            }
-            if (!hasActiveFilters && currentFolderView === 'items') {
-                const d = item.department || "General";
-                const c = item.category || "General";
-                if (d !== selectedDept || c !== selectedCat) return false;
             }
             return true;
         });
@@ -720,96 +771,87 @@
             return (a.name || "").localeCompare(b.name || "");
         });
 
-        if (filtered.length === 0 && hasActiveFilters) {
-            container.innerHTML = `<div style="text-align:center; padding:60px; color:#64748b;"><h3>No items found matching your search.</h3></div>`;
+        if (filtered.length === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:60px; color:#64748b;"><h3>No items found matching your filter.</h3></div>`;
             return;
         }
 
-        if (hasActiveFilters) {
-            container.innerHTML = buildLedgerHTML(filtered);
+        if (isTableView) {
+            container.innerHTML = buildLedgerHTML(filtered, true);
             return;
         }
 
-        // --- RENDER FOLDERS UI ---
-        if (currentFolderView === 'departments') {
-            let html = '<div class="folder-grid">';
-            if (unassignedItems.length > 0) {
-                html += `
-                <div class="folder-card" style="border: 2px dashed #ef4444; background: #fef2f2;" onclick="openInbox()">
-                    <span class="folder-count-badge" style="background:#ef4444;">${unassignedItems.length} Needs Filing</span>
-                    <i class="bi bi-inbox-fill" style="font-size:35px; color:#ef4444; margin-bottom:10px;"></i>
-                    <div style="font-weight:900; font-size:15px; color:#991b1b;">Unassigned Inbox</div>
-                </div>`;
-            }
-           const inventoryDepts = rawInventory.map(i => i.department || 'General');
-            const depts = [...new Set([...activeShopDepartments, ...inventoryDepts])].sort();
-            depts.forEach(d => {
-                const count = rawInventory.filter(i => i.department === d).length;
-                html += `
-                    <div class="folder-card" onclick="openDeptFolder('${d}')">
-                        <span class="folder-count-badge">${count} items</span>
-                        <i class="bi bi-folder2-open" style="font-size:35px; color:var(--primary); margin-bottom:10px;"></i>
-                        <div style="font-weight:900; font-size:15px; color:var(--navy);">${d}</div>
-                    </div>`;
-            });
-            html += '</div>';
-            container.innerHTML = html;
-        } 
-        else if (currentFolderView === 'categories') {
-            const allTaxonomy = getCombinedTaxonomy();
-            const masterCats = allTaxonomy.filter(i => i.dept === selectedDept).map(i => i.cat).filter(Boolean);
-            const inventoryCats = rawInventory.filter(i => (i.department || 'General') === selectedDept).map(i => i.category || 'General');
-            const cats = [...new Set([...masterCats, ...inventoryCats])].sort();
-            
-            let html = '<div class="folder-grid">';
+        // --- ACCORDION TABULAR VIEW ---
+        let groups = {};
+        filtered.forEach(item => {
+            let dept = item.department || "GENERAL";
+            let cat = item.category || "GENERAL";
+            if (!groups[dept]) groups[dept] = {};
+            if (!groups[dept][cat]) groups[dept][cat] = [];
+            groups[dept][cat].push(item);
+        });
+
+        let html = '';
+        let deptIdx = 0;
+
+        if (unassignedItems.length > 0 && !hasActiveFilters) {
             html += `
-                <div class="folder-card back-card" onclick="goBackFolder('departments')">
-                    <i class="bi bi-arrow-left-circle-fill" style="font-size:35px; color:var(--text-light); margin-bottom:10px;"></i>
-                    <div style="font-weight:900; font-size:15px; color:var(--text-light);">Back to Main</div>
-                </div>`;
-            cats.forEach(c => {
-                const count = rawInventory.filter(i => i.department === selectedDept && i.category === c).length;
+                <div class="accordion-dept-card" style="border: 2px dashed #ef4444; background: #fff5f5;">
+                    <div class="accordion-dept-header" onclick="toggleAccordion('unassigned')" style="color:#991b1b;">
+                        <span><i class="bi bi-inbox-fill"></i> UNASSIGNED / PENDING FILING (${unassignedItems.length} items)</span>
+                        <i class="bi bi-chevron-down" id="dept-icon-unassigned"></i>
+                    </div>
+                    <div class="accordion-body" id="dept-body-unassigned">
+                        ${buildLedgerHTML(unassignedItems)}
+                    </div>
+                </div>
+            `;
+        }
+
+        Object.keys(groups).sort().forEach(dept => {
+            let deptId = `dept_${deptIdx++}`;
+            let totalDeptCount = Object.values(groups[dept]).reduce((acc, curr) => acc + curr.length, 0);
+
+            html += `
+                <div class="accordion-dept-card">
+                    <div class="accordion-dept-header" onclick="toggleAccordion('${deptId}')">
+                        <span><i class="bi bi-folder2-open" style="color:var(--primary); margin-right:8px;"></i> ${dept} <span style="font-size:11px; font-weight:700; background:#e0f2fe; color:#0284c7; padding:2px 8px; border-radius:10px; margin-left:8px;">${totalDeptCount} items</span></span>
+                        <i class="bi bi-chevron-down" id="dept-icon-${deptId}"></i>
+                    </div>
+                    <div class="accordion-body" id="dept-body-${deptId}">
+            `;
+
+            let catIdx = 0;
+            Object.keys(groups[dept]).sort().forEach(cat => {
+                let catId = `${deptId}_cat_${catIdx++}`;
+                let catItems = groups[dept][cat];
+
                 html += `
-                    <div class="folder-card" onclick="openCatFolder('${c}')">
-                        <span class="folder-count-badge">${count} items</span>
-                        <i class="bi bi-tags" style="font-size:35px; color:var(--emerald); margin-bottom:10px;"></i>
-                        <div style="font-weight:900; font-size:15px; color:var(--navy);">${c}</div>
-                    </div>`;
+                    <div class="accordion-cat-box">
+                        <div class="accordion-cat-header" onclick="toggleCatAccordion('${catId}')">
+                            <span><i class="bi bi-tags-fill" style="color:var(--emerald); margin-right:6px;"></i> ${cat} (${catItems.length})</span>
+                            <i class="bi bi-chevron-right" id="cat-icon-${catId}"></i>
+                        </div>
+                        <div class="accordion-body" id="cat-body-${catId}">
+                            ${buildLedgerHTML(catItems)}
+                        </div>
+                    </div>
+                `;
             });
-            html += '</div>';
-            container.innerHTML = html;
-        } 
-        else if (currentFolderView === 'items') {
-            let html = `
-                <div style="margin-bottom: 15px; display:flex; justify-content:space-between; align-items:center;">
-                    <button onclick="goBackFolder('categories')" class="btn-action btn-primary-action">
-                        <i class="bi bi-arrow-left-circle-fill" style="font-size: 16px;"></i> Back to Categories
-                    </button>
-                    <span style="font-weight:900; color:var(--navy); font-size:14px; background:white; padding:6px 12px; border-radius:8px; border:1px solid var(--border);">${selectedDept} > ${selectedCat}</span>
-                </div>`;
-            html += buildLedgerHTML(filtered);
-            container.innerHTML = html;
-        }
-        else if (currentFolderView === 'inbox') {
-            let html = `
-                <div style="margin-bottom: 15px; display:flex; justify-content:space-between; align-items:center;">
-                    <button onclick="goBackFolder('departments')" class="btn-action btn-primary-action" style="background:var(--danger);">
-                        <i class="bi bi-arrow-left-circle-fill" style="font-size: 16px;"></i> Back to Main
-                    </button>
-                    <span style="font-weight:900; color:#991b1b; font-size:14px; background:#fef2f2; padding:6px 12px; border-radius:8px; border:1px solid #fecaca;">Unassigned / Pending Fixes</span>
-                </div>`;
-            html += buildLedgerHTML(unassignedItems);
-            container.innerHTML = html;
-        }
+
+            html += `</div></div>`;
+        });
+
+        container.innerHTML = html;
     };
 
-    function buildLedgerHTML(itemsList, isInbox = false) {
-        if (itemsList.length === 0) return `<div style="text-align:center; padding:60px; color:#64748b;"><h3>No items in this view.</h3></div>`;
+    function buildLedgerHTML(itemsList, forceTable = false) {
+        if (itemsList.length === 0) return `<div style="text-align:center; padding:20px; color:#64748b; font-size:12px;">No items in this section.</div>`;
         const cleanStr = (str) => str ? String(str).replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
         
-        if (isTableView && !isInbox) {
+        if (forceTable || isTableView) {
             let html = `
-            <div class="excel-table-wrapper">
+            <div class="excel-table-wrapper" style="padding-bottom:10px; box-shadow:none; border:none;">
                 <table class="excel-table">
                     <thead>
                         <tr>
@@ -851,7 +893,7 @@
                                     <div class="action-menu-item" onclick="openAdjustStockModal('${item.docId}')"><i class="bi bi-sliders2" style="color:#d97706;"></i> Adjust Stock</div>
                                     ${item.itemType === 'recipe' ? `<div class="action-menu-item" onclick="openManufactureModal('${item.docId}')"><i class="bi bi-tools" style="color:#8b5cf6;"></i> Manufacture Item</div>` : ''}
                                     <div class="action-menu-item" onclick="openStockLedger('${item.docId}')"><i class="bi bi-clock-history" style="color:var(--emerald);"></i> View Stock Ledger</div>
-                                    <div class="action-menu-item" onclick="printBarcode('${item.docId}')"><i class="bi bi-printer-fill" style="color:#16a34a;"></i> Print Barcode</div>
+                                    <div class="action-menu-item" onclick="promptBarcodePrint('${item.docId}')"><i class="bi bi-printer-fill" style="color:#16a34a;"></i> Print Barcode</div>
                                 </div>
                             </div>
                         </td>
@@ -878,7 +920,7 @@
                 const profit = preTaxMsp - landedCp; const marginPct = preTaxMsp > 0 ? (profit / preTaxMsp) * 100 : 0;
                 let marginColor = profit >= 0 ? 'var(--emerald)' : 'var(--danger)';
 
-          let tagsHtml = '';
+                let tagsHtml = '';
                 if (item.offer) {
                     let offerTxt = item.offer.type === 'discount' ? (item.offer.pctOff > 0 ? `${item.offer.pctOff}% OFF` : `₹${item.offer.flatOff} OFF`) : `BUY ${item.offer.reqQty} GET ${item.offer.freeQty} FREE`;
                     tagsHtml += `<span class="ledger-tag" style="background:#fdf2f8; color:#db2777; border-color:#fbcfe8;">[🔥 ${offerTxt}]</span>`;
@@ -929,7 +971,7 @@
                                         <div class="action-menu-item" onclick="openAdjustStockModal('${item.docId}')"><i class="bi bi-sliders2" style="color:#d97706;"></i> Adjust Stock</div>
                                         ${item.itemType === 'recipe' ? `<div class="action-menu-item" onclick="openManufactureModal('${item.docId}')"><i class="bi bi-tools" style="color:#8b5cf6;"></i> Manufacture Item</div>` : ''}
                                         <div class="action-menu-item" onclick="openStockLedger('${item.docId}')"><i class="bi bi-clock-history" style="color:var(--emerald);"></i> View Stock Ledger</div>
-                                        <div class="action-menu-item" onclick="printBarcode('${item.docId}')"><i class="bi bi-printer-fill" style="color:#16a34a;"></i> Print Barcode</div>
+                                        <div class="action-menu-item" onclick="promptBarcodePrint('${item.docId}')"><i class="bi bi-printer-fill" style="color:#16a34a;"></i> Print Barcode</div>
                                     </div>
                                 </div>
                             </div>
@@ -943,11 +985,11 @@
     }
 
     // --- BLUEPRINT / DETAILS LOGICS ---
-function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math.random() * 9000000000000).toString(); }
+    function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math.random() * 9000000000000).toString(); }
 
     window.handleAutoGen = function() {
         if (confirm("⚠️ IMPORTANT WARNING:\n\nOnly auto-generate a custom SKU if this item has NO original brand barcode on its packaging.\n\nUsing auto-generated codes for branded items will prevent you from scanning them with a physical barcode gun during billing. Proceed?")) {
-            document.getElementById('bp-barcode').value = generateStrictNumericSku();
+            document.getElementById('bp-barcode').value = generateStrictNumericScanSku();
             checkIfItemChanged();
         }
     };
@@ -1015,7 +1057,7 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
             if (item) {
                 const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
                 setVal('bp-barcode', item.barcode || ""); setVal('bp-name', item.name || ""); setVal('bp-hsn', item.hsnCode || ""); setVal('bp-gst', item.gstRate || "0"); setVal('bp-cost', item.costPer || "0"); setVal('bp-mrp-print', item.mrpPrint || item.msp || "0");
-           const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; }
+                const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; }
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
 
                 // Load Structured Offer
@@ -1032,7 +1074,6 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
                     document.getElementById('bp-disc-val').value = '';
                 }
                 onOfferTypeChange();
-                setVal('bp-offer', item.offer || "");
                 
                 // Extra Charges
                 document.getElementById('bp-extra-charges-list').innerHTML = '';
@@ -1072,7 +1113,7 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
 
                 setVal('bp-unit', item.unit || "PCS"); updateUnitLabels(item.unit || "PCS");
             }
-  } else {
+        } else {
             const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; }; 
             setVal('bp-name', ""); setVal('bp-dept', ""); setVal('bp-cat', ""); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', "");
             document.getElementById('bp-offer-type').value = 'none';
@@ -1148,7 +1189,7 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
 
     async function saveBlueprint(isSaveAsNew = false) {
         let inputBarcode = document.getElementById('bp-barcode').value.trim(); 
-        if(!inputBarcode) inputBarcode = generateStrictNumericSku();
+        if(!inputBarcode) inputBarcode = generateStrictNumericScanSku();
 
         const name = document.getElementById('bp-name').value.trim().toUpperCase().replace(/\s{2,}/g, ' '); 
         const hsnCode = document.getElementById('bp-hsn').value.trim(); 
@@ -1211,7 +1252,7 @@ function generateStrictNumericScanSku() { return Math.floor(1000000000000 + Math
 
         const btn = document.getElementById('btn-save-blueprint'); const originalText = btn.innerText; btn.innerText = "SAVING..."; btn.disabled = true;
 
-try {
+        try {
             const offerType = document.getElementById('bp-offer-type').value;
             let structuredOffer = null;
             if (offerType === 'discount') {
@@ -1266,7 +1307,7 @@ try {
         catch (e) { alert("Error deleting: " + e.message); btn.disabled = false; }
     };
 
- // --- CATALOG PRINTING LOGIC ---
+    // --- CATALOG PRINTING LOGIC ---
     window.printWallCatalog = function() {
         if(rawInventory.length === 0) return alert("Inventory is empty!");
         
@@ -1349,17 +1390,49 @@ try {
         printWindow.document.close();
     };
 
-    window.printBarcode = function(docId) {
+    // --- ATTRACTIVE BARCODE PRINT MODAL ROUTER ---
+    window.promptBarcodePrint = function(docId) {
         const item = rawInventory.find(i => i.docId === docId);
         if(!item) return;
         
-        let copies = prompt("Enter number of barcode labels to print:", item.qty > 0 ? item.qty : 1);
-        if (!copies) return;
-        copies = parseInt(copies) || 1;
+        document.getElementById('print-modal-item-name').innerText = `Item: ${item.name} | Stock: ${item.qty} ${item.unit || 'PCS'}`;
+        document.getElementById('print-modal-doc-id').value = docId;
+        document.getElementById('print-copies-input').value = item.qty > 0 ? Math.floor(item.qty) : 1;
+        selectPrinterFormat('T');
+        
+        document.getElementById('barcode-print-modal').style.display = 'flex';
+    };
 
-        let format = prompt("Select Printer Format:\nType 'T' for Thermal Roll (Single Label)\nType 'A' for A4 Sheet Grid", "T");
-        if (!format) return;
-        format = format.trim().toUpperCase();
+    window.setPrintCopies = function(num) {
+        document.getElementById('print-copies-input').value = num;
+    };
+
+    window.selectPrinterFormat = function(fmt) {
+        document.getElementById('selected-print-format').value = fmt;
+        const thermalCard = document.getElementById('fmt-card-thermal');
+        const a4Card = document.getElementById('fmt-card-a4');
+        
+        if (fmt === 'T') {
+            thermalCard.style.borderColor = 'var(--primary)';
+            thermalCard.style.background = '#f0fdf4';
+            a4Card.style.borderColor = 'var(--border)';
+            a4Card.style.background = 'white';
+        } else {
+            a4Card.style.borderColor = 'var(--primary)';
+            a4Card.style.background = '#f5f3ff';
+            thermalCard.style.borderColor = 'var(--border)';
+            thermalCard.style.background = 'white';
+        }
+    };
+
+    window.executeBarcodePrint = function() {
+        const docId = document.getElementById('print-modal-doc-id').value;
+        const copies = parseInt(document.getElementById('print-copies-input').value) || 1;
+        const format = document.getElementById('selected-print-format').value;
+        document.getElementById('barcode-print-modal').style.display = 'none';
+
+        const item = rawInventory.find(i => i.docId === docId);
+        if(!item) return;
 
         let printWindow = window.open('', '_blank');
         let barcodeVal = item.barcode && !item.barcode.startsWith('PENDING') ? item.barcode : '123456789';
@@ -1714,7 +1787,7 @@ try {
             mspInput.setAttribute('data-synced', 'true');
         }
     };
-  window.updateUnitLabels = function(val) {
+    window.updateUnitLabels = function(val) {
         const el = document.getElementById('lbl-unit-price');
         if (el) el.innerText = val || "Unit";
         document.querySelectorAll('.lbl-recipe-unit').forEach(l => l.innerText = val || "Unit");
