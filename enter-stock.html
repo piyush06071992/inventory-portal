@@ -1466,7 +1466,7 @@
     function handleSupplierDropdown() { const select = document.getElementById('supplier-select'); if (select.value === 'QUICK_ADD') { document.getElementById('quick-supplier-modal').style.display = 'flex'; select.selectedIndex = 0; } }
     function closeQuickSupplier() { document.getElementById('quick-supplier-modal').style.display = 'none'; document.getElementById('quick-sup-name').value = ''; document.getElementById('quick-sup-gst').value = ''; document.getElementById('quick-sup-phone').value = ''; }
     
-    async function autoRegisterSupplier(name, gst, phone) {
+ async function autoRegisterSupplier(name, gst, phone) {
         if (!name) return "";
         name = name.toUpperCase().trim();
         gst = gst ? gst.toUpperCase().trim() : "";
@@ -1480,6 +1480,13 @@
         );
 
         if (match) {
+            if (gst && !match.gstin) {
+                match.gstin = gst;
+                try {
+                    const db = firebase.firestore();
+                    await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(match.id).update({ gstin: gst });
+                } catch(e) {}
+            }
             return match.id; // Return existing supplier ID
         }
 
@@ -1492,7 +1499,6 @@
             phoneNumbers: phone ? [phone] : [],
             addedAt: new Date().toISOString()
         };
-
         try {
             const db = firebase.firestore();
             await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).set(newSupData);
