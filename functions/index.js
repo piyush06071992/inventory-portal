@@ -171,25 +171,47 @@ Extract the details into this exact JSON structure. Do NOT include any markdown,
     ]
 }`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{
-                    parts: [
-                        { text: aiPrompt },
-                        { inline_data: { mime_type: mimeType, data: base64Image } }
-                    ]
-                }],
-                generationConfig: { response_mime_type: "application/json" }
-            })
-        });
+      const requestPayload = {
+            contents: [{
+                parts: [
+                    { text: aiPrompt },
+                    { inline_data: { mime_type: mimeType, data: base64Image } }
+                ]
+            }],
+            generationConfig: { response_mime_type: "application/json" }
+        };
 
-        const aiResult = await response.json();
-        
-        if (!response.ok) {
-            console.error("Gemini API Rejected:", aiResult);
-            throw new Error(aiResult.error?.message || "Gemini API rejected the request.");
+        let response;
+        let aiResult;
+        let retries = 3;
+        let delay = 2000; // Start with a 2-second wait
+
+        for (let i = 0; i <= retries; i++) {
+            response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestPayload)
+            });
+
+            aiResult = await response.json();
+
+            // Success! Break out of the retry loop
+            if (response.ok) break;
+
+            // If Gemini is busy (429 Rate Limit) or temporarily down (5xx), wait and retry
+            if (response.status === 429 || response.status >= 500) {
+                if (i === retries) {
+                    console.error("Gemini API Rejected after retries:", aiResult);
+                    throw new Error(aiResult.error?.message || "Gemini API is currently overloaded. Please try again in a moment.");
+                }
+                console.warn(`Gemini API busy (Status: ${response.status}). Retrying in ${delay}ms... (Attempt ${i + 1}/${retries})`);
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2; // Double wait time (2s -> 4s -> 8s)
+            } else {
+                // Non-retriable error (e.g., 400 Bad Request, 401 Unauthorized)
+                console.error("Gemini API Error:", aiResult);
+                throw new Error(aiResult.error?.message || "Gemini API rejected the request.");
+            }
         }
 
         let jsonText = aiResult.candidates[0].content.parts[0].text;
