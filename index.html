@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Business Saarthi</title>
+    <title>Business Saarthi - AI-Powered Retail ERP & POS</title>
     
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#1E3A8A">
@@ -15,95 +15,294 @@
     
     <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     
     <style>
-        .install-card-overlay { background: #FFFFFF; border: 5px solid var(--navy-blue); box-shadow: 6px 6px 0px var(--accent); border-radius: 20px; padding: 20px; margin: 15px auto; width: 95%; max-width: 420px; box-sizing: border-box; text-align: center; display: none; animation: slideDown 0.4s ease-out; }
-        .install-card-overlay p { color: var(--navy-blue); margin: 0 0 15px 0; font-size: 16px; letter-spacing: 0.5px; }
-        .install-card-overlay button { margin-top: 0; padding: 14px; font-size: 16px; width: 100%; }
-        
+        :root {
+            --navy: #0f172a;
+            --primary: #1e3a8a;
+            --accent: #10b981;
+            --bg-light: #f8fafc;
+            --border: #cbd5e1;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light);
+            color: #1e293b;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* --- MODERN SAAS NAVBAR --- */
+        .saas-nav {
+            background: #ffffff;
+            border-bottom: 2px solid var(--border);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .saas-brand {
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .nav-links a {
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+            color: #475569;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: var(--primary); }
+        .nav-btn-login {
+            background: var(--primary);
+            color: white !important;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 800;
+        }
+
+        /* --- HERO SECTION --- */
+        .hero-section {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            color: white;
+            padding: 60px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+        }
+        .trust-badge {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid var(--accent);
+            color: #34d399;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .hero-title {
+            font-size: clamp(28px, 5vw, 48px);
+            font-weight: 900;
+            line-height: 1.2;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        .hero-subtitle {
+            font-size: clamp(14px, 2vw, 17px);
+            color: #94a3b8;
+            max-width: 700px;
+            margin: 0;
+            line-height: 1.6;
+            font-weight: 500;
+        }
+        .hero-cta-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        .btn-hero-primary {
+            background: var(--accent);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 900;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+            transition: transform 0.1s;
+        }
+        .btn-hero-primary:hover { transform: translateY(-2px); }
+        .btn-hero-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 800;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* --- FEATURE HIGHLIGHT CARDS (VAST GRID) --- */
+        .features-section {
+            max-width: 1100px;
+            margin: -40px auto 40px auto;
+            padding: 0 20px;
+            position: relative;
+            z-index: 10;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+        .feature-card {
+            background: white;
+            padding: 30px 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            border: 2px solid var(--border);
+            text-align: left;
+            transition: transform 0.2s;
+        }
+        .feature-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .feature-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .feature-card h3 { font-size: 17px; font-weight: 900; color: var(--navy); margin: 0 0 8px 0; }
+        .feature-card p { font-size: 13px; color: #64748b; margin: 0; line-height: 1.5; font-weight: 500; }
+
+        /* --- INTERACTIVE GATEWAY SECTION (FORM CONTAINER) --- */
+        .gateway-wrapper {
+            max-width: 550px;
+            margin: 20px auto 60px auto;
+            padding: 0 20px;
+        }
+        .main-container {
+            background: white;
+            border: 4px solid var(--primary);
+            box-shadow: 8px 8px 0px var(--accent);
+            border-radius: 20px;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+        .header-frame h1 { font-size: 22px; color: var(--primary); margin: 0 0 20px 0; text-align: center; font-weight: 900; }
         .form-group { text-align: left; margin-bottom: 15px; width: 100%; }
-        .form-group label { display: block; font-size: 11px; font-weight: 800; color: var(--navy-blue); margin-bottom: 5px; letter-spacing: 0.5px; text-transform: uppercase; }
-        .form-group input { margin-bottom: 0; width: 100%; }
+        .form-group label { display: block; font-size: 11px; font-weight: 800; color: var(--primary); margin-bottom: 5px; text-transform: uppercase; }
+        .form-group input { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 8px; font-size: 14px; box-sizing: border-box; }
         
-        .pin-wrapper { position: relative; width: 100%; margin-bottom: 0; }
-        .view-btn-toggle { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--accent); cursor: pointer; font-size: 16px; user-select: none; -webkit-user-select: none; font-weight: 800; }
-        .pin-wrapper input { padding-right: 85px; }
-        @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .pin-wrapper { position: relative; width: 100%; }
+        .view-btn-toggle { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: var(--accent); cursor: pointer; font-size: 14px; font-weight: 800; }
+        .pin-wrapper input { padding-right: 70px; }
 
-        .welcome-motto { font-size: 13px; font-weight: 700; color: #64748b; line-height: 1.5; text-align: center; margin-bottom: 20px; letter-spacing: 0.5px; text-transform: uppercase; }
-        .hub-menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; box-sizing: border-box; }
-        .btn-portal { border: none; border-radius: 16px; cursor: pointer; display: flex; color: white; transition: transform 0.1s, box-shadow 0.1s; box-sizing: border-box; text-transform: uppercase; letter-spacing: 0.5px; font-family: 'Inter', sans-serif; position: relative;}
-        .btn-portal:active { transform: translate(4px, 4px); box-shadow: 0px 0px 0px transparent !important; }
+        .btn-portal { width: 100%; padding: 14px; background: var(--accent); color: white; border: none; border-radius: 10px; font-weight: 900; font-size: 15px; cursor: pointer; margin-top: 10px; }
+        .toggle-link { text-align: center; margin-top: 15px; font-size: 13px; font-weight: 800; color: var(--primary); cursor: pointer; }
 
-        .tile-full { grid-column: span 2; padding: 20px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 15px; font-size: 16px; font-weight: 900; }
-        .tile-full i { font-size: 32px; }
-        .tile-half { padding: 22px 10px; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 13px; font-weight: 800; text-align: center; }
-        .tile-half i { font-size: 36px; display: block; margin-bottom: 2px; }
+        /* INSTALL BANNER */
+        .install-card-overlay { background: #FFFFFF; border: 4px solid var(--primary); box-shadow: 6px 6px 0px var(--accent); border-radius: 16px; padding: 20px; margin: 20px auto; max-width: 450px; text-align: center; display: none; }
 
-        .color-reg { background: #10B981; box-shadow: 4px 4px 0px #064e3b; }
-        .color-shop { background: #1E3A8A; box-shadow: 4px 4px 0px #172554; }
-        .color-staff { background: #6366F1; box-shadow: 4px 4px 0px #312e81; }
+        /* FOOTER */
+        .saas-footer { background: var(--navy); color: #94a3b8; text-align: center; padding: 30px 20px; font-size: 12px; font-weight: 700; }
+        .saas-footer a { color: #cbd5e1; text-decoration: none; margin: 0 10px; }
 
-        /* COLORFUL STATIC DECORATIVE INFO CARDS */
-        .info-cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin-top: 20px; box-sizing: border-box; }
-        .info-card-item { border-radius: 12px; padding: 12px 6px; text-align: center; text-decoration: none; display: block; font-family: 'Inter', sans-serif; transition: transform 0.15s ease; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
-        .info-card-item:hover { transform: translateY(-2px); }
-        .card-about { background: #eff6ff; border: 2px solid #3b82f6; color: #1e3a8a; }
-        .card-support { background: #fdf2f8; border: 2px solid #ec4899; color: #831843; }
-        .card-terms { background: #f0fdf4; border: 2px solid #10b981; color: #064e3b; }
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .features-section { margin-top: 20px; }
+        }
     </style>
 </head>
 <body>
 
-    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; width: 100%;">
-
-        <div id="install-banner" class="install-card-overlay">
-            <p>INSTALL SAARTHI FOR A FASTER & BETTER EXPERIENCE!</p>
-            <button id="install-button" style="background-color: #10B981; box-shadow: 3px 3px 0px var(--navy-blue);">INSTALL NOW</button>
+    <!-- MODERN NAVIGATION BAR -->
+    <nav class="saas-nav">
+        <a href="/" class="saas-brand">
+            <i class="bi bi-shop-window" style="color: var(--accent);"></i> BUSINESS SAARTHI
+        </a>
+        <div class="nav-links">
+            <a href="/about.html">About Us</a>
+            <a href="/contact.html">Support</a>
+            <a href="/terms.html">Terms & Policy</a>
+            <a href="/login.html" class="nav-btn-login">Owner Login</a>
         </div>
+    </nav>
 
+    <!-- HERO SECTION -->
+    <section class="hero-section">
+        <div class="hero-container">
+            <span class="trust-badge"><i class="bi bi-shield-check-fill"></i> Trusted by Local Indian Retailers</span>
+            <h1 class="hero-title">The Ultimate AI-Powered Retail ERP & POS System</h1>
+            <p class="hero-subtitle">Automate inventory control, scan messy supplier bills instantly with Gemini AI, process items via high-speed mobile barcodes, and track team attendance effortlessly.</p>
+            <div class="hero-cta-group">
+                <button onclick="showRegistrationForm()" class="btn-hero-primary"><i class="bi bi-rocket-takeoff-fill"></i> Get Started Free</button>
+                <a href="/login.html" class="btn-hero-secondary"><i class="bi bi-box-arrow-in-right"></i> Owner Portal Login</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURE HIGHLIGHT CARDS -->
+    <section class="features-section">
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon" style="background: #eff6ff; color: #3b82f6;"><i class="bi bi-cpu-fill"></i></div>
+                <h3>AI Bill Scanning</h3>
+                <p>Snap any handwritten or printed supplier invoice. Our advanced multimodal AI extracts items, cost price, and taxes instantly.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background: #fdf2f8; color: #ec4899;"><i class="bi bi-upc-scan"></i></div>
+                <h3>Mobile Barcode POS</h3>
+                <p>Turn any smartphone camera into a lightning-fast barcode reader for seamless billing, stock checks, and fast counter checkouts.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background: #f0fdf4; color: #10b981;"><i class="bi bi-geo-alt-fill"></i></div>
+                <h3>Location Attendance</h3>
+                <p>Maintain accurate digital registers, staff timetables, and location-verified attendance right from your cloud dashboard.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- INSTALL BANNER -->
+    <div style="padding: 0 20px;">
+        <div id="install-banner" class="install-card-overlay">
+            <p style="color: var(--primary); margin: 0 0 12px 0; font-weight: 800;">INSTALL BUSINESS SAARTHI APP ON YOUR DEVICE!</p>
+            <button id="install-button" class="btn-portal" style="background: var(--accent); margin-top:0;">INSTALL NOW</button>
+        </div>
+    </div>
+
+    <!-- GATEWAY FORM CONTAINER -->
+    <div class="gateway-wrapper">
         <div class="main-container">
             <div class="header-frame">
-                <h1>BUSINESS SAARTHI</h1>
+                <h1 id="form-title">WELCOME GATEWAY</h1>
             </div>
 
             <div class="form-content">
-                <h2 id="form-title">WELCOME GATEWAY</h2>
-                
                 <div id="welcome-portal-block">
-                    <p class="welcome-motto">Empowering Local Indian Retailers to Scale Digital, Manage Smart, and Grow Unlimited!</p>
-                    
-                    <div class="hub-menu-grid">
-                        <button class="btn-portal tile-full color-reg" onclick="showRegistrationForm()">
-                            <i class="bi bi-rocket-takeoff-fill"></i>
-                            <div style="text-align: left; line-height: 1.2;">
-                                <span style="display: block; font-size: 11px; opacity: 0.85; font-weight: 700; margin-bottom: 2px;">NEW HERE?</span>
-                                Register Business
-                            </div>
-                        </button>
-                        
-                        <button class="btn-portal tile-half color-shop" onclick="window.location.href='/login.html'">
-                            <i class="bi bi-shop"></i> Owner Login
-                        </button>
-                        <button class="btn-portal tile-half color-staff" onclick="window.location.href='/staff-login.html'">
-                            <i class="bi bi-person-vcard-fill"></i> Staff Portal
-                        </button>
-                    </div>
-
-                    <!-- COLORFUL STATIC NAVIGATION CARDS (Zero Firebase Reads/Writes) -->
-                    <div class="info-cards-grid">
-                        <a href="/about.html" class="info-card-item card-about">
-                            <i class="bi bi-info-circle-fill" style="font-size: 20px; display: block; color: #3b82f6; margin-bottom: 4px;"></i>
-                            <span style="font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.3px;">About Us</span>
-                        </a>
-                        <a href="/contact.html" class="info-card-item card-support">
-                            <i class="bi bi-headset" style="font-size: 20px; display: block; color: #ec4899; margin-bottom: 4px;"></i>
-                            <span style="font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.3px;">Support</span>
-                        </a>
-                        <a href="/terms.html" class="info-card-item card-terms">
-                            <i class="bi bi-shield-check" style="font-size: 20px; display: block; color: #10b981; margin-bottom: 4px;"></i>
-                            <span style="font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.3px;">Terms & Policy</span>
-                        </a>
+                    <p style="text-align: center; color: #64748b; font-size: 14px; font-weight: 700; margin-bottom: 25px;">
+                        Ready to digitize your store? Register your business in less than 2 minutes.
+                    </p>
+                    <button class="btn-portal" onclick="showRegistrationForm()" style="background: var(--accent); padding: 16px; font-size: 16px;">
+                        <i class="bi bi-rocket-takeoff-fill"></i> REGISTER NEW BUSINESS
+                    </button>
+                    <div style="margin-top: 15px; text-align: center;">
+                        <a href="/login.html" style="font-size: 13px; font-weight: 800; color: var(--primary); text-decoration: none;">Already have an account? Login here →</a>
                     </div>
                 </div>
 
@@ -131,58 +330,58 @@
                         </div>
                     </div>
 
-                    <div style="margin: 15px 0; text-align: left; background: #f8fafc; padding: 12px; border-radius: 10px; border: 2px solid var(--navy-blue);">
-                        <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 11px; font-weight: 800; color: var(--navy-blue); line-height: 1.4; text-transform: uppercase;">
-                            <input type="checkbox" id="terms-chk" onchange="toggleSubmitButton()" style="margin-top: 2px; width: 16px; height: 16px; accent-color: #10B981; flex-shrink: 0;">
-                            <span style="text-transform: none; font-size: 12px; font-weight: 700; color: #334155;">
-                                I confirm that I am the <strong>real owner or authorized representative</strong> of this business. I accept the <a href="/terms.html" target="_blank" style="color: #1E3A8A; text-decoration: underline; font-weight: 900;">Terms & Conditions</a> and understand Business Saarthi provides software with zero liability for business data.
+                    <div style="margin: 15px 0; text-align: left; background: #f8fafc; padding: 12px; border-radius: 10px; border: 2px solid var(--primary);">
+                        <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 11px; font-weight: 800; color: var(--primary); line-height: 1.4;">
+                            <input type="checkbox" id="terms-chk" onchange="toggleSubmitButton()" style="margin-top: 2px; width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0;">
+                            <span style="font-size: 11px; font-weight: 700; color: #334155;">
+                                I confirm that I am the <strong>real owner</strong>. I accept the <a href="/terms.html" target="_blank" style="color: var(--primary); text-decoration: underline;">Terms & Conditions</a>.
                             </span>
                         </label>
                     </div>
 
-                    <button onclick="handleRegistration()" id="register-btn" disabled style="margin-top: 5px; opacity: 0.5; cursor: not-allowed; transition: all 0.2s;">SUBMIT REQUEST</button>
+                    <button onclick="handleRegistration()" id="register-btn" class="btn-portal" disabled style="opacity: 0.5; cursor: not-allowed;">SUBMIT REQUEST</button>
                     
-                    <div class="toggle-link" onclick="showWelcomePortal()">← BACK TO HUB OPTIONS</div>
+                    <div class="toggle-link" onclick="showWelcomePortal()">← BACK TO WELCOME</div>
                 </div>
 
                 <div id="otp-fields" style="display: none;">
-                    <p style="text-align: center; color: var(--navy-blue); font-size: 16px; margin-bottom: 15px;">
+                    <p style="text-align: center; color: var(--primary); font-size: 15px; font-weight: 800; margin-bottom: 15px;">
                         ENTER THE 6-DIGIT OTP SENT TO YOUR MOBILE
                     </p>
-                    <input type="text" id="otp-code" placeholder="ENTER OTP CODE" inputmode="numeric" maxlength="6">
+                    <input type="text" id="otp-code" placeholder="ENTER OTP CODE" inputmode="numeric" maxlength="6" style="text-align: center; font-size: 18px; letter-spacing: 2px;">
                     
-                    <button onclick="verifyOtpCode()" id="otp-btn" style="background-color: #10B981;">VERIFY NUMBER</button>
+                    <button onclick="verifyOtpCode()" id="otp-btn" class="btn-portal" style="background: var(--accent);">VERIFY NUMBER</button>
                     
                     <div class="toggle-link" onclick="cancelOtpView()">← BACK TO DETAILS</div>
                 </div>
 
                 <div id="success-fields" style="display: none; text-align: center;">
-                    <i class="bi bi-check-circle-fill" style="font-size: 60px; color: #10B981; margin-bottom: 15px; display: block;"></i>
-                    <h3 style="color: var(--navy-blue); margin: 0 0 10px 0;">REGISTRATION SUCCESSFUL!</h3>
-                    
-                    <p style="color: #64748b; font-size: 14px; font-weight: 700; line-height: 1.5; margin-bottom: 20px;">
-                        Your business account is fully setup. You can now log into your shop dashboard directly!
+                    <i class="bi bi-check-circle-fill" style="font-size: 60px; color: var(--accent); margin-bottom: 15px; display: block;"></i>
+                    <h3 style="color: var(--primary); margin: 0 0 10px 0;">REGISTRATION SUCCESSFUL!</h3>
+                    <p style="color: #64748b; font-size: 13px; font-weight: 700; line-height: 1.5; margin-bottom: 20px;">
+                        Your business account is fully set up. Log into your dashboard now!
                     </p>
-                    
-                    <button onclick="window.location.href='/login.html'" style="background: linear-gradient(135deg, #10B981, #059669); color: white; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 900; width: 100%; border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(16,185,129,0.3);">
+                    <button onclick="window.location.href='/login.html'" class="btn-portal" style="background: var(--accent);">
                         <i class="bi bi-box-arrow-in-right"></i> LOGIN TO PORTAL NOW
                     </button>
                 </div>
                 
                 <div id="recaptcha-container"></div>
-                <div id="msg" class="message" style="color: var(--accent); margin-top: 15px;"></div>
+                <div id="msg" class="message" style="color: #ef4444; font-weight: 800; font-size: 13px; margin-top: 15px; text-align: center;"></div>
             </div>
         </div>
+    </div>
 
-        <div style="text-align: center; padding: 20px; font-size: 12px; font-weight: 800; color: #64748b; border-top: 2px solid #cbd5e1; width: 100%; max-width: 500px; margin: 30px auto 10px auto;">
-            <a href="/about.html" style="color: #64748b; text-decoration: none; margin: 0 8px;">ABOUT US</a> • 
-            <a href="/contact.html" style="color: #64748b; text-decoration: none; margin: 0 8px;">CONTACT US</a> • 
-            <a href="/privacy.html" style="color: #64748b; text-decoration: none; margin: 0 8px;">PRIVACY POLICY</a> • 
-            <a href="/terms.html" style="color: #64748b; text-decoration: none; margin: 0 8px;">TERMS</a> • 
-            <a href="/refund.html" style="color: #64748b; text-decoration: none; margin: 0 8px;">REFUND POLICY</a>
-            <div style="margin-top: 8px; font-size: 11px; opacity: 0.8;">© BUSINESS SAARTHI. ALL RIGHTS RESERVED.</div>
+    <!-- FOOTER -->
+    <div class="saas-footer">
+        <div>
+            <a href="/about.html">About Us</a> • 
+            <a href="/contact.html">Contact Us</a> • 
+            <a href="/privacy.html">Privacy Policy</a> • 
+            <a href="/terms.html">Terms</a> • 
+            <a href="/refund.html">Refund Policy</a>
         </div>
-
+        <div style="margin-top: 10px; font-size: 11px; opacity: 0.8;">© BUSINESS SAARTHI. ALL RIGHTS RESERVED.</div>
     </div>
 
     <script src="/auth.js"></script>
@@ -228,7 +427,6 @@
             document.getElementById('registration-fields').style.display = 'block';
             document.getElementById('form-title').innerText = "LICENSE APPLICATION";
             document.getElementById('msg').innerText = "";
-            
             document.getElementById('terms-chk').checked = false;
             toggleSubmitButton();
         }
@@ -256,10 +454,7 @@
                 'size': 'invisible', 
                 'callback': (response) => {}
             });
-            
-            window.recaptchaVerifier.render().then((widgetId) => {
-                window.recaptchaWidgetId = widgetId;
-            }).catch((err) => {
+            window.recaptchaVerifier.render().catch((err) => {
                 console.warn("ReCAPTCHA background render failed:", err);
             });
         };
@@ -275,10 +470,10 @@
             
             msg.innerText = "";
 
-            if (!termsChecked) { msg.style.color = "var(--accent)"; msg.innerText = "PLEASE ACCEPT THE TERMS & CONDITIONS TO PROCEED!"; return; }
-            if (!bizName || !email || !phone || !pin) { msg.style.color = "var(--accent)"; msg.innerText = "ALL FIELDS ARE MANDATORY!"; return; }
-            if (phone.length !== 10) { msg.style.color = "var(--accent)"; msg.innerText = "PHONE NUMBER MUST BE 10 DIGITS!"; return; }
-            if (pin.length !== 6) { msg.style.color = "var(--accent)"; msg.innerText = "PIN MUST BE EXACTLY 6 DIGITS!"; return; }
+            if (!termsChecked) { msg.innerText = "PLEASE ACCEPT THE TERMS & CONDITIONS TO PROCEED!"; return; }
+            if (!bizName || !email || !phone || !pin) { msg.innerText = "ALL FIELDS ARE MANDATORY!"; return; }
+            if (phone.length !== 10) { msg.innerText = "PHONE NUMBER MUST BE 10 DIGITS!"; return; }
+            if (pin.length !== 6) { msg.innerText = "PIN MUST BE EXACTLY 6 DIGITS!"; return; }
 
             regBtn.innerText = "CHECKING NUMBER...";
             regBtn.disabled = true;
@@ -287,15 +482,13 @@
                 const db = firebase.firestore();
                 const docRef = await db.collection('companies').doc(phone).get();
                 if (docRef.exists) {
-                    msg.style.color = "var(--accent)";
-                    msg.innerText = "COMPANY MOBILE NUMBER EXISTS ALREADY! PLEASE LOGIN.";
+                    msg.innerText = "MOBILE NUMBER EXISTS ALREADY! PLEASE LOGIN.";
                     regBtn.innerText = "SUBMIT REQUEST";
                     regBtn.disabled = false;
                     return;
                 }
             } catch (err) {
                 console.error("Duplicate check error:", err);
-                msg.style.color = "var(--accent)";
                 msg.innerText = "NETWORK ERROR: Could not verify phone number.";
                 regBtn.innerText = "SUBMIT REQUEST";
                 regBtn.disabled = false;
@@ -318,8 +511,8 @@
                 })
                 .catch((error) => {
                     console.error("SMS Delivery Failed:", error);
-                    msg.style.color = "var(--accent)"; msg.innerText = "SMS ERROR: " + error.message;
-                    
+                    msg.style.color = "#ef4444";
+                    msg.innerText = "SMS ERROR: " + error.message;
                     if (window.recaptchaVerifier) {
                         window.recaptchaVerifier.render().then(function(widgetId) {
                             grecaptcha.reset(widgetId);
@@ -337,13 +530,12 @@
             const email = document.getElementById('email-id').value.trim();
             const phone = document.getElementById('phone-num').value.trim();
             const pin = document.getElementById('pin').value;
-            
             const code = document.getElementById('otp-code').value.trim();
             const msg = document.getElementById('msg');
             const otpBtn = document.getElementById('otp-btn');
             msg.innerText = "";
 
-            if (code.length !== 6) { msg.style.color = "var(--accent)"; msg.innerText = "PLEASE ENTER VALID 6-DIGIT CODE!"; return; }
+            if (code.length !== 6) { msg.innerText = "PLEASE ENTER VALID 6-DIGIT CODE!"; return; }
 
             otpBtn.innerText = "VERIFYING OTP...";
             otpBtn.disabled = true;
@@ -358,7 +550,6 @@
                 await firebase.auth().createUserWithEmailAndPassword(authEmail, masterKey);
 
                 const db = firebase.firestore();
-                
                 await db.collection('companies').doc(phone).set({
                     businessName: bizName,
                     emailId: email,
@@ -376,7 +567,7 @@
 
             } catch (error) {
                 console.error(error);
-                msg.style.color = "var(--accent)";
+                msg.style.color = "#ef4444";
                 if (error.code === 'auth/email-already-in-use') {
                     msg.innerText = "THIS PHONE NUMBER IS ALREADY REGISTERED. PLEASE LOGIN.";
                 } else {
