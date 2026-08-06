@@ -10,8 +10,26 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     
     <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     
-  <style>
+    <!-- CRITICAL FIREBASE INIT FIX -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBuYDgbmycHMjHGupeoZV2lvv_Z0n7WyoY",
+            authDomain: "business-saarthi.firebaseapp.com",
+            projectId: "business-saarthi",
+            storageBucket: "business-saarthi.firebasestorage.app",
+            messagingSenderId: "556256084111",
+            appId: "1:556256084111:web:b06208d94c5f5cae3170fa"
+        };
+        
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+    </script>
+    
+    <style>
         :root {
             --navy: #0f172a;
             --primary: #1e3a8a;
@@ -19,42 +37,93 @@
             --bg-light: #f8fafc;
             --border: #cbd5e1;
         }
- * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Inter', sans-serif; background-color: var(--bg-light); color: #1e293b; overflow-x: hidden; width: 100%; }
 
-    .saas-nav {
-            background: #ffffff; border-bottom: 2px solid var(--border); padding: 15px 40px;
-            display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000;
-            width: 100%; box-sizing: border-box; flex-wrap: nowrap;
+        /* --- LAYOUT FIXES FOR MULTI-COLUMN CONFLICT --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg-light); 
+            color: #1e293b; 
+            overflow-x: hidden; 
+            width: 100%; 
+            display: block !important; /* Forces vertical stacking, ignoring style.css conflicts */
+        }
+
+        /* --- MODERN SAAS NAVBAR --- */
+        .saas-nav {
+            background: #ffffff; 
+            border-bottom: 2px solid var(--border); 
+            padding: 15px 40px;
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            z-index: 1000; 
+            width: 100vw; 
+            box-sizing: border-box; 
+            flex-wrap: nowrap;
         }
         .saas-brand { 
-            font-size: 20px; font-weight: 900; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 10px; white-space: nowrap; 
+            font-size: 20px; 
+            font-weight: 900; 
+            color: var(--primary); 
+            text-decoration: none; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            white-space: nowrap; 
         }
         .nav-links { display: flex; gap: 20px; align-items: center; }
         .nav-links a { text-decoration: none; font-size: 13px; font-weight: 700; color: #475569; }
         .nav-btn-login { background: var(--primary); color: white !important; padding: 10px 20px; border-radius: 8px; font-weight: 800; }
 
+        /* --- SPLIT HERO SECTION --- */
         .hero-split-container {
-            max-width: 1200px; margin: 50px auto; padding: 0 20px;
-            display: grid; grid-template-columns: 1.2fr 1fr; gap: 50px; align-items: center;
+            max-width: 1200px; 
+            margin: 110px auto 50px auto; /* Increased top margin because navbar is fixed */
+            padding: 0 20px;
+            display: grid; 
+            grid-template-columns: 1.2fr 1fr; 
+            gap: 50px; 
+            align-items: center;
+            width: 100%;
+            box-sizing: border-box;
         }
         .hero-text-content { display: flex; flex-direction: column; gap: 20px; }
+        
         .pricing-badge {
-            align-self: flex-start; background: rgba(16, 185, 129, 0.15); border: 2px solid var(--accent);
-            color: #059669; padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 900; display: flex; align-items: center; gap: 8px; text-transform: uppercase;
+            align-self: flex-start; 
+            background: rgba(16, 185, 129, 0.15); 
+            border: 2px solid var(--accent);
+            color: #059669; 
+            padding: 8px 16px; 
+            border-radius: 20px; 
+            font-size: 13px; 
+            font-weight: 900; 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            text-transform: uppercase;
         }
         .hero-title { font-size: clamp(32px, 4vw, 48px); font-weight: 900; line-height: 1.1; color: var(--navy); text-transform: uppercase; margin: 0; }
         .hero-subtitle { font-size: 16px; color: #475569; line-height: 1.6; font-weight: 500; margin: 0; }
 
+        /* --- GATEWAY FORM CARD --- */
         .form-card {
-            background: white; border: 4px solid var(--primary); box-shadow: 8px 8px 0px var(--accent);
-            border-radius: 20px; padding: 35px 30px; width: 100%;
+            background: white; 
+            border: 4px solid var(--primary); 
+            box-shadow: 8px 8px 0px var(--accent);
+            border-radius: 20px; 
+            padding: 35px 30px; 
+            width: 100%;
         }
         .form-card h2 { font-size: 22px; color: var(--primary); margin: 0 0 20px 0; text-align: center; font-weight: 900; }
         
         .form-group { text-align: left; margin-bottom: 15px; width: 100%; }
-        .form-group label { display: block; font-size: 11px; font-weight: 800; color: var(--primary); margin-bottom: 5px; text-transform: uppercase; }
         .form-card input { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 8px; font-size: 14px; font-weight: 600; outline: none; margin-bottom: 15px; }
+        .form-card input:focus { border-color: var(--primary); }
 
         .pin-wrapper { position: relative; width: 100%; margin-bottom: 0; }
         .view-btn-toggle { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--accent); cursor: pointer; font-size: 14px; font-weight: 900; }
@@ -65,8 +134,22 @@
         
         .btn-portal { background: var(--accent); color: white; padding: 14px; border-radius: 10px; font-weight: 900; font-size: 15px; width: 100%; border: none; cursor: pointer; text-transform: uppercase; }
 
+        /* --- SAAS FOOTER --- */
+        .saas-footer { 
+            background: #0f172a; 
+            color: #94a3b8; 
+            text-align: center; 
+            padding: 30px 20px; 
+            font-size: 13px; 
+            font-weight: 700; 
+            margin-top: 60px; 
+            width: 100%; 
+            clear: both; /* Prevents floating elements from moving the footer */
+        }
+        .saas-footer a { color: #cbd5e1; text-decoration: none; margin: 0 10px; }
+
         @media (max-width: 900px) {
-            .hero-split-container { grid-template-columns: 1fr; gap: 40px; text-align: center; }
+            .hero-split-container { grid-template-columns: 1fr; gap: 40px; text-align: center; margin-top: 90px; }
             .pricing-badge { align-self: center; }
             .nav-links { display: none; }
             .saas-nav { padding: 15px 20px; }
@@ -93,70 +176,76 @@
         
         <!-- LEFT: TEXT & VALUE PROPOSITION -->
         <div class="hero-text-content">
-          <div class="pricing-badge">
+            <div class="pricing-badge">
                 <i class="bi bi-stars"></i> Intelligent AI Scans @ ₹1000/Month
             </div>
             <h1 class="hero-title">The Ultimate AI-Powered Retail POS System</h1>
             <p class="hero-subtitle">
-                Log into your enterprise cloud dashboard to manage inventory, process high-speed mobile barcodes, and track team attendance seamlessly.
+                Log into your enterprise cloud dashboard to manage inventory, process high-speed mobile barcodes, and track team attendance seamlessly. Let our advanced AI extract items from supplier bills instantly.
             </p>
         </div>
 
         <!-- RIGHT: LOGIN FORM CONTAINER -->
         <div class="form-card">
             <h2 id="login-title">SHOP PORTAL LOGIN</h2>
+            
+            <div id="login-fields-block">
+                <input type="text" id="login-identifier" placeholder="ENTER EMAIL OR PHONE NUMBER" onblur="this.value = this.value.trim()">
                 
-                <div id="login-fields-block">
-                    <input type="text" id="login-identifier" placeholder="ENTER EMAIL OR PHONE NUMBER" onblur="this.value = this.value.trim()">
-                    <div class="pin-wrapper">
-                        <input type="password" id="login-pin" placeholder="ENTER 6-DIGIT SECURE PIN" inputmode="numeric" maxlength="6">
-                        <span id="toggle-txt-1" class="view-btn-toggle" onclick="handleToggleView('login-pin', 'toggle-txt-1')">SHOW</span>
-                    </div>
-                    <div class="forgot-link" onclick="switchToForgotMode()">FORGOT PIN?</div>
-                    <button onclick="handlePortalLogin()" id="login-submit-btn">LOGIN TO PORTAL</button>
-
-                    <button onclick="window.location.href='/staff-login.html'" 
-                            style="width: 100%; margin-top: 10px; background: none; border: 1px solid var(--accent); color: var(--accent); padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer;">
-                        STAFF MEMBER? LOGIN HERE
-                    </button>
-
-                    <div class="toggle-link" onclick="window.location.href='/index.html'">NEW SHOP? CREATE ACCOUNT</div>
-                </div>
-
-                <div id="forgot-phone-block" style="display: none;">
-                    <p style="text-align: center; color: var(--navy-blue); font-size: 15px; margin-bottom: 15px;">ENTER REGISTERED PHONE NUMBER TO RESET PIN</p>
-                    <input type="text" id="forgot-phone" placeholder="ENTER PHONE NUMBER" inputmode="numeric" maxlength="10">
-                    <button onclick="sendResetOtp()" id="send-otp-btn">SEND VERIFICATION OTP</button>
-                    <div class="toggle-link" onclick="switchToLoginMode()" style="margin-top: 20px;">← BACK TO LOGIN</div>
-                </div>
-
-                <div id="forgot-otp-block" style="display: none;">
-                    <p style="text-align: center; color: var(--navy-blue); font-size: 15px; margin-bottom: 15px;">ENTER OTP SENT TO YOUR MOBILE & CREATE NEW PIN</p>
-                    <input type="text" id="reset-otp-code" placeholder="ENTER 6-DIGIT OTP" inputmode="numeric" maxlength="6">
-                    <div class="pin-wrapper">
-                        <input type="password" id="new-pin" placeholder="CREATE NEW 6-DIGIT PIN" inputmode="numeric" maxlength="6">
-                        <span id="toggle-txt-2" class="view-btn-toggle" onclick="handleToggleView('new-pin', 'toggle-txt-2')">SHOW</span>
-                    </div>
-                    <button onclick="verifyAndResetPin()" id="reset-confirm-btn" style="background-color: #10B981;">UPDATE PIN & LOG IN</button>
+                <div class="pin-wrapper">
+                    <input type="password" id="login-pin" placeholder="ENTER 6-DIGIT SECURE PIN" inputmode="numeric" maxlength="6">
+                    <span id="toggle-txt-1" class="view-btn-toggle" onclick="handleToggleView('login-pin', 'toggle-txt-1')">SHOW</span>
                 </div>
                 
-                <div id="recaptcha-container"></div>
-                <div id="msg" class="message" style="color: var(--accent); margin-top: 15px;"></div>
+                <div class="forgot-link" onclick="switchToForgotMode()">FORGOT PIN?</div>
+                
+                <button onclick="handlePortalLogin()" id="login-submit-btn" class="btn-portal">LOGIN TO PORTAL</button>
+
+                <button onclick="window.location.href='/staff-login.html'" 
+                        style="width: 100%; margin-top: 10px; background: none; border: 2px solid var(--accent); color: var(--accent); padding: 12px; border-radius: 10px; font-weight: 800; cursor: pointer; text-transform: uppercase;">
+                    STAFF MEMBER? LOGIN HERE
+                </button>
+
+                <div class="toggle-link" onclick="window.location.href='/index.html'">NEW SHOP? CREATE ACCOUNT</div>
             </div>
+
+            <div id="forgot-phone-block" style="display: none;">
+                <p style="text-align: center; color: var(--navy); font-size: 14px; font-weight: 700; margin-bottom: 15px;">ENTER REGISTERED PHONE NUMBER TO RESET PIN</p>
+                <input type="text" id="forgot-phone" placeholder="ENTER PHONE NUMBER" inputmode="numeric" maxlength="10">
+                <button onclick="sendResetOtp()" id="send-otp-btn" class="btn-portal">SEND VERIFICATION OTP</button>
+                <div class="toggle-link" onclick="switchToLoginMode()" style="margin-top: 20px;">← BACK TO LOGIN</div>
+            </div>
+
+            <div id="forgot-otp-block" style="display: none;">
+                <p style="text-align: center; color: var(--navy); font-size: 14px; font-weight: 700; margin-bottom: 15px;">ENTER OTP SENT TO YOUR MOBILE & CREATE NEW PIN</p>
+                <input type="text" id="reset-otp-code" placeholder="ENTER 6-DIGIT OTP" inputmode="numeric" maxlength="6" style="text-align: center; font-size: 18px; letter-spacing: 2px; font-weight: 900;">
+                
+                <div class="pin-wrapper">
+                    <input type="password" id="new-pin" placeholder="CREATE NEW 6-DIGIT PIN" inputmode="numeric" maxlength="6">
+                    <span id="toggle-txt-2" class="view-btn-toggle" onclick="handleToggleView('new-pin', 'toggle-txt-2')">SHOW</span>
+                </div>
+                
+                <button onclick="verifyAndResetPin()" id="reset-confirm-btn" class="btn-portal" style="background-color: #10B981;">UPDATE PIN & LOG IN</button>
+            </div>
+            
+            <div id="recaptcha-container"></div>
+            <div id="msg" class="message" style="color: #ef4444; margin-top: 15px; font-size: 13px; font-weight: 800; text-align: center;"></div>
         </div>
     </main>
 
-   <!-- SAAS FOOTER -->
-    <div style="background: #0f172a; color: #94a3b8; text-align: center; padding: 30px 20px; font-size: 13px; font-weight: 700; margin-top: 60px; width: 100%; clear: both;">
-        <a href="/about.html" style="color: #cbd5e1; text-decoration: none; margin: 0 10px;">About Us</a> • 
-        <a href="/contact.html" style="color: #cbd5e1; text-decoration: none; margin: 0 10px;">Contact Us</a> • 
-        <a href="/privacy.html" style="color: #cbd5e1; text-decoration: none; margin: 0 10px;">Privacy Policy</a> • 
-        <a href="/terms.html" style="color: #cbd5e1; text-decoration: none; margin: 0 10px;">Terms</a>
+    <!-- SAAS FOOTER -->
+    <footer class="saas-footer">
+        <a href="/about.html">About Us</a> • 
+        <a href="/contact.html">Contact Us</a> • 
+        <a href="/privacy.html">Privacy Policy</a> • 
+        <a href="/terms.html">Terms</a>
         <div style="margin-top: 10px; opacity: 0.7; font-size: 11px;">© BUSINESS SAARTHI. ALL RIGHTS RESERVED.</div>
-    </div>
+    </footer>
 
+    <!-- EXTERNAL AUTH SCRIPT -->
     <script src="/auth.js"></script>
 
+    <!-- LOGIN LOGIC SCRIPT -->
     <script>
         function handleToggleView(fieldId, textId) {
             const field = document.getElementById(fieldId);
@@ -207,7 +296,7 @@
                     document.getElementById('forgot-otp-block').style.display = 'block';
                     msg.style.color = "green"; msg.innerText = "RESET OTP SENT SUCCESSFULLY!";
                 })
-                .catch((error) => { msg.style.color = "var(--accent)"; msg.innerText = "ERROR: " + error.message; })
+                .catch((error) => { msg.style.color = "#ef4444"; msg.innerText = "ERROR: " + error.message; })
                 .finally(() => { btn.innerText = "SEND VERIFICATION OTP"; btn.disabled = false; });
         }
 
@@ -230,13 +319,12 @@
                 alert("PIN Updated Successfully! Please Login with your New PIN."); 
                 window.location.href = '/login.html';
             } catch (error) {
-                msg.style.color = "var(--accent)";
+                msg.style.color = "#ef4444";
                 msg.innerText = "ERROR: " + error.message; 
                 btn.disabled = false;
             }
         }
 
-        // Non-blocking branch sync (does not affect session security!)
         function syncDefaultBranchInBackground(userKey) {
             const db = firebase.firestore();
             const branchRef = db.collection('companies').doc(userKey).collection('branches').doc('branch_01');
@@ -252,12 +340,10 @@
             }).catch(e => {});
         }
 
-        // FIXED: Re-added async/await for session security, but kept zero artificial setTimeout delays!
         async function evaluateUserSubscriptionLifecycle(shopData, userKey) {
             const msg = document.getElementById('msg');
             const db = firebase.firestore();
             
-            // 1. SAVE SESSION TO LOCAL STORAGE IMMEDIATELY
             const loginTime = Date.now().toString();
             const newSessionId = Date.now().toString(36) + Math.random().toString(36).substr(2);
             
@@ -267,10 +353,8 @@
             localStorage.removeItem("activeStaffId");
             localStorage.removeItem("activeStaffName");
 
-            // 2. LAUNCH NON-BLOCKING BRANCH CHECK IN BACKGROUND
             syncDefaultBranchInBackground(userKey);
 
-            // 3. IF ACCOUNT IS LOCKED, REDIRECT IMMEDIATELY
             if (shopData.status === "LOCKED") {
                 msg.style.color = "#d97706"; 
                 msg.innerText = "ACCOUNT LOCKED. REDIRECTING...";
@@ -278,7 +362,6 @@
                 return;
             }
 
-            // 4. CRITICAL SECURITY FIX: Strictly await session ID update to cloud BEFORE redirecting!
             try {
                 msg.style.color = "green";
                 msg.innerText = "SECURE SESSION ESTABLISHED. LOADING...";
@@ -291,7 +374,6 @@
                 console.warn("Session sync warning:", sessErr); 
             }
 
-            // 5. INSTANT REDIRECT (Fires the exact millisecond cloud write finishes, zero 800ms wait!)
             window.location.replace('/dashboard.html');
         }
 
@@ -330,14 +412,12 @@
 
                 const masterKey = phoneKey + "@SAARTHI";
                 
-                // Fast Auth & Parallel Doc Fetch
                 await firebase.auth().signInWithEmailAndPassword(authEmail, masterKey);
                 const shopSnap = await db.collection('companies').doc(phoneKey).get();
                 
                 if (shopSnap.exists) {
                     const shopData = shopSnap.data();
                     if (shopData.securePin === pin) {
-                        // Triggers corrected async lifecycle
                         await evaluateUserSubscriptionLifecycle(shopData, phoneKey);
                     } else {
                         await firebase.auth().signOut();
@@ -349,7 +429,7 @@
 
             } catch (err) {
                 console.error(err);
-                msg.style.color = "var(--accent)";
+                msg.style.color = "#ef4444";
                 msg.innerText = (err.message.includes("auth/")) ? "LOGIN FAILED. PLEASE RE-REGISTER." : err.message;
                 loginBtn.innerText = "LOGIN TO PORTAL";
                 loginBtn.disabled = false;
