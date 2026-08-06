@@ -11,23 +11,97 @@
     
     <link rel="stylesheet" href="/style.css">
     
-    <style>
-        .pin-wrapper { position: relative; width: 100%; margin-bottom: 15px; }
-        .view-btn-toggle { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--accent); cursor: pointer; font-size: 16px; user-select: none; font-weight: 900; }
-        .pin-wrapper input { margin-bottom: 0; padding-right: 85px; }
-        .forgot-link { text-align: right; font-size: 14px; color: var(--accent); font-weight: bold; cursor: pointer; margin-top: -5px; margin-bottom: 20px; text-decoration: underline; }
+  <style>
+        :root {
+            --navy: #0f172a;
+            --primary: #1e3a8a;
+            --accent: #10b981;
+            --bg-light: #f8fafc;
+            --border: #cbd5e1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-light); color: #1e293b; overflow-x: hidden; }
+
+        .saas-nav {
+            background: #ffffff; border-bottom: 2px solid var(--border); padding: 15px 40px;
+            display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000;
+        }
+        .saas-brand { font-size: 20px; font-weight: 900; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+        .nav-links { display: flex; gap: 20px; align-items: center; }
+        .nav-links a { text-decoration: none; font-size: 13px; font-weight: 700; color: #475569; }
+        .nav-btn-login { background: var(--primary); color: white !important; padding: 10px 20px; border-radius: 8px; font-weight: 800; }
+
+        .hero-split-container {
+            max-width: 1200px; margin: 50px auto; padding: 0 20px;
+            display: grid; grid-template-columns: 1.2fr 1fr; gap: 50px; align-items: center;
+        }
+        .hero-text-content { display: flex; flex-direction: column; gap: 20px; }
+        .pricing-badge {
+            align-self: flex-start; background: rgba(16, 185, 129, 0.15); border: 2px solid var(--accent);
+            color: #059669; padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 900; display: flex; align-items: center; gap: 8px; text-transform: uppercase;
+        }
+        .hero-title { font-size: clamp(32px, 4vw, 48px); font-weight: 900; line-height: 1.1; color: var(--navy); text-transform: uppercase; margin: 0; }
+        .hero-subtitle { font-size: 16px; color: #475569; line-height: 1.6; font-weight: 500; margin: 0; }
+
+        .form-card {
+            background: white; border: 4px solid var(--primary); box-shadow: 8px 8px 0px var(--accent);
+            border-radius: 20px; padding: 35px 30px; width: 100%;
+        }
+        .form-card h2 { font-size: 22px; color: var(--primary); margin: 0 0 20px 0; text-align: center; font-weight: 900; }
+        
+        .form-group { text-align: left; margin-bottom: 15px; width: 100%; }
+        .form-group label { display: block; font-size: 11px; font-weight: 800; color: var(--primary); margin-bottom: 5px; text-transform: uppercase; }
+        .form-card input { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 8px; font-size: 14px; font-weight: 600; outline: none; margin-bottom: 15px; }
+
+        .pin-wrapper { position: relative; width: 100%; margin-bottom: 0; }
+        .view-btn-toggle { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--accent); cursor: pointer; font-size: 14px; font-weight: 900; }
+        .pin-wrapper input { margin-bottom: 15px; padding-right: 85px; }
+        
+        .forgot-link { text-align: right; font-size: 13px; color: var(--primary); font-weight: 800; cursor: pointer; margin-top: -10px; margin-bottom: 15px; text-decoration: underline; }
+        .toggle-link { text-align: center; margin-top: 15px; font-size: 13px; font-weight: 800; color: var(--primary); cursor: pointer; }
+        
+        .btn-portal { background: var(--accent); color: white; padding: 14px; border-radius: 10px; font-weight: 900; font-size: 15px; width: 100%; border: none; cursor: pointer; text-transform: uppercase; }
+
+        @media (max-width: 900px) {
+            .hero-split-container { grid-template-columns: 1fr; gap: 40px; text-align: center; }
+            .pricing-badge { align-self: center; }
+            .nav-links { display: none; }
+            .saas-nav { padding: 15px 20px; }
+        }
     </style>
 </head>
 <body>
 
-    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; width: 100%;">
-        <div class="main-container">
-            <div class="header-frame">
-                <h1>BUSINESS SAARTHI</h1>
-            </div>
+    <!-- MODERN SAAS NAVBAR -->
+    <nav class="saas-nav">
+        <a href="/" class="saas-brand">
+            <i class="bi bi-shop-window" style="color: var(--accent);"></i> BUSINESS SAARTHI
+        </a>
+        <div class="nav-links">
+            <a href="/about.html">About Us</a>
+            <a href="/contact.html">Support</a>
+            <a href="/terms.html">Terms</a>
+            <a href="/index.html" class="nav-btn-login">Register</a>
+        </div>
+    </nav>
 
-            <div class="form-content">
-                <h2 id="login-title">SHOP PORTAL LOGIN</h2>
+    <!-- SPLIT HERO SECTION WITH FORM CARD -->
+    <main class="hero-split-container">
+        
+        <!-- LEFT: TEXT & VALUE PROPOSITION -->
+        <div class="hero-text-content">
+            <div class="pricing-badge">
+                <i class="bi bi-stars"></i> Intelligent OCR Scans @ ₹1000/Month
+            </div>
+            <h1 class="hero-title">The Ultimate AI-Powered Retail POS System</h1>
+            <p class="hero-subtitle">
+                Log into your enterprise cloud dashboard to manage inventory, process high-speed mobile barcodes, and track team attendance seamlessly.
+            </p>
+        </div>
+
+        <!-- RIGHT: LOGIN FORM CONTAINER -->
+        <div class="form-card">
+            <h2 id="login-title">SHOP PORTAL LOGIN</h2>
                 
                 <div id="login-fields-block">
                     <input type="text" id="login-identifier" placeholder="ENTER EMAIL OR PHONE NUMBER" onblur="this.value = this.value.trim()">
@@ -67,6 +141,15 @@
                 <div id="msg" class="message" style="color: var(--accent); margin-top: 15px;"></div>
             </div>
         </div>
+    </main>
+
+    <!-- SAAS FOOTER -->
+    <div style="background: #0f172a; color: #94a3b8; text-align: center; padding: 30px 20px; font-size: 13px; font-weight: 700; margin-top: 60px;">
+        <a href="/about.html" style="color: #cbd5e1; text-decoration: none; margin: 0 10px;">About Us</a> • 
+        <a href="/contact.html" style="color: #cbd5e1; text-decoration: none; margin: 0 10px;">Contact Us</a> • 
+        <a href="/privacy.html" style="color: #cbd5e1; text-decoration: none; margin: 0 10px;">Privacy Policy</a> • 
+        <a href="/terms.html" style="color: #cbd5e1; text-decoration: none; margin: 0 10px;">Terms</a>
+        <div style="margin-top: 10px; opacity: 0.7; font-size: 11px;">© BUSINESS SAARTHI. ALL RIGHTS RESERVED.</div>
     </div>
 
     <script src="/auth.js"></script>
