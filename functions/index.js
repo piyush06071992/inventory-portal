@@ -188,7 +188,7 @@ Extract the details into this exact JSON structure. Return ONLY the JSON object 
 }`;
 
       // Upgraded to Pro model for maximum accuracy and complex layout reasoning (stock entry priority).
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent?key=${apiKey}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
