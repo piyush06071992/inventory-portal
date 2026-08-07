@@ -1204,8 +1204,9 @@ CRITICAL RULES:
 2. DISCREPANCY RE-CHECK: Cross-check your calculated sum against the printed Grand Total on the bill.
 3. COST PRICE EXCLUDING TAX: Output "costPer" as the BASE COST (Excluding GST).
 4. FREE QUANTITY ADJUSTMENT: If an item has free or scheme quantities (e.g., 10 + 2 Free), combine them into a single total "qty" (12) and recalculate the "costPer" to reflect the blended, lower average cost per unit.
+5. NO TRUNCATION (MANDATORY): You MUST extract EVERY SINGLE ITEM on the invoice. Do NOT stop at 10 or 20 items. Do NOT ask for permission to continue. Output all items in one single continuous response, no matter how long the list is.
 
-Return ONLY a valid JSON object strictly matching this schema. You MUST wrap the output exactly inside a standard markdown JSON code block (\`\`\`json ... \`\`\`) with no other conversational text:
+Return ONLY a valid JSON object strictly matching this schema. You MUST wrap the output exactly inside a standard markdown JSON code block (\`\`\`json ... \`\`\`) with absolutely NO conversational text, greetings, or warnings:
 {
     "supplier": { "name": "STRING", "gst": "STRING", "phone": "STRING", "state": "STRING" },
     "billInfo": { "billNum": "STRING", "billDate": "STRING", "printedGrandTotal": "NUMBER" },
