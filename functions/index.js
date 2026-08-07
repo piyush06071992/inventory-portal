@@ -187,8 +187,8 @@ Extract the details into this exact JSON structure. Return ONLY the JSON object 
     ]
 }`;
 
-        // Upgraded to standard Flash (not Lite) for significantly better reasoning, fewer skipped items, and larger logical memory buffer.
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+      // Upgraded to Pro model for maximum accuracy and complex layout reasoning (stock entry priority).
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
