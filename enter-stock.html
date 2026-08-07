@@ -1146,6 +1146,46 @@
         el.style.height = 'auto'; 
         el.style.height = (el.scrollHeight) + 'px';
     };
+    window.addAiRow = function() {
+        const tbody = document.getElementById('ai-table-body');
+        const rowCount = tbody.querySelectorAll('tr').length;
+        const newSNo = rowCount + 1;
+
+        const tr = document.createElement('tr');
+        tr.dataset.aiMrp = "0";
+        tr.dataset.aiDept = "General";
+        tr.dataset.aiCat = "";
+
+        tr.innerHTML = `
+            <td style="text-align:center;"><input type="checkbox" class="verify-box ai-row-verify" onchange="checkAiVerification()"></td>
+            <td style="text-align:center; font-weight:900; color:#475569; font-size:13px; background:#f8fafc;">${newSNo}</td>
+            <td>
+                <textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)" placeholder="Enter Item Name..."></textarea>
+                <div style="display:flex; gap:4px; margin-top:4px;">
+                    <input type="text" class="ai-batch" placeholder="Batch #" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%; text-transform:uppercase;">
+                    <input type="text" class="ai-expiry" placeholder="Exp (MM/YY)" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
+                </div>
+            </td>
+            <td><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)" step="any"></td>
+            <td><input type="text" class="ai-unit" list="unit-options" value="PCS" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
+            <td><input type="number" class="ai-cost" value="0.00" oninput="calcAiRow(this)" step="any"></td>
+            <td><input type="number" class="ai-gst" value="0" oninput="calcAiRow(this)"></td>
+            <td><input type="number" class="ai-tax-amt" value="0.00" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
+            <td><input type="text" class="ai-hsn" value=""></td>
+            <td><input type="number" class="ai-total" value="0.00" oninput="calcAiRowTotal(this)" step="any" style="font-weight:800; color:var(--emerald);"></td>
+            <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal(); checkAiVerification();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
+        `;
+        
+        tbody.appendChild(tr);
+        updateAiGrandTotal();
+        
+        // Uncheck the meta box dynamically so the user remembers to verify the new row
+        document.getElementById('meta-verify-chk').checked = false;
+        checkAiVerification();
+        
+        // Auto-scroll to the bottom so the user sees the new row
+        tr.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    };
 
 window.copyAIPrompt = function() {
         const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image.
