@@ -1373,7 +1373,17 @@ Return ONLY a valid JSON object strictly matching this schema. You MUST wrap the
                 date: new Date().toISOString(), submittedBy: opData.name, isAuto: true 
             });
             
-            const batch = db.batch();
+          let batches = [db.batch()];
+            let opCount = 0;
+
+            const getBatch = () => {
+                if (opCount >= 490) {
+                    batches.push(db.batch());
+                    opCount = 0;
+                }
+                return batches[batches.length - 1];
+            };
+
             for (const item of currentBillItems) {
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
                 const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
@@ -1386,7 +1396,8 @@ Return ONLY a valid JSON object strictly matching this schema. You MUST wrap the
                     hasExpiry: Boolean(item.expiryDate) || existingItem?.hasExpiry || false, 
                     lastUpdated: new Date().toISOString() 
                 };
-                batch.set(masterRef, masterData, { merge: true });
+                getBatch().set(masterRef, masterData, { merge: true });
+                opCount++;
 
                 if (existingItem) {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
@@ -1408,18 +1419,22 @@ Return ONLY a valid JSON object strictly matching this schema. You MUST wrap the
                     if(item.msp > 0) updateData.msp = item.msp; 
                     if (item.batch) updateData.batch = item.batch;
                     if (item.expiryDate) { updateData.expiryDate = item.expiryDate; updateData.hasExpiry = true; }
-                    batch.update(invRef, updateData);
+                    getBatch().update(invRef, updateData);
+                    opCount++;
                 } else {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
                     let isSystemBarcode = item.barcode.startsWith("SYS-") || item.barcode.startsWith("PENDING_");
-                    batch.set(invRef, { 
+                    getBatch().set(invRef, { 
                         ...item, department: item.department || "General", category: item.category || "", 
                         supplierId, billNum: billNum || "N/A", hasExpiry: Boolean(item.expiryDate),
                         isSystemBarcode: isSystemBarcode, lastUpdated: new Date().toISOString() 
                     });
+                    opCount++;
                 }
             }
-            await batch.commit(); clearDraft(); alert("Success! Bill Saved Successfully."); window.location.reload();
+            
+            for (const b of batches) { await b.commit(); }
+            clearDraft(); alert("Success! Bill Saved Successfully."); window.location.reload();
         } catch (e) { console.error(e); alert("Database Error: " + e.message); btn.innerHTML = "SAVE COMPLETE BILL"; btn.disabled = false; }
     }
 
