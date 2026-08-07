@@ -2,9 +2,6 @@ const { onRequest, onCall, HttpsError } = require("firebase-functions/v2/https")
 const Razorpay = require("razorpay");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
-const { DocumentProcessorServiceClient } = require('@google-cloud/documentai').v1;
-
-const docaiClient = new DocumentProcessorServiceClient();
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -129,69 +126,79 @@ exports.razorpayWebhook = onRequest({ cors: true }, async (req, res) => {
 });
 
 
-// --- 2. DOCUMENT AI BILL EXTRACT FUNCTION ---
+// --- 2. AI BILL EXTRACT FUNCTION ---
 exports.extractBill = onCall(async (request) => {
     try {
         const data = request.data;
         const base64Image = data.image;
-        const mimeType = data.mimeType || 'application/pdf';
+        const mimeType = data.mimeType;
         
-        if (!base64Image) throw new Error('Document image data is missing from the request.');
+        const apiKey = "AQ.Ab8RN6KlOyoyiT1gxA-zvFoB8x_AlPM2iF25kqCiShNEL6guiQ"; 
 
-        const projectId = "business-saarthi";
-        const location = "us";
-        const processorId = "9726b3ba165433e0";
-        const name = `projects/${projectId}/locations/${location}/processors/${processorId}`;
+        if (!base64Image || !mimeType) {
+            throw new Error('Image data is missing from the request.');
+        }
 
-        const [result] = await docaiClient.processDocument({
-            name,
-            rawDocument: { content: base64Image, mimeType: mimeType },
+        const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image or handwritten stock intake form. Different wholesalers use completely different layouts, column headers, and abbreviations.
+
+CRITICAL RULES:
+1. Strictly use "Billed Qty" (ignore Shipped or Alt Qty).
+2. For the "unit", look for unit abbreviations (e.g., kg, gm, pcs, pkt, box, tin, bag, btl, jar). If an item is sold by weight or packet, extract that exact unit text. Never blindly assume PCS.
+3. COST PRICE EXCLUDING TAX: Check if the printed rate includes GST. Always output "costPer" as the BASE COST (Excluding GST). If the rate on the bill includes GST, you must mathematically remove the tax component to calculate the base costPer.
+4. Extract the "MRP" (Maximum Retail Price) if it is printed anywhere on the row. If not found, output 0.
+5. BATCH & EXPIRY: Look for item-level batch numbers, lot numbers, or expiry dates (often formatted as MM/YY, MM/YYYY, or DD/MM/YYYY) on each line row. If present, extract them as strings. If not found, output null or "".
+
+Extract the details into this exact JSON structure. Do NOT include any markdown, backticks, or extra text. Return ONLY the JSON object.
+
+{
+    "supplier": { "name": "Extract business name", "gst": "Extract 15-digit GSTIN if present", "phone": "Extract phone if present", "state": "Extract state name" },
+    "billInfo": { "billNum": "Extract invoice number", "billDate": "YYYY-MM-DD" },
+    "items": [
+        { 
+            "name": "Extract item name", 
+            "qty": number, 
+            "unit": "Extract unit or packaging text", 
+            "costPer": number, 
+            "mrp": number,
+            "batch": "Extract batch number if present or null",
+            "expiry": "Extract expiry date if present or null",
+            "gstRate": number, 
+            "hsn": "string", 
+            "total": number,
+            "department": "",
+            "category": ""
+        }
+    ]
+}`;
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{
+                    parts: [
+                        { text: aiPrompt },
+                        { inline_data: { mime_type: mimeType, data: base64Image } }
+                    ]
+                }],
+                generationConfig: { response_mime_type: "application/json" }
+            })
         });
 
-        let finalOutput = {
-            supplier: { name: "", gst: "", phone: "", state: "" },
-            billInfo: { billNum: "", billDate: "", printedSubtotal: 0, printedTotalTax: 0, printedGrandTotal: 0 },
-            items: []
-        };
-
-        for (const entity of result.document.entities) {
-            const type = entity.type;
-            const text = entity.mentionText || "";
-
-            if (type === "supplier_name") finalOutput.supplier.name = text;
-            if (type === "supplier_tax_id") finalOutput.supplier.gst = text;
-            if (type === "supplier_phone") finalOutput.supplier.phone = text;
-            if (type === "invoice_id") finalOutput.billInfo.billNum = text;
-            if (type === "invoice_date" && entity.normalizedValue) {
-                finalOutput.billInfo.billDate = entity.normalizedValue.text;
-            }
-            if (type === "net_amount") finalOutput.billInfo.printedSubtotal = parseFloat(text.replace(/[^0-9.]/g, '')) || 0;
-            if (type === "total_tax_amount") finalOutput.billInfo.printedTotalTax = parseFloat(text.replace(/[^0-9.]/g, '')) || 0;
-            if (type === "total_amount") finalOutput.billInfo.printedGrandTotal = parseFloat(text.replace(/[^0-9.]/g, '')) || 0;
-
-            if (type === "line_item" && entity.properties) {
-                let itemData = { name: "", qty: 1, unit: "PCS", costPer: 0, mrp: 0, batch: null, expiry: null, gstRate: 0, hsn: "", total: 0 };
-                for (const prop of entity.properties) {
-                    const pType = prop.type;
-                    const pText = prop.mentionText || "";
-
-                    if (pType === "line_item/description") {
-                        itemData.name = pText;
-                        const expMatch = pText.match(/\b(0[1-9]|1[0-2])\/?([2-9][0-9]{3}|[2-9][0-9])\b/);
-                        if (expMatch) itemData.expiry = expMatch[0];
-                    }
-                    if (pType === "line_item/quantity") itemData.qty = parseFloat(pText) || 1;
-                    if (pType === "line_item/unit") itemData.unit = pText.toUpperCase();
-                    if (pType === "line_item/unit_price") itemData.costPer = parseFloat(pText.replace(/[^0-9.]/g, '')) || 0;
-                    if (pType === "line_item/amount") itemData.total = parseFloat(pText.replace(/[^0-9.]/g, '')) || 0;
-                    if (pType === "line_item/product_code") itemData.hsn = pText; 
-                }
-                finalOutput.items.push(itemData);
-            }
+        const aiResult = await response.json();
+        
+        if (!response.ok) {
+            console.error("Gemini API Rejected:", aiResult);
+            throw new Error(aiResult.error?.message || "Gemini API rejected the request.");
         }
-        return finalOutput;
+
+        let jsonText = aiResult.candidates[0].content.parts[0].text;
+        jsonText = jsonText.replace(/```json/g, '').replace(/```/g, '').trim();
+
+        return JSON.parse(jsonText);
+
     } catch (error) {
-        console.error("Document AI Extraction error:", error);
+        console.error("Backend Extraction error:", error);
         throw new HttpsError('internal', "Failed: " + error.message);
     }
 });
