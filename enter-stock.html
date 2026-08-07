@@ -825,6 +825,16 @@
         autoSaveDraft();
     }
 
+  function escapeHTML(str) {
+        if (!str) return "";
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
     function renderCart() {
         const list = document.getElementById('item-list'); list.innerHTML = ""; 
         let subtotal = 0; let totalCgst = 0; let totalSgst = 0;
@@ -840,8 +850,8 @@
 
             let itemGrandTotal = item.totalCost + itemTax;
             let batchBadge = "";
-            if (item.batch) batchBadge += `<span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; border:1px solid #bae6fd; margin-right:4px;">Batch: ${item.batch}</span>`;
-            if (item.expiryDate) batchBadge += `<span style="background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; border:1px solid #fde68a;">Exp: ${item.expiryDate}</span>`;
+            if (item.batch) batchBadge += `<span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; border:1px solid #bae6fd; margin-right:4px;">Batch: ${escapeHTML(item.batch)}</span>`;
+            if (item.expiryDate) batchBadge += `<span style="background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; border:1px solid #fde68a;">Exp: ${escapeHTML(item.expiryDate)}</span>`;
             if (batchBadge !== "") batchBadge = `<div style="margin-top:4px;">${batchBadge}</div>`;
 
             let breakdownStr = `₹${item.totalCost.toFixed(2)}`;
@@ -853,8 +863,8 @@
             list.innerHTML += `
                 <div class="cart-item">
                     <div>
-                        <h4>${item.name}</h4>
-                        <p>Added: <strong>${item.qty} ${item.unit}</strong> | Rate: ₹${item.costPer.toFixed(2)}/u | Retail SP: ₹${item.msp}</p>
+                        <h4>${escapeHTML(item.name)}</h4>
+                        <p>Added: <strong>${item.qty} ${escapeHTML(item.unit)}</strong> | Rate: ₹${item.costPer.toFixed(2)}/u | Retail SP: ₹${item.msp}</p>
                         ${batchBadge}
                         <p style="font-size: 11px; color: #0284c7; font-weight: 700; margin-top: 3px;">🧮 ${breakdownStr}</p>
                     </div>
@@ -1094,7 +1104,7 @@
         }
     };
 
-    function renderAiTable(dataArray) {
+   function renderAiTable(dataArray) {
         const tbody = document.getElementById('ai-table-body');
         tbody.innerHTML = ""; 
         dataArray.forEach((item, index) => {
@@ -1117,18 +1127,18 @@
                 <td style="text-align:center;"><input type="checkbox" class="verify-box ai-row-verify" onchange="checkAiVerification()"></td>
                 <td style="text-align:center; font-weight:900; color:#475569; font-size:13px; background:#f8fafc;">${item.sNo || (index + 1)}</td>
                 <td>
-                    <textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)">${item.name}</textarea>
+                    <textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)">${escapeHTML(item.name)}</textarea>
                     <div style="display:flex; gap:4px; margin-top:4px;">
-                        <input type="text" class="ai-batch" placeholder="Batch #" value="${item.batch || ''}" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%; text-transform:uppercase;">
-                        <input type="text" class="ai-expiry" placeholder="Exp (MM/YY)" value="${item.expiry || ''}" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
+                        <input type="text" class="ai-batch" placeholder="Batch #" value="${escapeHTML(item.batch)}" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%; text-transform:uppercase;">
+                        <input type="text" class="ai-expiry" placeholder="Exp (MM/YY)" value="${escapeHTML(item.expiry)}" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
                     </div>
                 </td>
                 <td><input type="number" class="ai-qty" value="${qty}" oninput="calcAiRow(this)" step="any"></td>
-                <td><input type="text" class="ai-unit" list="unit-options" value="${resolvedUnit}" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
+                <td><input type="text" class="ai-unit" list="unit-options" value="${escapeHTML(resolvedUnit)}" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
                 <td><input type="number" class="ai-cost" value="${costExcl.toFixed(2)}" oninput="calcAiRow(this)" step="any"></td>
                 <td><input type="number" class="ai-gst" value="${gst}" oninput="calcAiRow(this)"></td>
                 <td><input type="number" class="ai-tax-amt" value="${taxAmt.toFixed(2)}" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
-                <td><input type="text" class="ai-hsn" value="${item.hsn || ''}"></td>
+                <td><input type="text" class="ai-hsn" value="${escapeHTML(item.hsn)}"></td>
                 <td><input type="number" class="ai-total" value="${lineTotal.toFixed(2)}" oninput="calcAiRowTotal(this)" step="any" style="font-weight:800; color:var(--emerald);"></td>
                 <td style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal(); checkAiVerification();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
             `;
