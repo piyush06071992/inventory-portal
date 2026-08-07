@@ -139,46 +139,57 @@ exports.extractBill = onCall(async (request) => {
             throw new Error('Image data is missing from the request.');
         }
 
+        // Shorter, cheaper prompt. We no longer need to type the huge JSON example!
         const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image.
+CRITICAL RULES:
+1. STRICT SERIAL ORDER: Extract all items in exact top-to-bottom serial order.
+2. DISCREPANCY RE-CHECK: Cross-check your calculated sum against the printed Grand Total on the bill.
+3. COST PRICE EXCLUDING TAX: Output "costPer" as the BASE COST (Excluding GST).`;
 
-CRITICAL RULES TO PREVENT CRASHES:
-1. SANITIZE ALL TEXT: You MUST NOT use raw unescaped quotation marks (") or newlines inside any text fields (like item names). If a product is "12 inch", write it as 12 inch, not 12".
-2. NO MARKDOWN: Output ONLY raw JSON. Do not include \`\`\`json or \`\`\`.
-3. STRICT SERIAL ORDER & S.NO: Extract all items in exact top-to-bottom serial order. Include "sNo".
-4. DISCREPANCY RE-CHECK: Cross-check your calculated sum against the printed Grand Total on the bill.
-5. COST PRICE EXCLUDING TAX: Output "costPer" as the BASE COST (Excluding GST).
-
-Extract the details into this exact JSON structure:
-{
-    "supplier": { 
-        "name": "Extract business name", 
-        "gst": "Extract 15-digit GSTIN", 
-        "phone": "Extract phone", 
-        "state": "Extract state" 
-    },
-    "billInfo": { 
-        "billNum": "Extract invoice number", 
-        "billDate": "YYYY-MM-DD",
-        "printedGrandTotal": 0
-    },
-    "items": [
-        { 
-            "sNo": 1,
-            "name": "Extract item name", 
-            "qty": 0, 
-            "unit": "Extract unit", 
-            "costPer": 0, 
-            "mrp": 0,
-            "batch": "Extract batch number",
-            "expiry": "Extract expiry date",
-            "gstRate": 0, 
-            "hsn": "string", 
-            "total": 0,
-            "department": "",
-            "category": ""
-        }
-    ]
-}`;
+        // The exact blueprint that forces the AI to output valid, crash-proof JSON
+        const jsonSchema = {
+            type: "OBJECT",
+            properties: {
+                supplier: { 
+                    type: "OBJECT", 
+                    properties: { 
+                        name: { type: "STRING" }, 
+                        gst: { type: "STRING" }, 
+                        phone: { type: "STRING" }, 
+                        state: { type: "STRING" } 
+                    } 
+                },
+                billInfo: { 
+                    type: "OBJECT", 
+                    properties: { 
+                        billNum: { type: "STRING" }, 
+                        billDate: { type: "STRING" }, 
+                        printedGrandTotal: { type: "NUMBER" } 
+                    } 
+                },
+                items: { 
+                    type: "ARRAY", 
+                    items: { 
+                        type: "OBJECT", 
+                        properties: { 
+                            sNo: { type: "NUMBER" }, 
+                            name: { type: "STRING" }, 
+                            qty: { type: "NUMBER" }, 
+                            unit: { type: "STRING" }, 
+                            costPer: { type: "NUMBER" }, 
+                            mrp: { type: "NUMBER" }, 
+                            batch: { type: "STRING" }, 
+                            expiry: { type: "STRING" }, 
+                            gstRate: { type: "NUMBER" }, 
+                            hsn: { type: "STRING" }, 
+                            total: { type: "NUMBER" }, 
+                            department: { type: "STRING" }, 
+                            category: { type: "STRING" } 
+                        } 
+                    } 
+                }
+            }
+        };
 
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
@@ -192,6 +203,7 @@ Extract the details into this exact JSON structure:
                 }],
                 generationConfig: { 
                     response_mime_type: "application/json",
+                    response_schema: jsonSchema, // Injects the strict blueprint
                     maxOutputTokens: 8192 
                 }
             })
@@ -205,18 +217,9 @@ Extract the details into this exact JSON structure:
         }
 
         let jsonText = aiResult.candidates[0].content.parts[0].text;
-
-        // Aggressive JSON Cleanup to prevent "Unterminated String" errors
-        jsonText = jsonText.replace(/```json/g, '').replace(/```/g, '').trim();
-        // This strips hidden control characters and raw newlines that break JSON parsing
-        jsonText = jsonText.replace(/[\u0000-\u001F]/g, ""); 
-
-        try {
-            return JSON.parse(jsonText);
-        } catch (parseError) {
-            console.error("CRITICAL JSON PARSE ERROR. RAW OUTPUT:", jsonText);
-            throw new Error("AI returned improperly formatted text (likely an unescaped quote). Please retake the photo and try again.");
-        }
+        
+        // This will now parse flawlessly every time because the schema guarantees it
+        return JSON.parse(jsonText);
 
     } catch (error) {
         console.error("Backend Extraction error:", error);
