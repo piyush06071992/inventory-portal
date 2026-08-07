@@ -399,10 +399,15 @@
                 <h2 style="font-size: 16px; color: #8b5cf6; margin: 0;"><i class="bi bi-magic"></i> AI Extracted Invoice Review</h2>
                 <span style="font-size: 11px; color: #64748b; font-weight: 700;">Verify supplier meta and check off rows before approving.</span>
             </div>
-            <div style="text-align:right; display:flex; gap:15px;">
-                <div><span style="font-size:10px; color:#64748b; display:block;">Subtotal (Excl. Tax)</span><strong style="color:var(--navy); font-size:14px;" id="ai-base-subtotal">₹0.00</strong></div>
-                <div><span style="font-size:10px; color:#64748b; display:block;">Total Tax (GST)</span><strong style="color:#0284c7; font-size:14px;" id="ai-tax-subtotal">₹0.00</strong></div>
-                <div><span style="font-size:10px; color:#64748b; display:block;">Grand Total (Incl. Tax)</span><strong style="color:var(--emerald); font-size:16px;" id="ai-grand-total">₹0.00</strong></div>
+         <div style="display:flex; flex-direction:column; align-items:flex-end;">
+                <div style="text-align:right; display:flex; gap:15px; align-items:center;">
+                    <div style="background:#fff7ed; padding:4px 8px; border-radius:6px; border:1px solid #fed7aa;"><span style="font-size:10px; color:#c2410c; display:block; font-weight:800;">Printed Bill Total</span><strong style="color:#b45309; font-size:15px;" id="ai-printed-total">₹---</strong></div>
+                    <div style="width: 2px; height: 30px; background: var(--border);"></div>
+                    <div><span style="font-size:10px; color:#64748b; display:block;">Calc Subtotal</span><strong style="color:var(--navy); font-size:13px;" id="ai-base-subtotal">₹0.00</strong></div>
+                    <div><span style="font-size:10px; color:#64748b; display:block;">Calc Tax</span><strong style="color:#0284c7; font-size:13px;" id="ai-tax-subtotal">₹0.00</strong></div>
+                    <div><span style="font-size:10px; color:var(--emerald); display:block; font-weight:800;">Calculated Grand Total</span><strong style="color:var(--emerald); font-size:16px;" id="ai-grand-total">₹0.00</strong></div>
+                </div>
+                <div id="ai-discrepancy-warning" style="display:none; color:var(--danger); font-size:11px; font-weight:800; margin-top:6px; background:#fee2e2; padding:4px 10px; border-radius:10px;"><i class="bi bi-exclamation-triangle-fill"></i> Warning: Calculated Total does not match Printed Total. Check rows carefully.</div>
             </div>
         </div>
 
@@ -433,8 +438,9 @@
         <div class="fs-table-wrap">
             <table class="ai-table" id="ai-extracted-table">
                 <thead>
-                    <tr>
+                   <tr>
                         <th width="40" style="text-align:center;">Verify</th>
+                        <th width="40" style="text-align:center;">S.No</th>
                         <th>Product Name (As on Bill)</th>
                         <th width="65">Qty</th>
                         <th width="75">Unit</th>
@@ -1056,7 +1062,7 @@
         updateAiGrandTotal();
     };
 
-    window.updateAiGrandTotal = function() {
+ window.updateAiGrandTotal = function() {
         let baseSum = 0;
         let taxSum = 0;
         let grandSum = 0;
@@ -1078,6 +1084,19 @@
         document.getElementById('ai-base-subtotal').innerText = `₹${baseSum.toFixed(2)}`;
         document.getElementById('ai-tax-subtotal').innerText = `₹${taxSum.toFixed(2)}`;
         document.getElementById('ai-grand-total').innerText = `₹${grandSum.toFixed(2)}`;
+
+        // Discrepancy Check Logic
+        const warningEl = document.getElementById('ai-discrepancy-warning');
+        if (window.aiPrintedTotal && window.aiPrintedTotal > 0) {
+            // Allow a 1-rupee rounding difference before showing a warning
+            if (Math.abs(window.aiPrintedTotal - grandSum) > 1.5) {
+                warningEl.style.display = 'block';
+            } else {
+                warningEl.style.display = 'none';
+            }
+        } else {
+            warningEl.style.display = 'none';
+        }
     };
 
     function renderAiTable(dataArray) {
@@ -1099,8 +1118,9 @@
             tr.dataset.aiDept = item.department || "General";
             tr.dataset.aiCat = item.category || "";
 
-            tr.innerHTML = `
+           tr.innerHTML = `
                 <td style="text-align:center;"><input type="checkbox" class="verify-box ai-row-verify" onchange="checkAiVerification()"></td>
+                <td style="text-align:center; font-weight:900; color:#475569; font-size:13px; background:#f8fafc;">${item.sNo || (index + 1)}</td>
                 <td>
                     <textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)">${item.name}</textarea>
                     <div style="display:flex; gap:4px; margin-top:4px;">
@@ -1180,8 +1200,16 @@
             document.getElementById('ai-sup-name').value = extractedData.supplier?.name || "";
             document.getElementById('ai-sup-gst').value = extractedData.supplier?.gst || "";
             document.getElementById('ai-sup-phone').value = extractedData.supplier?.phone || "";
-            document.getElementById('ai-bill-num').value = extractedData.billInfo?.billNum || "";
+        document.getElementById('ai-bill-num').value = extractedData.billInfo?.billNum || "";
             if (extractedData.billInfo?.billDate) document.getElementById('ai-bill-date').value = extractedData.billInfo.billDate;
+            
+            // Extract printed total from AI and save to window object for discrepancy checks
+            window.aiPrintedTotal = parseFloat(extractedData.billInfo?.printedGrandTotal) || 0;
+            if (window.aiPrintedTotal > 0) {
+                document.getElementById('ai-printed-total').innerText = `₹${window.aiPrintedTotal.toFixed(2)}`;
+            } else {
+                document.getElementById('ai-printed-total').innerText = `₹---`;
+            }
 
             const taxMsgEl = document.getElementById('ai-tax-msg');
             const taxSelect = document.getElementById('ai-global-tax-type');
