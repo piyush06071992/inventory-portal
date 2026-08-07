@@ -1147,14 +1147,15 @@
         el.style.height = (el.scrollHeight) + 'px';
     };
 
- window.copyAIPrompt = function() {
+window.copyAIPrompt = function() {
         const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image.
 CRITICAL RULES:
 1. STRICT SERIAL ORDER: Extract all items in exact top-to-bottom serial order.
 2. DISCREPANCY RE-CHECK: Cross-check your calculated sum against the printed Grand Total on the bill.
 3. COST PRICE EXCLUDING TAX: Output "costPer" as the BASE COST (Excluding GST).
+4. FREE QUANTITY ADJUSTMENT: If an item has free or scheme quantities (e.g., 10 + 2 Free), combine them into a single total "qty" (12) and recalculate the "costPer" to reflect the blended, lower average cost per unit.
 
-Return ONLY a valid JSON object strictly matching this schema, without any markdown formatting or extra text:
+Return ONLY a valid JSON object strictly matching this schema. You MUST wrap the output exactly inside a standard markdown JSON code block (\`\`\`json ... \`\`\`) with no other conversational text:
 {
     "supplier": { "name": "STRING", "gst": "STRING", "phone": "STRING", "state": "STRING" },
     "billInfo": { "billNum": "STRING", "billDate": "STRING", "printedGrandTotal": "NUMBER" },
