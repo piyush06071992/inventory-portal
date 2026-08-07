@@ -139,55 +139,47 @@ exports.extractBill = onCall(async (request) => {
             throw new Error('Image data is missing from the request.');
         }
 
-        const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image or handwritten stock intake form. Different wholesalers use completely different layouts, column headers, and abbreviations.
+        const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image.
 
-CRITICAL ACCURACY & ORDER RULES:
-1. STRICT SERIAL ORDER & S.NO: Extract all items in the exact top-to-bottom serial order as written on the bill. You MUST include an "sNo" (Serial Number: 1, 2, 3...) for each item matching its position on the bill.
-2. TOTAL ITEM COUNT & DISCREPANCY RE-CHECK:
-   - Count the total number of line items on the bill.
-   - Calculate the sum of all extracted item totals.
-   - Cross-check your calculated sum against the printed Grand Total / Net Amount on the bill.
-   - IF THERE IS A DISCREPANCY between your calculated total and the printed total, re-examine the image carefully to find missed items, misread quantities, or incorrect prices until the numbers align.
-3. QUANTITY: Strictly use "Billed Qty" (ignore Shipped or Alt Qty).
-4. UNIT: Look for unit abbreviations (e.g., kg, gm, pcs, pkt, box, tin, bag, btl, jar). If an item is sold by weight or packet, extract that exact unit text. Never blindly assume PCS.
-5. COST PRICE EXCLUDING TAX: Check if the printed rate includes GST. Always output "costPer" as the BASE COST (Excluding GST). If the rate on the bill includes GST, you must mathematically remove the tax component to calculate the base costPer.
-6. MRP: Extract the "MRP" (Maximum Retail Price) if printed anywhere on the row. If not found, output 0.
-7. BATCH & EXPIRY: Look for item-level batch numbers, lot numbers, or expiry dates (e.g., MM/YY, MM/YYYY, or DD/MM/YYYY) on each line row. If present, extract them as strings. If not found, output null.
+CRITICAL RULES TO PREVENT CRASHES:
+1. SANITIZE ALL TEXT: You MUST NOT use raw unescaped quotation marks (") or newlines inside any text fields (like item names). If a product is "12 inch", write it as 12 inch, not 12".
+2. NO MARKDOWN: Output ONLY raw JSON. Do not include \`\`\`json or \`\`\`.
+3. STRICT SERIAL ORDER & S.NO: Extract all items in exact top-to-bottom serial order. Include "sNo".
+4. DISCREPANCY RE-CHECK: Cross-check your calculated sum against the printed Grand Total on the bill.
+5. COST PRICE EXCLUDING TAX: Output "costPer" as the BASE COST (Excluding GST).
 
-Extract the details into this exact JSON structure. Return ONLY the JSON object without markdown or backticks.
-
+Extract the details into this exact JSON structure:
 {
     "supplier": { 
         "name": "Extract business name", 
-        "gst": "Extract 15-digit GSTIN if present", 
-        "phone": "Extract phone if present", 
-        "state": "Extract state name" 
+        "gst": "Extract 15-digit GSTIN", 
+        "phone": "Extract phone", 
+        "state": "Extract state" 
     },
     "billInfo": { 
         "billNum": "Extract invoice number", 
         "billDate": "YYYY-MM-DD",
-        "printedGrandTotal": number
+        "printedGrandTotal": 0
     },
     "items": [
         { 
             "sNo": 1,
             "name": "Extract item name", 
-            "qty": number, 
-            "unit": "Extract unit or packaging text", 
-            "costPer": number, 
-            "mrp": number,
-            "batch": "Extract batch number if present or null",
-            "expiry": "Extract expiry date if present or null",
-            "gstRate": number, 
+            "qty": 0, 
+            "unit": "Extract unit", 
+            "costPer": 0, 
+            "mrp": 0,
+            "batch": "Extract batch number",
+            "expiry": "Extract expiry date",
+            "gstRate": 0, 
             "hsn": "string", 
-            "total": number,
+            "total": 0,
             "department": "",
             "category": ""
         }
     ]
 }`;
 
-      // Upgraded to Pro model for maximum accuracy and complex layout reasoning (stock entry priority).
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -200,7 +192,7 @@ Extract the details into this exact JSON structure. Return ONLY the JSON object 
                 }],
                 generationConfig: { 
                     response_mime_type: "application/json",
-                    maxOutputTokens: 8192 // Ensures the output buffer doesn't cut off large bills
+                    maxOutputTokens: 8192 
                 }
             })
         });
@@ -209,13 +201,22 @@ Extract the details into this exact JSON structure. Return ONLY the JSON object 
         
         if (!response.ok) {
             console.error("Gemini API Rejected:", aiResult);
-            throw new Error(aiResult.error?.message || "Gemini API rejected the request.");
+            throw new Error(aiResult.error?.message || "Gemini API rejected the image. Try taking a clearer photo.");
         }
 
         let jsonText = aiResult.candidates[0].content.parts[0].text;
-        jsonText = jsonText.replace(/```json/g, '').replace(/```/g, '').trim();
 
-        return JSON.parse(jsonText);
+        // Aggressive JSON Cleanup to prevent "Unterminated String" errors
+        jsonText = jsonText.replace(/```json/g, '').replace(/```/g, '').trim();
+        // This strips hidden control characters and raw newlines that break JSON parsing
+        jsonText = jsonText.replace(/[\u0000-\u001F]/g, ""); 
+
+        try {
+            return JSON.parse(jsonText);
+        } catch (parseError) {
+            console.error("CRITICAL JSON PARSE ERROR. RAW OUTPUT:", jsonText);
+            throw new Error("AI returned improperly formatted text (likely an unescaped quote). Please retake the photo and try again.");
+        }
 
     } catch (error) {
         console.error("Backend Extraction error:", error);
