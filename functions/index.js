@@ -133,7 +133,7 @@ exports.extractBill = onCall(async (request) => {
         const base64Image = data.image;
         const mimeType = data.mimeType;
         
-        const apiKey = "AQ.Ab8RN6KlOyoyiT1gxA-zvFoB8x_AlPM2iF25kqCiShNEL6guiQ"; 
+        const apiKey = "AQ.Ab8RN6Lz-U2Eve0aTtlVN5i2beoFPvfUeE15VGS-5PlAfUKseA"; 
 
         if (!base64Image || !mimeType) {
             throw new Error('Image data is missing from the request.');
@@ -187,7 +187,7 @@ CRITICAL RULES:
                 }
             }
         };
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${apiKey}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
