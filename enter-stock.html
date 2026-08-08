@@ -334,11 +334,18 @@
                 </button>
             </div>
             
-            <div style="background: #f8fafc; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 15px;">
-                <label style="color: var(--navy);"><i class="bi bi-braces"></i> 2. Paste AI JSON Result Here</label>
-                <textarea id="manual-ai-json" rows="6" style="width: 100%; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; box-sizing: border-box;" placeholder="Paste the JSON code here..."></textarea>
-                <button class="btn-main btn-emerald" onclick="processPastedJSON()" style="margin-top: 10px;">
-                    <i class="bi bi-magic"></i> 3. Generate Bill
+          <div style="background: #f8fafc; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 15px;">
+                <label style="color: var(--navy); display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <span><i class="bi bi-braces"></i> 2. Paste AI JSON Result(s)</span>
+                    <button onclick="addJsonTextarea()" style="background:var(--primary); color:white; border:none; padding:4px 8px; border-radius:4px; font-size:10px; font-weight:800; cursor:pointer;"><i class="bi bi-plus-lg"></i> Add Part 2 (Long Bill)</button>
+                </label>
+                
+                <div id="json-boxes-container" style="display:flex; flex-direction:column; gap:10px;">
+                    <textarea class="manual-ai-json-part" rows="5" style="width: 100%; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; box-sizing: border-box;" placeholder="Paste Part 1 JSON here..."></textarea>
+                </div>
+
+                <button class="btn-main btn-emerald" onclick="processMultiPartJSON()" style="margin-top: 12px;">
+                    <i class="bi bi-magic"></i> 3. Generate Combined Bill
                 </button>
             </div>
         </div>
@@ -1201,19 +1208,25 @@ window.copyAIPrompt = function() {
         const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image.
 CRITICAL RULES:
 1. STRICT SERIAL ORDER: Extract all items in exact top-to-bottom serial order.
-2. DISCREPANCY RE-CHECK: Cross-check your calculated sum against the printed Grand Total on the bill.
-3. COST PRICE EXCLUDING TAX: Output "costPer" as the BASE COST (Excluding GST).
-4. FREE QUANTITY ADJUSTMENT: If an item has free or scheme quantities (e.g., 10 + 2 Free), combine them into a single total "qty" (12) and recalculate the "costPer" to reflect the blended, lower average cost per unit.
-5. NO TRUNCATION (MANDATORY): You MUST extract EVERY SINGLE ITEM on the invoice. Do NOT stop at 10 or 20 items. Do NOT ask for permission to continue. Output all items in one single continuous response, no matter how long the list is.
+2. DISCREPANCY RE-CHECK: Verify your calculated sum against the printed Grand Total on the bill.
+3. BASE COST: Output "costPer" as the cost EXCLUDING GST. Adjust for free quantities.
+4. BATCHING FOR LONG BILLS (MANDATORY): If the invoice has more than 20 items, DO NOT try to output them all at once. Output the first 20 items and set "hasMore": true. When I say "Continue", give me the next batch using the EXACT SAME JSON structure, with "supplier" and "billInfo" included again.
 
-Return ONLY a valid JSON object strictly matching this schema. You MUST wrap the output exactly inside a standard markdown JSON code block (\`\`\`json ... \`\`\`) with absolutely NO conversational text, greetings, or warnings:
+Return ONLY a valid JSON object matching this schema. Wrap the output exactly inside a standard markdown JSON code block (\`\`\`json ... \`\`\`) with NO conversational text:
 {
     "supplier": { "name": "STRING", "gst": "STRING", "phone": "STRING", "state": "STRING" },
     "billInfo": { "billNum": "STRING", "billDate": "STRING", "printedGrandTotal": "NUMBER" },
+    "hasMore": false,
     "items": [
         { "sNo": "NUMBER", "name": "STRING", "qty": "NUMBER", "unit": "STRING", "costPer": "NUMBER", "mrp": "NUMBER", "batch": "STRING", "expiry": "STRING", "gstRate": "NUMBER", "hsn": "STRING", "total": "NUMBER", "department": "STRING", "category": "STRING" }
     ]
 }`;
+        navigator.clipboard.writeText(aiPrompt).then(() => {
+            alert("✅ Prompt copied to clipboard! Paste this into your AI along with your bill image.");
+        }).catch(err => {
+            alert("Failed to copy prompt. Please check clipboard permissions.");
+        });
+    };
         navigator.clipboard.writeText(aiPrompt).then(() => {
             alert("✅ Prompt copied to clipboard! Paste this into ChatGPT, Gemini, or Claude along with your bill image.");
         }).catch(err => {
@@ -1221,35 +1234,75 @@ Return ONLY a valid JSON object strictly matching this schema. You MUST wrap the
         });
     };
 
-    window.processPastedJSON = function() {
-        const jsonText = document.getElementById('manual-ai-json').value.trim();
-        if (!jsonText) return alert("Please paste the JSON result into the text box first.");
+ window.addJsonTextarea = function() {
+        const container = document.getElementById('json-boxes-container');
+        const partNum = container.querySelectorAll('textarea').length + 1;
+        const ta = document.createElement('textarea');
+        ta.className = 'manual-ai-json-part';
+        ta.rows = 5;
+        ta.style.cssText = "width: 100%; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; box-sizing: border-box; margin-top: 10px;";
+        ta.placeholder = `Paste Part ${partNum} JSON here...`;
+        container.appendChild(ta);
+    };
+
+    window.processMultiPartJSON = function() {
+        const textareas = document.querySelectorAll('.manual-ai-json-part');
+        let combinedItems = [];
+        let baseSupplier = {};
+        let baseBillInfo = {};
 
         try {
-            // Automatically clean markdown code blocks (```json ... ```) if the AI includes them
-            let cleanText = jsonText.replace(/```json/gi, '').replace(/```/g, '').trim();
-            const extractedData = JSON.parse(cleanText);
+            textareas.forEach((ta, idx) => {
+                const text = ta.value.trim();
+                if (!text) return;
 
-            document.getElementById('ai-sup-name').value = extractedData.supplier?.name || "";
-            document.getElementById('ai-sup-gst').value = extractedData.supplier?.gst || "";
-            document.getElementById('ai-sup-phone').value = extractedData.supplier?.phone || "";
-            document.getElementById('ai-bill-num').value = extractedData.billInfo?.billNum || "";
-            if (extractedData.billInfo?.billDate) document.getElementById('ai-bill-date').value = extractedData.billInfo.billDate;
+                // Self-Healing JSON logic
+                let cleanText = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+                const firstBrace = cleanText.indexOf('{');
+                const lastBrace = cleanText.lastIndexOf('}');
+                if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+                    cleanText = cleanText.substring(firstBrace, lastBrace + 1);
+                }
+                cleanText = cleanText.replace(/,\s*([\]}])/g, '$1'); // Fix trailing commas
+
+                const parsed = JSON.parse(cleanText);
+
+                // Capture the main bill details from the first pasted box
+                if (idx === 0) {
+                    baseSupplier = parsed.supplier || {};
+                    baseBillInfo = parsed.billInfo || {};
+                }
+
+                // Append this chunk's items to the master list
+                if (parsed.items && Array.isArray(parsed.items)) {
+                    combinedItems.push(...parsed.items);
+                }
+            });
+
+            if (combinedItems.length === 0) return alert("Please paste at least one valid JSON result into the boxes.");
+
+            // Populate the UI Meta fields
+            document.getElementById('ai-sup-name').value = baseSupplier.name || "";
+            document.getElementById('ai-sup-gst').value = baseSupplier.gst || "";
+            document.getElementById('ai-sup-phone').value = baseSupplier.phone || "";
+            document.getElementById('ai-bill-num').value = baseBillInfo.billNum || "";
+            if (baseBillInfo.billDate) document.getElementById('ai-bill-date').value = baseBillInfo.billDate;
             
-            window.aiPrintedTotal = parseFloat(extractedData.billInfo?.printedGrandTotal) || 0;
+            window.aiPrintedTotal = parseFloat(baseBillInfo.printedGrandTotal) || 0;
             if (window.aiPrintedTotal > 0) {
                 document.getElementById('ai-printed-total').innerText = `₹${window.aiPrintedTotal.toFixed(2)}`;
             } else {
                 document.getElementById('ai-printed-total').innerText = `₹---`;
             }
 
+            // Auto-detect Tax Settings based on the combined data
             const taxMsgEl = document.getElementById('ai-tax-msg');
             const taxSelect = document.getElementById('ai-global-tax-type');
-            const stateStr = (extractedData.supplier?.state || extractedData.supplier?.address || "").toUpperCase();
-            const gstStr = (extractedData.supplier?.gst || "").toUpperCase();
+            const stateStr = (baseSupplier.state || baseSupplier.address || "").toUpperCase();
+            const gstStr = (baseSupplier.gst || "").toUpperCase();
 
             if (stateStr.includes("HIMACHAL") || stateStr.includes("HP") || gstStr.startsWith("02")) {
-                taxMsgEl.innerHTML = "<i class='bi bi-info-circle'></i> Local Supplier Detected (Himachal Pradesh). Applying CGST + SGST.";
+                taxMsgEl.innerHTML = "<i class='bi bi-info-circle'></i> Local Supplier Detected. Applying CGST + SGST.";
                 taxSelect.value = "split"; 
             } else if (gstStr || stateStr) {
                 taxMsgEl.innerHTML = "<i class='bi bi-info-circle'></i> Interstate Supplier Detected. Applying IGST.";
@@ -1259,15 +1312,17 @@ Return ONLY a valid JSON object strictly matching this schema. You MUST wrap the
                 taxSelect.value = "split";
             }
 
-            renderAiTable(extractedData.items || []);
+            // Render combined table and open modal
+            renderAiTable(combinedItems);
             autoSaveDraft();
             
-            // Clear the textbox for the next bill
-            document.getElementById('manual-ai-json').value = "";
+            // Clean up: Reset back to a single empty textarea for the next bill
+            const container = document.getElementById('json-boxes-container');
+            container.innerHTML = '<textarea class="manual-ai-json-part" rows="5" style="width: 100%; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; box-sizing: border-box;" placeholder="Paste Part 1 JSON here..."></textarea>';
 
         } catch (error) {
             console.error("JSON Parse Error:", error);
-            alert("❌ Invalid JSON format. Please ensure you copied ONLY the exact JSON code from the AI without any extra text. Error: " + error.message);
+            alert("❌ Error combining JSON. Please ensure all parts are valid JSON code blocks without extra text. Error: " + error.message);
         }
     };
 
