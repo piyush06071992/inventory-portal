@@ -187,16 +187,21 @@ CRITICAL RULES:
                 }
             }
         };
+      let parts = [{ text: aiPrompt }];
+
+        // If it's a PDF upload, decode the text payload. If it's a photo, pass it as image inline_data.
+        if (mimeType === 'text/plain') {
+            const decodedText = Buffer.from(base64Image, 'base64').toString('utf-8');
+            parts.push({ text: "Here is the raw text extracted from the PDF invoice:\n\n" + decodedText });
+        } else {
+            parts.push({ inline_data: { mime_type: mimeType, data: base64Image } });
+        }
+
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                contents: [{
-                    parts: [
-                        { text: aiPrompt },
-                        { inline_data: { mime_type: mimeType, data: base64Image } }
-                    ]
-                }],
+                contents: [{ parts: parts }],
                 generationConfig: { 
                     response_mime_type: "application/json",
                     response_schema: jsonSchema, // Injects the strict blueprint
