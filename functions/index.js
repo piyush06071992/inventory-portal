@@ -139,12 +139,11 @@ exports.extractBill = onCall(async (request) => {
             throw new Error('Image data is missing from the request.');
         }
 
-        // Shorter, cheaper prompt. We no longer need to type the huge JSON example!
-        const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice image.
+   const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice data.
 CRITICAL RULES:
 1. STRICT SERIAL ORDER: Extract all items in exact top-to-bottom serial order.
-2. DISCREPANCY RE-CHECK: Cross-check your calculated sum against the printed Grand Total on the bill.
-3. COST PRICE EXCLUDING TAX: Output "costPer" as the BASE COST (Excluding GST).`;
+2. DISCREPANCY RE-CHECK: Verify your calculated sum against the printed Grand Total on the bill.
+3. BASE COST: Output "costPer" as the cost EXCLUDING GST. Adjust for free quantities.`;
 
         // The exact blueprint that forces the AI to output valid, crash-proof JSON
         const jsonSchema = {
@@ -182,15 +181,12 @@ CRITICAL RULES:
                             expiry: { type: "STRING" }, 
                             gstRate: { type: "NUMBER" }, 
                             hsn: { type: "STRING" }, 
-                            total: { type: "NUMBER" }, 
-                            department: { type: "STRING" }, 
-                            category: { type: "STRING" } 
+                            total: { type: "NUMBER" } 
                         } 
                     } 
                 }
             }
         };
-
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
