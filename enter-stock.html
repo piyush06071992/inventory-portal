@@ -1210,13 +1210,13 @@ CRITICAL RULES:
 1. STRICT SERIAL ORDER: Extract all items in exact top-to-bottom serial order.
 2. DISCREPANCY RE-CHECK: Verify your calculated sum against the printed Grand Total on the bill.
 3. BASE COST: Output "costPer" as the cost EXCLUDING GST. Adjust for free quantities.
-4. BATCHING FOR LONG BILLS (MANDATORY): If the invoice has more than 20 items, DO NOT try to output them all at once. Output the first 20 items and set "hasMore": true. When I say "Continue", give me the next batch using the EXACT SAME JSON structure, with "supplier" and "billInfo" included again.
+4. CONTINUOUS BATCHING FOR LONG BILLS: If the invoice has more than 25 items, you MUST extract every single item, but split your output into manageable JSON batches (max 25 items per batch) within a single continuous response.
+5. FORMATTING: Do NOT stop and wait for me to ask for the next part. Output all batches immediately one after another. Separate each JSON block with a bold text heading OUTSIDE the code block (e.g., ### Batch 1, ### Batch 2). Every JSON batch must independently include the "supplier" and "billInfo" objects.
 
-Return ONLY a valid JSON object matching this schema. Wrap the output exactly inside a standard markdown JSON code block (\`\`\`json ... \`\`\`) with NO conversational text:
+Return the data matching this schema, wrapped in standard markdown JSON code blocks (\`\`\`json ... \`\`\`):
 {
     "supplier": { "name": "STRING", "gst": "STRING", "phone": "STRING", "state": "STRING" },
     "billInfo": { "billNum": "STRING", "billDate": "STRING", "printedGrandTotal": "NUMBER" },
-    "hasMore": false,
     "items": [
         { "sNo": "NUMBER", "name": "STRING", "qty": "NUMBER", "unit": "STRING", "costPer": "NUMBER", "mrp": "NUMBER", "batch": "STRING", "expiry": "STRING", "gstRate": "NUMBER", "hsn": "STRING", "total": "NUMBER", "department": "STRING", "category": "STRING" }
     ]
