@@ -136,58 +136,26 @@ exports.extractBill = onCall(async (request) => {
         const apiKey = "AQ.Ab8RN6Lz-U2Eve0aTtlVN5i2beoFPvfUeE15VGS-5PlAfUKseA"; 
 
         if (!base64Image || !mimeType) {
-            throw new Error('Image data is missing from the request.');
+            throw new Error('Data is missing from the request.');
         }
 
-   const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice data.
+        // The JSON blueprint is moved into the prompt to prevent the AI compiler from crashing on massive arrays.
+        const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice data.
 CRITICAL RULES:
 1. STRICT SERIAL ORDER: Extract all items in exact top-to-bottom serial order.
 2. DISCREPANCY RE-CHECK: Verify your calculated sum against the printed Grand Total on the bill.
-3. BASE COST: Output "costPer" as the cost EXCLUDING GST. Adjust for free quantities.`;
+3. BASE COST: Output "costPer" as the cost EXCLUDING GST. Adjust for free quantities.
 
-        // The exact blueprint that forces the AI to output valid, crash-proof JSON
-        const jsonSchema = {
-            type: "OBJECT",
-            properties: {
-                supplier: { 
-                    type: "OBJECT", 
-                    properties: { 
-                        name: { type: "STRING" }, 
-                        gst: { type: "STRING" }, 
-                        phone: { type: "STRING" }, 
-                        state: { type: "STRING" } 
-                    } 
-                },
-                billInfo: { 
-                    type: "OBJECT", 
-                    properties: { 
-                        billNum: { type: "STRING" }, 
-                        billDate: { type: "STRING" }, 
-                        printedGrandTotal: { type: "NUMBER" } 
-                    } 
-                },
-                items: { 
-                    type: "ARRAY", 
-                    items: { 
-                        type: "OBJECT", 
-                        properties: { 
-                            sNo: { type: "NUMBER" }, 
-                            name: { type: "STRING" }, 
-                            qty: { type: "NUMBER" }, 
-                            unit: { type: "STRING" }, 
-                            costPer: { type: "NUMBER" }, 
-                            mrp: { type: "NUMBER" }, 
-                            batch: { type: "STRING" }, 
-                            expiry: { type: "STRING" }, 
-                            gstRate: { type: "NUMBER" }, 
-                            hsn: { type: "STRING" }, 
-                            total: { type: "NUMBER" } 
-                        } 
-                    } 
-                }
-            }
-        };
-      let parts = [{ text: aiPrompt }];
+Return the data EXACTLY in this JSON format:
+{
+    "supplier": { "name": "STRING", "gst": "STRING", "phone": "STRING", "state": "STRING" },
+    "billInfo": { "billNum": "STRING", "billDate": "STRING", "printedGrandTotal": 0 },
+    "items": [
+        { "sNo": 1, "name": "STRING", "qty": 0, "unit": "STRING", "costPer": 0, "mrp": 0, "batch": "STRING", "expiry": "STRING", "gstRate": 0, "hsn": "STRING", "total": 0 }
+    ]
+}`;
+
+        let parts = [{ text: aiPrompt }];
 
         // If it's a PDF upload, decode the text payload. If it's a photo, pass it as image inline_data.
         if (mimeType === 'text/plain') {
@@ -204,8 +172,7 @@ CRITICAL RULES:
                 contents: [{ parts: parts }],
                 generationConfig: { 
                     response_mime_type: "application/json",
-                    response_schema: jsonSchema, // Injects the strict blueprint
-                    maxOutputTokens: 8192 
+                    maxOutputTokens: 8192 // Ensures the AI breathes through the whole list
                 }
             })
         });
@@ -214,16 +181,32 @@ CRITICAL RULES:
         
         if (!response.ok) {
             console.error("Gemini API Rejected:", aiResult);
-            throw new Error(aiResult.error?.message || "Gemini API rejected the image. Try taking a clearer photo.");
+            throw new Error(aiResult.error?.message || "Gemini API rejected the request.");
         }
 
         let jsonText = aiResult.candidates[0].content.parts[0].text;
         
-        // This will now parse flawlessly every time because the schema guarantees it
-        return JSON.parse(jsonText);
+        try {
+            // Backend Self-Healing JSON logic
+            let cleanText = jsonText.replace(/```json/gi, '').replace(/```/g, '').trim();
+            const firstBrace = cleanText.indexOf('{');
+            const lastBrace = cleanText.lastIndexOf('}');
+            
+            if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+                cleanText = cleanText.substring(firstBrace, lastBrace + 1);
+            }
+            
+            cleanText = cleanText.replace(/,\s*([\]}])/g, '$1'); 
+
+            return JSON.parse(cleanText);
+            
+        } catch (parseError) {
+            console.error("JSON Parsing Error. Truncated Text:", jsonText);
+            throw new Error("This PDF was incredibly massive. The AI hit its maximum 8,192 token limit. Please select 'Option 2: Paper Bill Photo' and copy-paste the prompt to process it in smaller batches.");
+        }
 
     } catch (error) {
         console.error("Backend Extraction error:", error);
-        throw new HttpsError('internal', "Failed: " + error.message);
+        throw new HttpsError('internal', error.message.replace("Failed: ", ""));
     }
 });
