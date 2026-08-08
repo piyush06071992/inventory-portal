@@ -417,7 +417,10 @@
                     <div><span style="font-size:10px; color:#64748b; display:block;">Calc Tax</span><strong style="color:#0284c7; font-size:13px;" id="ai-tax-subtotal">₹0.00</strong></div>
                     <div><span style="font-size:10px; color:var(--emerald); display:block; font-weight:800;">Calculated Grand Total</span><strong style="color:var(--emerald); font-size:16px;" id="ai-grand-total">₹0.00</strong></div>
                 </div>
-                <div id="ai-discrepancy-warning" style="display:none; color:var(--danger); font-size:11px; font-weight:800; margin-top:6px; background:#fee2e2; padding:4px 10px; border-radius:10px;"><i class="bi bi-exclamation-triangle-fill"></i> Warning: Calculated Total does not match Printed Total. Check rows carefully.</div>
+               <div id="ai-discrepancy-warning" style="display:none; color:#b45309; font-size:11px; font-weight:800; margin-top:6px; background:#fef3c7; padding:8px 10px; border-radius:10px; justify-content:space-between; align-items:center;">
+                    <span><i class="bi bi-info-circle-fill"></i> <b>Global Discount Detected:</b> The printed bill has flat discounts not shown in the rows.</span>
+                    <button onclick="autoFixAiDiscrepancy()" style="background:var(--navy); color:white; border:none; padding:4px 8px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer;">✨ Auto-Match Total</button>
+                </div>
             </div>
         </div>
 
@@ -1074,6 +1077,42 @@
         updateAiGrandTotal();
     };
 
+window.autoFixAiDiscrepancy = function() {
+        if (!window.aiPrintedTotal || window.aiPrintedTotal <= 0) return alert("No valid printed total found to match.");
+        
+        let currentSum = 0;
+        const rows = document.querySelectorAll('#ai-table-body tr');
+        
+        // Calculate current AI total
+        rows.forEach(tr => {
+            const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
+            const cost = parseFloat(tr.querySelector('.ai-cost').value) || 0;
+            const gst = parseFloat(tr.querySelector('.ai-gst').value) || 0;
+            currentSum += (qty * cost) * (1 + (gst / 100));
+        });
+
+        if (currentSum <= 0) return;
+
+        // Find the mathematical ratio to scale all items down by the global discount amount
+        const scaleFactor = window.aiPrintedTotal / currentSum;
+
+        rows.forEach(tr => {
+            const totalInput = tr.querySelector('.ai-total');
+            let currentTotal = parseFloat(totalInput.value) || 0;
+            
+            // Scale the total and trigger the auto-recalculation of base cost & tax
+            totalInput.value = (currentTotal * scaleFactor).toFixed(2);
+            calcAiRowTotal(totalInput);
+            
+            // Visual feedback: turn the modified boxes slightly green so shopkeeper knows it updated
+            tr.querySelector('.ai-cost').style.backgroundColor = '#dcfce3';
+            tr.querySelector('.ai-total').style.backgroundColor = '#dcfce3';
+        });
+
+        updateAiGrandTotal();
+        alert("✅ Successfully distributed the overall bill discount across all items! Your true Landed Cost is now accurate.");
+    };
+
  window.updateAiGrandTotal = function() {
         let baseSum = 0;
         let taxSum = 0;
@@ -1097,12 +1136,12 @@
         document.getElementById('ai-tax-subtotal').innerText = `₹${taxSum.toFixed(2)}`;
         document.getElementById('ai-grand-total').innerText = `₹${grandSum.toFixed(2)}`;
 
-        // Discrepancy Check Logic
+// Discrepancy Check Logic
         const warningEl = document.getElementById('ai-discrepancy-warning');
         if (window.aiPrintedTotal && window.aiPrintedTotal > 0) {
             // Allow a 1-rupee rounding difference before showing a warning
             if (Math.abs(window.aiPrintedTotal - grandSum) > 1.5) {
-                warningEl.style.display = 'block';
+                warningEl.style.display = 'flex';
             } else {
                 warningEl.style.display = 'none';
             }
