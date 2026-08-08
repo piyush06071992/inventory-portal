@@ -1212,7 +1212,7 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         });
     };
 
-    window.updateAiGrandTotal = function() {
+  window.updateAiGrandTotal = function() {
         let baseSum = 0;
         let taxSum = 0;
         let grandSum = 0;
@@ -1233,8 +1233,13 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
             rowCount++;
         });
         
-        document.getElementById('ai-base-subtotal').innerText = `₹${baseSum.toFixed(2)}`;
-        document.getElementById('ai-tax-subtotal').innerText = `₹${taxSum.toFixed(2)}`;
+        // Safely check if elements exist before updating (prevents null crash)
+        const baseSubEl = document.getElementById('ai-base-subtotal');
+        if (baseSubEl) baseSubEl.innerText = `₹${baseSum.toFixed(2)}`;
+        
+        const taxSubEl = document.getElementById('ai-tax-subtotal');
+        if (taxSubEl) taxSubEl.innerText = `₹${taxSum.toFixed(2)}`;
+        
         document.getElementById('ai-grand-total').innerText = `₹${grandSum.toFixed(2)}`;
         document.getElementById('ai-item-count-disp').innerText = rowCount;
 
