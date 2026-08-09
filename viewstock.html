@@ -377,7 +377,7 @@
             <i class="bi bi-pencil-square" style="color:var(--primary);"></i> Item Master Blueprint
         </h2>
 
-        <div class="modal-section-title"><i class="bi bi-tag-fill"></i> 1. Identity & Classification</div>
+       <div class="modal-section-title"><i class="bi bi-tag-fill"></i> 1. Identity & Classification</div>
         <div class="resp-grid-2" style="margin-bottom: 12px;">
             <div>
                 <label>SKU / Barcode <span style="text-transform:none; color:var(--primary); cursor:pointer;" onclick="handleAutoGen()">[Auto Gen]</span></label>
@@ -390,6 +390,10 @@
                 <label>Display Item Name *</label>
                 <input type="text" id="bp-name" class="modal-input" style="margin-bottom:0; text-transform: uppercase; font-weight:800;" placeholder="E.G. AASHIRVAAD ATTA 5KG" onblur="forceUppercase(this)" oninput="checkIfItemChanged()">
             </div>
+        </div>
+        <div style="margin-bottom: 12px;">
+            <label>Alternate Names / Aliases (Comma Separated, Always Capital)</label>
+            <input type="text" id="bp-aliases" class="modal-input" style="margin-bottom:0; text-transform: uppercase; font-weight:800;" placeholder="E.G. RAJMA, RAAJMAH, KASHMIRI DAL" onblur="forceUppercase(this)">
         </div>
 
         <div id="bp-scanner-container" style="display: none; margin-bottom: 12px;">
@@ -1152,9 +1156,9 @@
         if (docId) {
             if (deleteContainer) { if (!activeStaffId || assignedBranch === "admin") { deleteContainer.style.display = 'block'; } else { deleteContainer.style.display = 'none'; } }
             const item = rawInventory.find(i => i.docId === docId);
-            if (item) {
+        if (item) {
                 const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
-                setVal('bp-barcode', item.barcode || ""); setVal('bp-name', item.name || ""); setVal('bp-hsn', item.hsnCode || ""); setVal('bp-gst', item.gstRate || "0"); setVal('bp-cost', item.costPer || "0"); setVal('bp-mrp-print', item.mrpPrint || item.msp || "0");
+                setVal('bp-barcode', item.barcode || ""); setVal('bp-name', item.name || ""); setVal('bp-aliases', item.alternateNames ? item.alternateNames.join(', ') : ""); setVal('bp-hsn', item.hsnCode || ""); setVal('bp-gst', item.gstRate || "0"); setVal('bp-cost', item.costPer || "0"); setVal('bp-mrp-print', item.mrpPrint || item.msp || "0");
                 const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; }
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
 
@@ -1211,9 +1215,9 @@
 
                 setVal('bp-unit', item.unit || "PCS"); updateUnitLabels(item.unit || "PCS");
             }
-        } else {
+      } else {
             const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; }; 
-            setVal('bp-name', ""); setVal('bp-dept', ""); setVal('bp-cat', ""); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', "");
+            setVal('bp-name', ""); setVal('bp-aliases', ""); setVal('bp-dept', ""); setVal('bp-cat', ""); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', "");
             document.getElementById('bp-offer-type').value = 'none';
             document.getElementById('bp-disc-val').value = '';
             document.getElementById('bp-bogo-req').value = '1';
@@ -1289,8 +1293,15 @@
         let inputBarcode = document.getElementById('bp-barcode').value.trim(); 
         if(!inputBarcode) inputBarcode = generateStrictNumericScanSku();
 
-        const name = document.getElementById('bp-name').value.trim().toUpperCase().replace(/\s{2,}/g, ' '); 
-        const hsnCode = document.getElementById('bp-hsn').value.trim(); 
+    const name = document.getElementById('bp-name').value.trim().toUpperCase().replace(/\s{2,}/g, ' '); 
+        const aliasesRaw = document.getElementById('bp-aliases').value.trim();
+        const alternateNames = aliasesRaw ? aliasesRaw.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : [];
+        const hsnCode = document.getElementById('bp-hsn').value.trim();
+        const itemData = {  
+                barcode: inputBarcode, name, alternateNames, hsnCode, department, category, gstRate, unit, minStock, msp, mrpPrint,  
+                offer: structuredOffer, customParams, extraCharges, hasExpiry, itemType, isBulk, multiUnits: isBulk ? multiUnits : null,  
+                isCombo, comboItems: isCombo ? comboItems : null, recipeItems: isRecipe ? recipeItems : null, lastUpdated: new Date().toISOString()  
+            };
         let department = document.getElementById('bp-dept').value; 
         let category = document.getElementById('bp-cat').value; 
         if (category === 'ADD_NEW') return alert("Please specify a valid category.");
