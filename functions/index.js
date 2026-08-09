@@ -55,6 +55,11 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
       amount: Math.round(targetFeeRupees * 100), // Converted securely to paise
       currency: "INR",
       receipt: "receipt_" + Math.random().toString(36).substring(7),
+      // IMPORTANT: Embed the phone & plan securely inside the order so the webhook receives it!
+      notes: {
+        phone: phone || "UNKNOWN",
+        planType: planType || "monthly"
+      }
     };
 
     const order = await razorpay.orders.create(options);
@@ -72,10 +77,10 @@ exports.razorpayWebhook = onRequest({ cors: true }, async (req, res) => {
     const secret = "8262897555Ps$"; 
     const signature = req.headers["x-razorpay-signature"];
 
-    // 1. Verify the signature to prevent hackers from faking payments
+    // 1. VERIFY SIGNATURE: You MUST use req.rawBody! JSON.stringify destroys exact formatting.
     const expectedSignature = crypto
       .createHmac("sha256", secret)
-      .update(JSON.stringify(req.body))
+      .update(req.rawBody)
       .digest("hex");
 
     if (expectedSignature !== signature) {
@@ -87,10 +92,10 @@ exports.razorpayWebhook = onRequest({ cors: true }, async (req, res) => {
     if (req.body.event === "payment.captured") {
       const payment = req.body.payload.payment.entity;
       const phone = payment.notes?.phone;
-      const planType = payment.notes?.planType;
+      const planType = payment.notes?.planType || "monthly";
       const amountPaid = payment.amount / 100;
 
-      if (phone) {
+      if (phone && phone !== "UNKNOWN") {
          const now = new Date();
          const daysToAdd = planType === 'annual' ? 365 : 30;
          const paymentStatusStr = planType === 'annual' ? "PAID_ANNUAL" : "PAID_MONTHLY";
@@ -101,7 +106,7 @@ exports.razorpayWebhook = onRequest({ cors: true }, async (req, res) => {
          if (doc.exists && doc.data().licenseEndsAt) {
              const currentExpiry = new Date(doc.data().licenseEndsAt);
              if (currentExpiry > now) {
-                 baseDate = currentExpiry;
+                 baseDate = currentExpiry; // Add to existing future balance
              }
          }
          
@@ -116,15 +121,18 @@ exports.razorpayWebhook = onRequest({ cors: true }, async (req, res) => {
             trialEndsAt: newExpiry,
             lockReason: admin.firestore.FieldValue.delete()
          });
+         
+         console.log(`Webhook Success: Account ${phone} unlocked until ${newExpiry}`);
       }
     }
+    
+    // Always return 200 OK so Razorpay stops retrying
     res.status(200).send("OK");
   } catch (error) {
     console.error("Webhook Error:", error);
     res.status(500).send("Error processing webhook");
   }
 });
-
 
 // --- 2. AI BILL EXTRACT FUNCTION ---
 exports.extractBill = onCall(async (request) => {
@@ -139,17 +147,19 @@ exports.extractBill = onCall(async (request) => {
             throw new Error('Data is missing from the request.');
         }
 
-        // The JSON blueprint is moved into the prompt to prevent the AI compiler from crashing on massive arrays.
         const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice data.
 CRITICAL RULES:
 1. STRICT SERIAL ORDER: Extract all items in exact top-to-bottom serial order.
 2. DISCREPANCY RE-CHECK: Verify your calculated sum against the printed Grand Total on the bill.
 3. BASE COST: Output "costPer" as the cost EXCLUDING GST. Adjust for free quantities.
+4. CONTINUOUS BATCHING FOR LONG BILLS: If the invoice has more than 25 items, you MUST extract every single item, but split your output into manageable JSON batches (max 25 items per batch) within a single continuous response.
+5. FORMATTING: Do NOT stop and wait for me to ask for the next part. Output all batches immediately one after another. Separate each JSON block with a bold text heading OUTSIDE the code block (e.g., ### Batch 1, ### Batch 2). Every JSON batch must independently include the "supplier" and "billInfo" objects.
+6. DATE FORMAT: The "billDate" MUST be formatted exactly as YYYY-MM-DD.
 
-Return the data EXACTLY in this JSON format:
+Return the data matching this schema, wrapped in standard markdown JSON code blocks (\`\`\`json ... \`\`\`):
 {
     "supplier": { "name": "STRING", "gst": "STRING", "phone": "STRING", "state": "STRING" },
-    "billInfo": { "billNum": "STRING", "billDate": "STRING", "printedGrandTotal": 0 },
+    "billInfo": { "billNum": "STRING", "billDate": "YYYY-MM-DD", "printedGrandTotal": 0 },
     "items": [
         { "sNo": 1, "name": "STRING", "qty": 0, "unit": "STRING", "costPer": 0, "mrp": 0, "batch": "STRING", "expiry": "STRING", "gstRate": 0, "hsn": "STRING", "total": 0 }
     ]
