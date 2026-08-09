@@ -1373,15 +1373,18 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
             let opCount = 0;
             const getBatch = () => { if (opCount >= 490) { batches.push(db.batch()); opCount = 0; } return batches[batches.length - 1]; };
 
-            for (const item of currentBillItems) {
+           for (const item of currentBillItems) {
                 const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
                 const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
+                
+                // Calculate true net unit cost excluding GST but including discount & extra charges
+                const netUnitCost = (item.totalCost + (item.extraCharges || 0)) / item.qty;
                 
                 getBatch().set(masterRef, { 
                     barcode: item.barcode, name: item.name, hsnCode: item.hsnCode || "", 
                     department: existingItem?.department || item.department || "General", 
                     category: existingItem?.category || item.category || "", 
-                    unit: item.unit, costPer: item.costPer, msp: item.msp, gstRate: item.gstRate, 
+                    unit: item.unit, costPer: netUnitCost, msp: item.msp, gstRate: item.gstRate, 
                     hasExpiry: Boolean(item.expiryDate) || existingItem?.hasExpiry || false, lastUpdated: new Date().toISOString() 
                 }, { merge: true });
                 opCount++;
@@ -1390,12 +1393,12 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
                     const oldQty = parseFloat(existingItem.qty) || 0; 
                     const oldCp = parseFloat(existingItem.costPer) || 0;
                     const newQty = parseFloat(item.qty); 
-                    const newCp = parseFloat(item.costPer);
+                    const newCp = netUnitCost;
 
                     if (oldQty > 0 && oldCp > 0 && newCp !== oldCp) {
                         const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
                         getBatch().set(invRef, { 
-                            ...item, department: existingItem.department || "General", category: existingItem.category || "", 
+                            ...item, costPer: netUnitCost, department: existingItem.department || "General", category: existingItem.category || "", 
                             supplierId, billNum: billNum || "N/A", hasExpiry: Boolean(item.expiryDate), batchNumber: item.batch || "",
                             isSystemBarcode: item.barcode.startsWith("PENDING_"), needsPriceReview: true, entryDate: new Date().toISOString(), lastUpdated: new Date().toISOString() 
                         });
@@ -1414,7 +1417,7 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
                 } else {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
                     getBatch().set(invRef, { 
-                        ...item, department: item.department || "General", category: item.category || "", 
+                        ...item, costPer: netUnitCost, department: item.department || "General", category: item.category || "", 
                         supplierId, billNum: billNum || "N/A", hasExpiry: Boolean(item.expiryDate), 
                         isSystemBarcode: item.barcode.startsWith("PENDING_"), lastUpdated: new Date().toISOString() 
                     });
