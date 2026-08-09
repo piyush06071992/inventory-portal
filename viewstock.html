@@ -961,16 +961,16 @@
         
         if (forceTable || isTableView) {
             let html = `
-            <div class="excel-table-wrapper" style="padding-bottom:10px; box-shadow:none; border:none;">
+         <div class="excel-table-wrapper" style="padding-bottom:10px; box-shadow:none; border:none;">
                 <table class="excel-table">
                     <thead>
                         <tr>
                             <th width="40">S.No</th>
                             <th>Product Name</th>
                             <th>Barcode / SKU</th>
+                            <th>Batch & Expiry</th>
                             <th>Category</th>
                             <th>Stock</th>
-                            <th>Unit</th>
                             <th>Cost (Landed)</th>
                             <th>Retail (MRP)</th>
                             <th width="50">Actions</th>
@@ -985,14 +985,18 @@
                 let extraCosts = 0; if(item.extraCharges) Object.values(item.extraCharges).forEach(v => extraCosts += parseFloat(v)||0);
                 const landedCp = (parseFloat(item.costPer) || 0) + extraCosts;
 
+                let batchText = item.batchNumber ? `B: ${item.batchNumber}` : '';
+                let expText = item.expiryDate ? `E: ${item.expiryDate}` : '';
+                let batchExpHtml = batchText || expText ? `<div style="font-size:11px; color:#4f46e5; font-weight:800; white-space:nowrap;">${batchText}<br>${expText}</div>` : '-';
+
                 html += `
                     <tr>
                         <td>${sno++}</td>
                         <td style="font-weight:900;">${cleanStr(item.name)}</td>
                         <td style="font-family:monospace;">${item.barcode}</td>
+                        <td>${batchExpHtml}</td>
                         <td style="font-size:11px;">${cleanStr(item.department)} > ${cleanStr(item.category)}</td>
-                        <td style="color:${stockColor}; font-weight:900;">${q}</td>
-                        <td>${item.unit || 'PCS'}</td>
+                        <td style="color:${stockColor}; font-weight:900;">${q} ${item.unit || 'PCS'}</td>
                         <td>₹${landedCp.toFixed(2)}</td>
                         <td style="color:var(--primary);">₹${parseFloat(item.msp||0).toFixed(2)}</td>
                         <td>
@@ -1034,12 +1038,26 @@
                 let itemTotalCp = q * landedCp;
                 let itemTotalMsp = q * unitMsp;
 
-                let tagsHtml = '';
+               let tagsHtml = '';
+                
+                // INJECT BATCH & EXPIRY TAGS
+                if (item.batchNumber) tagsHtml += `<span class="ledger-tag" style="background:#e0e7ff; color:#3730a3; border-color:#c7d2fe;">[🏷️ Batch: ${item.batchNumber}]</span>`;
+                if (item.expiryDate) {
+                    const expDateObj = new Date(item.expiryDate);
+                    const isExpiringSoon = (expDateObj.getTime() - new Date().getTime()) < (30 * 24 * 60 * 60 * 1000); // Less than 30 days
+                    const expColor = isExpiringSoon ? "background:#fef2f2; color:#dc2626; border-color:#fecaca;" : "background:#f0fdf4; color:#166534; border-color:#bbf7d0;";
+                    tagsHtml += `<span class="ledger-tag" style="${expColor}">[⏳ Exp: ${new Date(item.expiryDate).toLocaleDateString('en-IN')}]</span>`;
+                }
+                if (item.entryDate) {
+                    const entryD = new Date(item.entryDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'2-digit'});
+                    tagsHtml += `<span class="ledger-tag" style="background:#f8fafc; color:#64748b; border:1px dashed #cbd5e1;">[📅 Entered: ${entryD}]</span>`;
+                }
+
                 if (item.offer) {
                     let offerTxt = item.offer.type === 'discount' ? (item.offer.pctOff > 0 ? `${item.offer.pctOff}% OFF` : `₹${item.offer.flatOff} OFF`) : `BUY ${item.offer.reqQty} GET ${item.offer.freeQty} FREE`;
                     tagsHtml += `<span class="ledger-tag" style="background:#fdf2f8; color:#db2777; border-color:#fbcfe8;">[🔥 ${offerTxt}]</span>`;
                 }
-                if (item.hasExpiry) tagsHtml += `<span class="ledger-tag ledger-tag-expiry">[⏳ Tracks Expiry]</span>`;
+                if (item.hasExpiry && !item.expiryDate) tagsHtml += `<span class="ledger-tag ledger-tag-expiry">[⏳ Tracks Expiry]</span>`;
                 if (item.isBulk || item.itemType === 'multi_unit') tagsHtml += `<span class="ledger-tag">[📦 1 ${item.bulkUnitName || 'PACK'} = ${item.bulkMultiplier} ${item.unit || 'PCS'}]</span>`;
                 if (item.isCombo || item.itemType === 'combo') tagsHtml += `<span class="ledger-tag" style="background:#fef3c7; color:#b45309; border-color:#fde68a;">[🎁 COMBO]</span>`;
                 if (item.itemType === 'recipe') tagsHtml += `<span class="ledger-tag" style="background:#f3e8ff; color:#6d28d9; border-color:#d8b4fe;">[⚙️ MANUFACTURED]</span>`;
@@ -1172,9 +1190,10 @@
         if (docId) {
             if (deleteContainer) { if (!activeStaffId || assignedBranch === "admin") { deleteContainer.style.display = 'block'; } else { deleteContainer.style.display = 'none'; } }
             const item = rawInventory.find(i => i.docId === docId);
-       if (item) {
+   if (item) {
                 const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
                 setVal('bp-barcode', item.barcode || ""); setVal('bp-name', item.name || ""); setVal('bp-aliases', item.alternateNames ? item.alternateNames.join(', ') : ""); setVal('bp-hsn', item.hsnCode || ""); setVal('bp-gst', item.gstRate || "0"); setVal('bp-cost', item.costPer || "0"); setVal('bp-mrp-print', item.mrpPrint || item.msp || "0");
+                setVal('bp-batch', item.batchNumber || ""); setVal('bp-expiry-date', item.expiryDate || "");
                 const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; }
                 const wholesaleEl = document.getElementById('bp-wholesale'); if (wholesaleEl) { wholesaleEl.value = item.wholesalePrice || "0"; }
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
@@ -1232,9 +1251,9 @@
 
                 setVal('bp-unit', item.unit || "PCS"); updateUnitLabels(item.unit || "PCS");
             }
-    } else {
+} else {
             const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; }; 
-            setVal('bp-name', ""); setVal('bp-aliases', ""); setVal('bp-dept', ""); setVal('bp-cat', ""); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', ""); setVal('bp-wholesale', "");
+            setVal('bp-name', ""); setVal('bp-aliases', ""); setVal('bp-batch', ""); setVal('bp-expiry-date', ""); setVal('bp-dept', ""); setVal('bp-cat', ""); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', ""); setVal('bp-wholesale', "");
             document.getElementById('bp-offer-type').value = 'none';
             document.getElementById('bp-disc-val').value = '';
             document.getElementById('bp-bogo-req').value = '1';
@@ -1310,7 +1329,7 @@ async function saveBlueprint(isSaveAsNew = false) {
         let inputBarcode = document.getElementById('bp-barcode').value.trim(); 
         if(!inputBarcode) inputBarcode = generateStrictNumericScanSku();
 
-        // --- SMART DUPLICATE BARCODE CHECK ---
+       // --- SMART DUPLICATE BARCODE CHECK (WITH BATCH AWARENESS) ---
         const duplicateItem = rawInventory.find(item => 
             item.barcode === inputBarcode && 
             item.docId !== editingBlueprintId && 
@@ -1318,8 +1337,8 @@ async function saveBlueprint(isSaveAsNew = false) {
         );
         
         if (duplicateItem) {
-            const proceed = confirm(`⚠️ WARNING: Duplicate Barcode Detected!\n\nThis barcode is already assigned to: "${duplicateItem.name}".\n\nHaving duplicate barcodes can slow down your billing scanner. Are you absolutely sure you want to save it anyway?`);
-            if (!proceed) return; // Stop saving if they click Cancel
+            const proceed = confirm(`⚠️ WARNING: Duplicate Barcode Detected!\n\nThis barcode is already assigned to: "${duplicateItem.name}".\n\nIf you are adding a NEW BATCH or EXPIRY DATE for the same item, click OK to proceed.\nOtherwise, click Cancel to prevent duplicates.`);
+            if (!proceed) return;
         }
         // -------------------------------------
 
@@ -1327,6 +1346,8 @@ async function saveBlueprint(isSaveAsNew = false) {
         const aliasesRaw = document.getElementById('bp-aliases').value.trim();
         const alternateNames = aliasesRaw ? aliasesRaw.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : [];
         const hsnCode = document.getElementById('bp-hsn').value.trim();
+        const batchNumber = document.getElementById('bp-batch').value.trim().toUpperCase();
+        const expiryDate = document.getElementById('bp-expiry-date').value;
         
         let department = document.getElementById('bp-dept').value; 
         let category = document.getElementById('bp-cat').value; 
@@ -1413,12 +1434,15 @@ async function saveBlueprint(isSaveAsNew = false) {
             };
         }
 
-        const itemData = { 
-            barcode: inputBarcode, name, alternateNames, hsnCode, department, category, gstRate, unit, minStock, msp, wholesalePrice, mrpPrint, 
+     const itemData = { 
+            barcode: inputBarcode, name, alternateNames, batchNumber, expiryDate, hsnCode, department, category, gstRate, unit, minStock, msp, wholesalePrice, mrpPrint, 
             offer: structuredOffer, customParams, extraCharges, hasExpiry, itemType, isBulk, multiUnits: isBulk ? multiUnits : null, 
             isCombo, comboItems: isCombo ? comboItems : null, recipeItems: isRecipe ? recipeItems : null, lastUpdated: new Date().toISOString() 
         };
-
+        
+        if (!editingBlueprintId) {
+            itemData.entryDate = new Date().toISOString(); // Only stamp Entry Date on brand new creations
+        }
         const btn = document.getElementById('btn-save-blueprint'); 
         const originalText = btn.innerText; 
         btn.innerText = "SAVING..."; 
