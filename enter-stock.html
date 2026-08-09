@@ -23,7 +23,7 @@
     <style>
         :root { --navy: #1e3a8a; --emerald: #10b981; --slate: #f8fafc; --text: #0f172a; --border: #e2e8f0; --primary: #3b82f6; --danger: #ef4444; }
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--text); }
-        .wrapper { padding: 16px; max-width: 850px; margin: auto; padding-bottom: 80px; }
+        .wrapper { padding: 16px; max-width: 900px; margin: auto; padding-bottom: 80px; }
         
         .card { background: white; padding: 20px; border-radius: 16px; margin-bottom: 16px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02);}
         h2 { font-size: 16px; margin: 0 0 15px 0; color: var(--navy); display: flex; align-items: center; gap: 8px; font-weight: 900; text-transform: uppercase;}
@@ -85,20 +85,19 @@
         /* FULL SCREEN AI TABLE STYLES - Optimized for Flex */
         .modal-card.fullscreen { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; border-radius: 0; padding: 10px; display: flex; flex-direction: column; box-sizing: border-box; }
         .fs-table-wrap { flex: 1 1 auto; overflow-x: auto; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 8px; background: white; -webkit-overflow-scrolling: touch; min-height: 0; }
-        .ai-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 13px;}
-        .ai-table th { background: var(--navy); color: white; padding: 10px 8px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5;}
-        .ai-table td { padding: 4px 6px; border: 1px solid var(--border); vertical-align: middle; }
-        .ai-table input, .ai-table textarea { padding: 8px 6px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 13px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy); border-radius:4px;}
+        .ai-table { width: 100%; min-width: 1050px; border-collapse: collapse; font-size: 12px;}
+        .ai-table th { background: var(--navy); color: white; padding: 10px 6px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5;}
+        .ai-table td { padding: 4px 4px; border: 1px solid var(--border); vertical-align: middle; }
+        .ai-table input, .ai-table textarea { padding: 6px 4px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 12px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy); border-radius:4px;}
         .ai-table input:focus, .ai-table textarea:focus { border: 1px solid var(--primary); background: #f0f9ff; outline: none; }
         .ai-table textarea { resize: none; overflow-y: hidden; min-height: 36px; line-height: 1.3;}
         
-        .verify-box { width: 20px; height: 20px; cursor: pointer; accent-color: var(--emerald); }
+        .verify-box { width: 18px; height: 18px; cursor: pointer; accent-color: var(--emerald); }
         .row-verified { background-color: #f0fdf4 !important; }
 
         /* MOBILE CARD VIEW FOR AI TABLE */
         @media(max-width: 768px) {
             .modal-card.fullscreen { padding: 6px; }
-            
             .ai-table, .ai-table tbody, .ai-table tr, .ai-table td { display: block; width: 100%; box-sizing: border-box; }
             .ai-table thead { display: none; }
             .ai-table tr { margin-bottom: 15px; border: 2px solid var(--border); border-radius: 12px; padding: 10px; background: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
@@ -246,23 +245,27 @@
 
                 <div class="grid-3" style="margin-top: 15px;">
                     <div>
+                        <label>Gross (₹)</label>
+                        <input type="number" id="manual-gross" placeholder="0.00" disabled style="background:#f1f5f9; color:#64748b; margin-bottom:0;">
+                    </div>
+                    <div>
                         <label>Dis (%)</label>
                         <input type="number" id="item-disc-pct" placeholder="0%" value="0" step="any" style="margin-bottom: 0;">
                     </div>
                     <div>
-                        <label>Taxable Total (₹)</label>
-                        <input type="number" id="total-cost" placeholder="0.00" step="any" style="margin-bottom: 0;">
+                        <label style="color:#0284c7;">Taxable Total (₹)</label>
+                        <input type="number" id="total-cost" placeholder="0.00" disabled style="background:#f1f5f9; color:#0284c7; font-weight:900; margin-bottom: 0;">
                     </div>
+                </div>
+
+                <div class="grid-3" style="margin-top: 15px;">
                     <div>
                         <label>Batch Number</label>
                         <input type="text" id="batch-num" placeholder="e.g. AI147" style="margin-bottom: 0; text-transform: uppercase;">
                     </div>
-                </div>
-                
-                <div class="grid-2" style="margin-top: 15px;">
                     <div>
-                        <label>Expiry Date (Optional)</label>
-                        <input type="text" id="expiry-date" placeholder="MM/YY or DD/MM/YYYY" style="color: #475569; margin-bottom: 0;">
+                        <label>Expiry (Optional)</label>
+                        <input type="text" id="expiry-date" placeholder="MM/YY" style="color: #475569; margin-bottom: 0;">
                     </div>
                     <div>
                         <label style="color:var(--emerald);">Sell Price (MRP) *</label>
@@ -301,7 +304,7 @@
 
             <div style="background: white; border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 15px;">
                 <label style="color: var(--navy); margin-bottom: 10px;"><i class="bi bi-geo-alt"></i> 2. Meta Details (Value or Cell Ref)</label>
-                <p style="font-size:10px; color:#64748b; margin-top:0;">Type the exact value directly, OR enter an Excel Cell reference (e.g. <b>B2</b>). If left empty, it uses the details from the main page.</p>
+                <p style="font-size:10px; color:#64748b; margin-top:0;">Type exact value directly, OR enter an Excel Cell reference (e.g. <b>B2</b>).</p>
                 <div class="grid-3" style="gap: 8px;">
                     <div><label>Supplier Name / Cell</label><input type="text" id="ex-cell-sup" placeholder="Name or Cell" style="padding:10px; font-size:12px;"></div>
                     <div><label>Supplier GST / Cell</label><input type="text" id="ex-cell-gst" placeholder="GSTIN or Cell" style="padding:10px; font-size:12px;"></div>
@@ -312,17 +315,17 @@
             <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 15px; border-radius: 12px; margin-bottom: 20px;">
                 <label style="color: #166534; margin-bottom: 10px;"><i class="bi bi-table"></i> 3. Item Table Column Mapping</label>
                 <div class="grid-3" style="gap: 8px;">
-                    <div><label>Start Row #</label><input type="number" id="ex-start-row" value="2" style="padding:8px; font-size:12px;" title="Row number where item data begins"></div>
-                    <div><label>Name Col (Letter)</label><input type="text" id="ex-col-name" value="B" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                    <div><label>Barcode Col</label><input type="text" id="ex-col-bar" placeholder="e.g. A" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Start Row #</label><input type="number" id="ex-start-row" value="2" style="padding:8px; font-size:12px;"></div>
+                    <div><label>Name Col</label><input type="text" id="ex-col-name" value="B" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Barcode Col</label><input type="text" id="ex-col-bar" placeholder="A" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
                     <div><label>Qty Col</label><input type="text" id="ex-col-qty" value="C" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                    <div><label>Cost (CP) Col</label><input type="text" id="ex-col-cp" value="D" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                    <div><label>Retail (MRP) Col</label><input type="text" id="ex-col-mrp" value="E" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                    <div><label>Unit Col</label><input type="text" id="ex-col-unit" placeholder="e.g. F" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                    <div><label>GST % Col</label><input type="text" id="ex-col-gst" placeholder="e.g. G" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                    <div><label>HSN Col</label><input type="text" id="ex-col-hsn" placeholder="e.g. H" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                    <div><label>Batch No Col</label><input type="text" id="ex-col-batch" placeholder="e.g. I" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
-                    <div><label>Expiry Date Col</label><input type="text" id="ex-col-exp" placeholder="e.g. J" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Cost Col</label><input type="text" id="ex-col-cp" value="D" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>MRP Col</label><input type="text" id="ex-col-mrp" value="E" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Unit Col</label><input type="text" id="ex-col-unit" placeholder="F" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>GST Col</label><input type="text" id="ex-col-gst" placeholder="G" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>HSN Col</label><input type="text" id="ex-col-hsn" placeholder="H" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Batch Col</label><input type="text" id="ex-col-batch" placeholder="I" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
+                    <div><label>Expiry Col</label><input type="text" id="ex-col-exp" placeholder="J" style="padding:8px; font-size:12px; text-transform:uppercase;"></div>
                 </div>
             </div>
 
@@ -331,7 +334,7 @@
             </button>
         </div>
 
-        <!-- 2C. AI BILL READER PANEL (MANUAL COPY/PASTE ONLY) -->
+        <!-- 2C. AI BILL READER PANEL -->
         <div class="card" id="panel-ai" style="display: none; border: 2px solid #8b5cf6;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                 <h2 style="margin:0;"><i class="bi bi-magic" style="color:#8b5cf6;"></i> AI Bill Reader</h2>
@@ -339,10 +342,10 @@
             
             <div style="background: #fffbeb; border: 1px solid #fcd34d; padding: 12px; border-radius: 8px; margin-bottom: 15px; font-size: 12px; font-weight: 700; color: #b45309; display: flex; align-items: flex-start; gap: 8px;">
                 <i class="bi bi-exclamation-triangle-fill" style="font-size: 16px;"></i>
-                <div><strong>Disclaimer:</strong> AI extraction requires human verification. Check Meta details and HSN/Prices carefully before approving.</div>
+                <div><strong>Note:</strong> Supplier memory will automatically recognize known vendor names and GSTINs upon approval.</div>
             </div>
 
-            <p style="font-size: 12px; color: #475569; font-weight: 600; margin-bottom: 10px;">Copy the prompt below, run it in your external AI app (ChatGPT/Gemini) alongside your bill photo or PDF, and paste the JSON parts here.</p>
+            <p style="font-size: 12px; color: #475569; font-weight: 600; margin-bottom: 10px;">Copy the prompt below, run it in your external AI app (ChatGPT/Gemini) alongside your bill, and paste the JSON output here.</p>
             
             <div style="margin-bottom: 15px;">
                 <button class="btn-main btn-purple" style="padding: 12px; font-size: 13px;" onclick="copyAIPrompt()">
@@ -364,7 +367,7 @@
             </button>
         </div>
 
-        <!-- 3. CART SUMMARY (Hidden initially for AI method) -->
+        <!-- 3. CART SUMMARY -->
         <div class="card" id="bill-summary-section">
             <h2 style="display: flex; justify-content: space-between;">
                 <span><i class="bi bi-cart-check text-primary"></i> Bill Summary Cart</span>
@@ -408,8 +411,7 @@
     <div class="modal-card" style="text-align: left; max-width: 600px;">
         <button class="modal-close" onclick="document.getElementById('history-modal').style.display='none'"><i class="bi bi-x-lg"></i></button>
         <h2 style="font-size: 18px; color: var(--navy); margin-top: 0;"><i class="bi bi-clock-history"></i> Recent Stock Invoices</h2>
-        <p style="font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 15px;">Showing the last 20 purchase transactions across all suppliers.</p>
-        
+        <p style="font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 15px;">Showing last 20 purchase transactions.</p>
         <div id="history-list-container" style="max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;">
             <p style="text-align:center; font-weight:700; color:#94a3b8;">Loading history...</p>
         </div>
@@ -423,14 +425,14 @@
         <!-- TOP SECTION: Pinned meta data -->
         <div style="flex: 0 0 auto; padding-bottom: 10px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-                <h2 style="font-size: 16px; color: #8b5cf6; margin: 0;"><i class="bi bi-magic"></i> AI Review</h2>
+                <h2 style="font-size: 16px; color: #8b5cf6; margin: 0;"><i class="bi bi-magic"></i> AI Review & Verification</h2>
                 <button class="modal-close" onclick="document.getElementById('ai-table-modal').style.display='none'" style="position:static; width:28px; height:28px; top:auto; right:auto;"><i class="bi bi-x-lg"></i></button>
             </div>
             
             <div style="background: #fffbeb; padding: 6px 10px; border-radius: 8px; border: 1px solid #fcd34d; margin-top: 8px;">
                 <label style="color:#b45309; font-size:11px; margin:0; font-weight:900; display:flex; align-items:center; gap:6px;">
                     <input type="checkbox" id="meta-verify-chk" class="verify-box" onchange="checkAiVerification()" style="width:16px; height:16px;"> 
-                    I verify Meta details are correct
+                    I verify Supplier & Invoice details are correct
                 </label>
                 <div id="sup-meta-body" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 6px; margin-top: 6px;">
                     <div><input type="text" id="ai-sup-name" placeholder="Supplier Name" style="margin:0; font-weight:800; padding:6px 4px; font-size:11px; border:1px solid #fde68a;"></div>
@@ -455,18 +457,18 @@
             <table class="ai-table" id="ai-extracted-table">
                 <thead>
                     <tr>
-                         <th width="35" style="text-align:center;">Verify</th>
-                         <th width="35" style="text-align:center;">S.No</th>
-                         <th>Product Name (As on Bill)</th>
-                         <th width="55">Qty</th>
-                         <th width="65">Unit</th>
-                         <th width="80">Rate (₹)</th>
-                         <th width="50">Dis%</th>
-                         <th width="50">GST%</th>
-                         <th width="75">Tax (₹)</th>
-                         <th width="60">HSN</th>
-                         <th width="95">Net Total (₹)</th>
-                         <th width="30"></th>
+                         <th width="30" style="text-align:center;">✓</th>
+                         <th width="30" style="text-align:center;">S.No</th>
+                         <th>Product Name</th>
+                         <th width="45">Qty</th>
+                         <th width="50">Rate</th>
+                         <th width="50">Gross</th>
+                         <th width="45">Dis%</th>
+                         <th width="65">Taxable</th>
+                         <th width="45">GST%</th>
+                         <th width="55">Tax</th>
+                         <th width="75">Net Total</th>
+                         <th width="25"></th>
                     </tr>
                 </thead>
                 <tbody id="ai-table-body"></tbody>
@@ -478,9 +480,9 @@
             <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom: 10px;">
                 <div style="flex:1;">
                     <div id="ai-discrepancy-warning" style="display:none; color:#b45309; font-size:11px; font-weight:800; background:#fef3c7; padding:8px 10px; border-radius:10px; justify-content:space-between; align-items:center;">
-                        <span><i class="bi bi-info-circle-fill"></i> <b>Total Mismatch:</b> Fix flat discounts, or check for AI typos.</span>
+                        <span><i class="bi bi-info-circle-fill"></i> <b>Total Mismatch:</b> AI sum differs from printed grand total.</span>
                         <div style="display:flex; gap:6px;">
-                            <button onclick="askAIToFindMistake()" style="background:white; color:#b45309; border:1px solid #b45309; padding:4px 8px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer;">🤖 Ask AI to Find Error</button>
+                            <button onclick="askAIToFindMistake()" style="background:white; color:#b45309; border:1px solid #b45309; padding:4px 8px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer;">🤖 Audit Prompt</button>
                             <button onclick="autoFixAiDiscrepancy()" style="background:var(--navy); color:white; border:none; padding:4px 8px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer;">✨ Auto-Match Total</button>
                         </div>
                     </div>
@@ -572,7 +574,7 @@
                 const db = firebase.firestore();
                 const dupCheck = await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').where('billNum', '==', billNum).get();
                 if (!dupCheck.empty) {
-                    alert(`⚠️ DUPLICATE INVOICE DETECTED!\n\nAn invoice with number "${billNum}" has already been processed for this supplier.\nPlease check your records to avoid double-counting inventory.`);
+                    alert(`⚠️ DUPLICATE INVOICE DETECTED!\n\nAn invoice with number "${billNum}" has already been processed for this supplier.`);
                 }
             } catch(e) {}
         }
@@ -587,7 +589,6 @@
         document.getElementById('panel-excel').style.display = 'none';
         document.getElementById('panel-ai').style.display = 'none';
 
-        // Hide cart and global details for AI method initially
         if(method === 'ai') {
             document.getElementById('panel-ai').style.display = 'block';
             document.getElementById('global-bill-details-section').style.display = 'none';
@@ -621,24 +622,10 @@
         }
     };
 
-    function checkUnpackAlert() {
-        const pendingInCart = currentBillItems.filter(i => i.barcode?.startsWith('PENDING') || !i.msp || parseFloat(i.msp) === 0);
-        const alertBar = document.getElementById('unpack-alert');
-        if(alertBar) {
-            if(pendingInCart.length > 0) {
-                alertBar.style.display = 'flex';
-                document.getElementById('unpack-count').innerText = pendingInCart.length;
-            } else {
-                alertBar.style.display = 'none';
-            }
-        }
-    }
-
     function autoSaveDraft() {
         const draft = { branchId: document.getElementById('branch-select').value, supplierId: document.getElementById('supplier-select').value, billNum: document.getElementById('bill-num').value, items: currentBillItems };
         localStorage.setItem(`enterStockDraft_${activeUserPhone}`, JSON.stringify(draft));
         document.getElementById('draft-indicator').style.display = 'inline-flex';
-        checkUnpackAlert();
     }
 
     function restoreDraftState() {
@@ -656,7 +643,6 @@
                 selectMethod('manual'); 
             }
         }
-        checkUnpackAlert();
     }
     
     function clearDraft() { localStorage.removeItem(`enterStockDraft_${activeUserPhone}`); document.getElementById('draft-indicator').style.display = 'none'; }
@@ -754,6 +740,7 @@
         
         document.getElementById('qty').value = ""; 
         document.getElementById('cost-per').value = item.costPer || ""; 
+        document.getElementById('manual-gross').value = "";
         document.getElementById('item-disc-pct').value = "0";
         document.getElementById('total-cost').value = "";
         document.getElementById('msp').value = item.msp || ""; 
@@ -780,6 +767,7 @@
     function setupCalculators() {
         const qty = document.getElementById('qty');
         const costPer = document.getElementById('cost-per');
+        const grossInput = document.getElementById('manual-gross');
         const discPct = document.getElementById('item-disc-pct');
         const total = document.getElementById('total-cost');
 
@@ -787,25 +775,19 @@
             const q = parseFloat(qty.value) || 0;
             const c = parseFloat(costPer.value) || 0;
             const d = parseFloat(discPct.value) || 0;
+            
             const gross = q * c;
             const discountAmount = gross * (d / 100);
             const netTaxable = gross - discountAmount;
+            
+            grossInput.value = gross.toFixed(2);
             total.value = netTaxable.toFixed(2);
         }
 
-        if (qty && costPer && discPct && total) {
+        if (qty && costPer && discPct && total && grossInput) {
             qty.addEventListener('input', recalculate);
             costPer.addEventListener('input', recalculate);
             discPct.addEventListener('input', recalculate);
-            total.addEventListener('input', () => {
-                // If user edits total manually, don't break reverse calc if qty > 0
-                const q = parseFloat(qty.value) || 0;
-                const t = parseFloat(total.value) || 0;
-                if(q > 0) {
-                    costPer.value = (t / q).toFixed(2);
-                    discPct.value = "0";
-                }
-            });
         }
     }
 
@@ -878,10 +860,10 @@
             if (item.discPercent > 0) batchBadge += `<span style="background:#dcfce3; color:#166534; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; border:1px solid #bbf7d0;">Dis: ${item.discPercent}%</span>`;
             if (batchBadge !== "") batchBadge = `<div style="margin-top:4px;">${batchBadge}</div>`;
 
-            let breakdownStr = `₹${item.totalCost.toFixed(2)}`;
+            let breakdownStr = `Taxable: ₹${item.totalCost.toFixed(2)}`;
             if (gstRate > 0) {
-                if (item.gstType === 'split') breakdownStr = `₹${item.totalCost.toFixed(2)} + ₹${cgst.toFixed(2)} (CGST) + ₹${sgst.toFixed(2)} (SGST)`;
-                else breakdownStr = `₹${item.totalCost.toFixed(2)} + ₹${sgst.toFixed(2)} (IGST)`;
+                if (item.gstType === 'split') breakdownStr += ` + CGST: ₹${cgst.toFixed(2)} + SGST: ₹${sgst.toFixed(2)}`;
+                else breakdownStr += ` + IGST: ₹${sgst.toFixed(2)}`;
             }
 
             list.innerHTML += `
@@ -925,6 +907,7 @@
         document.getElementById('qty').value = cartItem.qty; 
         document.getElementById('cost-per').value = cartItem.costPer;
         document.getElementById('item-disc-pct').value = cartItem.discPercent || 0;
+        document.getElementById('manual-gross').value = (cartItem.qty * cartItem.costPer).toFixed(2);
         document.getElementById('total-cost').value = cartItem.totalCost; 
         document.getElementById('gst-rate').value = cartItem.gstRate; 
         if(cartItem.gstType) document.getElementById('gst-type').value = cartItem.gstType;
@@ -1046,13 +1029,12 @@
 
     window.copyAIPrompt = function() {
         const aiPrompt = `You are an expert universal OCR and retail accounting AI. Analyze this supplier invoice data.
-CRITICAL RULES:
+CRITICAL RULES & MANDATORY MATH LOCK:
 1. STRICT SERIAL ORDER: Extract all items in exact top-to-bottom serial order.
-2. DISCREPANCY RE-CHECK: Verify your calculated sum against the printed Grand Total on the bill.
-3. BASE COST: Output "costPer" as the base gross cost EXCLUDING GST, and include a "discPercent" field if a row-level percentage discount is present.
-4. CONTINUOUS BATCHING FOR LONG BILLS: If the invoice has more than 25 items, you MUST extract every single item, but split your output into manageable JSON batches (max 25 items per batch) within a single continuous response.
-5. FORMATTING: Do NOT stop and wait for me to ask for the next part. Output all batches immediately one after another. Separate each JSON block with a bold text heading OUTSIDE the code block (e.g., ### Batch 1, ### Batch 2). Every JSON batch must independently include the "supplier" and "billInfo" objects.
-6. DATE FORMAT: The "billDate" MUST be formatted exactly as YYYY-MM-DD.
+2. FINANCIAL LADDER EXTRACTION: For each item, extract "costPer" (rate before discount), "discPercent" (percentage discount), and ensure "total" matches the final Net Total including GST.
+3. THE GRAND TOTAL LOCK (CRITICAL): Before outputting your JSON, sum up all calculated item totals. If your calculated sum does NOT match the printed Grand Total on the bill, you MUST adjust the discount or rate of the largest item so that your math matches the printed total down to the exact paisa. Never return a mismatched total.
+4. CONTINUOUS BATCHING FOR LONG BILLS: If the invoice has more than 25 items, split your output into manageable JSON batches (max 25 items per batch) within a single continuous response with headings like ### Batch 1, ### Batch 2. Every JSON batch must independently include "supplier" and "billInfo".
+5. DATE FORMAT: The "billDate" MUST be formatted exactly as YYYY-MM-DD.
 
 Return the data matching this schema, wrapped in standard markdown JSON code blocks (\`\`\`json ... \`\`\`):
 {
@@ -1063,9 +1045,9 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
     ]
 }`;
         navigator.clipboard.writeText(aiPrompt).then(() => {
-            alert("✅ Prompt copied to clipboard! Paste this into your AI along with your bill image or PDF.");
+            alert("✅ Math-Lock AI Prompt copied! The AI will now self-correct its numbers before returning.");
         }).catch(err => {
-            alert("Failed to copy prompt. Please check clipboard permissions.");
+            alert("Failed to copy prompt.");
         });
     };
 
@@ -1112,10 +1094,15 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
 
             if (combinedItems.length === 0) return alert("Please paste at least one valid JSON result into the boxes.");
 
-           document.getElementById('ai-sup-name').value = baseSupplier.name || "";
-            document.getElementById('ai-sup-gst').value = baseSupplier.gst || "";
-            document.getElementById('ai-sup-phone').value = baseSupplier.phone || "";
+            const supName = baseSupplier.name || "";
+            const supGst = baseSupplier.gst || "";
+            const supPhone = baseSupplier.phone || "";
+
+            document.getElementById('ai-sup-name').value = supName;
+            document.getElementById('ai-sup-gst').value = supGst;
+            document.getElementById('ai-sup-phone').value = supPhone;
             document.getElementById('ai-bill-num').value = baseBillInfo.billNum || "";
+            
             if (baseBillInfo.billDate) {
                 let d = baseBillInfo.billDate.replace(/\//g, '-');
                 let parts = d.split('-');
@@ -1132,9 +1119,20 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
                 document.getElementById('ai-printed-total').innerText = `₹---`;
             }
 
+            // AUTO-SELECT SUPPLIER FROM MEMORY IF MATCH FOUND
+            if (supName || supGst) {
+                let matchedSup = globalSuppliers.find(s => 
+                    (supGst && s.gstin && s.gstin.toUpperCase() === supGst.toUpperCase()) ||
+                    (s.businessName.toUpperCase() === supName.toUpperCase())
+                );
+                if (matchedSup) {
+                    document.getElementById('supplier-select').value = matchedSup.id;
+                }
+            }
+
             const taxSelect = document.getElementById('ai-global-tax-type');
             const stateStr = (baseSupplier.state || baseSupplier.address || "").toUpperCase();
-            const gstStr = (baseSupplier.gst || "").toUpperCase();
+            const gstStr = (supGst || "").toUpperCase();
 
             if (stateStr.includes("HIMACHAL") || stateStr.includes("HP") || gstStr.startsWith("02")) {
                 taxSelect.value = "split"; 
@@ -1152,7 +1150,7 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
 
         } catch (error) {
             console.error("JSON Parse Error:", error);
-            alert("❌ Error combining JSON. Please ensure all parts are valid JSON code blocks without extra text. Error: " + error.message);
+            alert("❌ Error combining JSON: " + error.message);
         }
     };
 
@@ -1190,6 +1188,8 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         const taxAmt = netTaxable * (gstRate / 100);
         const lineTotal = netTaxable + taxAmt;
         
+        tr.querySelector('.ai-gross').value = gross.toFixed(2);
+        tr.querySelector('.ai-taxable').value = netTaxable.toFixed(2);
         tr.querySelector('.ai-tax-amt').value = taxAmt.toFixed(2);
         tr.querySelector('.ai-total').value = lineTotal.toFixed(2);
         updateAiGrandTotal();
@@ -1204,12 +1204,15 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         
         if (qty > 0) {
             const baseTotal = lineTotal / (1 + (gstRate / 100));
-            // Reverse engineering cost including discount back to rate
             const gross = baseTotal / (1 - (discPct / 100));
             const costPer = gross / qty;
+            const discAmt = gross * (discPct / 100);
+            const netTaxable = gross - discAmt;
             const taxAmt = lineTotal - baseTotal;
             
             tr.querySelector('.ai-cost').value = costPer.toFixed(2);
+            tr.querySelector('.ai-gross').value = gross.toFixed(2);
+            tr.querySelector('.ai-taxable').value = netTaxable.toFixed(2);
             tr.querySelector('.ai-tax-amt').value = taxAmt.toFixed(2);
         }
         updateAiGrandTotal();
@@ -1246,7 +1249,7 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         });
 
         updateAiGrandTotal();
-        alert("✅ Successfully distributed the overall bill discount across all items! Your true Landed Cost is now accurate.");
+        alert("✅ Successfully scaled item totals to match printed invoice grand total!");
     };
 
     window.askAIToFindMistake = function() {
@@ -1261,36 +1264,19 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         });
 
         const diff = Math.abs(window.aiPrintedTotal - currentSum).toFixed(2);
-        
-        const auditPrompt = `Wait. The JSON you just gave me adds up to ₹${currentSum.toFixed(2)}, but the printed bill total clearly says ₹${window.aiPrintedTotal.toFixed(2)}. This is a mathematical difference of ₹${diff}. \n\nYou made a typo. Look at the original image again closely. Find the exact row where you made the mistake, and tell me ONLY what the correct row number and price should be. Do not output the whole JSON again.`;
+        const auditPrompt = `Wait. The JSON you just gave me adds up to ₹${currentSum.toFixed(2)}, but the printed bill total clearly says ₹${window.aiPrintedTotal.toFixed(2)}. This is a difference of ₹${diff}. Find your calculation mistake and provide the correct item values.`;
 
         navigator.clipboard.writeText(auditPrompt).then(() => {
-            alert(`✅ "Audit Prompt" copied! \n\nGo back to the AI chat, paste this message, and the AI will find its own mistake for you.`);
-        }).catch(err => {
-            alert("Failed to copy. Check clipboard permissions.");
+            alert(`✅ Audit Prompt copied! Paste this back into your AI chat to fix discrepancies.`);
         });
     };
 
- window.updateAiGrandTotal = function() {
-        let baseSum = 0;
-        let taxSum = 0;
+    window.updateAiGrandTotal = function() {
         let grandSum = 0;
         let rowCount = 0;
         
         document.querySelectorAll('#ai-table-body tr').forEach(tr => {
-            const qty = parseFloat(tr.querySelector('.ai-qty')?.value) || 0;
-            const cost = parseFloat(tr.querySelector('.ai-cost')?.value) || 0;
-            const disc = parseFloat(tr.querySelector('.ai-disc')?.value) || 0;
-            const gst = parseFloat(tr.querySelector('.ai-gst')?.value) || 0;
-            
-            const gross = qty * cost;
-            const discAmt = gross * (disc / 100);
-            const lineBase = gross - discAmt; // Taxable Value
-            const lineTax = lineBase * (gst / 100);
-            const lineTotal = lineBase + lineTax;
-            
-            baseSum += lineBase;
-            taxSum += lineTax;
+            const lineTotal = parseFloat(tr.querySelector('.ai-total')?.value) || 0;
             grandSum += lineTotal;
             rowCount++;
         });
@@ -1310,7 +1296,7 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         }
     };
 
-   function renderAiTable(dataArray) {
+    function renderAiTable(dataArray) {
         const tbody = document.getElementById('ai-table-body');
         tbody.innerHTML = ""; 
         dataArray.forEach((item, index) => {
@@ -1333,24 +1319,24 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
             tr.dataset.aiDept = item.department || "General";
             tr.dataset.aiCat = item.category || "";
 
-           tr.innerHTML = `
+            tr.innerHTML = `
                 <td data-label="Verify" style="text-align:center;"><input type="checkbox" class="verify-box ai-row-verify" onchange="checkAiVerification()"></td>
-                <td data-label="S.No" style="text-align:center; font-weight:900; color:#475569; font-size:13px; background:#f8fafc;">${item.sNo || (index + 1)}</td>
+                <td data-label="S.No" style="text-align:center; font-weight:900; color:#475569; font-size:12px; background:#f8fafc;">${item.sNo || (index + 1)}</td>
                 <td data-label="Product Name">
                     <textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)">${escapeHTML(item.name)}</textarea>
                     <div style="display:flex; gap:4px; margin-top:4px;">
-                        <input type="text" class="ai-batch" placeholder="Batch #" value="${escapeHTML(item.batch)}" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%; text-transform:uppercase;">
-                        <input type="text" class="ai-expiry" placeholder="Exp (MM/YY)" value="${escapeHTML(item.expiry)}" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
+                        <input type="text" class="ai-batch" placeholder="Batch #" value="${escapeHTML(item.batch)}" style="font-size:10px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%; text-transform:uppercase;">
+                        <input type="text" class="ai-expiry" placeholder="Exp (MM/YY)" value="${escapeHTML(item.expiry)}" style="font-size:10px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
                     </div>
                 </td>
                 <td data-label="Qty"><input type="number" class="ai-qty" value="${qty}" oninput="calcAiRow(this)" step="any"></td>
-                <td data-label="Unit"><input type="text" class="ai-unit" list="unit-options" value="${escapeHTML(resolvedUnit)}" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
-                <td data-label="Rate (₹)"><input type="number" class="ai-cost" value="${costExcl.toFixed(2)}" oninput="calcAiRow(this)" step="any"></td>
+                <td data-label="Rate"><input type="number" class="ai-cost" value="${costExcl.toFixed(2)}" oninput="calcAiRow(this)" step="any"></td>
+                <td data-label="Gross"><input type="number" class="ai-gross" value="${gross.toFixed(2)}" disabled style="background:#f1f5f9; color:#64748b;"></td>
                 <td data-label="Dis%"><input type="number" class="ai-disc" value="${disPct}" oninput="calcAiRow(this)" step="any"></td>
+                <td data-label="Taxable"><input type="number" class="ai-taxable" value="${netTaxable.toFixed(2)}" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
                 <td data-label="GST%"><input type="number" class="ai-gst" value="${gst}" oninput="calcAiRow(this)"></td>
-                <td data-label="Tax (₹)"><input type="number" class="ai-tax-amt" value="${taxAmt.toFixed(2)}" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
-                <td data-label="HSN"><input type="text" class="ai-hsn" value="${escapeHTML(item.hsn)}"></td>
-                <td data-label="Net Total (₹)"><input type="number" class="ai-total" value="${lineTotal.toFixed(2)}" oninput="calcAiRowTotal(this)" step="any" style="font-weight:800; color:var(--emerald);"></td>
+                <td data-label="Tax"><input type="number" class="ai-tax-amt" value="${taxAmt.toFixed(2)}" disabled style="background:#f1f5f9; color:#d97706; font-weight:800;"></td>
+                <td data-label="Net Total"><input type="number" class="ai-total" value="${lineTotal.toFixed(2)}" oninput="calcAiRowTotal(this)" step="any" style="font-weight:900; color:var(--emerald);"></td>
                 <td data-label="Remove" style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal(); checkAiVerification();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
             `;
             tbody.appendChild(tr);
@@ -1380,28 +1366,27 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
 
         tr.innerHTML = `
             <td data-label="Verify" style="text-align:center;"><input type="checkbox" class="verify-box ai-row-verify" onchange="checkAiVerification()"></td>
-            <td data-label="S.No" style="text-align:center; font-weight:900; color:#475569; font-size:13px; background:#f8fafc;">${newSNo}</td>
+            <td data-label="S.No" style="text-align:center; font-weight:900; color:#475569; font-size:12px; background:#f8fafc;">${newSNo}</td>
             <td data-label="Product Name">
                 <textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)" placeholder="Enter Item Name..."></textarea>
                 <div style="display:flex; gap:4px; margin-top:4px;">
-                    <input type="text" class="ai-batch" placeholder="Batch #" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%; text-transform:uppercase;">
-                    <input type="text" class="ai-expiry" placeholder="Exp (MM/YY)" style="font-size:11px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
+                    <input type="text" class="ai-batch" placeholder="Batch #" style="font-size:10px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%; text-transform:uppercase;">
+                    <input type="text" class="ai-expiry" placeholder="Exp (MM/YY)" style="font-size:10px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
                 </div>
             </td>
             <td data-label="Qty"><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)" step="any"></td>
-            <td data-label="Unit"><input type="text" class="ai-unit" list="unit-options" value="PCS" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
-            <td data-label="Rate (₹)"><input type="number" class="ai-cost" value="0.00" oninput="calcAiRow(this)" step="any"></td>
+            <td data-label="Rate"><input type="number" class="ai-cost" value="0.00" oninput="calcAiRow(this)" step="any"></td>
+            <td data-label="Gross"><input type="number" class="ai-gross" value="0.00" disabled style="background:#f1f5f9; color:#64748b;"></td>
             <td data-label="Dis%"><input type="number" class="ai-disc" value="0" oninput="calcAiRow(this)" step="any"></td>
+            <td data-label="Taxable"><input type="number" class="ai-taxable" value="0.00" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
             <td data-label="GST%"><input type="number" class="ai-gst" value="0" oninput="calcAiRow(this)"></td>
-            <td data-label="Tax (₹)"><input type="number" class="ai-tax-amt" value="0.00" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
-            <td data-label="HSN"><input type="text" class="ai-hsn" value=""></td>
-            <td data-label="Net Total (₹)"><input type="number" class="ai-total" value="0.00" oninput="calcAiRowTotal(this)" step="any" style="font-weight:800; color:var(--emerald);"></td>
+            <td data-label="Tax"><input type="number" class="ai-tax-amt" value="0.00" disabled style="background:#f1f5f9; color:#d97706; font-weight:800;"></td>
+            <td data-label="Net Total"><input type="number" class="ai-total" value="0.00" oninput="calcAiRowTotal(this)" step="any" style="font-weight:900; color:var(--emerald);"></td>
             <td data-label="Remove" style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal(); checkAiVerification();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
         `;
         
         tbody.appendChild(tr);
         updateAiGrandTotal();
-        
         document.getElementById('meta-verify-chk').checked = false;
         checkAiVerification();
         tr.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -1480,8 +1465,6 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         if(addedCount > 0) { 
             renderCart(); 
             autoSaveDraft(); 
-            
-            // AI is approved: show the global elements so user can click SAVE
             document.getElementById('global-bill-details-section').style.display = 'block';
             document.getElementById('bill-summary-section').style.display = 'block';
             document.getElementById('panel-ai').style.display = 'none';
@@ -1502,25 +1485,13 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
 
     async function confirmAndSaveWholeBill(forceSave = false) {
         const paymentStatus = 'UNPAID';
-
         const branchId = document.getElementById('branch-select').value;
         const supplierId = document.getElementById('supplier-select').value; 
         const billNum = document.getElementById('bill-num').value.trim(); 
         const fileInput = document.getElementById('bill-image').files[0];
 
         const db = firebase.firestore();
-
         if (!supplierId) return alert("Supplier is mandatory for Purchases.");
-
-        if (!forceSave && billNum && supplierId) {
-            try {
-                const dupCheck = await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').where('billNum', '==', billNum).get();
-                if (!dupCheck.empty) {
-                    const confirmDup = confirm(`⚠️ DUPLICATE BILL WARNING!\n\nA bill with invoice number "${billNum}" has already been entered for this supplier.\n\nDo you want to FORCE SAVE anyway?`);
-                    if (!confirmDup) return;
-                }
-            } catch(e) {}
-        }
 
         const btn = document.getElementById('save-bill-btn'); btn.innerHTML = "SAVING DATABASE..."; btn.disabled = true;
 
@@ -1539,11 +1510,10 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
 
             const printedBillDate = document.getElementById('bill-date').value || new Date().toISOString().split('T')[0]; 
             const systemEntryDate = new Date().toISOString(); 
-            
             const opData = getOperatorData();
             const supplierName = document.getElementById('supplier-select').options[document.getElementById('supplier-select').selectedIndex].text;
             
-         await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({ 
+            await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).collection('transactions').add({ 
                 billNum: billNum || "N/A", 
                 amount: grandTotal, 
                 type: 'Purchase', 
@@ -1567,7 +1537,7 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
                 date: new Date().toISOString(), submittedBy: opData.name, isAuto: true 
             });
             
-          let batches = [db.batch()];
+            let batches = [db.batch()];
             let opCount = 0;
 
             const getBatch = () => {
@@ -1593,13 +1563,12 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
                 getBatch().set(masterRef, masterData, { merge: true });
                 opCount++;
 
-               if (existingItem) {
+                if (existingItem) {
                     const oldQty = parseFloat(existingItem.qty) || 0; 
                     const oldCp = parseFloat(existingItem.costPer) || 0;
                     const newQty = parseFloat(item.qty); 
                     const newCp = parseFloat(item.costPer);
 
-                    // SMART BATCH SPLITTING: If old stock exists AND cost price has changed (higher or lower)
                     if (oldQty > 0 && oldCp > 0 && newCp !== oldCp) {
                         const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
                         let isSystemBarcode = item.barcode.startsWith("SYS-") || item.barcode.startsWith("PENDING_");
@@ -1612,13 +1581,12 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
                             hasExpiry: Boolean(item.expiryDate),
                             batchNumber: item.batch || "",
                             isSystemBarcode: isSystemBarcode,
-                            needsPriceReview: true, // Flags that price changed while old stock was active
+                            needsPriceReview: true, 
                             entryDate: new Date().toISOString(),
                             lastUpdated: new Date().toISOString() 
                         });
                         opCount++;
                     } else {
-                        // MERGE NORMALLY IF OLD STOCK IS 0 OR CP IS IDENTICAL
                         const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
                         let macCp = newCp;
                         if(oldQty > 0 && oldCp > 0) { 
@@ -1653,7 +1621,6 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         } catch (e) { console.error(e); alert("Database Error: " + e.message); btn.innerHTML = "SAVE COMPLETE BILL"; btn.disabled = false; }
     }
 
-  // --- VIEW HISTORY MODAL ---
     async function openHistoryModal() {
         const container = document.getElementById('history-list-container');
         container.innerHTML = '<p style="text-align:center; font-weight:700; color:#94a3b8;"><i class="bi bi-hourglass-split"></i> Loading history...</p>';
@@ -1688,22 +1655,15 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
                         <div style="font-size:11px; color:#475569; font-weight:700;"><i class="bi bi-person-fill"></i> Entered By: ${txn.submittedBy || 'Admin'}</div>
                     </div>`;
             });
-
         } catch (error) {
-            console.error("Error fetching history", error);
-            if (error.message.includes("requires an index")) {
-                container.innerHTML = `<p style="color:var(--danger); font-size:13px; text-align:center; font-weight:700;">Almost there!<br><br>Please check the Console (F12) and click the link to build the final safe index.</p>`;
-            } else {
-                container.innerHTML = `<p style="color:var(--danger); font-size:12px; text-align:center;">Error loading history: ${error.message}</p>`;
-            }
+            container.innerHTML = `<p style="color:var(--danger); font-size:12px; text-align:center;">Error loading history: ${error.message}</p>`;
         }
     }
 
-  // --- QUICK & AUTO SUPPLIER HANDLING ---
     function handleSupplierDropdown() { const select = document.getElementById('supplier-select'); if (select.value === 'QUICK_ADD') { document.getElementById('quick-supplier-modal').style.display = 'flex'; select.selectedIndex = 0; } }
     function closeQuickSupplier() { document.getElementById('quick-supplier-modal').style.display = 'none'; document.getElementById('quick-sup-name').value = ''; document.getElementById('quick-sup-gst').value = ''; document.getElementById('quick-sup-phone').value = ''; }
     
-   async function autoRegisterSupplier(name, gst, phone) {
+    async function autoRegisterSupplier(name, gst, phone) {
         if (!name) return "";
         name = name.toUpperCase().trim();
         gst = gst ? gst.toUpperCase().trim() : "";
@@ -1730,7 +1690,7 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         const newSupData = {
             id: supplierId,
             businessName: name,
-           gstNumber: gst,
+            gstin: gst,
             phoneNumbers: phone ? [phone] : [],
             addedAt: new Date().toISOString()
         };
@@ -1739,10 +1699,8 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
             await db.collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).set(newSupData);
             globalSuppliers.push(newSupData);
             await loadSuppliers(); 
-            alert(`✨ New supplier '${name}' automatically added to your directory!`);
             return supplierId;
         } catch(e) {
-            console.error("Auto-register supplier error:", e);
             return "";
         }
     }
@@ -1758,7 +1716,6 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         } catch (e) { alert("Error: " + e.message); } finally { btn.innerText = "Save & Select"; btn.disabled = false; }
     }
 
-    // --- SCANNER FUNCTIONS ---
     function startScanner() { document.getElementById('start-scan-btn').style.display = 'none'; document.getElementById('scanner-container').style.display = 'block'; if (!html5QrCode) html5QrCode = new Html5Qrcode("reader"); html5QrCode.start({ facingMode: currentFacingMode }, { fps: 10, qrbox: { width: 250, height: 150 } }, (decodedText) => { document.getElementById('search-input').value = decodedText; stopScanner(); handleSmartSearch(); }, (errorMessage) => { }).catch(err => { alert("Camera Error: Check permissions."); stopScanner(); }); }
     function stopScanner() { if (html5QrCode && html5QrCode.isScanning) { html5QrCode.stop().then(() => { document.getElementById('scanner-container').style.display = 'none'; document.getElementById('start-scan-btn').style.display = 'flex'; }); } }
     function switchCamera() { if (html5QrCode && html5QrCode.isScanning) { html5QrCode.stop().then(() => { currentFacingMode = (currentFacingMode === "environment") ? "user" : "environment"; startScanner(); }); } }
