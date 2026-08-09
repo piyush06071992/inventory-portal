@@ -147,16 +147,31 @@
 <div id="loading-overlay"><i class="bi bi-arrow-repeat bi-spin" style="font-size: 40px; margin-bottom: 15px;"></i> Loading Register...</div>
 
 <div class="pos-header">
-    <h1><span id="top-shop-name">Store</span> <span style="font-size:12px; color:var(--text-light); font-weight:600;" id="active-branch-name"></span></h1>
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <button onclick="toggleMenu()" style="background: transparent; border: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--primary); width: 36px !important; min-width: 36px; height: 36px; flex-shrink: 0; outline: none;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" class="bi bi-list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></svg>
+        </button>
+        <h1><span id="top-shop-name">Store</span> <span style="font-size:12px; color:var(--text-light); font-weight:600;" id="active-branch-name"></span></h1>
+    </div>
     <div class="header-actions">
-        <button class="btn-nav" onclick="openOrderLinkModal()" style="background:#fef3c7; color:#d97706; border-color:#fde68a;"><i class="bi bi-link-45deg"></i> Order Link</button>
-        <button class="btn-nav" onclick="showIncomingOrders()" style="background:#ede9fe; color:#7e22ce; border-color:#d8b4fe;"><i class="bi bi-inbox-fill"></i> Incoming <span id="incoming-badge-count" style="background:#7e22ce; color:white; padding:1px 6px; border-radius:10px; font-size:10px; display:none;">0</span></button>
-        <button class="btn-nav" onclick="clearEntireCart()" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5;"><i class="bi bi-trash3-fill"></i> Cancel Bill</button>
-        <button class="btn-nav btn-hold" onclick="holdCart()"><i class="bi bi-pause-circle-fill"></i> Hold</button>
-        <button class="btn-nav" onclick="showDrafts()"><i class="bi bi-list-ul"></i> Drafts</button>
-        <button class="btn-nav" onclick="showRecentSales()" style="background:#e0f2fe; color:#0284c7; border-color:#bae6fd;"><i class="bi bi-clock-history"></i> Sales & Returns</button>
         <a href="javascript:history.back()" class="btn-nav"><i class="bi bi-x-lg"></i> Exit</a>
     </div>
+</div>
+
+<!-- SIDEBAR MENU -->
+<div id="control-panel-overlay" onclick="toggleMenu()"></div>
+<div id="control-panel">
+    <h2 style="margin-top:0; font-weight:900; color:var(--navy); display: flex; justify-content: space-between; align-items: center; padding-bottom:10px; border-bottom:1px solid var(--border);">Menu <button onclick="toggleMenu()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-light);"><i class="bi bi-x-lg"></i></button></h2>
+    
+    <button class="btn-side" onclick="toggleMenu(); openOrderLinkModal()" style="background:#fef3c7; color:#d97706; border-color:#fde68a;"><i class="bi bi-link-45deg"></i> Order Link</button>
+    <button class="btn-side" onclick="toggleMenu(); showIncomingOrders()" style="background:#ede9fe; color:#7e22ce; border-color:#d8b4fe;"><i class="bi bi-inbox-fill"></i> Incoming <span id="incoming-badge-count" style="background:#7e22ce; color:white; padding:1px 6px; border-radius:10px; font-size:10px; display:none; margin-left:4px;">0</span></button>
+    
+    <button class="btn-side" onclick="toggleMenu(); showRecentSales()" style="background:#e0f2fe; color:#0284c7; border-color:#bae6fd;"><i class="bi bi-clock-history"></i> Sales & Returns</button>
+    
+    <button class="btn-side" onclick="toggleMenu(); holdCart()" style="background:var(--warning); color:white; border:none; margin-top:15px;"><i class="bi bi-pause-circle-fill"></i> Hold Bill</button>
+    <button class="btn-side" onclick="toggleMenu(); showDrafts()"><i class="bi bi-list-ul"></i> Held Drafts</button>
+    
+    <button class="btn-side" onclick="toggleMenu(); clearEntireCart()" style="background:#fee2e2; color:#dc2626; border-color:#fca5a5; margin-top:15px;"><i class="bi bi-trash3-fill"></i> Cancel Current Bill</button>
 </div>
 
 <div class="pos-layout">
@@ -646,7 +661,17 @@
     
     let cartDiscount = { type: 'none', val: 0 }; 
     let cartCharge = { name: '', val: 0 };
-    let activeGlobalDeal = null;
+let activeGlobalDeal = null;
+
+    window.toggleMenu = function() {
+        const panel = document.getElementById('control-panel');
+        const overlay = document.getElementById('control-panel-overlay');
+        if (panel.classList.contains('open')) {
+            panel.classList.remove('open'); overlay.style.display = 'none';
+        } else {
+            panel.classList.add('open'); overlay.style.display = 'block';
+        }
+    };
 
     function saveCartState() {
         const state = { cart: cart, customer: selectedCustomer, discount: cartDiscount, charge: cartCharge };
