@@ -1565,7 +1565,7 @@ async function saveBlueprint(isSaveAsNew = false) {
         printWindow.document.close();
     };
 
-    // --- ATTRACTIVE BARCODE PRINT MODAL ROUTER ---
+   // --- ATTRACTIVE BARCODE PRINT MODAL ROUTER ---
     window.promptBarcodePrint = function(docId) {
         const item = rawInventory.find(i => i.docId === docId);
         if(!item) return;
@@ -1580,6 +1580,24 @@ async function saveBlueprint(isSaveAsNew = false) {
 
     window.setPrintCopies = function(num) {
         document.getElementById('print-copies-input').value = num;
+    };
+
+    window.selectPrinterFormat = function(format) {
+        document.getElementById('selected-print-format').value = format;
+        const thermalCard = document.getElementById('fmt-card-thermal');
+        const a4Card = document.getElementById('fmt-card-a4');
+        
+        if (format === 'T') {
+            thermalCard.style.borderColor = 'var(--primary)';
+            thermalCard.style.background = '#f0fdf4';
+            a4Card.style.borderColor = 'var(--border)';
+            a4Card.style.background = 'white';
+        } else {
+            a4Card.style.borderColor = 'var(--primary)';
+            a4Card.style.background = '#f0f9ff';
+            thermalCard.style.borderColor = 'var(--border)';
+            thermalCard.style.background = 'white';
+        }
     };
 
 // --- CATALOG PRINTING LOGIC ---
