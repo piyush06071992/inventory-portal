@@ -79,9 +79,16 @@
         .btn-upi { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
         .btn-udhaar { background: linear-gradient(135deg, #f59e0b, #d97706); }
 
-        /* ACCORDION RULES: HIDDEN ON PC, ACTIVE ON MOBILE */
+       /* ACCORDION RULES: HIDDEN ON PC, ACTIVE ON MOBILE */
         .btn-summary-accordion { display: none; }
         .summary-details-box { display: block; }
+
+        /* MOBILE TAX DRAWER RULES */
+        .tax-drawer-content { display: block; }
+        @media (max-width: 800px) {
+            .tax-drawer-content { display: none; }
+            .tax-drawer-content.open { display: block; margin-top: 6px; }
+        }
 
         /* --- MOBILE RESPONSIVENESS (PORTRAIT STACKED + BIG TOUCH TARGETS) --- */
         @media (max-width: 800px) { 
@@ -1470,23 +1477,31 @@ let activeGlobalDeal = null;
                     taxSplitLabel = `CGST ${halfRate}% (₹${halfKey = halfGst}) + SGST ${halfRate}% (₹${halfGst})`;
                 }
             }
+let taxBreakdownBadge = `<div style="font-size:11px; color:#334155; font-weight:800; margin-top:4px; background:#f1f5f9; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; display:inline-block;">
+               <span>₹${preTaxBase.toFixed(2)}</span> <span style="color:#94a3b8;">+</span> <span style="color:#059669;">₹${itemGst.toFixed(2)} (${taxSplitLabel})</span> <span style="color:#94a3b8;">=</span> <strong style="color:var(--navy);">₹${finalPrice.toFixed(2)}</strong>
+           </div>`;
 
-           let taxBreakdownBadge = `<div style="font-size:11px; color:#334155; font-weight:800; margin-top:4px; background:#f1f5f9; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; display:inline-block;">
-                <span>₹${preTaxBase.toFixed(2)}</span> <span style="color:#94a3b8;">+</span> <span style="color:#059669;">₹${itemGst.toFixed(2)} (${taxSplitLabel})</span> <span style="color:#94a3b8;">=</span> <strong style="color:var(--navy);">₹${finalPrice.toFixed(2)}</strong>
-            </div>`;
+           let taxToggleBtn = `<div style="margin-top:4px;">
+               <button onclick="toggleItemTaxDrawer(${index})" style="background:none; border:none; color:var(--primary); font-size:11px; font-weight:800; cursor:pointer; padding:0; display:inline-flex; align-items:center; gap:4px;">
+                   <i class="bi bi-info-circle"></i> Tax Breakdown <i class="bi bi-chevron-down" id="tax-icon-${index}"></i>
+               </button>
+               <div class="tax-drawer-content" id="tax-drawer-${index}">
+                   ${taxBreakdownBadge}
+               </div>
+           </div>`;
 
-            container.innerHTML += `
-                <div class="cart-item">
-                    <div class="cart-item-header">
-                        <div style="flex: 1; padding-right: 10px;">
-                            <p class="cart-item-name"><span style="color:var(--text-light); margin-right:4px;">${index + 1}.</span>${cleanName}</p>
-                            ${paramSubtitle}
-                            ${offerDescText ? `<span style="font-size:11px; color:var(--emerald); font-weight:800; display:block; margin-top:3px; background:#ecfdf5; padding:3px 8px; border-radius:6px; border:1px solid #a7f3d0; width:fit-content;">${offerDescText}</span>` : ''}
-                            <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
-                                ${unitToggleBtn}
-                                ${taxBreakdownBadge}
-                            </div>
-                        </div>
+           container.innerHTML += `
+               <div class="cart-item">
+                   <div class="cart-item-header">
+                       <div style="flex: 1; padding-right: 10px;">
+                           <p class="cart-item-name"><span style="color:var(--text-light); margin-right:4px;">${index + 1}.</span>${cleanName}</p>
+                           ${paramSubtitle}
+                           ${offerDescText ? `<span style="font-size:11px; color:var(--emerald); font-weight:800; display:block; margin-top:3px; background:#ecfdf5; padding:3px 8px; border-radius:6px; border:1px solid #a7f3d0; width:fit-content;">${offerDescText}</span>` : ''}
+                           <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+                               ${unitToggleBtn}
+                               ${taxToggleBtn}
+                           </div>
+                       </div>
                         <span class="cart-item-price">₹${finalPrice.toFixed(2)}</span>
                     </div>
                     <div class="cart-qty-row">
@@ -2935,7 +2950,7 @@ let cloudDrafts = [];
         addToCart(docId);
     };
 
-    // Keyboard Listener for Batch Modal Selection
+// Keyboard Listener for Batch Modal Selection
     document.addEventListener('keydown', function(e) {
         if (isBatchModalOpen) {
             const num = parseInt(e.key);
@@ -2949,6 +2964,20 @@ let cloudDrafts = [];
             }
         }
     });
+
+    window.toggleItemTaxDrawer = function(index) {
+        const drawer = document.getElementById(`tax-drawer-${index}`);
+        const icon = document.getElementById(`tax-icon-${index}`);
+        if (!drawer) return;
+        
+        if (drawer.classList.contains('open')) {
+            drawer.classList.remove('open');
+            if (icon) icon.className = 'bi bi-chevron-down';
+        } else {
+            drawer.classList.add('open');
+            if (icon) icon.className = 'bi bi-chevron-up';
+        }
+    };
 
 </script>
 </body>
