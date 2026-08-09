@@ -414,10 +414,11 @@
                     <tr>
                          <th width="30" style="text-align:center;">S.No</th>
                          <th>Product Name</th>
+                         <th width="60">HSN</th>
                          <th width="45">Qty</th>
                          <th width="50">Rate</th>
                          <th width="65">Gross</th>
-                         <th width="45">Dis%</th>
+                         <th width="40">Dis%</th>
                          <th width="70">Taxable</th>
                          <th width="50">Extra</th>
                          <th width="45">ExGST%</th>
@@ -430,7 +431,7 @@
                 <tbody id="ai-table-body"></tbody>
                 <tfoot>
                     <tr>
-                        <td colspan="4" style="text-align:right;">COLUMN TOTALS:</td>
+                        <td colspan="5" style="text-align:right;">COLUMN TOTALS:</td>
                         <td id="foot-gross">₹0.00</td>
                         <td>-</td>
                         <td id="foot-taxable">₹0.00</td>
@@ -1287,6 +1288,7 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
                         <input type="text" class="ai-expiry" placeholder="Exp" value="${escapeHTML(item.expiry || '')}" style="font-size:10px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
                     </div>
                 </td>
+                <td data-label="HSN"><input type="text" class="ai-hsn" value="${escapeHTML(item.hsn || '')}"></td>
                 <td data-label="Qty"><input type="number" class="ai-qty" value="${qty}" oninput="calcAiRow(this)" step="any"></td>
                 <td data-label="Rate"><input type="number" class="ai-cost" value="${costExcl.toFixed(2)}" oninput="calcAiRow(this)" step="any"></td>
                 <td data-label="Gross"><input type="number" class="ai-gross" value="${math.gross.toFixed(2)}" disabled style="background:#f1f5f9; color:#64748b;"></td>
@@ -1319,13 +1321,14 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
 
         tr.innerHTML = `
             <td data-label="S.No" style="text-align:center; font-weight:900; color:#475569; font-size:12px; background:#f8fafc;">${newSNo}</td>
-            <td data-label="Product Name">
+          <td data-label="Product Name">
                 <textarea class="ai-name" rows="1" oninput="autoGrowTextarea(this)" placeholder="Enter Item Name..."></textarea>
                 <div style="display:flex; gap:4px; margin-top:4px;">
                     <input type="text" class="ai-batch" placeholder="Batch #" style="font-size:10px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%; text-transform:uppercase;">
                     <input type="text" class="ai-expiry" placeholder="Exp" style="font-size:10px; padding:2px 4px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; width:50%;">
                 </div>
             </td>
+            <td data-label="HSN"><input type="text" class="ai-hsn" value=""></td>
             <td data-label="Qty"><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)" step="any"></td>
             <td data-label="Rate"><input type="number" class="ai-cost" value="0.00" oninput="calcAiRow(this)" step="any"></td>
             <td data-label="Gross"><input type="number" class="ai-gross" value="0.00" disabled style="background:#f1f5f9; color:#64748b;"></td>
