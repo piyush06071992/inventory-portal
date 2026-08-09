@@ -23,20 +23,22 @@
     <style>
         :root { --navy: #1e3a8a; --emerald: #10b981; --slate: #f8fafc; --text: #0f172a; --border: #e2e8f0; --primary: #3b82f6; --danger: #ef4444; }
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--text); }
-        .wrapper { padding: 10px; max-width: 100%; margin: auto; padding-bottom: 20px; box-sizing: border-box; }
+        .wrapper { padding: 8px; max-width: 100%; margin: auto; padding-bottom: 20px; box-sizing: border-box; }
         
-        .card { background: white; padding: 12px 16px; border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02);}
-        h2 { font-size: 16px; margin: 0 0 15px 0; color: var(--navy); display: flex; align-items: center; gap: 8px; font-weight: 900; text-transform: uppercase;}
+        .card { background: white; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.02);}
+        h2 { font-size: 15px; margin: 0 0 10px 0; color: var(--navy); display: flex; align-items: center; gap: 8px; font-weight: 900; text-transform: uppercase;}
         
-        label { display: block; font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 6px; text-transform: uppercase; }
-        input, select { width: 100%; padding: 12px; margin-bottom: 15px; border: 2px solid var(--border); border-radius: 8px; font-size: 13px; box-sizing: border-box; background: white; font-weight: 700; color: var(--text); transition: 0.2s;}
+        label { display: block; font-size: 10px; font-weight: 800; color: #64748b; margin-bottom: 4px; text-transform: uppercase; }
+        input, select { width: 100%; padding: 8px; margin-bottom: 10px; border: 2px solid var(--border); border-radius: 6px; font-size: 12px; box-sizing: border-box; background: white; font-weight: 700; color: var(--text); transition: 0.2s;}
         input:focus, select:focus { border-color: var(--navy); outline: none; }
         input[disabled], select[disabled] { background-color: var(--border); color: #64748b; cursor: not-allowed; opacity: 0.7; }
         
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; }
+        .grid-5 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; gap: 8px; }
         
-        .btn-main { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; color: white; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;}
+        .btn-main { width: 100%; padding: 10px; border: none; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; color: white; display: flex; align-items: center; justify-content: center; gap: 6px; transition: 0.2s;}
         .btn-main:active { transform: scale(0.98); }
         .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
         .btn-emerald { background: var(--emerald); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2); }
@@ -44,60 +46,60 @@
         .btn-outline { background: white; color: var(--navy); border: 2px solid var(--navy); }
         .btn-purple { background: #8b5cf6; color: white; box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2); border: none; }
         
-        .entry-method-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px; margin-bottom: 25px; max-width: 950px; margin-left:auto; margin-right:auto;}
-        .method-card { background: white; border: 3px solid var(--border); border-radius: 18px; padding: 35px 20px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; box-shadow: 0 6px 15px rgba(0,0,0,0.04); }
-        .method-card:hover { border-color: var(--primary); transform: translateY(-4px); box-shadow: 0 12px 25px rgba(59,130,246,0.2); background: #f8fafc; }
-        .method-card i { font-size: 48px; }
-        .method-title { font-size: 18px; font-weight: 900; color: var(--navy); }
-        .method-desc { font-size: 13px; font-weight: 700; color: #475569; line-height: 1.4; }
+        .entry-method-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 20px; max-width: 950px; margin-left:auto; margin-right:auto;}
+        .method-card { background: white; border: 3px solid var(--border); border-radius: 14px; padding: 25px 15px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); }
+        .method-card:hover { border-color: var(--primary); transform: translateY(-4px); box-shadow: 0 10px 20px rgba(59,130,246,0.2); background: #f8fafc; }
+        .method-card i { font-size: 40px; }
+        .method-title { font-size: 16px; font-weight: 900; color: var(--navy); }
+        .method-desc { font-size: 11px; font-weight: 700; color: #475569; line-height: 1.4; }
 
-        #scanner-container { display: none; margin-bottom: 15px; max-width: 500px; margin-left:auto; margin-right:auto;}
-        #reader { width: 100%; border-radius: 12px; overflow: hidden; border: 3px solid var(--navy); }
+        #scanner-container { display: none; margin-bottom: 12px; max-width: 500px; margin-left:auto; margin-right:auto;}
+        #reader { width: 100%; border-radius: 10px; overflow: hidden; border: 3px solid var(--navy); }
         
         .search-box-container { position: relative; margin-bottom: 0; width: 100%;}
-        .search-input-lg { font-size: 15px; padding: 12px; border-color: var(--navy); border-width: 2px; border-radius: 8px;}
-        #search-suggestions { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: white; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15); max-height: 280px; overflow-y: auto; z-index: 50; padding: 6px; box-sizing: border-box;}
-        .suggestion-item { padding: 10px 14px; border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: 0.1s; border-bottom: 1px solid #f1f5f9;}
+        .search-input-lg { font-size: 14px; padding: 10px; border-color: var(--navy); border-width: 2px; border-radius: 8px;}
+        #search-suggestions { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: white; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 20px -5px rgba(0,0,0,0.15); max-height: 250px; overflow-y: auto; z-index: 50; padding: 6px; box-sizing: border-box;}
+        .suggestion-item { padding: 8px 12px; border-radius: 6px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: 0.1s; border-bottom: 1px solid #f1f5f9;}
         .suggestion-item:last-child { border-bottom: none; }
         .suggestion-item:hover { background: #f8fafc; }
-        .sugg-name { font-size: 14px; font-weight: 800; color: var(--navy); }
-        .sugg-meta { font-size: 11px; font-weight: 600; color: #64748b; font-family: monospace;}
+        .sugg-name { font-size: 13px; font-weight: 800; color: var(--navy); }
+        .sugg-meta { font-size: 10px; font-weight: 600; color: #64748b; font-family: monospace;}
         
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; backdrop-filter: blur(4px);}
-        .modal-card { background: white; width: 100%; max-width: 500px; border-radius: 20px; padding: 25px; position: relative; max-height: 90vh; overflow-y: auto;}
-        .modal-close { display: flex; align-items: center; justify-content: center; background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; color: #475569; z-index: 10;}
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 10px; box-sizing: border-box; backdrop-filter: blur(4px);}
+        .modal-card { background: white; width: 100%; max-width: 500px; border-radius: 16px; padding: 20px; position: relative; max-height: 90vh; overflow-y: auto;}
+        .modal-close { display: flex; align-items: center; justify-content: center; background: #f1f5f9; border: none; border-radius: 50%; width: 28px; height: 28px; font-size: 14px; cursor: pointer; color: #475569; z-index: 10;}
         
-        .draft-badge { background: #fef08a; color: #854d0e; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; border: 1px solid #fde047;}
+        .draft-badge { background: #fef08a; color: #854d0e; padding: 4px 10px; border-radius: 20px; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; border: 1px solid #fde047;}
 
         /* UNIVERSAL GRID STYLES (Used for both AI Modal and Main Manual Screen) */
-        .modal-card.fullscreen { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; border-radius: 0; padding: 8px; display: flex; flex-direction: column; box-sizing: border-box; }
-        .fs-table-wrap { flex: 1 1 auto; overflow-x: auto; overflow-y: auto; margin-bottom: 5px; border: 1px solid var(--border); border-radius: 8px; background: white; -webkit-overflow-scrolling: touch; min-height: 55vh; max-height: 65vh; }
-        .ai-table { width: 100%; min-width: 1350px; border-collapse: collapse; font-size: 12px;}
-        .ai-table th { background: var(--navy); color: white; padding: 8px 4px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5; white-space: nowrap;}
+        .modal-card.fullscreen { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; border-radius: 0; padding: 6px; display: flex; flex-direction: column; box-sizing: border-box; }
+        .fs-table-wrap { flex: 1 1 auto; overflow-x: auto; overflow-y: auto; margin-bottom: 5px; border: 1px solid var(--border); border-radius: 8px; background: white; -webkit-overflow-scrolling: touch; min-height: 50vh; height: 65vh; max-height: 75vh; }
+        .ai-table { width: 100%; min-width: 1350px; border-collapse: collapse; font-size: 11px;}
+        .ai-table th { background: var(--navy); color: white; padding: 6px 4px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5; white-space: nowrap;}
         .ai-table td { padding: 4px 4px; border: 1px solid var(--border); vertical-align: middle; }
-        .ai-table tfoot td { background: #f1f5f9; font-weight: 900; color: var(--navy); padding: 8px 6px; border-top: 2px solid var(--navy); position: sticky; bottom: 0; z-index: 4;}
-        .ai-table input, .ai-table textarea { padding: 6px 4px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 12px; width: 100%; box-sizing: border-box; font-weight:700; color:var(--navy); border-radius:4px;}
+        .ai-table tfoot td { background: #f1f5f9; font-weight: 900; color: var(--navy); padding: 6px 6px; border-top: 2px solid var(--navy); position: sticky; bottom: 0; z-index: 4;}
+        .ai-table input, .ai-table textarea { padding: 4px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 11px; width: 100%; box-sizing: border-box; font-weight:700; color:var(--navy); border-radius:4px;}
         .ai-table input:focus, .ai-table textarea:focus { border: 1px solid var(--primary); background: #f0f9ff; outline: none; }
-        .ai-table textarea { resize: none; overflow-y: hidden; min-height: 30px; line-height: 1.3;}
+        .ai-table textarea { resize: none; overflow-y: hidden; min-height: 28px; line-height: 1.3;}
         
-        .verify-box { width: 18px; height: 18px; cursor: pointer; accent-color: var(--emerald); }
+        .verify-box { width: 16px; height: 16px; cursor: pointer; accent-color: var(--emerald); }
         .row-verified { background-color: #f0fdf4 !important; }
 
-        @media(max-width: 1024px) {
-            .wrapper { padding: 8px; }
+        @media(max-width: 768px) {
+            .wrapper { padding: 6px; }
             .modal-card.fullscreen { padding: 4px; }
             .ai-table, .ai-table tbody, .ai-table tr, .ai-table td { display: block; width: 100%; box-sizing: border-box; }
             .ai-table thead, .ai-table tfoot { display: none; }
-            .ai-table tr { margin-bottom: 12px; border: 2px solid var(--border); border-radius: 12px; padding: 8px; background: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
-            .ai-table td { display: flex; justify-content: space-between; align-items: center; border: none; border-bottom: 1px dashed var(--border); padding: 6px 0; text-align: right; }
+            .ai-table tr { margin-bottom: 10px; border: 2px solid var(--border); border-radius: 10px; padding: 6px; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+            .ai-table td { display: flex; justify-content: space-between; align-items: center; border: none; border-bottom: 1px dashed var(--border); padding: 4px 0; text-align: right; }
             .ai-table td:last-child { border-bottom: none; justify-content: center; }
-            .ai-table td::before { content: attr(data-label); font-weight: 800; font-size: 11px; color: #64748b; text-transform: uppercase; width: 40%; text-align: left; flex-shrink: 0; }
+            .ai-table td::before { content: attr(data-label); font-weight: 800; font-size: 10px; color: #64748b; text-transform: uppercase; width: 40%; text-align: left; flex-shrink: 0; }
             .ai-table input, .ai-table textarea { width: 60%; margin: 0; text-align: right; background: #f8fafc; border: 1px solid #cbd5e1; }
             .ai-table textarea { text-align: left; }
             .ai-table td[data-label="Product Name & Details"] { flex-direction: column; align-items: stretch; }
             .ai-table td[data-label="Product Name & Details"]::before { margin-bottom: 4px; }
             .ai-table td[data-label="Product Name & Details"] > * { width: 100%; }
-            .fs-table-wrap { border: none; background: transparent; padding: 0; overflow-x: hidden; }
+            .fs-table-wrap { border: none; background: transparent; padding: 0; overflow-x: hidden; height: auto; min-height: auto;}
         }
     </style>
 </head>
@@ -109,16 +111,16 @@
 
 <div class="wrapper">
     <!-- TOP GLOBAL HEADER -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; align-items: center;">
-            <h1 style="font-size: 20px; color: var(--navy); margin: 0; font-weight: 900;"><i class="bi bi-box-arrow-in-down"></i> Enter Stock</h1>
+            <h1 style="font-size: 18px; color: var(--navy); margin: 0; font-weight: 900;"><i class="bi bi-box-arrow-in-down"></i> Enter Stock</h1>
             <span id="draft-indicator" class="draft-badge" style="display: none;"><i class="bi bi-save2-fill"></i> Draft Saved</span>
         </div>
-        <div style="display: flex; gap: 8px;">
-            <button onclick="openHistoryModal()" style="background: #e0f2fe; border: 1px solid #bae6fd; padding: 6px 10px; border-radius: 8px; font-weight: 800; font-size: 12px; color: #0284c7; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+        <div style="display: flex; gap: 6px;">
+            <button onclick="openHistoryModal()" style="background: #e0f2fe; border: 1px solid #bae6fd; padding: 6px 10px; border-radius: 8px; font-weight: 800; font-size: 11px; color: #0284c7; cursor: pointer; display: flex; align-items: center; gap: 4px;">
                 <i class="bi bi-clock-history"></i> History
             </button>
-            <button onclick="handleTopBack()" style="background: white; border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-weight: 800; font-size: 12px; color: #475569; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+            <button onclick="handleTopBack()" style="background: white; border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-weight: 800; font-size: 11px; color: #475569; cursor: pointer; display: flex; align-items: center; gap: 4px;">
                 <i class="bi bi-arrow-left"></i> Back
             </button>
         </div>
@@ -126,7 +128,6 @@
 
     <!-- METHOD SELECTION SCREEN -->
     <div id="method-selector-container">
-        <h2 style="font-size: 14px; margin: 10px 0 15px 0; color: #64748b; text-align:center;"><i class="bi bi-cursor-fill"></i> Select Data Entry Method</h2>
         <div class="entry-method-grid">
             <div class="method-card" onclick="selectMethod('manual')">
                 <i class="bi bi-ui-checks-grid" style="color: var(--primary);"></i>
@@ -149,51 +150,43 @@
     <!-- MAIN WORKSPACE SCREEN -->
     <div id="workspace-container" style="display: none;">
         
-     <!-- 1. GLOBAL BILL DETAILS -->
-        <div class="card" id="global-bill-details-section" style="margin:0 auto 10px auto; padding: 10px 15px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <h2 style="margin:0; font-size:14px;"><i class="bi bi-receipt text-primary"></i> Global Invoice Details</h2>
-                <select id="gst-type" style="width: auto; padding: 4px 8px; margin-bottom: 0; font-size:11px; border-color:var(--primary); color:var(--primary); font-weight:800; border-radius:6px;" onchange="scrapeTableToMemory(); renderMainTable();">
-                    <option value="split">State Tax (CGST+SGST)</option>
-                    <option value="single">Inter-State (IGST)</option>
+        <!-- 1. GLOBAL BILL DETAILS -->
+        <div class="card" id="global-bill-details-section" style="margin:0 auto 8px auto; padding: 8px 12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <div style="display:flex; align-items:center; gap:8px; border-right:2px solid var(--border); padding-right:8px;">
+                <h2 style="margin:0; font-size:13px; white-space:nowrap;"><i class="bi bi-receipt text-primary"></i> Invoice</h2>
+                <select id="gst-type" style="width: auto; padding: 4px 6px; margin:0; font-size:11px; border-color:var(--primary); color:var(--primary); font-weight:800; border-radius:6px;" onchange="scrapeTableToMemory(); renderMainTable();">
+                    <option value="split">CGST+SGST</option>
+                    <option value="single">IGST</option>
                 </select>
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px;">
-                <div>
-                    <label style="font-size:10px; margin-bottom:4px;">Branch</label>
-                    <select id="branch-select" onchange="loadProductCatalog(); autoSaveDraft();" style="margin-bottom:0; padding:6px; font-size:12px;"><option value="">Loading...</option></select>
-                </div>
-                <div>
-                    <label style="font-size:10px; margin-bottom:4px;">Supplier *</label>
-                    <select id="supplier-select" onchange="handleSupplierDropdown(); checkDuplicateBill(); autoSaveDraft();" style="margin-bottom:0; padding:6px; font-size:12px;">
-                        <option value="">Loading...</option>
-                    </select>
-                </div>
-                <div><label style="font-size:10px; margin-bottom:4px;">Bill Number</label><input type="text" id="bill-num" placeholder="INV-204" style="margin-bottom:0; padding:6px; font-size:12px;" onchange="checkDuplicateBill(); autoSaveDraft()"></div>
-                <div><label style="font-size:10px; margin-bottom:4px;">Bill Date *</label><input type="date" id="bill-date" style="margin-bottom:0; color:#0f172a; padding:6px; font-size:12px;" onchange="autoSaveDraft()"></div>
-                <div><label style="font-size:10px; margin-bottom:4px;">Bill Photo</label><input type="file" id="bill-image" accept="image/*" style="padding: 4px; margin-bottom:0; font-size:10px;"></div>
+            <div style="display:flex; flex:1; gap:6px; align-items:center; min-width:300px; overflow-x:auto;">
+                <select id="branch-select" onchange="loadProductCatalog(); autoSaveDraft();" style="margin:0; padding:4px 6px; font-size:11px; min-width:100px;"><option value="">Branch...</option></select>
+                <select id="supplier-select" onchange="handleSupplierDropdown(); checkDuplicateBill(); autoSaveDraft();" style="margin:0; padding:4px 6px; font-size:11px; min-width:120px;"><option value="">Supplier...</option></select>
+                <input type="text" id="bill-num" placeholder="Bill No." style="margin:0; padding:4px 6px; font-size:11px; width:80px;" onchange="checkDuplicateBill(); autoSaveDraft()">
+                <input type="date" id="bill-date" style="margin:0; color:#0f172a; padding:4px 6px; font-size:11px; width:110px;" onchange="autoSaveDraft()">
+                <input type="file" id="bill-image" accept="image/*" style="padding: 2px; margin:0; font-size:10px; width:150px;">
             </div>
         </div>
 
-        <!-- 2A. UNIFIED EXCEL-LIKE MAIN TABLE (Replaces old Manual block and Cart) -->
-        <div class="card" id="panel-main-grid" style="display: none; padding:10px;">
+        <!-- 2A. UNIFIED EXCEL-LIKE MAIN TABLE -->
+        <div class="card" id="panel-main-grid" style="display: none; padding:8px;">
             
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:10px; padding:0 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:8px; padding:0 4px;">
                 <div style="flex:1; min-width:280px;">
-                    <div class="search-box-container">
-                        <input type="text" id="search-input" class="search-input-lg" placeholder="🔍 Search Name/Barcode to Add Item..." oninput="handleSmartSearch()" autocomplete="off">
+                    <div class="search-box-container" style="margin-bottom:0;">
+                        <input type="text" id="search-input" class="search-input-lg" style="padding:8px 12px; font-size:13px;" placeholder="🔍 Search Name/Barcode to Add Item..." oninput="handleSmartSearch()" autocomplete="off">
                         <div id="search-suggestions"></div>
                     </div>
                 </div>
-                <div style="display:flex; gap:8px;">
-                    <button class="btn-main btn-outline" style="width:auto; padding:10px 14px;" onclick="startScannerForGlobal()"><i class="bi bi-upc-scan"></i> Scan</button>
-                    <button class="btn-main btn-navy" style="width:auto; padding:10px 14px;" onclick="addEmptyRowToMain()"><i class="bi bi-plus-lg"></i> Blank Row</button>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn-main btn-outline" style="width:auto; padding:6px 12px; font-size:12px;" onclick="startScannerForGlobal()"><i class="bi bi-upc-scan"></i> Scan</button>
+                    <button class="btn-main btn-navy" style="width:auto; padding:6px 12px; font-size:12px;" onclick="addEmptyRowToMain()"><i class="bi bi-plus-lg"></i> Blank Row</button>
                 </div>
             </div>
 
             <div id="scanner-container">
                 <div id="reader"></div>
-                <div class="grid-2" style="margin-top: 10px; padding:0 10px;">
+                <div class="grid-2" style="margin-top: 6px; padding:0 4px;">
                     <button class="btn-main btn-outline" onclick="switchCamera()"><i class="bi bi-camera-reverse"></i> Switch</button>
                     <button class="btn-main btn-outline" style="color: #ef4444; border-color: #fca5a5;" onclick="stopScanner()"><i class="bi bi-x-circle"></i> Stop</button>
                 </div>
@@ -240,20 +233,22 @@
                         </tr>
                     </tfoot>
                 </table>
-                <div id="empty-state-msg" style="text-align:center; padding:30px 10px; color:#64748b; font-weight:700;">No items added yet. Search, scan, or add a blank row to begin.</div>
+                <div id="empty-state-msg" style="text-align:center; padding:20px 10px; color:#64748b; font-weight:700;">No items added yet. Search, scan, or add a blank row to begin.</div>
             </div>
 
             <!-- Footer Actions -->
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:10px; padding:10px; border-top:2px solid var(--border); flex-wrap:wrap; gap:15px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; padding:6px 4px 0 4px; border-top:2px solid var(--border); flex-wrap:wrap; gap:10px;">
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-size:12px; font-weight:800; color:#475569;">Round Off (±):</span>
-                    <input type="number" id="main-round-off" value="0.00" step="any" style="width:80px; margin:0; padding:6px; font-size:13px; text-align:center;" oninput="updateMainTableTotals()">
+                    <span style="font-size:11px; font-weight:800; color:#475569;">Round Off (±):</span>
+                    <input type="number" id="main-round-off" value="0.00" step="any" style="width:70px; margin:0; padding:4px; font-size:12px; text-align:center;" oninput="updateMainTableTotals()">
                 </div>
-                <div style="text-align:right;">
-                    <div style="font-size:11px; font-weight:800; color:#64748b; margin-bottom:4px;">FINAL INVOICE VALUE</div>
-                    <div id="main-grand-total" style="font-size:26px; font-weight:900; color:var(--navy);">₹0.00</div>
+                <div style="display:flex; align-items:center; gap:15px;">
+                    <div style="text-align:right;">
+                        <span style="font-size:10px; font-weight:800; color:#64748b; margin-right:6px;">FINAL VALUE:</span>
+                        <span id="main-grand-total" style="font-size:20px; font-weight:900; color:var(--navy);">₹0.00</span>
+                    </div>
+                    <button class="btn-main btn-emerald" style="width:auto; padding:8px 20px; font-size:13px;" onclick="openSaveBillModal()"><i class="bi bi-cloud-arrow-up-fill"></i> POST TO LEDGER</button>
                 </div>
-                <button class="btn-main btn-emerald" style="width:auto; padding:14px 30px; font-size:15px;" onclick="openSaveBillModal()"><i class="bi bi-cloud-arrow-up-fill"></i> POST STOCK TO LEDGER</button>
             </div>
         </div>
 
@@ -1240,6 +1235,7 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
             <td data-label="Net Total"><input type="number" class="ai-total" value="0.00" oninput="calcAiRowTotal(this)" step="any" style="font-weight:900; color:var(--emerald);"></td>
             <td data-label="Remove" style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal(); checkAiVerification();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
         `;
+        
         tbody.appendChild(tr);
         updateAiGrandTotal();
         document.getElementById('meta-verify-chk').checked = false;
@@ -1266,10 +1262,11 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
             if (replaceCart) currentBillItems = []; else return;
         }
 
-    if (verifiedSupName) {
+        if (verifiedSupName) {
             const autoId = await window.autoRegisterSupplier(verifiedSupName, verifiedSupGst, verifiedSupPhone);
             if (autoId) { document.getElementById('supplier-select').value = autoId; }
         }
+
         const rows = document.querySelectorAll('#ai-table-body tr');
         const globalGstType = document.getElementById('ai-global-tax-type').value;
         document.getElementById('gst-type').value = globalGstType; // Sync to main UI
@@ -1317,15 +1314,15 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
         } else { alert("No valid items to add."); }
     };
 
-    function openSaveBillModal() {
-        scrapeTableToMemory(); // Ensure exact sync before saving
+    window.openSaveBillModal = function() {
+        scrapeTableToMemory(); 
         if (currentBillItems.length === 0) return alert("Add items to the grid first.");
         const branchId = document.getElementById('branch-select').value; 
         if (!branchId) return alert("Branch is mandatory!");
         if(confirm("Confirm POSTING these items to your stock and ledger?")) {
             confirmAndSaveWholeBill();
         }
-    }
+    };
 
     async function confirmAndSaveWholeBill(forceSave = false) {
         const branchId = document.getElementById('branch-select').value;
@@ -1429,29 +1426,63 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
         } catch (e) { console.error(e); alert("Database Error: " + e.message); btn.innerHTML = "SAVE COMPLETE BILL"; btn.disabled = false; }
     }
 
-    // --- SCANNER FUNCTIONS ---
-    window.startScannerForGlobal = function() {
-        document.getElementById('scanner-container').style.display = 'block';
-        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
-        html5QrCode.start({ facingMode: currentFacingMode }, { fps: 10, qrbox: { width: 250, height: 150 } }, (text) => {
-            document.getElementById('search-input').value = text;
-            stopScanner(); handleSmartSearch();
-        }, () => {});
-    };
+    window.openHistoryModal = async function() {
+        const container = document.getElementById('history-list-container');
+        container.innerHTML = '<p style="text-align:center; font-weight:700; color:#94a3b8;">Loading history...</p>';
+        document.getElementById('history-modal').style.display = 'flex';
+
+        try {
+            const db = firebase.firestore();
+            const snap = await db.collection('companies').doc(activeUserPhone).collection('expenses')
+                                     .where('category', '==', 'COGS').orderBy('date', 'desc').limit(20).get();
+            if (snap.empty) { container.innerHTML = '<p style="text-align:center; color:#64748b;">No stock entries found.</p>'; return; }
+            container.innerHTML = '';
+            snap.forEach(doc => {
+                const txn = doc.data();
+                container.innerHTML += `
+                    <div style="background: #f8fafc; border: 1px solid var(--border); padding: 12px; border-radius: 12px; margin-bottom: 8px;">
+                        <div style="display:flex; justify-content:space-between;"><strong style="color:var(--navy);">${txn.vendor}</strong><span style="color:var(--emerald); font-weight:900;">₹${txn.amount}</span></div>
+                        <div style="font-size:11px; color:#64748b;">${new Date(txn.date).toLocaleDateString()}</div>
+                    </div>`;
+            });
+        } catch (error) { container.innerHTML = `<p style="color:var(--danger);">Error: ${error.message}</p>`; }
+    }
+
+    window.handleSupplierDropdown = function() { const select = document.getElementById('supplier-select'); if (select.value === 'QUICK_ADD') { document.getElementById('quick-supplier-modal').style.display = 'flex'; select.selectedIndex = 0; } }
+    window.closeQuickSupplier = function() { document.getElementById('quick-supplier-modal').style.display = 'none'; }
     
-    window.startScannerForInput = function(targetEl) {
-        currentScanTargetEl = targetEl; 
-        document.getElementById('scanner-container').style.display = 'block'; 
-        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader"); 
-        html5QrCode.start({ facingMode: currentFacingMode }, { fps: 10, qrbox: { width: 250, height: 150 } }, (text) => { 
-            currentScanTargetEl.value = text; 
-            stopScanner(); 
-            handleGridBarcodeChange(currentScanTargetEl);
-        }, () => {}); 
-    };
-    
-    function stopScanner() { if (html5QrCode && html5QrCode.isScanning) { html5QrCode.stop().then(() => { document.getElementById('scanner-container').style.display = 'none'; }); } }
-    function switchCamera() { if (html5QrCode && html5QrCode.isScanning) { html5QrCode.stop().then(() => { currentFacingMode = (currentFacingMode === "environment") ? "user" : "environment"; startScannerForGlobal(); }); } }
+    window.autoRegisterSupplier = async function(name, gst, phone) {
+        if (!name) return "";
+        name = name.toUpperCase().trim();
+        gst = gst ? gst.toUpperCase().trim() : "";
+        phone = phone ? String(phone).trim() : "";
+        let match = globalSuppliers.find(s => (gst && s.gstin?.toUpperCase() === gst) || (s.businessName.toUpperCase() === name));
+        if (match) return match.id;
+
+        const supplierId = 'sup_' + Date.now();
+        const newSupData = { id: supplierId, businessName: name, gstin: gst, phoneNumbers: phone ? [phone] : [], addedAt: new Date().toISOString() };
+        try {
+            await firebase.firestore().collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).set(newSupData);
+            globalSuppliers.push(newSupData);
+            await loadSuppliers(); 
+            return supplierId;
+        } catch(e) { return ""; }
+    }
+
+    window.saveQuickSupplier = async function() {
+        const name = document.getElementById('quick-sup-name').value.trim(); const gst = document.getElementById('quick-sup-gst').value.trim(); const phone = document.getElementById('quick-sup-phone').value.trim(); 
+        if (!name) return alert("Business Name is mandatory.");
+        try { 
+            const supplierId = 'sup_' + Date.now(); 
+            await firebase.firestore().collection('companies').doc(activeUserPhone).collection('suppliers').doc(supplierId).set({ id: supplierId, businessName: name, gstin: gst, phoneNumbers: phone ? [phone] : [], addedAt: new Date().toISOString() }); 
+            await loadSuppliers(); document.getElementById('supplier-select').value = supplierId; autoSaveDraft(); closeQuickSupplier(); 
+        } catch (e) { alert("Error: " + e.message); }
+    }
+
+    window.startScannerForGlobal = function() { document.getElementById('scanner-container').style.display = 'block'; if (!html5QrCode) html5QrCode = new Html5Qrcode("reader"); html5QrCode.start({ facingMode: currentFacingMode }, { fps: 10, qrbox: { width: 250, height: 150 } }, (text) => { document.getElementById('search-input').value = text; stopScanner(); handleSmartSearch(); }, () => {}); };
+    window.startScannerForInput = function(targetEl) { currentScanTargetEl = targetEl; document.getElementById('scanner-container').style.display = 'block'; if (!html5QrCode) html5QrCode = new Html5Qrcode("reader"); html5QrCode.start({ facingMode: currentFacingMode }, { fps: 10, qrbox: { width: 250, height: 150 } }, (text) => { currentScanTargetEl.value = text; stopScanner(); handleGridBarcodeChange(currentScanTargetEl); }, () => {}); };
+    window.stopScanner = function() { if (html5QrCode && html5QrCode.isScanning) { html5QrCode.stop().then(() => { document.getElementById('scanner-container').style.display = 'none'; }); } }
+    window.switchCamera = function() { if (html5QrCode && html5QrCode.isScanning) { html5QrCode.stop().then(() => { currentFacingMode = (currentFacingMode === "environment") ? "user" : "environment"; startScannerForGlobal(); }); } }
 
 </script>
 </body>
