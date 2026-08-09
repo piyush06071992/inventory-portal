@@ -487,7 +487,7 @@
             </div>
         </div>
         
-        <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px dashed var(--border); margin-bottom: 12px;">
+<div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px dashed var(--border); margin-bottom: 12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <label style="margin:0;"><i class="bi bi-plus-slash-minus"></i> Additional / Landed Costs (Per Unit)</label>
                 <button class="btn-action" style="font-size:10px; padding:2px 8px;" onclick="addExtraChargeUI()"><i class="bi bi-plus"></i> Add Charge</button>
@@ -495,14 +495,19 @@
             <div id="bp-extra-charges-list"></div>
         </div>
 
-        <div style="background: white; border: 2px solid var(--border); border-radius: 12px; overflow-x: auto; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
+        <div style="margin-bottom: 10px; display:flex; align-items:center; gap:8px;">
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--navy); cursor: pointer; text-transform: none; margin:0; font-weight:800;">
+                <input type="checkbox" id="bp-sell-wholesale" style="width: 16px; height: 16px; margin: 0; accent-color: var(--primary);" onchange="toggleWholesaleColumn(); checkIfItemChanged();"> Enable Wholesale Pricing Column
+            </label>
+        </div>
+    <div style="background: white; border: 2px solid var(--border); border-radius: 12px; overflow-x: auto; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
             <table style="width: 100%; min-width: 650px; border-collapse: collapse; font-size: 12px; text-align: left;">
                 <thead>
                     <tr style="background: #f1f5f9; color: var(--navy);">
                         <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">PRICING MATRIX <span style="font-size:9px; color:var(--text-light); background: white; padding:2px 6px; border-radius:4px; margin-left:6px; border:1px solid var(--border);">Per 1 <span class="lbl-unit-price">Unit</span></span></th>
                         <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">COST (PURCHASE)</th>
                         <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">RETAIL SALE</th>
-                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">WHOLESALE</th>
+                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);" id="th-wholesale">WHOLESALE</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -510,13 +515,13 @@
                         <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800; color:var(--text-light);">Printed MRP (Tag)</td>
                         <td style="padding: 10px; border-bottom: 1px solid var(--border); color: var(--border);">--</td>
                         <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-mrp-print" class="modal-input" style="margin:0; padding:8px; font-size:12px;" placeholder="0.00" oninput="syncMrpToMsp();"></td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: var(--border);">--</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: var(--border);" id="td-wholesale-mrp">--</td>
                     </tr>
                     <tr>
                         <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800;">Base Value (Excl. Tax)</td>
                         <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-cost" class="modal-input" disabled style="margin:0; padding:8px; font-size:13px; background:#f1f5f9; font-weight:900; color:var(--text-light);" value="0"></td>
                         <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-retail-base" class="modal-input" style="margin:0; padding:8px; font-size:13px;" placeholder="0.00" oninput="calcNetFromBase('retail');"></td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-wholesale-base" class="modal-input" style="margin:0; padding:8px; font-size:13px;" placeholder="0.00" oninput="calcNetFromBase('wholesale');"></td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border);" id="td-wholesale-base"><input type="number" id="bp-wholesale-base" class="modal-input" style="margin:0; padding:8px; font-size:13px;" placeholder="0.00" oninput="calcNetFromBase('wholesale');"></td>
                     </tr>
                     <tr>
                         <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: #db2777; font-weight: 800;">Offer / Discount</td>
@@ -540,7 +545,7 @@
                         <td style="padding: 12px 10px; font-weight: 900; font-size: 13px; color: var(--navy);">FINAL NET (Incl. GST)</td>
                         <td style="padding: 12px 10px; font-weight: 900; font-size: 14px; color: var(--navy);" id="disp-cost-net">₹0.00</td>
                         <td style="padding: 8px 10px;"><input type="number" id="bp-msp" class="modal-input" style="margin:0; padding:10px; font-size:15px; font-weight:900; color:var(--primary); border: 2px solid var(--primary); background:white;" placeholder="0.00" oninput="calcBaseFromNet('retail');"></td>
-                        <td style="padding: 8px 10px;"><input type="number" id="bp-wholesale" class="modal-input" style="margin:0; padding:10px; font-size:15px; font-weight:900; color:#8b5cf6; border: 2px solid #8b5cf6; background:white;" placeholder="0.00" oninput="calcBaseFromNet('wholesale');"></td>
+                        <td style="padding: 8px 10px;" id="td-wholesale-net"><input type="number" id="bp-wholesale" class="modal-input" style="margin:0; padding:10px; font-size:15px; font-weight:900; color:#8b5cf6; border: 2px solid #8b5cf6; background:white;" placeholder="0.00" oninput="calcBaseFromNet('wholesale');"></td>
                     </tr>
                 </tbody>
             </table>
@@ -1229,7 +1234,13 @@
 setVal('bp-batch', item.batch || item.batchNumber || ""); 
                 setVal('bp-expiry-date', item.expiryDate || item.expiry || "");
               const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; }
-                const wholesaleEl = document.getElementById('bp-wholesale'); if (wholesaleEl) { wholesaleEl.value = item.wholesalePrice || "0"; }
+            const wholesaleEl = document.getElementById('bp-wholesale'); 
+                const sellWsChk = document.getElementById('bp-sell-wholesale');
+                if (wholesaleEl) { wholesaleEl.value = item.wholesalePrice || "0"; }
+                if (sellWsChk) { 
+                    sellWsChk.checked = (parseFloat(item.wholesalePrice || 0) > 0); 
+                    toggleWholesaleColumn(); 
+                }
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
 
                 // Load Structured Offer
@@ -1287,7 +1298,9 @@ setVal('bp-batch', item.batch || item.batchNumber || "");
             }
 } else {
             const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; }; 
-            setVal('bp-name', ""); setVal('bp-aliases', ""); setVal('bp-batch', ""); setVal('bp-expiry-date', ""); setVal('bp-dept', ""); setVal('bp-cat', ""); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', ""); setVal('bp-wholesale', "");
+       setVal('bp-name', ""); setVal('bp-aliases', ""); setVal('bp-batch', ""); setVal('bp-expiry-date', ""); setVal('bp-dept', ""); setVal('bp-cat', ""); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', ""); setVal('bp-wholesale', "");
+            const sellWsChk = document.getElementById('bp-sell-wholesale');
+            if (sellWsChk) { sellWsChk.checked = false; toggleWholesaleColumn(); }
             document.getElementById('bp-offer-type').value = 'none';
             document.getElementById('bp-disc-val').value = '';
             document.getElementById('bp-bogo-req').value = '1';
@@ -2338,6 +2351,23 @@ window.calcNetFromBase = function(type) {
         document.querySelectorAll('.action-menu-content').forEach(el => el.classList.remove('show')); 
         document.querySelectorAll('.ledger-row').forEach(el => el.classList.remove('menu-open'));
     });
+    window.toggleWholesaleColumn = function() {
+        const isChecked = document.getElementById('bp-sell-wholesale')?.checked || false;
+        const displayVal = isChecked ? '' : 'none';
+        
+        document.getElementById('th-wholesale').style.display = displayVal;
+        document.getElementById('td-wholesale-mrp').style.display = displayVal;
+        document.getElementById('td-wholesale-base').style.display = displayVal;
+        document.getElementById('disp-wholesale-disc').parentElement.style.display = displayVal;
+        document.getElementById('disp-wholesale-taxable').parentElement.style.display = displayVal;
+        document.getElementById('disp-wholesale-gst').parentElement.style.display = displayVal;
+        document.getElementById('td-wholesale-net').style.display = displayVal;
+        
+        if (!isChecked) {
+            document.getElementById('bp-wholesale').value = "0";
+            calcBaseFromNet('wholesale');
+        }
+    };
 </script>
 </body>
 </html>
