@@ -1527,28 +1527,49 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
                 getBatch().set(masterRef, masterData, { merge: true });
                 opCount++;
 
-                if (existingItem) {
-                    const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
+               if (existingItem) {
                     const oldQty = parseFloat(existingItem.qty) || 0; 
                     const oldCp = parseFloat(existingItem.costPer) || 0;
                     const newQty = parseFloat(item.qty); 
                     const newCp = parseFloat(item.costPer);
-                    
-                    let macCp = newCp;
-                    if(oldQty > 0 && oldCp > 0) { 
-                        macCp = ((oldQty * oldCp) + (newQty * newCp)) / (oldQty + newQty); 
-                    } else if (oldQty <= 0 && newQty > 0) {
-                        macCp = newCp; 
-                    } else if (newQty === 0) {
-                        macCp = oldCp;
-                    }
 
-                    let updateData = { qty: firebase.firestore.FieldValue.increment(newQty), costPer: macCp, gstRate: item.gstRate, lastUpdated: new Date().toISOString() };
-                    if(item.msp > 0) updateData.msp = item.msp; 
-                    if (item.batch) updateData.batch = item.batch;
-                    if (item.expiryDate) { updateData.expiryDate = item.expiryDate; updateData.hasExpiry = true; }
-                    getBatch().update(invRef, updateData);
-                    opCount++;
+                    // SMART BATCH SPLITTING: If old stock exists AND cost price has changed (higher or lower)
+                    if (oldQty > 0 && oldCp > 0 && newCp !== oldCp) {
+                        const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
+                        let isSystemBarcode = item.barcode.startsWith("SYS-") || item.barcode.startsWith("PENDING_");
+                        getBatch().set(invRef, { 
+                            ...item, 
+                            department: existingItem.department || item.department || "General", 
+                            category: existingItem.category || item.category || "", 
+                            supplierId, 
+                            billNum: billNum || "N/A", 
+                            hasExpiry: Boolean(item.expiryDate),
+                            batchNumber: item.batch || "",
+                            isSystemBarcode: isSystemBarcode,
+                            needsPriceReview: true, // Flags that price changed while old stock was active
+                            entryDate: new Date().toISOString(),
+                            lastUpdated: new Date().toISOString() 
+                        });
+                        opCount++;
+                    } else {
+                        // MERGE NORMALLY IF OLD STOCK IS 0 OR CP IS IDENTICAL
+                        const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
+                        let macCp = newCp;
+                        if(oldQty > 0 && oldCp > 0) { 
+                            macCp = ((oldQty * oldCp) + (newQty * newCp)) / (oldQty + newQty); 
+                        } else if (oldQty <= 0 && newQty > 0) {
+                            macCp = newCp; 
+                        } else if (newQty === 0) {
+                            macCp = oldCp;
+                        }
+
+                        let updateData = { qty: firebase.firestore.FieldValue.increment(newQty), costPer: macCp, gstRate: item.gstRate, lastUpdated: new Date().toISOString() };
+                        if(item.msp > 0) updateData.msp = item.msp; 
+                        if (item.batch) updateData.batch = item.batch;
+                        if (item.expiryDate) { updateData.expiryDate = item.expiryDate; updateData.hasExpiry = true; }
+                        getBatch().update(invRef, updateData);
+                        opCount++;
+                    }
                 } else {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
                     let isSystemBarcode = item.barcode.startsWith("SYS-") || item.barcode.startsWith("PENDING_");
