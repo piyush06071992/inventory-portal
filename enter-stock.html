@@ -85,7 +85,7 @@
         /* FULL SCREEN AI TABLE STYLES - Optimized for Flex */
         .modal-card.fullscreen { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; border-radius: 0; padding: 10px; display: flex; flex-direction: column; box-sizing: border-box; }
         .fs-table-wrap { flex: 1 1 auto; overflow-x: auto; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 8px; background: white; -webkit-overflow-scrolling: touch; min-height: 0; }
-        .ai-table { width: 100%; min-width: 850px; border-collapse: collapse; font-size: 13px;}
+        .ai-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 13px;}
         .ai-table th { background: var(--navy); color: white; padding: 10px 8px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5;}
         .ai-table td { padding: 4px 6px; border: 1px solid var(--border); vertical-align: middle; }
         .ai-table input, .ai-table textarea { padding: 8px 6px; margin: 0; border: 1px solid transparent; background: transparent; font-size: 13px; width: 100%; box-sizing: border-box; font-weight:600; color:var(--navy); border-radius:4px;}
@@ -229,27 +229,32 @@
                 <input type="hidden" id="sel-barcode">
                 <input type="hidden" id="sel-hsn">
                 
-                <div class="grid-2">
+                <div class="grid-3">
                     <div>
-                        <label>Qty <span style="color:var(--primary); text-transform:none;">(Leave 0 for Catalog Setup)</span></label>
-                        <div style="display:flex; gap:5px;">
-                            <input type="number" id="qty" placeholder="0" step="any" style="width: 60%; margin-bottom: 0;">
-                            <input type="text" id="sel-unit" list="unit-options" placeholder="Unit" style="width: 40%; margin-bottom: 0; text-transform: uppercase;">
-                        </div>
+                        <label>Qty</label>
+                        <input type="number" id="qty" placeholder="0" step="any" style="margin-bottom: 0;">
                     </div>
                     <div>
-                        <label>Cost / Unit (₹) <span style="color:var(--primary); text-transform:none;">(Auto-fetched history)</span></label>
-                        <input type="number" id="cost-per" placeholder="0.00" step="any">
+                        <label>Unit</label>
+                        <input type="text" id="sel-unit" list="unit-options" placeholder="Unit" style="margin-bottom: 0; text-transform: uppercase;">
+                    </div>
+                    <div>
+                        <label>Rate / Cost (₹)</label>
+                        <input type="number" id="cost-per" placeholder="0.00" step="any" style="margin-bottom: 0;">
                     </div>
                 </div>
-                
-                <div class="grid-2">
+
+                <div class="grid-3" style="margin-top: 15px;">
                     <div>
-                        <label>Total Cost (₹)</label>
-                        <input type="number" id="total-cost" placeholder="0.00" step="any">
+                        <label>Dis (%)</label>
+                        <input type="number" id="item-disc-pct" placeholder="0%" value="0" step="any" style="margin-bottom: 0;">
                     </div>
                     <div>
-                        <label>Batch Number (Optional)</label>
+                        <label>Taxable Total (₹)</label>
+                        <input type="number" id="total-cost" placeholder="0.00" step="any" style="margin-bottom: 0;">
+                    </div>
+                    <div>
+                        <label>Batch Number</label>
                         <input type="text" id="batch-num" placeholder="e.g. AI147" style="margin-bottom: 0; text-transform: uppercase;">
                     </div>
                 </div>
@@ -449,18 +454,19 @@
         <div class="fs-table-wrap">
             <table class="ai-table" id="ai-extracted-table">
                 <thead>
-                   <tr>
-                        <th width="40" style="text-align:center;">Verify</th>
-                        <th width="40" style="text-align:center;">S.No</th>
-                        <th>Product Name (As on Bill)</th>
-                        <th width="65">Qty</th>
-                        <th width="75">Unit</th>
-                        <th width="95">Cost/U (Excl ₹)</th>
-                        <th width="55">GST%</th>
-                        <th width="85">Tax Amt (₹)</th>
-                        <th width="70">HSN</th>
-                        <th width="105">Total (Incl ₹)</th>
-                        <th width="35"></th>
+                    <tr>
+                         <th width="35" style="text-align:center;">Verify</th>
+                         <th width="35" style="text-align:center;">S.No</th>
+                         <th>Product Name (As on Bill)</th>
+                         <th width="55">Qty</th>
+                         <th width="65">Unit</th>
+                         <th width="80">Rate (₹)</th>
+                         <th width="50">Dis%</th>
+                         <th width="50">GST%</th>
+                         <th width="75">Tax (₹)</th>
+                         <th width="60">HSN</th>
+                         <th width="95">Net Total (₹)</th>
+                         <th width="30"></th>
                     </tr>
                 </thead>
                 <tbody id="ai-table-body"></tbody>
@@ -748,6 +754,7 @@
         
         document.getElementById('qty').value = ""; 
         document.getElementById('cost-per').value = item.costPer || ""; 
+        document.getElementById('item-disc-pct').value = "0";
         document.getElementById('total-cost').value = "";
         document.getElementById('msp').value = item.msp || ""; 
         document.getElementById('gst-rate').value = item.gstRate || "0"; 
@@ -771,11 +778,34 @@
     }
 
     function setupCalculators() {
-        const qty = document.getElementById('qty'), costPer = document.getElementById('cost-per'), total = document.getElementById('total-cost');
-        if (qty && costPer && total) {
-            costPer.addEventListener('input', () => { if(qty.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
-            total.addEventListener('input', () => { if(qty.value && qty.value > 0) costPer.value = (parseFloat(total.value) / parseFloat(qty.value)).toFixed(2); });
-            qty.addEventListener('input', () => { if(costPer.value) total.value = (parseFloat(qty.value) * parseFloat(costPer.value)).toFixed(2); });
+        const qty = document.getElementById('qty');
+        const costPer = document.getElementById('cost-per');
+        const discPct = document.getElementById('item-disc-pct');
+        const total = document.getElementById('total-cost');
+
+        function recalculate() {
+            const q = parseFloat(qty.value) || 0;
+            const c = parseFloat(costPer.value) || 0;
+            const d = parseFloat(discPct.value) || 0;
+            const gross = q * c;
+            const discountAmount = gross * (d / 100);
+            const netTaxable = gross - discountAmount;
+            total.value = netTaxable.toFixed(2);
+        }
+
+        if (qty && costPer && discPct && total) {
+            qty.addEventListener('input', recalculate);
+            costPer.addEventListener('input', recalculate);
+            discPct.addEventListener('input', recalculate);
+            total.addEventListener('input', () => {
+                // If user edits total manually, don't break reverse calc if qty > 0
+                const q = parseFloat(qty.value) || 0;
+                const t = parseFloat(total.value) || 0;
+                if(q > 0) {
+                    costPer.value = (t / q).toFixed(2);
+                    discPct.value = "0";
+                }
+            });
         }
     }
 
@@ -784,11 +814,15 @@
         const name = document.getElementById('sel-name').innerText;
         const inputQty = parseFloat(document.getElementById('qty').value) || 0; 
         const costPer = parseFloat(document.getElementById('cost-per').value) || 0;
+        const discPct = parseFloat(document.getElementById('item-disc-pct').value) || 0;
         const total = parseFloat(document.getElementById('total-cost').value) || 0;
         const msp = parseFloat(document.getElementById('msp').value) || 0;
         
         if (!barcode) return alert("Select an item first.");
         if (msp <= 0) return alert("Selling Price (MRP) is mandatory to sell this item.");
+
+        const gross = inputQty * costPer;
+        const discountAmount = gross * (discPct / 100);
 
         const item = {
             id: Date.now().toString(), 
@@ -797,8 +831,10 @@
             hsnCode: document.getElementById('sel-hsn').value, 
             unit: document.getElementById('sel-unit').value,
             qty: inputQty, 
-            costPer: costPer, 
-            totalCost: total, 
+            costPer: costPer,
+            discPercent: discPct,
+            discAmount: discountAmount,
+            totalCost: total, // True Taxable Value after discount
             gstRate: parseFloat(document.getElementById('gst-rate').value) || 0, 
             gstType: document.getElementById('gst-type').value,
             msp: msp, 
@@ -839,6 +875,7 @@
             let batchBadge = "";
             if (item.batch) batchBadge += `<span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; border:1px solid #bae6fd; margin-right:4px;">Batch: ${escapeHTML(item.batch)}</span>`;
             if (item.expiryDate) batchBadge += `<span style="background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; border:1px solid #fde68a;">Exp: ${escapeHTML(item.expiryDate)}</span>`;
+            if (item.discPercent > 0) batchBadge += `<span style="background:#dcfce3; color:#166534; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; border:1px solid #bbf7d0;">Dis: ${item.discPercent}%</span>`;
             if (batchBadge !== "") batchBadge = `<div style="margin-top:4px;">${batchBadge}</div>`;
 
             let breakdownStr = `₹${item.totalCost.toFixed(2)}`;
@@ -887,6 +924,7 @@
         
         document.getElementById('qty').value = cartItem.qty; 
         document.getElementById('cost-per').value = cartItem.costPer;
+        document.getElementById('item-disc-pct').value = cartItem.discPercent || 0;
         document.getElementById('total-cost').value = cartItem.totalCost; 
         document.getElementById('gst-rate').value = cartItem.gstRate; 
         if(cartItem.gstType) document.getElementById('gst-type').value = cartItem.gstType;
@@ -967,6 +1005,8 @@
                     const existing = globalProductCatalog.find(p => p.barcode === barcodeVal || p.name.toUpperCase() === nameVal);
                     const finalBarcode = existing ? existing.barcode : barcodeVal;
 
+                    const gross = cpVal * qtyVal;
+
                     currentBillItems.push({
                         id: Date.now().toString() + R, 
                         barcode: finalBarcode, 
@@ -974,8 +1014,10 @@
                         hsnCode: hsnVal,
                         unit: unitVal,
                         qty: qtyVal, 
-                        costPer: cpVal, 
-                        totalCost: cpVal * qtyVal, 
+                        costPer: cpVal,
+                        discPercent: 0,
+                        discAmount: 0,
+                        totalCost: gross, 
                         gstRate: gstVal, 
                         gstType: 'single',
                         msp: mrpVal > 0 ? mrpVal : (existing ? existing.msp : 0),
@@ -1007,7 +1049,7 @@
 CRITICAL RULES:
 1. STRICT SERIAL ORDER: Extract all items in exact top-to-bottom serial order.
 2. DISCREPANCY RE-CHECK: Verify your calculated sum against the printed Grand Total on the bill.
-3. BASE COST: Output "costPer" as the cost EXCLUDING GST. Adjust for free quantities.
+3. BASE COST: Output "costPer" as the base gross cost EXCLUDING GST, and include a "discPercent" field if a row-level percentage discount is present.
 4. CONTINUOUS BATCHING FOR LONG BILLS: If the invoice has more than 25 items, you MUST extract every single item, but split your output into manageable JSON batches (max 25 items per batch) within a single continuous response.
 5. FORMATTING: Do NOT stop and wait for me to ask for the next part. Output all batches immediately one after another. Separate each JSON block with a bold text heading OUTSIDE the code block (e.g., ### Batch 1, ### Batch 2). Every JSON batch must independently include the "supplier" and "billInfo" objects.
 6. DATE FORMAT: The "billDate" MUST be formatted exactly as YYYY-MM-DD.
@@ -1017,7 +1059,7 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
     "supplier": { "name": "STRING", "gst": "STRING", "phone": "STRING", "state": "STRING" },
     "billInfo": { "billNum": "STRING", "billDate": "YYYY-MM-DD", "printedGrandTotal": "NUMBER" },
     "items": [
-        { "sNo": "NUMBER", "name": "STRING", "qty": "NUMBER", "unit": "STRING", "costPer": "NUMBER", "mrp": "NUMBER", "batch": "STRING", "expiry": "STRING", "gstRate": "NUMBER", "hsn": "STRING", "total": "NUMBER" }
+        { "sNo": "NUMBER", "name": "STRING", "qty": "NUMBER", "unit": "STRING", "costPer": "NUMBER", "discPercent": "NUMBER", "mrp": "NUMBER", "batch": "STRING", "expiry": "STRING", "gstRate": "NUMBER", "hsn": "STRING", "total": "NUMBER" }
     ]
 }`;
         navigator.clipboard.writeText(aiPrompt).then(() => {
@@ -1077,7 +1119,6 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
             if (baseBillInfo.billDate) {
                 let d = baseBillInfo.billDate.replace(/\//g, '-');
                 let parts = d.split('-');
-                // If AI gives DD-MM-YYYY, flip it to YYYY-MM-DD for the HTML5 date picker
                 if (parts.length === 3 && parts[0].length <= 2 && parts[2].length === 4) {
                     d = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
                 }
@@ -1091,7 +1132,6 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
                 document.getElementById('ai-printed-total').innerText = `₹---`;
             }
 
-            const taxMsgEl = document.getElementById('ai-tax-msg');
             const taxSelect = document.getElementById('ai-global-tax-type');
             const stateStr = (baseSupplier.state || baseSupplier.address || "").toUpperCase();
             const gstStr = (baseSupplier.gst || "").toUpperCase();
@@ -1141,11 +1181,14 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         const tr = input.closest('tr');
         const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
         const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0; 
+        const discPct = parseFloat(tr.querySelector('.ai-disc').value) || 0;
         const gstRate = parseFloat(tr.querySelector('.ai-gst').value) || 0;
         
-        const baseTotal = qty * costPer;
-        const taxAmt = baseTotal * (gstRate / 100);
-        const lineTotal = baseTotal + taxAmt;
+        const gross = qty * costPer;
+        const discAmt = gross * (discPct / 100);
+        const netTaxable = gross - discAmt;
+        const taxAmt = netTaxable * (gstRate / 100);
+        const lineTotal = netTaxable + taxAmt;
         
         tr.querySelector('.ai-tax-amt').value = taxAmt.toFixed(2);
         tr.querySelector('.ai-total').value = lineTotal.toFixed(2);
@@ -1157,10 +1200,13 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
         const lineTotal = parseFloat(tr.querySelector('.ai-total').value) || 0; 
         const gstRate = parseFloat(tr.querySelector('.ai-gst').value) || 0;
+        const discPct = parseFloat(tr.querySelector('.ai-disc').value) || 0;
         
         if (qty > 0) {
             const baseTotal = lineTotal / (1 + (gstRate / 100));
-            const costPer = baseTotal / qty;
+            // Reverse engineering cost including discount back to rate
+            const gross = baseTotal / (1 - (discPct / 100));
+            const costPer = gross / qty;
             const taxAmt = lineTotal - baseTotal;
             
             tr.querySelector('.ai-cost').value = costPer.toFixed(2);
@@ -1178,8 +1224,10 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         rows.forEach(tr => {
             const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
             const cost = parseFloat(tr.querySelector('.ai-cost').value) || 0;
+            const disc = parseFloat(tr.querySelector('.ai-disc').value) || 0;
             const gst = parseFloat(tr.querySelector('.ai-gst').value) || 0;
-            currentSum += (qty * cost) * (1 + (gst / 100));
+            const net = (qty * cost) * (1 - (disc / 100));
+            currentSum += net * (1 + (gst / 100));
         });
 
         if (currentSum <= 0) return;
@@ -1206,8 +1254,10 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         document.querySelectorAll('#ai-table-body tr').forEach(tr => {
             const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
             const cost = parseFloat(tr.querySelector('.ai-cost').value) || 0;
+            const disc = parseFloat(tr.querySelector('.ai-disc').value) || 0;
             const gst = parseFloat(tr.querySelector('.ai-gst').value) || 0;
-            currentSum += (qty * cost) * (1 + (gst / 100));
+            const net = (qty * cost) * (1 - (disc / 100));
+            currentSum += net * (1 + (gst / 100));
         });
 
         const diff = Math.abs(window.aiPrintedTotal - currentSum).toFixed(2);
@@ -1221,7 +1271,7 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         });
     };
 
-  window.updateAiGrandTotal = function() {
+ window.updateAiGrandTotal = function() {
         let baseSum = 0;
         let taxSum = 0;
         let grandSum = 0;
@@ -1230,9 +1280,12 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         document.querySelectorAll('#ai-table-body tr').forEach(tr => {
             const qty = parseFloat(tr.querySelector('.ai-qty')?.value) || 0;
             const cost = parseFloat(tr.querySelector('.ai-cost')?.value) || 0;
+            const disc = parseFloat(tr.querySelector('.ai-disc')?.value) || 0;
             const gst = parseFloat(tr.querySelector('.ai-gst')?.value) || 0;
             
-            const lineBase = qty * cost;
+            const gross = qty * cost;
+            const discAmt = gross * (disc / 100);
+            const lineBase = gross - discAmt; // Taxable Value
             const lineTax = lineBase * (gst / 100);
             const lineTotal = lineBase + lineTax;
             
@@ -1241,13 +1294,6 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
             grandSum += lineTotal;
             rowCount++;
         });
-        
-        // Safely check if elements exist before updating (prevents null crash)
-        const baseSubEl = document.getElementById('ai-base-subtotal');
-        if (baseSubEl) baseSubEl.innerText = `₹${baseSum.toFixed(2)}`;
-        
-        const taxSubEl = document.getElementById('ai-tax-subtotal');
-        if (taxSubEl) taxSubEl.innerText = `₹${taxSum.toFixed(2)}`;
         
         document.getElementById('ai-grand-total').innerText = `₹${grandSum.toFixed(2)}`;
         document.getElementById('ai-item-count-disp').innerText = rowCount;
@@ -1273,10 +1319,14 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
             
             const qty = item.qty || 1;
             const costExcl = item.costPer || 0;
+            const disPct = item.discPercent || 0;
             const gst = item.gstRate || 0;
-            const baseTotal = qty * costExcl;
-            const taxAmt = baseTotal * (gst / 100);
-            const lineTotal = item.total || (baseTotal + taxAmt);
+
+            const gross = qty * costExcl;
+            const discAmt = gross * (disPct / 100);
+            const netTaxable = gross - discAmt;
+            const taxAmt = netTaxable * (gst / 100);
+            const lineTotal = item.total || (netTaxable + taxAmt);
 
             const tr = document.createElement('tr');
             tr.dataset.aiMrp = item.mrp || 0;
@@ -1295,11 +1345,12 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
                 </td>
                 <td data-label="Qty"><input type="number" class="ai-qty" value="${qty}" oninput="calcAiRow(this)" step="any"></td>
                 <td data-label="Unit"><input type="text" class="ai-unit" list="unit-options" value="${escapeHTML(resolvedUnit)}" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
-                <td data-label="Cost/U (Excl ₹)"><input type="number" class="ai-cost" value="${costExcl.toFixed(2)}" oninput="calcAiRow(this)" step="any"></td>
+                <td data-label="Rate (₹)"><input type="number" class="ai-cost" value="${costExcl.toFixed(2)}" oninput="calcAiRow(this)" step="any"></td>
+                <td data-label="Dis%"><input type="number" class="ai-disc" value="${disPct}" oninput="calcAiRow(this)" step="any"></td>
                 <td data-label="GST%"><input type="number" class="ai-gst" value="${gst}" oninput="calcAiRow(this)"></td>
-                <td data-label="Tax Amt (₹)"><input type="number" class="ai-tax-amt" value="${taxAmt.toFixed(2)}" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
+                <td data-label="Tax (₹)"><input type="number" class="ai-tax-amt" value="${taxAmt.toFixed(2)}" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
                 <td data-label="HSN"><input type="text" class="ai-hsn" value="${escapeHTML(item.hsn)}"></td>
-                <td data-label="Total (Incl ₹)"><input type="number" class="ai-total" value="${lineTotal.toFixed(2)}" oninput="calcAiRowTotal(this)" step="any" style="font-weight:800; color:var(--emerald);"></td>
+                <td data-label="Net Total (₹)"><input type="number" class="ai-total" value="${lineTotal.toFixed(2)}" oninput="calcAiRowTotal(this)" step="any" style="font-weight:800; color:var(--emerald);"></td>
                 <td data-label="Remove" style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal(); checkAiVerification();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
             `;
             tbody.appendChild(tr);
@@ -1339,11 +1390,12 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
             </td>
             <td data-label="Qty"><input type="number" class="ai-qty" value="1" oninput="calcAiRow(this)" step="any"></td>
             <td data-label="Unit"><input type="text" class="ai-unit" list="unit-options" value="PCS" style="text-align:center; font-weight:700; text-transform:uppercase;" placeholder="e.g. KG"></td>
-            <td data-label="Cost/U (Excl ₹)"><input type="number" class="ai-cost" value="0.00" oninput="calcAiRow(this)" step="any"></td>
+            <td data-label="Rate (₹)"><input type="number" class="ai-cost" value="0.00" oninput="calcAiRow(this)" step="any"></td>
+            <td data-label="Dis%"><input type="number" class="ai-disc" value="0" oninput="calcAiRow(this)" step="any"></td>
             <td data-label="GST%"><input type="number" class="ai-gst" value="0" oninput="calcAiRow(this)"></td>
-            <td data-label="Tax Amt (₹)"><input type="number" class="ai-tax-amt" value="0.00" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
+            <td data-label="Tax (₹)"><input type="number" class="ai-tax-amt" value="0.00" disabled style="background:#f1f5f9; color:#0284c7; font-weight:800;"></td>
             <td data-label="HSN"><input type="text" class="ai-hsn" value=""></td>
-            <td data-label="Total (Incl ₹)"><input type="number" class="ai-total" value="0.00" oninput="calcAiRowTotal(this)" step="any" style="font-weight:800; color:var(--emerald);"></td>
+            <td data-label="Net Total (₹)"><input type="number" class="ai-total" value="0.00" oninput="calcAiRowTotal(this)" step="any" style="font-weight:800; color:var(--emerald);"></td>
             <td data-label="Remove" style="text-align:center;"><button onclick="this.closest('tr').remove(); updateAiGrandTotal(); checkAiVerification();" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
         `;
         
@@ -1390,6 +1442,7 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
             const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
             const unit = tr.querySelector('.ai-unit').value.trim().toUpperCase() || "PCS";
             const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0; 
+            const discPct = parseFloat(tr.querySelector('.ai-disc').value) || 0;
             const gst = parseFloat(tr.querySelector('.ai-gst').value) || 0;
             const hsn = tr.querySelector('.ai-hsn').value.trim();
             const aiMrp = parseFloat(tr.dataset.aiMrp) || 0;
@@ -1402,14 +1455,18 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
                 const rowBatch = tr.querySelector('.ai-batch') ? tr.querySelector('.ai-batch').value.trim().toUpperCase() : "";
                 const rowExpiry = tr.querySelector('.ai-expiry') ? tr.querySelector('.ai-expiry').value.trim() : "";
                 
-                const totalExclTax = qty * costPer;
+                const gross = qty * costPer;
+                const discAmt = gross * (discPct / 100);
+                const netTaxable = gross - discAmt;
 
                 currentBillItems.push({
                     id: Date.now().toString() + addedCount, 
                     barcode: barcode, name: name, hsnCode: hsn,
                     unit: existing ? (existing.unit || "PCS") : unit,
                     qty: qty, costPer: costPer, 
-                    totalCost: totalExclTax, 
+                    discPercent: discPct,
+                    discAmount: discAmt,
+                    totalCost: netTaxable, // True Taxable Value for GSTR
                     gstRate: gst, gstType: globalGstType, 
                     msp: existing ? existing.msp : aiMrp,
                     department: existing ? existing.department : aiDept,
@@ -1605,10 +1662,10 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
         try {
             const db = firebase.firestore();
             const snap = await db.collection('companies').doc(activeUserPhone).collection('expenses')
-                                 .where('category', '==', 'COGS')
-                                 .orderBy('date', 'desc')
-                                 .limit(20)
-                                 .get();
+                                     .where('category', '==', 'COGS')
+                                     .orderBy('date', 'desc')
+                                     .limit(20)
+                                     .get();
             
             if (snap.empty) {
                 container.innerHTML = '<p style="text-align:center; font-weight:700; color:#64748b;">No recent stock entries found.</p>';
@@ -1646,7 +1703,7 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
     function handleSupplierDropdown() { const select = document.getElementById('supplier-select'); if (select.value === 'QUICK_ADD') { document.getElementById('quick-supplier-modal').style.display = 'flex'; select.selectedIndex = 0; } }
     function closeQuickSupplier() { document.getElementById('quick-supplier-modal').style.display = 'none'; document.getElementById('quick-sup-name').value = ''; document.getElementById('quick-sup-gst').value = ''; document.getElementById('quick-sup-phone').value = ''; }
     
- async function autoRegisterSupplier(name, gst, phone) {
+   async function autoRegisterSupplier(name, gst, phone) {
         if (!name) return "";
         name = name.toUpperCase().trim();
         gst = gst ? gst.toUpperCase().trim() : "";
