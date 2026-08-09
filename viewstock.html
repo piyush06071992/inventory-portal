@@ -1043,11 +1043,8 @@
                // INJECT BATCH, EXPIRY & PRICE REVIEW TAGS
                 if (item.needsPriceReview) tagsHtml += `<span class="ledger-tag" style="background:#fee2e2; color:#dc2626; border-color:#fca5a5; font-weight:900;">[⚠️ CP CHANGED - REVIEW PRICE]</span>`;
                 if (item.batchNumber) tagsHtml += `<span class="ledger-tag" style="background:#e0e7ff; color:#3730a3; border-color:#c7d2fe;">[🏷️ Batch: ${item.batchNumber}]</span>`;
-                if (item.expiryDate) {
-                    const expDateObj = new Date(item.expiryDate);
-                    const isExpiringSoon = (expDateObj.getTime() - new Date().getTime()) < (30 * 24 * 60 * 60 * 1000); // Less than 30 days
-                    const expColor = isExpiringSoon ? "background:#fef2f2; color:#dc2626; border-color:#fecaca;" : "background:#f0fdf4; color:#166534; border-color:#bbf7d0;";
-                    tagsHtml += `<span class="ledger-tag" style="${expColor}">[⏳ Exp: ${new Date(item.expiryDate).toLocaleDateString('en-IN')}]</span>`;
+              if (item.expiryDate) {
+                    tagsHtml += `<span class="ledger-tag" style="background:#f0fdf4; color:#166534; border-color:#bbf7d0;">[⏳ Exp: ${escapeHTML(item.expiryDate)}]</span>`;
                 }
                 if (item.entryDate) {
                     const entryD = new Date(item.entryDate).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'2-digit'});
