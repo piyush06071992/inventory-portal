@@ -1683,7 +1683,7 @@ async function saveBlueprint(isSaveAsNew = false) {
         printWindow.document.close();
     };
 
-    window.executeBarcodePrint = function() {
+ window.executeBarcodePrint = function() {
         const docId = document.getElementById('print-modal-doc-id').value;
         const copies = parseInt(document.getElementById('print-copies-input').value) || 1;
         const format = document.getElementById('selected-print-format').value;
@@ -1695,19 +1695,44 @@ async function saveBlueprint(isSaveAsNew = false) {
         let printWindow = window.open('', '_blank');
         let barcodeVal = item.barcode && !item.barcode.startsWith('PENDING') ? item.barcode : '123456789';
 
+        let styleCss = '';
+        if (format === 'T') {
+            styleCss = `
+                @page { size: auto; margin: 0; }
+                body { font-family: 'Inter', sans-serif; margin: 0; padding: 0; background: #fff; }
+                .grid { display: block; }
+                .tag { 
+                    width: 50mm;
+                    height: 25mm;
+                    padding: 2mm 2mm 2mm 18mm; /* 18mm empty left space for folding onto item */
+                    page-break-after: always; 
+                    box-sizing: border-box;
+                    text-align: center;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                }
+                .name { font-size: 8px; font-weight: 900; margin-bottom: 2px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1; }
+                svg { max-width: 100%; height: 25px; display: block; margin: 0 auto; }
+            `;
+        } else {
+            styleCss = `
+                body { font-family: 'Inter', sans-serif; text-align: center; margin: 0; padding: 10px; }
+                .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+                .tag { border: 1.5px dashed #64748b; border-radius: 6px; padding: 8px; background: #fff; page-break-inside: avoid; }
+                .name { font-size: 11px; font-weight: 900; margin-bottom: 4px; text-transform: uppercase; word-break: break-word; }
+                svg { width: 100%; height: 40px; display: block; margin: 0 auto; }
+            `;
+        }
+
         let html = `
             <!DOCTYPE html>
             <html>
             <head>
                 <title>Barcode - ${item.name}</title>
-                <script src="https://cdn.jsdelivr.net/npm/jsbarcode@11.5.0/dist/JsBarcode.all.min.js" onload="runPrint()"><\/script>
-                <style>
-                    body { font-family: 'Inter', sans-serif; text-align: center; margin: 0; padding: 10px; }
-                    .grid { display: ${format === 'A4' ? 'grid' : 'block'}; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-                    .tag { display: inline-block; border: 1.5px dashed #64748b; border-radius: 6px; padding: 8px; background: #fff; width: ${format === 'A4' ? '180px' : '220px'}; margin: 4px; page-break-inside: avoid; }
-                    .name { font-size: 11px; font-weight: 900; margin-bottom: 4px; text-transform: uppercase; word-break: break-word; }
-                    svg { width: 100%; height: 45px; display: block; margin: 0 auto; }
-                </style>
+                <base href="${window.location.origin}">
+                <script src="/libs/JsBarcode.all.min.js"><\/script>
+                <style>${styleCss}</style>
             </head>
             <body>
                 <div class="grid">
@@ -1725,14 +1750,21 @@ async function saveBlueprint(isSaveAsNew = false) {
         html += `
                 </div>
                 <script>
-                    function runPrint() {
+                    setTimeout(() => {
                         for (let i = 0; i < ${copies}; i++) {
                             try {
-                                JsBarcode("#bc_single_" + i, "${barcodeVal}", {format: "CODE128", width: 1.5, height: 42, displayValue: true, fontSize: 10, margin: 2});
-                            } catch(e) {}
+                                JsBarcode("#bc_single_" + i, "${barcodeVal}", {
+                                    format: "CODE128", 
+                                    width: 1.2, 
+                                    height: ${format === 'T' ? '25' : '40'}, 
+                                    displayValue: true, 
+                                    fontSize: ${format === 'T' ? '9' : '10'}, 
+                                    margin: 1
+                                });
+                            } catch(e) { console.error("Barcode Error:", e); }
                         }
                         setTimeout(() => { window.print(); }, 500);
-                    }
+                    }, 100);
                 <\/script>
             </body>
             </html>
