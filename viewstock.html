@@ -1295,7 +1295,7 @@
         }
     };
 
- async function saveBlueprint(isSaveAsNew = false) {
+async function saveBlueprint(isSaveAsNew = false) {
         let inputBarcode = document.getElementById('bp-barcode').value.trim(); 
         if(!inputBarcode) inputBarcode = generateStrictNumericScanSku();
 
@@ -1308,17 +1308,11 @@
         let category = document.getElementById('bp-cat').value; 
         if (category === 'ADD_NEW') return alert("Please specify a valid category.");
         
-      const gstRate = parseFloat(document.getElementById('bp-gst').value) || 0; 
+        const gstRate = parseFloat(document.getElementById('bp-gst').value) || 0; 
         const unit = document.getElementById('bp-unit').value.trim().toUpperCase() || "PCS";
         const mrpPrint = parseFloat(document.getElementById('bp-mrp-print').value) || 0; 
         const msp = parseFloat(document.getElementById('bp-msp').value) || 0;
         const wholesalePrice = parseFloat(document.getElementById('bp-wholesale').value) || 0;
-     const itemData = {  
-            barcode: inputBarcode, name, alternateNames, hsnCode, department, category, gstRate, unit, minStock, msp, wholesalePrice, mrpPrint,  
-            offer: structuredOffer, customParams, extraCharges, hasExpiry, itemType, isBulk, multiUnits: isBulk ? multiUnits : null,  
-            isCombo, comboItems: isCombo ? comboItems : null, recipeItems: isRecipe ? recipeItems : null, lastUpdated: new Date().toISOString()  
-        };
-        const msp = parseFloat(document.getElementById('bp-msp').value) || 0;
         const minStock = parseFloat(document.getElementById('bp-min').value) || 0; 
         const branchId = document.getElementById('filter-branch').value; 
         const hasExpiry = document.getElementById('bp-has-expiry')?.checked || false;
@@ -1396,7 +1390,7 @@
         }
 
         const itemData = { 
-            barcode: inputBarcode, name, alternateNames, hsnCode, department, category, gstRate, unit, minStock, msp, mrpPrint, 
+            barcode: inputBarcode, name, alternateNames, hsnCode, department, category, gstRate, unit, minStock, msp, wholesalePrice, mrpPrint, 
             offer: structuredOffer, customParams, extraCharges, hasExpiry, itemType, isBulk, multiUnits: isBulk ? multiUnits : null, 
             isCombo, comboItems: isCombo ? comboItems : null, recipeItems: isRecipe ? recipeItems : null, lastUpdated: new Date().toISOString() 
         };
