@@ -1195,7 +1195,7 @@
             const item = rawInventory.find(i => i.docId === docId);
    if (item) {
                 const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
-                setVal('bp-barcode', item.barcode || ""); setVal('bp-name', item.name || ""); setVal('bp-aliases', item.alternateNames ? item.alternateNames.join(', ') : ""); setVal('bp-hsn', item.hsnCode || ""); setVal('bp-gst', item.gstRate || "0"); setVal('bp-cost', item.costPer || "0"); setVal('bp-mrp-print', item.mrpPrint || item.msp || "0");
+                setVal('bp-barcode', item.barcode || ""); setVal('bp-name', item.name || ""); setVal('bp-aliases', item.alternateNames ? item.alternateNames.join(', ') : ""); setVal('bp-hsn', item.hsnCode || ""); setVal('bp-gst', item.gstRate || "0"); setVal('bp-cost', item.costPer ? parseFloat(item.costPer).toFixed(2) : "0.00"); setVal('bp-mrp-print', item.mrpPrint || item.msp || "0");
 setVal('bp-batch', item.batch || item.batchNumber || ""); 
                 setVal('bp-expiry-date', item.expiryDate || item.expiry || "");
                 const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; }
@@ -2117,11 +2117,14 @@ async function saveBlueprint(isSaveAsNew = false) {
         const margin = preTaxMsp > 0 ? (profit / preTaxMsp) * 100 : 0; 
         const markup = landedCp > 0 ? (profit / landedCp) * 100 : 0;
         
-        const dispLanded = document.getElementById('disp-landed-cp');
+       const dispLanded = document.getElementById('disp-landed-cp');
         const dispProfit = document.getElementById('disp-profit'); 
         const dispMargin = document.getElementById('disp-margin');
         
-        if(dispLanded) dispLanded.innerText = `₹${landedCp.toFixed(2)}`;
+        if(dispLanded) {
+            const gstAmount = landedCp * (gst / 100);
+            dispLanded.innerHTML = `₹${landedCp.toFixed(2)} <span style="font-size:11px; color:#64748b; font-weight:700;">+ ₹${gstAmount.toFixed(2)} GST</span>`;
+        }
         if (dispProfit) { dispProfit.innerText = `₹${profit.toFixed(2)}`; dispProfit.style.color = profit >= 0 ? "var(--primary)" : "var(--danger)"; }
         if (dispMargin) { dispMargin.innerText = `${margin.toFixed(1)}% / ${markup.toFixed(1)}%`; dispMargin.style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)"; }
     };
