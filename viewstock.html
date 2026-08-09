@@ -377,25 +377,21 @@
             <i class="bi bi-pencil-square" style="color:var(--primary);"></i> Item Master Blueprint
         </h2>
 
-     <div class="modal-section-title"><i class="bi bi-cash-stack"></i> 2. Pricing & Landed Costs</div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px;">
+        <div class="modal-section-title"><i class="bi bi-tag-fill"></i> 1. Identity & Classification</div>
+        <div class="resp-grid-2" style="margin-bottom: 12px;">
             <div>
-                <label>Base Cost Price (CP) <span style="color:var(--danger); text-transform:none;">(Read-Only)</span></label>
-                <input type="number" id="bp-cost" class="modal-input" disabled style="margin-bottom:0; background:#f1f5f9; font-weight:900; color:#475569;" value="0">
+                <label>SKU / Barcode <span style="text-transform:none; color:var(--primary); cursor:pointer;" onclick="handleAutoGen()">[Auto Gen]</span></label>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <input type="text" id="bp-barcode" class="modal-input" placeholder="Scan or empty for auto" style="margin-bottom: 0; font-family:monospace; font-weight:800; flex: 1;">
+                    <button type="button" onclick="startBlueprintScanner()" style="background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; border-radius:8px; padding: 10px 14px; cursor:pointer; font-weight:800; display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;"><i class="bi bi-upc-scan" style="font-size: 16px;"></i> Scan</button>
+                </div>
             </div>
             <div>
-                <label>Printed MRP</label>
-                <input type="number" id="bp-mrp-print" class="modal-input" placeholder="0.00" style="margin-bottom:0;" oninput="syncMrpToMsp(); updateProfitCalculations(); checkIfItemChanged();">
-            </div>
-            <div>
-                <label>Retail Selling Price <span style="color:var(--primary); text-transform:none;">(1 <span id="lbl-unit-price">Unit</span>)</span></label>
-                <input type="number" id="bp-msp" class="modal-input" placeholder="0.00" style="margin-bottom:0; font-weight:900; color:var(--primary); font-size:15px;" oninput="updateProfitCalculations(); checkIfItemChanged();">
-            </div>
-            <div>
-                <label>Wholesale Selling Price</label>
-                <input type="number" id="bp-wholesale" class="modal-input" placeholder="0.00" style="margin-bottom:0; font-weight:900; color:#8b5cf6; font-size:15px;" oninput="checkIfItemChanged();">
+                <label>Display Item Name *</label>
+                <input type="text" id="bp-name" class="modal-input" style="margin-bottom:0; text-transform: uppercase; font-weight:800;" placeholder="E.G. AASHIRVAAD ATTA 5KG" onblur="forceUppercase(this)" oninput="checkIfItemChanged()">
             </div>
         </div>
+        
         <div style="margin-bottom: 12px;">
             <label>Alternate Names / Aliases (Comma Separated, Always Capital)</label>
             <input type="text" id="bp-aliases" class="modal-input" style="margin-bottom:0; text-transform: uppercase; font-weight:800;" placeholder="E.G. RAJMA, RAAJMAH, KASHMIRI DAL" onblur="forceUppercase(this)">
@@ -438,7 +434,7 @@
         </div>
 
         <div class="modal-section-title"><i class="bi bi-cash-stack"></i> 2. Pricing & Landed Costs</div>
-        <div class="resp-grid-3" style="margin-bottom: 12px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px;">
             <div>
                 <label>Base Cost Price (CP) <span style="color:var(--danger); text-transform:none;">(Read-Only)</span></label>
                 <input type="number" id="bp-cost" class="modal-input" disabled style="margin-bottom:0; background:#f1f5f9; font-weight:900; color:#475569;" value="0">
@@ -450,6 +446,10 @@
             <div>
                 <label>Retail Selling Price <span style="color:var(--primary); text-transform:none;">(1 <span id="lbl-unit-price">Unit</span>)</span></label>
                 <input type="number" id="bp-msp" class="modal-input" placeholder="0.00" style="margin-bottom:0; font-weight:900; color:var(--primary); font-size:15px;" oninput="updateProfitCalculations(); checkIfItemChanged();">
+            </div>
+            <div>
+                <label>Wholesale Selling Price</label>
+                <input type="number" id="bp-wholesale" class="modal-input" placeholder="0.00" style="margin-bottom:0; font-weight:900; color:#8b5cf6; font-size:15px;" oninput="checkIfItemChanged();">
             </div>
         </div>
 
