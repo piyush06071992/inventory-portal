@@ -1040,7 +1040,8 @@
 
                let tagsHtml = '';
                 
-                // INJECT BATCH & EXPIRY TAGS
+               // INJECT BATCH, EXPIRY & PRICE REVIEW TAGS
+                if (item.needsPriceReview) tagsHtml += `<span class="ledger-tag" style="background:#fee2e2; color:#dc2626; border-color:#fca5a5; font-weight:900;">[⚠️ CP CHANGED - REVIEW PRICE]</span>`;
                 if (item.batchNumber) tagsHtml += `<span class="ledger-tag" style="background:#e0e7ff; color:#3730a3; border-color:#c7d2fe;">[🏷️ Batch: ${item.batchNumber}]</span>`;
                 if (item.expiryDate) {
                     const expDateObj = new Date(item.expiryDate);
@@ -1434,10 +1435,12 @@ async function saveBlueprint(isSaveAsNew = false) {
             };
         }
 
-     const itemData = { 
+    const itemData = { 
             barcode: inputBarcode, name, alternateNames, batchNumber, expiryDate, hsnCode, department, category, gstRate, unit, minStock, msp, wholesalePrice, mrpPrint, 
             offer: structuredOffer, customParams, extraCharges, hasExpiry, itemType, isBulk, multiUnits: isBulk ? multiUnits : null, 
-            isCombo, comboItems: isCombo ? comboItems : null, recipeItems: isRecipe ? recipeItems : null, lastUpdated: new Date().toISOString() 
+            isCombo, comboItems: isCombo ? comboItems : null, recipeItems: isRecipe ? recipeItems : null, 
+            needsPriceReview: false, // Dismisses the price review alert once edited/saved
+            lastUpdated: new Date().toISOString() 
         };
         
         if (!editingBlueprintId) {
