@@ -894,7 +894,7 @@
                 const invVal = resolveMeta(document.getElementById('ex-cell-inv').value.trim());
                 
                 if (supVal) {
-                    autoRegisterSupplier(supVal, gstVal, "").then(autoId => { if (autoId) document.getElementById('supplier-select').value = autoId; });
+                    window.autoRegisterSupplier(supVal, gstVal, "").then(autoId => { if (autoId) document.getElementById('supplier-select').value = autoId; });
                 }
                 if (invVal) document.getElementById('bill-num').value = invVal;
                 
@@ -1266,11 +1266,10 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
             if (replaceCart) currentBillItems = []; else return;
         }
 
-        if (verifiedSupName) {
-            const autoId = await autoRegisterSupplier(verifiedSupName, verifiedSupGst, verifiedSupPhone);
+    if (verifiedSupName) {
+            const autoId = await window.autoRegisterSupplier(verifiedSupName, verifiedSupGst, verifiedSupPhone);
             if (autoId) { document.getElementById('supplier-select').value = autoId; }
         }
-
         const rows = document.querySelectorAll('#ai-table-body tr');
         const globalGstType = document.getElementById('ai-global-tax-type').value;
         document.getElementById('gst-type').value = globalGstType; // Sync to main UI
