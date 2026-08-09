@@ -1228,7 +1228,7 @@
                 setVal('bp-barcode', item.barcode || ""); setVal('bp-name', item.name || ""); setVal('bp-aliases', item.alternateNames ? item.alternateNames.join(', ') : ""); setVal('bp-hsn', item.hsnCode || ""); setVal('bp-gst', item.gstRate || "0"); setVal('bp-cost', item.costPer ? parseFloat(item.costPer).toFixed(2) : "0.00"); setVal('bp-mrp-print', item.mrpPrint || item.msp || "0");
 setVal('bp-batch', item.batch || item.batchNumber || ""); 
                 setVal('bp-expiry-date', item.expiryDate || item.expiry || "");
-                const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; }
+              const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; }
                 const wholesaleEl = document.getElementById('bp-wholesale'); if (wholesaleEl) { wholesaleEl.value = item.wholesalePrice || "0"; }
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
 
@@ -1297,7 +1297,16 @@ setVal('bp-batch', item.batch || item.batchNumber || "");
             document.getElementById('bp-extra-charges-list').innerHTML = '';
             setVal('bp-item-type', 'standard'); document.getElementById('multi-unit-tbody').innerHTML = ''; document.getElementById('combo-items-list').innerHTML = ''; document.getElementById('recipe-items-list').innerHTML = ''; onItemTypeChange();
         }
-       setTimeout(() => { calcBaseFromNet('retail'); calcBaseFromNet('wholesale'); }, 50);
+setTimeout(() => { 
+            if(document.getElementById('bp-msp').value && parseFloat(document.getElementById('bp-msp').value) > 0) {
+                calcBaseFromNet('retail');
+            }
+            if(document.getElementById('bp-wholesale').value && parseFloat(document.getElementById('bp-wholesale').value) > 0) {
+                calcBaseFromNet('wholesale');
+            } else {
+                updateProfitCalculations();
+            }
+        }, 50);
         modal.style.display = 'flex';
     }
 
@@ -2226,13 +2235,20 @@ window.calcNetFromBase = function(type) {
         if (dispProfit) { dispProfit.innerText = `₹${profit.toFixed(2)}`; dispProfit.style.color = profit >= 0 ? "var(--primary)" : "var(--danger)"; }
         if (dispMargin) { dispMargin.innerText = `Margin: ${margin.toFixed(1)}% | Markup: ${markup.toFixed(1)}%`; dispMargin.style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)"; }
 
-        const netGstPayable = retailGst - costGst;
-        document.getElementById('disp-liability-math').innerText = `₹${retailGst.toFixed(2)} (Out) - ₹${costGst.toFixed(2)} (ITC)`;
+    const netGstPayable = retailGst - costGst;
+        const wsGstPayable = wsGst - costGst;
+        
+        document.getElementById('disp-liability-math').innerHTML = `
+            Retail Out: ₹${retailGst.toFixed(2)} | WS Out: ₹${wsGst.toFixed(2)}<br>
+            Less ITC: - ₹${costGst.toFixed(2)}
+        `;
+        
         const liabEl = document.getElementById('disp-net-gst-payable');
         if (liabEl) {
-            liabEl.innerText = `= ₹${netGstPayable.toFixed(2)} Payable to Govt`;
+            liabEl.innerHTML = `Retail Net: <b>₹${netGstPayable.toFixed(2)}</b> | WS Net: <b>₹${wsGstPayable.toFixed(2)}</b> Payable`;
             liabEl.style.color = netGstPayable > 0 ? "var(--danger)" : "var(--emerald)";
         }
+    };
     };
 
     window.syncMrpToMsp = function() {
