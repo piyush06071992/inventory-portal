@@ -593,14 +593,16 @@
                 <option value="recipe">Manufactured / Recipe (Consumes raw materials)</option>
             </select>
 
-            <div id="multi-unit-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
-                <div style="background: white; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 10px;">
-                    <table style="width: 100%; border-collapse: collapse; text-align: left; margin: 0;">
+           <div id="multi-unit-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
+                <div style="background: white; border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; margin-bottom: 10px;">
+                    <table style="width: 100%; min-width: 600px; border-collapse: collapse; text-align: left; margin: 0;">
                         <thead style="background: #f8fafc; border-bottom: 1px solid var(--border);">
                             <tr>
-                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;">Unit Name</th>
-                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;">Base Qty Eqv.</th>
-                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;">Sell Price (₹)</th>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="110">Unit Name</th>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="75">Qty Eqv.</th>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="110">Proportional CP</th>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="100">Sell Price (₹)</th>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;">GST & Profit Breakdown</th>
                                 <th style="padding: 8px; width: 30px; border:none;"></th>
                             </tr>
                         </thead>
@@ -2154,30 +2156,56 @@ async function saveBlueprint(isSaveAsNew = false) {
         document.getElementById('combo-section').style.display = val === 'combo' ? 'block' : 'none';
         document.getElementById('recipe-section').style.display = val === 'recipe' ? 'block' : 'none';
     };
-  window.addMultiUnitRow = function(name = "", qty = "", price = "") {
-        const tbody = document.getElementById('multi-unit-tbody'); const tr = document.createElement('tr'); tr.className = 'multi-unit-row';
+window.addMultiUnitRow = function(name = "", qty = "", price = "") {
+        const tbody = document.getElementById('multi-unit-tbody'); 
+        const tr = document.createElement('tr'); 
+        tr.className = 'multi-unit-row';
         const isAuto = (price === null || price === '' || price === undefined);
         tr.innerHTML = `
-            <td style="padding: 4px; border:none;"><input type="text" class="modal-input mu-name" placeholder="e.g. STRIP" value="${name}" style="margin:0; text-transform:uppercase;"></td>
-            <td style="padding: 4px; border:none;"><input type="number" class="modal-input mu-qty" placeholder="Qty" value="${qty}" style="margin:0;" step="any" oninput="updateMultiUnitAutoPrices()"></td>
-            <td style="padding: 4px; border:none;"><input type="number" class="modal-input mu-price" placeholder="Auto" value="${!isAuto ? price : ''}" data-auto="${isAuto}" style="margin:0;" step="any" oninput="this.dataset.auto='false'"></td>
-            <td style="padding: 4px; text-align: center; border:none;"><button type="button" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;" onclick="this.closest('tr').remove();"><i class="bi bi-trash-fill"></i></button></td>
+            <td style="padding: 6px; border-bottom:1px solid var(--border);"><input type="text" class="modal-input mu-name" placeholder="e.g. STRIP" value="${name}" style="margin:0; text-transform:uppercase;"></td>
+            <td style="padding: 6px; border-bottom:1px solid var(--border);"><input type="number" class="modal-input mu-qty" placeholder="Qty" value="${qty}" style="margin:0;" step="any" oninput="updateMultiUnitAutoPrices()"></td>
+            <td style="padding: 6px; border-bottom:1px solid var(--border); font-weight:800; color:var(--text-light); font-size:11px;" class="mu-cp-txt">₹0.00</td>
+            <td style="padding: 6px; border-bottom:1px solid var(--border);"><input type="number" class="modal-input mu-price" placeholder="Auto" value="${!isAuto ? price : ''}" data-auto="${isAuto}" style="margin:0; font-weight:900; color:var(--primary);" step="any" oninput="this.dataset.auto='false'; updateMultiUnitAutoPrices();"></td>
+            <td style="padding: 6px; border-bottom:1px solid var(--border); font-size:11px; font-weight:700; color:#0284c7;" class="mu-tax-profit-txt">GST: ₹0.00 | Prof: ₹0.00</td>
+            <td style="padding: 6px; text-align: center; border-bottom:1px solid var(--border);"><button type="button" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;" onclick="this.closest('tr').remove();"><i class="bi bi-trash-fill"></i></button></td>
         `;
         tbody.appendChild(tr);
         updateMultiUnitAutoPrices();
     };
-    window.updateMultiUnitAutoPrices = function() {
+   window.updateMultiUnitAutoPrices = function() {
+        const gst = parseFloat(document.getElementById('bp-gst')?.value) || 0;
+        let extraCostTotal = 0;
+        document.querySelectorAll('.ec-amt').forEach(el => extraCostTotal += parseFloat(el.value) || 0);
+        const baseCostPerUnit = (parseFloat(document.getElementById('bp-cost')?.value) || 0) + extraCostTotal;
         const retailNetMsp = parseFloat(document.getElementById('bp-msp')?.value) || 0;
+
         document.querySelectorAll('.multi-unit-row').forEach(row => {
             const qtyInput = row.querySelector('.mu-qty');
             const priceInput = row.querySelector('.mu-price');
+            const cpTxt = row.querySelector('.mu-cp-txt');
+            const taxProfitTxt = row.querySelector('.mu-tax-profit-txt');
+
             const eqv = parseFloat(qtyInput?.value) || 0;
-            if (retailNetMsp > 0 && eqv > 0) {
-                const autoPrice = retailNetMsp * eqv;
-                if (!priceInput.value || priceInput.dataset.auto === 'true') {
+            if (eqv > 0) {
+                // Proportional Cost Price (Excl + GST)
+                const propCpExcl = baseCostPerUnit * eqv;
+                const propCpGst = propCpExcl * (gst / 100);
+                cpTxt.innerHTML = `₹${propCpExcl.toFixed(2)} <span style="font-size:9px; color:#16a34a;">(+₹${propCpGst.toFixed(2)})</span>`;
+
+                // Auto-calculate Sell Price if in auto mode
+                if (retailNetMsp > 0 && (priceInput.dataset.auto === 'true' || !priceInput.value)) {
+                    const autoPrice = retailNetMsp * eqv;
                     priceInput.value = autoPrice.toFixed(2);
                     priceInput.dataset.auto = 'true';
                 }
+
+                const spNet = parseFloat(priceInput?.value) || 0;
+                const spTaxable = spNet / (1 + (gst / 100));
+                const spGst = spNet - spTaxable;
+                const profit = spTaxable - propCpExcl;
+                const margin = spTaxable > 0 ? (profit / spTaxable) * 100 : 0;
+
+                taxProfitTxt.innerHTML = `GST: ₹${spGst.toFixed(2)} | Prof: <span style="color:${profit >= 0 ? '#10b981':'#ef4444'}; font-weight:900;">₹${profit.toFixed(2)} (${margin.toFixed(0)}%)</span>`;
             }
         });
     };
