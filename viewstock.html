@@ -1431,12 +1431,16 @@ async function saveBlueprint(isSaveAsNew = false) {
             if(cName && cAmt > 0) extraCharges[cName] = cAmt;
         });
 
-        let multiUnits = [];
+      let multiUnits = [];
         if (isBulk) {
+            const retailNetMsp = parseFloat(document.getElementById('bp-msp')?.value) || 0;
             document.querySelectorAll('.multi-unit-row').forEach(row => {
                 const uName = row.querySelector('.mu-name').value.trim().toUpperCase();
                 const uQty = parseFloat(row.querySelector('.mu-qty').value) || 0;
-                const uPrice = parseFloat(row.querySelector('.mu-price').value);
+                let uPrice = parseFloat(row.querySelector('.mu-price').value);
+                if (isNaN(uPrice) && retailNetMsp > 0 && uQty > 0) {
+                    uPrice = retailNetMsp * uQty; // Fallback to auto-calculated price
+                }
                 if (uName && uQty > 0) multiUnits.push({ name: uName, qty: uQty, price: isNaN(uPrice) ? null : uPrice });
             });
             if (multiUnits.length === 0) return alert("Please add at least one valid alternate unit.");
@@ -2150,10 +2154,32 @@ async function saveBlueprint(isSaveAsNew = false) {
         document.getElementById('combo-section').style.display = val === 'combo' ? 'block' : 'none';
         document.getElementById('recipe-section').style.display = val === 'recipe' ? 'block' : 'none';
     };
-    window.addMultiUnitRow = function(name = "", qty = "", price = "") {
+  window.addMultiUnitRow = function(name = "", qty = "", price = "") {
         const tbody = document.getElementById('multi-unit-tbody'); const tr = document.createElement('tr'); tr.className = 'multi-unit-row';
-        tr.innerHTML = `<td style="padding: 4px; border:none;"><input type="text" class="modal-input mu-name" placeholder="e.g. STRIP" value="${name}" style="margin:0; text-transform:uppercase;"></td><td style="padding: 4px; border:none;"><input type="number" class="modal-input mu-qty" placeholder="Qty" value="${qty}" style="margin:0;" step="any"></td><td style="padding: 4px; border:none;"><input type="number" class="modal-input mu-price" placeholder="Auto" value="${price !== null && price !== '' ? price : ''}" style="margin:0;" step="any"></td><td style="padding: 4px; text-align: center; border:none;"><button type="button" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;" onclick="this.closest('tr').remove();"><i class="bi bi-trash-fill"></i></button></td>`;
+        const isAuto = (price === null || price === '' || price === undefined);
+        tr.innerHTML = `
+            <td style="padding: 4px; border:none;"><input type="text" class="modal-input mu-name" placeholder="e.g. STRIP" value="${name}" style="margin:0; text-transform:uppercase;"></td>
+            <td style="padding: 4px; border:none;"><input type="number" class="modal-input mu-qty" placeholder="Qty" value="${qty}" style="margin:0;" step="any" oninput="updateMultiUnitAutoPrices()"></td>
+            <td style="padding: 4px; border:none;"><input type="number" class="modal-input mu-price" placeholder="Auto" value="${!isAuto ? price : ''}" data-auto="${isAuto}" style="margin:0;" step="any" oninput="this.dataset.auto='false'"></td>
+            <td style="padding: 4px; text-align: center; border:none;"><button type="button" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;" onclick="this.closest('tr').remove();"><i class="bi bi-trash-fill"></i></button></td>
+        `;
         tbody.appendChild(tr);
+        updateMultiUnitAutoPrices();
+    };
+    window.updateMultiUnitAutoPrices = function() {
+        const retailNetMsp = parseFloat(document.getElementById('bp-msp')?.value) || 0;
+        document.querySelectorAll('.multi-unit-row').forEach(row => {
+            const qtyInput = row.querySelector('.mu-qty');
+            const priceInput = row.querySelector('.mu-price');
+            const eqv = parseFloat(qtyInput?.value) || 0;
+            if (retailNetMsp > 0 && eqv > 0) {
+                const autoPrice = retailNetMsp * eqv;
+                if (!priceInput.value || priceInput.dataset.auto === 'true') {
+                    priceInput.value = autoPrice.toFixed(2);
+                    priceInput.dataset.auto = 'true';
+                }
+            }
+        });
     };
 window.calcNetFromBase = function(type) {
         const gst = parseFloat(document.getElementById('bp-gst').value) || 0;
@@ -2243,6 +2269,7 @@ window.calcNetFromBase = function(type) {
         const margin = retailTaxable > 0 ? (profit / retailTaxable) * 100 : 0;
         const markup = costBase > 0 ? (profit / costBase) * 100 : 0;
 
+      updateMultiUnitAutoPrices();
         const dispProfit = document.getElementById('disp-profit');
         const dispMargin = document.getElementById('disp-margin');
         if (dispProfit) { dispProfit.innerText = `₹${profit.toFixed(2)}`; dispProfit.style.color = profit >= 0 ? "var(--primary)" : "var(--danger)"; }
