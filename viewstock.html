@@ -444,23 +444,22 @@
             </div>
         </div>
 
-        <div class="modal-section-title"><i class="bi bi-cash-stack"></i> 2. Pricing & Landed Costs</div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px;">
+      <div class="modal-section-title"><i class="bi bi-cash-stack"></i> 2. Pricing, Taxes & Landed Costs</div>
+        
+        <div class="resp-grid-2" style="margin-bottom: 12px;">
             <div>
-                <label>Base Cost Price (CP) <span style="color:var(--danger); text-transform:none;">(Read-Only)</span></label>
-                <input type="number" id="bp-cost" class="modal-input" disabled style="margin-bottom:0; background:#f1f5f9; font-weight:900; color:#475569;" value="0">
+                <label>HSN / SAC Code</label>
+                <input type="text" id="bp-hsn" class="modal-input" placeholder="e.g. 3917" style="margin-bottom: 0;" oninput="checkIfItemChanged()">
             </div>
             <div>
-                <label>Printed MRP</label>
-                <input type="number" id="bp-mrp-print" class="modal-input" placeholder="0.00" style="margin-bottom:0;" oninput="syncMrpToMsp(); updateProfitCalculations(); checkIfItemChanged();">
-            </div>
-            <div>
-                <label>Retail Selling Price <span style="color:var(--primary); text-transform:none;">(1 <span id="lbl-unit-price">Unit</span>)</span></label>
-                <input type="number" id="bp-msp" class="modal-input" placeholder="0.00" style="margin-bottom:0; font-weight:900; color:var(--primary); font-size:15px;" oninput="updateProfitCalculations(); checkIfItemChanged();">
-            </div>
-            <div>
-                <label>Wholesale Selling Price</label>
-                <input type="number" id="bp-wholesale" class="modal-input" placeholder="0.00" style="margin-bottom:0; font-weight:900; color:#8b5cf6; font-size:15px;" oninput="checkIfItemChanged();">
+                <label>Statutory GST Rate (%)</label>
+                <select id="bp-gst" class="modal-input" onchange="calcBaseFromNet('retail'); calcBaseFromNet('wholesale'); checkIfItemChanged();" style="margin-bottom: 0; font-weight:900; color:var(--primary); border:2px solid var(--primary); background:#eff6ff;">
+                    <option value="0">0% (Exempt / Non-GST)</option>
+                    <option value="5">5% GST</option>
+                    <option value="12">12% GST</option>
+                    <option value="18">18% GST</option>
+                    <option value="28">28% GST</option>
+                </select>
             </div>
         </div>
 
@@ -475,11 +474,11 @@
             </select>
             
             <div id="offer-discount-fields" style="display:none; display:flex; gap:8px;">
-                <select id="bp-disc-mode" class="modal-input" style="margin-bottom:0; flex:1; font-weight:800;">
+                <select id="bp-disc-mode" class="modal-input" style="margin-bottom:0; flex:1; font-weight:800;" onchange="calcNetFromBase('retail'); calcNetFromBase('wholesale');">
                     <option value="pct">Percentage Off (%)</option>
                     <option value="flat">Flat Amount Off (₹)</option>
                 </select>
-                <input type="number" id="bp-disc-val" class="modal-input" placeholder="Enter Value (e.g. 10)" style="margin-bottom:0; flex:1;" step="any">
+                <input type="number" id="bp-disc-val" class="modal-input" placeholder="Enter Value (e.g. 10)" style="margin-bottom:0; flex:1;" step="any" oninput="calcNetFromBase('retail'); calcNetFromBase('wholesale');">
             </div>
 
             <div id="offer-bogo-fields" style="display:none; display:flex; gap:8px;">
@@ -488,7 +487,6 @@
             </div>
         </div>
         
-        <!-- NEW: Extra Charges (Landed Cost) -->
         <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px dashed var(--border); margin-bottom: 12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <label style="margin:0;"><i class="bi bi-plus-slash-minus"></i> Additional / Landed Costs (Per Unit)</label>
@@ -497,35 +495,67 @@
             <div id="bp-extra-charges-list"></div>
         </div>
 
-        <div class="resp-grid-2" style="margin-bottom: 12px;">
-            <div>
-                <label>HSN / SAC Code</label>
-                <input type="text" id="bp-hsn" class="modal-input" placeholder="e.g. 3917" style="margin-bottom: 0;" oninput="checkIfItemChanged()">
-            </div>
-            <div>
-                <label>Statutory GST Rate (%)</label>
-                <select id="bp-gst" class="modal-input" onchange="updateProfitCalculations(); checkIfItemChanged();" style="margin-bottom: 0; font-weight:800;">
-                    <option value="0">0% (Exempt / Non-GST)</option>
-                    <option value="5">5% GST</option>
-                    <option value="12">12% GST</option>
-                    <option value="18">18% GST</option>
-                    <option value="28">28% GST</option>
-                </select>
-            </div>
+        <div style="background: white; border: 2px solid var(--border); border-radius: 12px; overflow-x: auto; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
+            <table style="width: 100%; min-width: 650px; border-collapse: collapse; font-size: 12px; text-align: left;">
+                <thead>
+                    <tr style="background: #f1f5f9; color: var(--navy);">
+                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">PRICING MATRIX <span style="font-size:9px; color:var(--text-light); background: white; padding:2px 6px; border-radius:4px; margin-left:6px; border:1px solid var(--border);">Per 1 <span class="lbl-unit-price">Unit</span></span></th>
+                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">COST (PURCHASE)</th>
+                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">RETAIL SALE</th>
+                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">WHOLESALE</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800; color:var(--text-light);">Printed MRP (Tag)</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: var(--border);">--</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-mrp-print" class="modal-input" style="margin:0; padding:8px; font-size:12px;" placeholder="0.00" oninput="syncMrpToMsp();"></td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: var(--border);">--</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800;">Base Value (Excl. Tax)</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-cost" class="modal-input" disabled style="margin:0; padding:8px; font-size:13px; background:#f1f5f9; font-weight:900; color:var(--text-light);" value="0"></td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-retail-base" class="modal-input" style="margin:0; padding:8px; font-size:13px;" placeholder="0.00" oninput="calcNetFromBase('retail');"></td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-wholesale-base" class="modal-input" style="margin:0; padding:8px; font-size:13px;" placeholder="0.00" oninput="calcNetFromBase('wholesale');"></td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: #db2777; font-weight: 800;">Offer / Discount</td>
+                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: var(--text-light);">- ₹0.00</td>
+                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: #db2777; font-weight:800;" id="disp-retail-disc">- ₹0.00</td>
+                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: #db2777; font-weight:800;" id="disp-wholesale-disc">- ₹0.00</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800; color: #0284c7;">Net Taxable Value</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #0284c7; font-weight:900;" id="disp-cost-taxable">₹0.00</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #0284c7; font-weight:900;" id="disp-retail-taxable">₹0.00</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #0284c7; font-weight:900;" id="disp-wholesale-taxable">₹0.00</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800; color: #d97706;">GST Amount (<span id="lbl-matrix-gst">0</span>%)</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #16a34a; font-weight:900;" id="disp-cost-gst">+ ₹0.00 <span style="font-size:10px; color:var(--text-light);">(ITC)</span></td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #d97706; font-weight:900;" id="disp-retail-gst">+ ₹0.00 <span style="font-size:10px; color:var(--text-light);">(Out)</span></td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #d97706; font-weight:900;" id="disp-wholesale-gst">+ ₹0.00 <span style="font-size:10px; color:var(--text-light);">(Out)</span></td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td style="padding: 12px 10px; font-weight: 900; font-size: 13px; color: var(--navy);">FINAL NET (Incl. GST)</td>
+                        <td style="padding: 12px 10px; font-weight: 900; font-size: 14px; color: var(--navy);" id="disp-cost-net">₹0.00</td>
+                        <td style="padding: 8px 10px;"><input type="number" id="bp-msp" class="modal-input" style="margin:0; padding:10px; font-size:15px; font-weight:900; color:var(--primary); border: 2px solid var(--primary); background:white;" placeholder="0.00" oninput="calcBaseFromNet('retail');"></td>
+                        <td style="padding: 8px 10px;"><input type="number" id="bp-wholesale" class="modal-input" style="margin:0; padding:10px; font-size:15px; font-weight:900; color:#8b5cf6; border: 2px solid #8b5cf6; background:white;" placeholder="0.00" oninput="calcBaseFromNet('wholesale');"></td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
-        <div style="padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 1px dashed var(--border); background: #f0fdf4; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;">
+        <div style="padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #bbf7d0; background: #f0fdf4; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; box-shadow: 0 4px 6px rgba(16, 185, 129, 0.05);">
             <div>
-                <span style="display:block; font-size:10px; color:var(--text-light); text-transform:uppercase;">Total Landed Cost</span>
-                <strong id="disp-landed-cp" style="color:#166534; font-size:14px;">₹0.00</strong>
+                <span style="display:block; font-size:11px; color:var(--text-light); text-transform:uppercase; font-weight:800;">Net Retail Profit</span>
+                <strong id="disp-profit" style="color:var(--primary); font-size:22px; display:block; margin:2px 0;">₹0.00</strong>
+                <div style="font-size:11px; color:var(--emerald); font-weight:800;" id="disp-margin">Margin: 0% | Markup: 0%</div>
             </div>
-            <div style="text-align: center;">
-                <span style="display:block; font-size:10px; color:var(--text-light); text-transform:uppercase;">Net Profit</span>
-                <strong id="disp-profit" style="color:var(--primary); font-size:15px;">₹0.00</strong>
-            </div>
-            <div style="text-align: right;">
-                <span style="display:block; font-size:10px; color:var(--text-light); text-transform:uppercase;">Margin / Markup</span>
-                <strong id="disp-margin" style="color:var(--emerald); font-size:14px;">0% / 0%</strong>
+            <div style="border-left: 2px dashed #86efac; padding-left: 20px;">
+                <span style="display:block; font-size:11px; color:var(--text-light); text-transform:uppercase; font-weight:800;">GST Liability on Sale</span>
+                <div style="font-size:13px; color:#d97706; font-weight:800; margin:4px 0;" id="disp-liability-math">₹0.00 (Out) - ₹0.00 (ITC)</div>
+                <strong id="disp-net-gst-payable" style="color:var(--danger); font-size:16px; display:block;">= ₹0.00 Payable to Govt</strong>
             </div>
         </div>
 
@@ -1267,7 +1297,8 @@ setVal('bp-batch', item.batch || item.batchNumber || "");
             document.getElementById('bp-extra-charges-list').innerHTML = '';
             setVal('bp-item-type', 'standard'); document.getElementById('multi-unit-tbody').innerHTML = ''; document.getElementById('combo-items-list').innerHTML = ''; document.getElementById('recipe-items-list').innerHTML = ''; onItemTypeChange();
         }
-        updateProfitCalculations(); modal.style.display = 'flex';
+       setTimeout(() => { calcBaseFromNet('retail'); calcBaseFromNet('wholesale'); }, 50);
+        modal.style.display = 'flex';
     }
 
     function closeBlueprintModal() { stopBlueprintScanner(); document.getElementById('blueprint-modal').style.display = 'none'; editingBlueprintId = null; }
@@ -2102,43 +2133,120 @@ async function saveBlueprint(isSaveAsNew = false) {
         tr.innerHTML = `<td style="padding: 4px; border:none;"><input type="text" class="modal-input mu-name" placeholder="e.g. STRIP" value="${name}" style="margin:0; text-transform:uppercase;"></td><td style="padding: 4px; border:none;"><input type="number" class="modal-input mu-qty" placeholder="Qty" value="${qty}" style="margin:0;" step="any"></td><td style="padding: 4px; border:none;"><input type="number" class="modal-input mu-price" placeholder="Auto" value="${price !== null && price !== '' ? price : ''}" style="margin:0;" step="any"></td><td style="padding: 4px; text-align: center; border:none;"><button type="button" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;" onclick="this.closest('tr').remove();"><i class="bi bi-trash-fill"></i></button></td>`;
         tbody.appendChild(tr);
     };
+window.calcNetFromBase = function(type) {
+        const gst = parseFloat(document.getElementById('bp-gst').value) || 0;
+        let base = parseFloat(document.getElementById(type === 'retail' ? 'bp-retail-base' : 'bp-wholesale-base').value) || 0;
+
+        let discAmt = 0;
+        const offerType = document.getElementById('bp-offer-type').value;
+        if (offerType === 'discount') {
+            const mode = document.getElementById('bp-disc-mode').value;
+            const val = parseFloat(document.getElementById('bp-disc-val').value) || 0;
+            if (mode === 'pct') { discAmt = base * (val / 100); } else { discAmt = val; }
+        }
+
+        const taxable = Math.max(0, base - discAmt);
+        const tax = taxable * (gst / 100);
+        const net = taxable + tax;
+
+        document.getElementById(type === 'retail' ? 'bp-msp' : 'bp-wholesale').value = net.toFixed(2);
+        updateProfitCalculations();
+        checkIfItemChanged();
+    };
+
+    window.calcBaseFromNet = function(type) {
+        const gst = parseFloat(document.getElementById('bp-gst').value) || 0;
+        let net = parseFloat(document.getElementById(type === 'retail' ? 'bp-msp' : 'bp-wholesale').value) || 0;
+
+        const taxable = net / (1 + (gst / 100));
+        let discAmt = 0;
+        let base = taxable;
+        const offerType = document.getElementById('bp-offer-type').value;
+
+        if (offerType === 'discount') {
+            const mode = document.getElementById('bp-disc-mode').value;
+            const val = parseFloat(document.getElementById('bp-disc-val').value) || 0;
+            if (mode === 'pct') {
+                if (val < 100) {
+                    base = taxable / (1 - (val / 100));
+                    discAmt = base - taxable;
+                }
+            } else {
+                base = taxable + val;
+                discAmt = val;
+            }
+        }
+
+        document.getElementById(type === 'retail' ? 'bp-retail-base' : 'bp-wholesale-base').value = base.toFixed(2);
+        updateProfitCalculations();
+        checkIfItemChanged();
+    };
+
     window.updateProfitCalculations = function() {
-        const baseCp = parseFloat(document.getElementById('bp-cost')?.value) || 0; 
-        
+        const gst = parseFloat(document.getElementById('bp-gst').value) || 0;
+        document.getElementById('lbl-matrix-gst').innerText = gst;
+
         let extraCostTotal = 0;
         document.querySelectorAll('.ec-amt').forEach(el => extraCostTotal += parseFloat(el.value) || 0);
+        const costBase = (parseFloat(document.getElementById('bp-cost').value) || 0) + extraCostTotal;
         
-        const landedCp = baseCp + extraCostTotal;
-        const msp = parseFloat(document.getElementById('bp-msp')?.value) || 0; 
-        const gst = parseFloat(document.getElementById('bp-gst')?.value) || 0;
-        
-        const preTaxMsp = msp / (1 + (gst/100)); 
-        const profit = preTaxMsp - landedCp; 
-        const margin = preTaxMsp > 0 ? (profit / preTaxMsp) * 100 : 0; 
-        const markup = landedCp > 0 ? (profit / landedCp) * 100 : 0;
-        
-       const dispLanded = document.getElementById('disp-landed-cp');
-        const dispProfit = document.getElementById('disp-profit'); 
+        const costGst = costBase * (gst / 100);
+        const costNet = costBase + costGst;
+
+        document.getElementById('disp-cost-taxable').innerText = `₹${costBase.toFixed(2)}`;
+        document.getElementById('disp-cost-gst').innerHTML = `+ ₹${costGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(ITC)</span>`;
+        document.getElementById('disp-cost-net').innerText = `₹${costNet.toFixed(2)}`;
+
+        const retailBase = parseFloat(document.getElementById('bp-retail-base').value) || 0;
+        const retailNet = parseFloat(document.getElementById('bp-msp').value) || 0;
+        const retailTaxable = retailNet / (1 + (gst / 100));
+        const retailDisc = Math.max(0, retailBase - retailTaxable);
+        const retailGst = retailNet - retailTaxable;
+
+        document.getElementById('disp-retail-disc').innerText = `- ₹${retailDisc.toFixed(2)}`;
+        document.getElementById('disp-retail-taxable').innerText = `₹${retailTaxable.toFixed(2)}`;
+        document.getElementById('disp-retail-gst').innerHTML = `+ ₹${retailGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(Out)</span>`;
+
+        const wsBase = parseFloat(document.getElementById('bp-wholesale-base').value) || 0;
+        const wsNet = parseFloat(document.getElementById('bp-wholesale').value) || 0;
+        const wsTaxable = wsNet / (1 + (gst / 100));
+        const wsDisc = Math.max(0, wsBase - wsTaxable);
+        const wsGst = wsNet - wsTaxable;
+
+        document.getElementById('disp-wholesale-disc').innerText = `- ₹${wsDisc.toFixed(2)}`;
+        document.getElementById('disp-wholesale-taxable').innerText = `₹${wsTaxable.toFixed(2)}`;
+        document.getElementById('disp-wholesale-gst').innerHTML = `+ ₹${wsGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(Out)</span>`;
+
+        const profit = retailTaxable - costBase; 
+        const margin = retailTaxable > 0 ? (profit / retailTaxable) * 100 : 0;
+        const markup = costBase > 0 ? (profit / costBase) * 100 : 0;
+
+        const dispProfit = document.getElementById('disp-profit');
         const dispMargin = document.getElementById('disp-margin');
-        
-        if(dispLanded) {
-            const gstAmount = landedCp * (gst / 100);
-            dispLanded.innerHTML = `₹${landedCp.toFixed(2)} <span style="font-size:11px; color:#64748b; font-weight:700;">+ ₹${gstAmount.toFixed(2)} GST</span>`;
-        }
         if (dispProfit) { dispProfit.innerText = `₹${profit.toFixed(2)}`; dispProfit.style.color = profit >= 0 ? "var(--primary)" : "var(--danger)"; }
-        if (dispMargin) { dispMargin.innerText = `${margin.toFixed(1)}% / ${markup.toFixed(1)}%`; dispMargin.style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)"; }
+        if (dispMargin) { dispMargin.innerText = `Margin: ${margin.toFixed(1)}% | Markup: ${markup.toFixed(1)}%`; dispMargin.style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)"; }
+
+        const netGstPayable = retailGst - costGst;
+        document.getElementById('disp-liability-math').innerText = `₹${retailGst.toFixed(2)} (Out) - ₹${costGst.toFixed(2)} (ITC)`;
+        const liabEl = document.getElementById('disp-net-gst-payable');
+        if (liabEl) {
+            liabEl.innerText = `= ₹${netGstPayable.toFixed(2)} Payable to Govt`;
+            liabEl.style.color = netGstPayable > 0 ? "var(--danger)" : "var(--emerald)";
+        }
     };
+
     window.syncMrpToMsp = function() {
         const mrpPrint = document.getElementById('bp-mrp-print')?.value;
         const mspInput = document.getElementById('bp-msp');
         if (mspInput && (!mspInput.value || mspInput.getAttribute('data-synced') === 'true')) {
             mspInput.value = mrpPrint;
             mspInput.setAttribute('data-synced', 'true');
+            calcBaseFromNet('retail');
         }
     };
+
     window.updateUnitLabels = function(val) {
-        const el = document.getElementById('lbl-unit-price');
-        if (el) el.innerText = val || "Unit";
+        document.querySelectorAll('.lbl-unit-price').forEach(el => el.innerText = val || "Unit");
         document.querySelectorAll('.lbl-recipe-unit').forEach(l => l.innerText = val || "Unit");
     };
 
@@ -2148,6 +2256,8 @@ async function saveBlueprint(isSaveAsNew = false) {
         const bogoFields = document.getElementById('offer-bogo-fields');
         if (discFields) discFields.style.display = val === 'discount' ? 'flex' : 'none';
         if (bogoFields) bogoFields.style.display = val === 'bogo' ? 'flex' : 'none';
+        calcNetFromBase('retail');
+        calcNetFromBase('wholesale');
     };
     window.checkIfItemChanged = function() {};
     
