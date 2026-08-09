@@ -1299,7 +1299,20 @@ async function saveBlueprint(isSaveAsNew = false) {
         let inputBarcode = document.getElementById('bp-barcode').value.trim(); 
         if(!inputBarcode) inputBarcode = generateStrictNumericScanSku();
 
-        const name = document.getElementById('bp-name').value.trim().toUpperCase().replace(/\s{2,}/g, ' '); 
+        // --- SMART DUPLICATE BARCODE CHECK ---
+        const duplicateItem = rawInventory.find(item => 
+            item.barcode === inputBarcode && 
+            item.docId !== editingBlueprintId && 
+            !item.barcode.startsWith('PENDING')
+        );
+        
+        if (duplicateItem) {
+            const proceed = confirm(`⚠️ WARNING: Duplicate Barcode Detected!\n\nThis barcode is already assigned to: "${duplicateItem.name}".\n\nHaving duplicate barcodes can slow down your billing scanner. Are you absolutely sure you want to save it anyway?`);
+            if (!proceed) return; // Stop saving if they click Cancel
+        }
+        // -------------------------------------
+
+        const name = document.getElementById('bp-name').value.trim().toUpperCase().replace(/\s{2,}/g, ' ');
         const aliasesRaw = document.getElementById('bp-aliases').value.trim();
         const alternateNames = aliasesRaw ? aliasesRaw.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : [];
         const hsnCode = document.getElementById('bp-hsn').value.trim();
