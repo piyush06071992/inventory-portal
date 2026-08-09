@@ -403,8 +403,8 @@
                 <input type="text" id="bp-batch" class="modal-input" placeholder="e.g. BATCH-001" style="margin-bottom:0; text-transform:uppercase; font-weight:800;" onblur="forceUppercase(this)" oninput="checkIfItemChanged()">
             </div>
             <div>
-                <label style="color: #1d4ed8;">Expiry / Best Before Date</label>
-                <input type="date" id="bp-expiry-date" class="modal-input" style="margin-bottom:0; font-weight:800; font-family:monospace;" oninput="checkIfItemChanged()">
+               <label style="color: #1d4ed8;">Expiry / Best Before Date</label>
+                <input type="text" id="bp-expiry-date" class="modal-input" placeholder="e.g. 12/28 or YYYY-MM-DD" style="margin-bottom:0; font-weight:800;" onblur="forceUppercase(this)" oninput="checkIfItemChanged()">
             </div>
         </div>
 
@@ -1196,7 +1196,8 @@
    if (item) {
                 const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
                 setVal('bp-barcode', item.barcode || ""); setVal('bp-name', item.name || ""); setVal('bp-aliases', item.alternateNames ? item.alternateNames.join(', ') : ""); setVal('bp-hsn', item.hsnCode || ""); setVal('bp-gst', item.gstRate || "0"); setVal('bp-cost', item.costPer || "0"); setVal('bp-mrp-print', item.mrpPrint || item.msp || "0");
-                setVal('bp-batch', item.batchNumber || ""); setVal('bp-expiry-date', item.expiryDate || "");
+setVal('bp-batch', item.batch || item.batchNumber || ""); 
+                setVal('bp-expiry-date', item.expiryDate || item.expiry || "");
                 const mspEl = document.getElementById('bp-msp'); if (mspEl) { mspEl.value = item.msp || "0"; }
                 const wholesaleEl = document.getElementById('bp-wholesale'); if (wholesaleEl) { wholesaleEl.value = item.wholesalePrice || "0"; }
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
@@ -1349,8 +1350,8 @@ async function saveBlueprint(isSaveAsNew = false) {
         const aliasesRaw = document.getElementById('bp-aliases').value.trim();
         const alternateNames = aliasesRaw ? aliasesRaw.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : [];
         const hsnCode = document.getElementById('bp-hsn').value.trim();
-        const batchNumber = document.getElementById('bp-batch').value.trim().toUpperCase();
-        const expiryDate = document.getElementById('bp-expiry-date').value;
+   const batchNumber = document.getElementById('bp-batch').value.trim().toUpperCase();
+        const expiryDate = document.getElementById('bp-expiry-date').value.trim().toUpperCase();
         
         let department = document.getElementById('bp-dept').value; 
         let category = document.getElementById('bp-cat').value; 
