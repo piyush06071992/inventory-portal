@@ -481,10 +481,25 @@ function downloadSubscriptionReceipt() {
         let startStr = 'N/A';
         const endStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : 'N/A';
         
-        if (data.licenseEndsAt) {
-            let calculatedStart = new Date(data.licenseEndsAt);
-            calculatedStart.setDate(calculatedStart.getDate() - (data.subscriptionTier?.includes('Annual') ? 365 : 30));
-            startStr = calculatedStart.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+        if (data.licenseStartsAt && data.licenseEndsAt) {
+            const sDate = new Date(data.licenseStartsAt);
+            const eDate = new Date(data.licenseEndsAt);
+            const diffDays = Math.round((eDate - sDate) / (1000 * 60 * 60 * 24));
+            
+            // If paid in advance (gap > 40 days), calculate backwards from the end date for a clean receipt block.
+            if (diffDays > 40 && !data.subscriptionTier?.includes('Annual')) {
+                let calcStart = new Date(eDate);
+                calcStart.setDate(calcStart.getDate() - 30);
+                startStr = calcStart.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+            } else {
+                startStr = sDate.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+            }
+        } else if (data.licenseStartsAt) {
+            startStr = new Date(data.licenseStartsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+        } else if (data.licenseEndsAt) {
+            let calcStart = new Date(data.licenseEndsAt);
+            calcStart.setDate(calcStart.getDate() - (data.subscriptionTier?.includes('Annual') ? 365 : 30));
+            startStr = calcStart.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
         }
         const receiptNo = "SUB-" + Math.floor(100000 + Math.random() * 900000);
         const todayStr = new Date().toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
@@ -574,7 +589,7 @@ function downloadSubscriptionReceipt() {
         printWin.document.close();
     }
 
-   function openSubscriptionManager() {
+function openSubscriptionManager() {
         if (!cachedShopData) return;
         const data = cachedShopData;
         const fee = parseFloat(data.customFeeAmount || 700);
@@ -588,9 +603,7 @@ function downloadSubscriptionReceipt() {
         const endDate = new Date(endStr); endDate.setHours(0,0,0,0);
         const startDate = new Date(endDate);
         startDate.setDate(startDate.getDate() - (data.subscriptionTier?.includes('Annual') ? 365 : 30));
-        const endDate = new Date(endStr); endDate.setHours(0,0,0,0);
         const today = new Date(); today.setHours(0,0,0,0);
-
         const msPerDay = 1000 * 60 * 60 * 24;
         const totalDays = Math.round((endDate - startDate) / msPerDay) + 1;
         let attendedDays = Math.round((today - startDate) / msPerDay) + 1;
