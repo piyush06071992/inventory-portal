@@ -610,6 +610,19 @@
     </div>
 </div>
 
+<!-- BATCH COLLISION MODAL -->
+<div class="modal-overlay" id="batch-select-modal">
+    <div class="modal-card" style="max-width: 550px; text-align: left; padding: 20px;">
+        <button onclick="closeBatchModal()" style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:20px; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        <h2 style="margin:0 0 5px 0; font-size:20px; font-weight:900; color:var(--warning);"><i class="bi bi-stack"></i> Multiple Batches Detected</h2>
+        <p style="margin:0 0 15px 0; font-size:12px; color:var(--text-light); font-weight:600;">Press the corresponding <strong style="color:var(--navy);">Number Key (1, 2, 3...)</strong> on your keyboard to instantly select a batch, or click it.</p>
+        
+        <div id="batch-list-container" style="display: flex; flex-direction: column; gap: 8px; max-height: 350px; overflow-y: auto;">
+            <!-- Batches injected dynamically here -->
+        </div>
+    </div>
+</div>
+
 <!-- INCOMING CUSTOMER ORDERS MODAL -->
 <div class="modal-overlay" id="incoming-orders-modal">
     <div class="modal-card" style="max-width: 600px; text-align: left;">
@@ -909,10 +922,15 @@ let activeGlobalDeal = null;
             return;
         }
 
-        if (query.length > 3) {
+       if (query.length > 3) {
             const exactMatches = liveInventory.filter(item => item.barcode && item.barcode.toLowerCase() === query);
             if (exactMatches.length === 1) {
                 addToCart(exactMatches[0].docId);
+                document.getElementById('main-search').value = "";
+                dropdown.style.display = 'none';
+                return;
+            } else if (exactMatches.length > 1) {
+                openBatchModal(exactMatches);
                 document.getElementById('main-search').value = "";
                 dropdown.style.display = 'none';
                 return;
@@ -2689,16 +2707,23 @@ let cloudDrafts = [];
             return;
         }
 
-        const itemMatch = liveInventory.find(
+   const exactMatches = liveInventory.filter(
             i => i.barcode && i.barcode.toLowerCase() === decodedText.toLowerCase()
         );
 
-        if (!itemMatch) {
+        if (exactMatches.length === 0) {
             closeCameraScanner();
             alert(`⚠️ Barcode '${decodedText}' not found in inventory.`);
             return;
         }
 
+        if (exactMatches.length > 1) {
+            closeCameraScanner();
+            openBatchModal(exactMatches);
+            return;
+        }
+
+        const itemMatch = exactMatches[0];
         if (itemMatch.qty <= 0) {
             closeCameraScanner();
             if(!confirm(`⚠️ WARNING: '${itemMatch.name}' is OUT OF STOCK (Qty: ${itemMatch.qty}).\n\nDo you want to add it anyway and drive the stock negative?`)) {
@@ -2718,7 +2743,6 @@ let cloudDrafts = [];
 
         addToCart(itemMatch.docId);
         closeCameraScanner();
-    }
 
     function onScanFailure(error) {
         // Ignore background scan frames
@@ -2858,22 +2882,74 @@ let cloudDrafts = [];
         // Archive or delete from pending session collection
         try {
             const db = firebase.firestore();
-            await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('order_sessions').doc(orderId).delete();
-        } catch(e) { console.error("Error clearing loaded order session", e); }
-        
-        alert("✅ Customer order successfully loaded into your register!");
-    }
-
-    async function deleteIncomingOrder(orderId) {
-        if (!confirm("Discard this customer order?")) return;
-        try {
-            const db = firebase.firestore();
-            await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('order_sessions').doc(orderId).delete();
+          await db.collection('companies').doc(activeUserPhone).collection('branches').doc(activeBranchId).collection('order_sessions').doc(orderId).delete();
             showIncomingOrders();
         } catch(e) {
             alert("Error deleting order: " + e.message);
         }
     }
+
+    // --- BATCH COLLISION LOGIC ---
+    let activeBatchOptions = [];
+    let isBatchModalOpen = false;
+
+    window.openBatchModal = function(matches) {
+        activeBatchOptions = matches;
+        isBatchModalOpen = true;
+        const container = document.getElementById('batch-list-container');
+        container.innerHTML = '';
+        
+        matches.forEach((item, index) => {
+            const batchText = item.batchNumber ? `Batch: ${item.batchNumber}` : 'Standard Batch';
+            const expText = item.expiryDate ? `Exp: ${new Date(item.expiryDate).toLocaleDateString('en-IN')}` : 'No Expiry Tracker';
+            const stockColor = item.qty <= 0 ? 'var(--danger)' : 'var(--emerald)';
+            
+            container.innerHTML += `
+                <div onclick="selectBatchItem('${item.docId}')" style="display:flex; justify-content:space-between; align-items:center; padding:12px; border:2px solid ${index === 0 ? 'var(--primary)' : 'var(--border)'}; border-radius:10px; cursor:pointer; background:${index === 0 ? '#eff6ff' : 'white'}; transition:0.2s;">
+                    <div style="display:flex; gap:12px; align-items:center;">
+                        <div style="background:var(--navy); color:white; font-weight:900; width:30px; height:30px; display:flex; align-items:center; justify-content:center; border-radius:6px; font-size:16px;">${index + 1}</div>
+                        <div>
+                            <div style="font-weight:900; font-size:14px; color:var(--navy); line-height:1.2;">${item.name}</div>
+                            <div style="font-size:11px; color:var(--text-light); font-weight:700; margin-top:3px;">${batchText} | ${expText}</div>
+                        </div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-weight:900; font-size:16px; color:var(--primary);">₹${parseFloat(item.msp || 0).toFixed(2)}</div>
+                        <div style="font-size:11px; font-weight:800; color:${stockColor};">Stock: ${item.qty}</div>
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById('batch-select-modal').style.display = 'flex';
+    };
+
+    window.closeBatchModal = function() {
+        document.getElementById('batch-select-modal').style.display = 'none';
+        isBatchModalOpen = false;
+        activeBatchOptions = [];
+        document.getElementById('main-search').focus();
+    };
+
+    window.selectBatchItem = function(docId) {
+        closeBatchModal();
+        addToCart(docId);
+    };
+
+    // Keyboard Listener for Batch Modal Selection
+    document.addEventListener('keydown', function(e) {
+        if (isBatchModalOpen) {
+            const num = parseInt(e.key);
+            // If they press a number key corresponding to a batch item
+            if (!isNaN(num) && num > 0 && num <= activeBatchOptions.length) {
+                selectBatchItem(activeBatchOptions[num - 1].docId);
+            } 
+            // If they press Escape
+            else if (e.key === 'Escape') {
+                closeBatchModal();
+            }
+        }
+    });
+
 </script>
 </body>
 </html>
