@@ -1010,11 +1010,12 @@ CRITICAL RULES:
 3. BASE COST: Output "costPer" as the cost EXCLUDING GST. Adjust for free quantities.
 4. CONTINUOUS BATCHING FOR LONG BILLS: If the invoice has more than 25 items, you MUST extract every single item, but split your output into manageable JSON batches (max 25 items per batch) within a single continuous response.
 5. FORMATTING: Do NOT stop and wait for me to ask for the next part. Output all batches immediately one after another. Separate each JSON block with a bold text heading OUTSIDE the code block (e.g., ### Batch 1, ### Batch 2). Every JSON batch must independently include the "supplier" and "billInfo" objects.
+6. DATE FORMAT: The "billDate" MUST be formatted exactly as YYYY-MM-DD.
 
 Return the data matching this schema, wrapped in standard markdown JSON code blocks (\`\`\`json ... \`\`\`):
 {
     "supplier": { "name": "STRING", "gst": "STRING", "phone": "STRING", "state": "STRING" },
-    "billInfo": { "billNum": "STRING", "billDate": "STRING", "printedGrandTotal": "NUMBER" },
+    "billInfo": { "billNum": "STRING", "billDate": "YYYY-MM-DD", "printedGrandTotal": "NUMBER" },
     "items": [
         { "sNo": "NUMBER", "name": "STRING", "qty": "NUMBER", "unit": "STRING", "costPer": "NUMBER", "mrp": "NUMBER", "batch": "STRING", "expiry": "STRING", "gstRate": "NUMBER", "hsn": "STRING", "total": "NUMBER" }
     ]
@@ -1069,11 +1070,19 @@ Return the data matching this schema, wrapped in standard markdown JSON code blo
 
             if (combinedItems.length === 0) return alert("Please paste at least one valid JSON result into the boxes.");
 
-            document.getElementById('ai-sup-name').value = baseSupplier.name || "";
+           document.getElementById('ai-sup-name').value = baseSupplier.name || "";
             document.getElementById('ai-sup-gst').value = baseSupplier.gst || "";
             document.getElementById('ai-sup-phone').value = baseSupplier.phone || "";
             document.getElementById('ai-bill-num').value = baseBillInfo.billNum || "";
-            if (baseBillInfo.billDate) document.getElementById('ai-bill-date').value = baseBillInfo.billDate;
+            if (baseBillInfo.billDate) {
+                let d = baseBillInfo.billDate.replace(/\//g, '-');
+                let parts = d.split('-');
+                // If AI gives DD-MM-YYYY, flip it to YYYY-MM-DD for the HTML5 date picker
+                if (parts.length === 3 && parts[0].length <= 2 && parts[2].length === 4) {
+                    d = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                }
+                document.getElementById('ai-bill-date').value = d;
+            }
             
             window.aiPrintedTotal = parseFloat(baseBillInfo.printedGrandTotal) || 0;
             if (window.aiPrintedTotal > 0) {
