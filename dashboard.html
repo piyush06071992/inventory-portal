@@ -473,13 +473,19 @@
         }
     }
 
-    function downloadSubscriptionReceipt() {
+function downloadSubscriptionReceipt() {
         if (!cachedShopData) return;
         const data = cachedShopData;
 
         const feePaid = parseFloat(data.customFeeAmount || 700);
-        const startStr = data.licenseStartsAt ? new Date(data.licenseStartsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : 'N/A';
+        let startStr = 'N/A';
         const endStr = data.licenseEndsAt ? new Date(data.licenseEndsAt).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : 'N/A';
+        
+        if (data.licenseEndsAt) {
+            let calculatedStart = new Date(data.licenseEndsAt);
+            calculatedStart.setDate(calculatedStart.getDate() - (data.subscriptionTier?.includes('Annual') ? 365 : 30));
+            startStr = calculatedStart.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+        }
         const receiptNo = "SUB-" + Math.floor(100000 + Math.random() * 900000);
         const todayStr = new Date().toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
 
@@ -568,19 +574,20 @@
         printWin.document.close();
     }
 
-    function openSubscriptionManager() {
+   function openSubscriptionManager() {
         if (!cachedShopData) return;
         const data = cachedShopData;
         const fee = parseFloat(data.customFeeAmount || 700);
-        const startStr = data.licenseStartsAt;
         const endStr = data.licenseEndsAt;
 
-        if (!startStr || !endStr) {
+        if (!endStr) {
             alert("No active billing cycle found to calculate refund.");
             return;
         }
 
-        const startDate = new Date(startStr); startDate.setHours(0,0,0,0);
+        const endDate = new Date(endStr); endDate.setHours(0,0,0,0);
+        const startDate = new Date(endDate);
+        startDate.setDate(startDate.getDate() - (data.subscriptionTier?.includes('Annual') ? 365 : 30));
         const endDate = new Date(endStr); endDate.setHours(0,0,0,0);
         const today = new Date(); today.setHours(0,0,0,0);
 
