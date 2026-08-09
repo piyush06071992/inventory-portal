@@ -23,9 +23,9 @@
     <style>
         :root { --navy: #1e3a8a; --emerald: #10b981; --slate: #f8fafc; --text: #0f172a; --border: #e2e8f0; --primary: #3b82f6; --danger: #ef4444; }
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: var(--text); }
-        .wrapper { padding: 16px; max-width: 100%; margin: auto; padding-bottom: 80px; box-sizing: border-box;}
+        .wrapper { padding: 10px; max-width: 100%; margin: auto; padding-bottom: 20px; box-sizing: border-box; }
         
-        .card { background: white; padding: 20px; border-radius: 16px; margin-bottom: 16px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02);}
+        .card { background: white; padding: 12px 16px; border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02);}
         h2 { font-size: 16px; margin: 0 0 15px 0; color: var(--navy); display: flex; align-items: center; gap: 8px; font-weight: 900; text-transform: uppercase;}
         
         label { display: block; font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 6px; text-transform: uppercase; }
@@ -71,7 +71,7 @@
 
         /* UNIVERSAL GRID STYLES (Used for both AI Modal and Main Manual Screen) */
         .modal-card.fullscreen { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; border-radius: 0; padding: 8px; display: flex; flex-direction: column; box-sizing: border-box; }
-        .fs-table-wrap { flex: 1 1 auto; overflow-x: auto; overflow-y: auto; margin-bottom: 5px; border: 1px solid var(--border); border-radius: 8px; background: white; -webkit-overflow-scrolling: touch; min-height: 300px; }
+        .fs-table-wrap { flex: 1 1 auto; overflow-x: auto; overflow-y: auto; margin-bottom: 5px; border: 1px solid var(--border); border-radius: 8px; background: white; -webkit-overflow-scrolling: touch; min-height: 55vh; max-height: 65vh; }
         .ai-table { width: 100%; min-width: 1350px; border-collapse: collapse; font-size: 12px;}
         .ai-table th { background: var(--navy); color: white; padding: 8px 4px; text-align: left; font-weight: 800; position: sticky; top: 0; z-index: 5; white-space: nowrap;}
         .ai-table td { padding: 4px 4px; border: 1px solid var(--border); vertical-align: middle; }
@@ -149,31 +149,29 @@
     <!-- MAIN WORKSPACE SCREEN -->
     <div id="workspace-container" style="display: none;">
         
-        <!-- 1. GLOBAL BILL DETAILS -->
-        <div class="card" id="global-bill-details-section" style="max-width:950px; margin:0 auto 16px auto;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-                <h2 style="margin:0;"><i class="bi bi-receipt text-primary"></i> Global Invoice Details</h2>
-                <select id="gst-type" style="width: auto; padding: 6px 10px; margin-bottom: 0; font-size:12px; border-color:var(--primary); color:var(--primary); font-weight:800;" onchange="scrapeTableToMemory(); renderMainTable();">
+     <!-- 1. GLOBAL BILL DETAILS -->
+        <div class="card" id="global-bill-details-section" style="margin:0 auto 10px auto; padding: 10px 15px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h2 style="margin:0; font-size:14px;"><i class="bi bi-receipt text-primary"></i> Global Invoice Details</h2>
+                <select id="gst-type" style="width: auto; padding: 4px 8px; margin-bottom: 0; font-size:11px; border-color:var(--primary); color:var(--primary); font-weight:800; border-radius:6px;" onchange="scrapeTableToMemory(); renderMainTable();">
                     <option value="split">State Tax (CGST+SGST)</option>
                     <option value="single">Inter-State (IGST)</option>
                 </select>
             </div>
-            <div class="grid-2">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px;">
                 <div>
-                    <label>Branch</label>
-                    <select id="branch-select" onchange="loadProductCatalog(); autoSaveDraft();"><option value="">Loading...</option></select>
+                    <label style="font-size:10px; margin-bottom:4px;">Branch</label>
+                    <select id="branch-select" onchange="loadProductCatalog(); autoSaveDraft();" style="margin-bottom:0; padding:6px; font-size:12px;"><option value="">Loading...</option></select>
                 </div>
                 <div>
-                    <label>Supplier *</label>
-                    <select id="supplier-select" onchange="handleSupplierDropdown(); checkDuplicateBill(); autoSaveDraft();">
+                    <label style="font-size:10px; margin-bottom:4px;">Supplier *</label>
+                    <select id="supplier-select" onchange="handleSupplierDropdown(); checkDuplicateBill(); autoSaveDraft();" style="margin-bottom:0; padding:6px; font-size:12px;">
                         <option value="">Loading...</option>
                     </select>
                 </div>
-            </div>
-            <div class="grid-3" style="margin-bottom: 0;">
-                <div><label>Bill Number</label><input type="text" id="bill-num" placeholder="e.g. INV-204" style="margin-bottom:0;" onchange="checkDuplicateBill(); autoSaveDraft()"></div>
-                <div><label>Printed Bill Date *</label><input type="date" id="bill-date" style="margin-bottom:0; color:#0f172a;" onchange="autoSaveDraft()"></div>
-                <div><label>Bill Photo (Archived)</label><input type="file" id="bill-image" accept="image/*" style="padding: 10px; margin-bottom:0; font-size:11px;"></div>
+                <div><label style="font-size:10px; margin-bottom:4px;">Bill Number</label><input type="text" id="bill-num" placeholder="INV-204" style="margin-bottom:0; padding:6px; font-size:12px;" onchange="checkDuplicateBill(); autoSaveDraft()"></div>
+                <div><label style="font-size:10px; margin-bottom:4px;">Bill Date *</label><input type="date" id="bill-date" style="margin-bottom:0; color:#0f172a; padding:6px; font-size:12px;" onchange="autoSaveDraft()"></div>
+                <div><label style="font-size:10px; margin-bottom:4px;">Bill Photo</label><input type="file" id="bill-image" accept="image/*" style="padding: 4px; margin-bottom:0; font-size:10px;"></div>
             </div>
         </div>
 
