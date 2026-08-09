@@ -1308,10 +1308,10 @@
             const rowGlobalDealEl = document.getElementById('row-global-deal');
             if (rowGlobalDealEl) rowGlobalDealEl.style.display = 'none';
             document.getElementById('cart-gst').innerText = '₹0.00'; 
-            document.getElementById('cart-total').innerHTML = `₹0.00 <span style="font-size:11px; color:var(--text-light); font-weight:700; display:block; text-align:right;">0 Items</span>`;
+          document.getElementById('cart-total').innerHTML = `₹0.00 <span style="font-size:11px; color:var(--text-light); font-weight:700; display:block; text-align:right;">0 Items</span>`;
             
             const accTitle = document.getElementById('accordion-title-text');
-            if (accTitle) accTitle.innerText = `Total: ₹0.00`;
+            if (accTitle) accTitle.innerText = `Total: ₹0.00 (0 Items)`;
 
             cartDiscount = { type: 'none', val: 0 };
             cartCharge = { name: '', val: 0 };
@@ -1421,7 +1421,7 @@
                 }
             }
 
-            let taxBreakdownBadge = `<div style="font-size:11px; color:#334155; font-weight:800; margin-top:4px; background:#f1f5f9; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; display:inline-block;">
+           let taxBreakdownBadge = `<div style="font-size:11px; color:#334155; font-weight:800; margin-top:4px; background:#f1f5f9; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; display:inline-block;">
                 <span>₹${preTaxBase.toFixed(2)}</span> <span style="color:#94a3b8;">+</span> <span style="color:#059669;">₹${itemGst.toFixed(2)} (${taxSplitLabel})</span> <span style="color:#94a3b8;">=</span> <strong style="color:var(--navy);">₹${finalPrice.toFixed(2)}</strong>
             </div>`;
 
@@ -1429,7 +1429,7 @@
                 <div class="cart-item">
                     <div class="cart-item-header">
                         <div style="flex: 1; padding-right: 10px;">
-                            <p class="cart-item-name">${cleanName}</p>
+                            <p class="cart-item-name"><span style="color:var(--text-light); margin-right:4px;">${index + 1}.</span>${cleanName}</p>
                             ${paramSubtitle}
                             ${offerDescText ? `<span style="font-size:11px; color:var(--emerald); font-weight:800; display:block; margin-top:3px; background:#ecfdf5; padding:3px 8px; border-radius:6px; border:1px solid #a7f3d0; width:fit-content;">${offerDescText}</span>` : ''}
                             <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
@@ -1503,13 +1503,12 @@
         } else {
             rowCharge.style.display = 'none';
         }
-        
-        document.getElementById('cart-total').innerHTML = `₹${finalTot.toFixed(2)} <span style="font-size:11px; color:var(--text-light); font-weight:700; display:block; text-align:right;">${totalItemsCount} Items</span>`;
+      document.getElementById('cart-total').innerHTML = `₹${finalTot.toFixed(2)} <span style="font-size:11px; color:var(--text-light); font-weight:700; display:block; text-align:right;">${totalItemsCount} Items</span>`;
         
         const accTitle = document.getElementById('accordion-title-text');
-        if (accTitle) accTitle.innerText = `Total: ₹${finalTot.toFixed(2)}`;
+        if (accTitle) accTitle.innerText = `Total: ₹${finalTot.toFixed(2)} (${totalItemsCount} Items)`;
 
-        finalSaleData.sub = subtotal; 
+        finalSaleData.sub = subtotal;
         finalSaleData.disc = totalAllDiscounts; 
         finalSaleData.gst = totalGst; 
         finalSaleData.tot = finalTot;
