@@ -1490,8 +1490,11 @@ async function saveBlueprint(isSaveAsNew = false) {
             if(key && val) customParams[key] = val;
         });
 
-        const offerType = document.getElementById('bp-offer-type').value;
+     const offerType = document.getElementById('bp-offer-type').value;
+        const offerStart = document.getElementById('bp-offer-start').value;
+        const offerEnd = document.getElementById('bp-offer-end').value;
         let structuredOffer = null;
+        
         if (offerType === 'discount') {
             const mode = document.getElementById('bp-disc-mode').value;
             const val = parseFloat(document.getElementById('bp-disc-val').value) || 0;
@@ -1499,7 +1502,9 @@ async function saveBlueprint(isSaveAsNew = false) {
                 structuredOffer = {
                     type: 'discount',
                     pctOff: mode === 'pct' ? val : 0,
-                    flatOff: mode === 'flat' ? val : 0
+                    flatOff: mode === 'flat' ? val : 0,
+                    startDate: offerStart || null,
+                    endDate: offerEnd || null
                 };
             }
         } else if (offerType === 'bogo') {
@@ -1508,7 +1513,9 @@ async function saveBlueprint(isSaveAsNew = false) {
             structuredOffer = {
                 type: 'bogo',
                 reqQty: req,
-                freeQty: free
+                freeQty: free,
+                startDate: offerStart || null,
+                endDate: offerEnd || null
             };
         }
 
@@ -2348,12 +2355,16 @@ window.calcNetFromBase = function(type) {
         document.querySelectorAll('.lbl-recipe-unit').forEach(l => l.innerText = val || "Unit");
     };
 
-    window.onOfferTypeChange = function() {
+window.onOfferTypeChange = function() {
         const val = document.getElementById('bp-offer-type').value;
         const discFields = document.getElementById('offer-discount-fields');
         const bogoFields = document.getElementById('offer-bogo-fields');
+        const scheduleFields = document.getElementById('offer-schedule-fields');
+        
         if (discFields) discFields.style.display = val === 'discount' ? 'flex' : 'none';
         if (bogoFields) bogoFields.style.display = val === 'bogo' ? 'flex' : 'none';
+        if (scheduleFields) scheduleFields.style.display = val !== 'none' ? 'grid' : 'none';
+        
         calcNetFromBase('retail');
         calcNetFromBase('wholesale');
     };
