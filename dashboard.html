@@ -836,15 +836,19 @@ function openSubscriptionManager() {
             return;
         }
 
-        if (isPaid && !isLocked) {
+      if (isPaid && !isLocked) {
             const formattedDate = new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
             
-            // Dynamic Active Plan Days Remaining Counter
-            const diffDaysActive = Math.ceil((new Date(licenseEndsAtStr) - now) / (1000 * 60 * 60 * 24));
+            // Dynamic Active Plan Days Remaining Counter (Normalized to full calendar days)
+            const expiryDateObj = new Date(licenseEndsAtStr);
+            expiryDateObj.setHours(0,0,0,0);
+            const todayObj = new Date(now);
+            todayObj.setHours(0,0,0,0);
+            const diffDaysActive = Math.round((expiryDateObj - todayObj) / (1000 * 60 * 60 * 24));
 
             banner.className = "license-banner lic-active";
             icon.className = "bi bi-shield-check";
-            statusText.innerText = `⚡ Active Plan • ${diffDaysActive} Days Left`;
+            statusText.innerText = `⚡ Active Plan • ${diffDaysActive > 0 ? diffDaysActive : 0} Days Left`;
             dateText.innerText = `Valid until: ${formattedDate}`;
             monthlyBtn.style.display = "none";
             annualBtn.style.display = "none";
