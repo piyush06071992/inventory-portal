@@ -463,7 +463,7 @@
             </div>
         </div>
 
-        <div style="background: #fdf2f8; padding: 12px; border-radius: 8px; border: 1px dashed #fbcfe8; margin-bottom: 12px;">
+      <div style="background: #fdf2f8; padding: 12px; border-radius: 8px; border: 1px dashed #fbcfe8; margin-bottom: 12px;">
             <label style="color: #db2777; font-size: 11px; font-weight: 900; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
                 <i class="bi bi-tag-fill"></i> Structured Item Offer / Discount Engine
             </label>
@@ -473,7 +473,7 @@
                 <option value="bogo">Buy X Get Y Free (BOGO / Quantity Bundle)</option>
             </select>
             
-            <div id="offer-discount-fields" style="display:none; display:flex; gap:8px;">
+            <div id="offer-discount-fields" style="display:none; display:flex; gap:8px; margin-bottom:8px;">
                 <select id="bp-disc-mode" class="modal-input" style="margin-bottom:0; flex:1; font-weight:800;" onchange="calcNetFromBase('retail'); calcNetFromBase('wholesale');">
                     <option value="pct">Percentage Off (%)</option>
                     <option value="flat">Flat Amount Off (₹)</option>
@@ -481,9 +481,20 @@
                 <input type="number" id="bp-disc-val" class="modal-input" placeholder="Enter Value (e.g. 10)" style="margin-bottom:0; flex:1;" step="any" oninput="calcNetFromBase('retail'); calcNetFromBase('wholesale');">
             </div>
 
-            <div id="offer-bogo-fields" style="display:none; display:flex; gap:8px;">
+            <div id="offer-bogo-fields" style="display:none; display:flex; gap:8px; margin-bottom:8px;">
                 <div style="flex:1;"><label style="font-size:9px;">Buy Qty (X)</label><input type="number" id="bp-bogo-req" class="modal-input" placeholder="1" style="margin-bottom:0;" min="1" value="1"></div>
                 <div style="flex:1;"><label style="font-size:9px;">Get Free Qty (Y)</label><input type="number" id="bp-bogo-free" class="modal-input" placeholder="1" style="margin-bottom:0;" min="1" value="1"></div>
+            </div>
+
+            <div id="offer-schedule-fields" style="display:none; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px dashed #fbcfe8; padding-top: 8px;">
+                <div>
+                    <label style="font-size:9px; color:#db2777;">Offer Start Date & Time</label>
+                    <input type="datetime-local" id="bp-offer-start" class="modal-input" style="margin-bottom:0; font-size:11px; padding:6px;">
+                </div>
+                <div>
+                    <label style="font-size:9px; color:#db2777;">Offer End Date & Time</label>
+                    <input type="datetime-local" id="bp-offer-end" class="modal-input" style="margin-bottom:0; font-size:11px; padding:6px;">
+                </div>
             </div>
         </div>
         
@@ -1245,7 +1256,7 @@ setVal('bp-batch', item.batch || item.batchNumber || "");
                 }
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
 
-                // Load Structured Offer
+               // Load Structured Offer
                 if (item.offer && item.offer.type === 'discount') {
                     document.getElementById('bp-offer-type').value = 'discount';
                     document.getElementById('bp-disc-mode').value = item.offer.pctOff > 0 ? 'pct' : 'flat';
@@ -1258,6 +1269,8 @@ setVal('bp-batch', item.batch || item.batchNumber || "");
                     document.getElementById('bp-offer-type').value = 'none';
                     document.getElementById('bp-disc-val').value = '';
                 }
+                document.getElementById('bp-offer-start').value = item.offer?.startDate || '';
+                document.getElementById('bp-offer-end').value = item.offer?.endDate || '';
                 onOfferTypeChange();
                 
                 // Extra Charges
