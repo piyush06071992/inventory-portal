@@ -891,13 +891,79 @@
             return;
         }
 
-        if (isTableView) {
+       if (isTableView) {
             container.innerHTML = buildLedgerHTML(filtered, true);
             return;
         }
 
         // --- ACCORDION TABULAR VIEW (INCLUDING EMPTY DEPARTMENTS & CATEGORIES) ---
         let groups = {};
+        
+        const allTaxonomy = getCombinedTaxonomy();
+        const configuredDepts = activeShopDepartments.length > 0 ? activeShopDepartments : [...new Set([...rawInventory.map(i => i.department || "GENERAL"), ...allTaxonomy.map(t => t.dept)])].filter(Boolean);
+
+        configuredDepts.forEach(d => {
+            if (!groups[d]) groups[d] = {};
+            const deptCats = [...new Set([...rawInventory.filter(i => (i.department || "GENERAL") === d).map(i => i.category || "GENERAL"), ...allTaxonomy.filter(t => t.dept === d).map(t => t.cat)])].filter(Boolean);
+            
+            if (deptCats.length === 0) deptCats.push("GENERAL");
+            deptCats.forEach(c => {
+                if (!groups[d][c]) groups[d][c] = [];
+            });
+        });
+
+        filtered.forEach(item => {
+            let dept = item.department || "GENERAL";
+            let cat = item.category || "GENERAL";
+            if (!groups[dept]) groups[dept] = {};
+            if (!groups[dept][cat]) groups[dept][cat] = [];
+            groups[dept][cat].push(item);
+        });
+
+        // --- DEPARTMENT DRILL-DOWN GRID (If no department selected and no search/filters active) ---
+        if (!activeSelectedDepartment && !hasActiveFilters) {
+            let deptGridHtml = `
+                <div style="margin-bottom: 20px; padding: 0 10px;">
+                    <h2 style="font-size: 16px; font-weight: 900; color: var(--navy); text-transform: uppercase; margin-bottom: 14px;"><i class="bi bi-grid-fill text-primary"></i> Select Department</h2>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
+            `;
+            Object.keys(groups).sort().forEach(dept => {
+                let deptItemsCount = 0;
+                let deptVal = 0;
+                Object.values(groups[dept]).forEach(arr => {
+                    deptItemsCount += arr.length;
+                    arr.forEach(i => {
+                        let q = parseFloat(i.qty) || 0;
+                        deptVal += q * (parseFloat(i.msp || i.mrpPrint || 0));
+                    });
+                });
+                deptGridHtml += `
+                    <div onclick="activeSelectedDepartment = '${dept}'; renderInventory();" style="background: white; border: 2px solid var(--border); border-radius: 16px; padding: 20px; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.02);" onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='var(--border)'; this.style.transform='none';">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <span style="font-size: 24px;">📁</span>
+                            <span style="font-size: 11px; font-weight: 900; background: #e0f2fe; color: #0284c7; padding: 4px 10px; border-radius: 20px;">${deptItemsCount} Items</span>
+                        </div>
+                        <div style="font-size: 16px; font-weight: 900; color: var(--navy); text-transform: uppercase; margin-bottom: 4px;">${dept}</div>
+                        <div style="font-size: 12px; font-weight: 700; color: var(--text-light);">Est. Value: ₹${deptVal.toLocaleString('en-IN', {maximumFractionDigits:0})}</div>
+                    </div>
+                `;
+            });
+            deptGridHtml += `</div></div>`;
+            container.innerHTML = deptGridHtml;
+            return;
+        }
+
+        let html = '';
+        if (activeSelectedDepartment && !hasActiveFilters) {
+            html += `
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; background: white; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border);">
+                    <button onclick="activeSelectedDepartment = null; renderInventory();" class="btn-action" style="background: #f1f5f9; border: 1px solid var(--border);"><i class="bi bi-arrow-left"></i> All Departments</button>
+                    <div style="font-size: 15px; font-weight: 900; color: var(--navy); text-transform: uppercase;"><i class="bi bi-folder2-open text-primary"></i> ${activeSelectedDepartment}</div>
+                </div>
+            `;
+        }
+
+        let deptKeys = activeSelectedDepartment ? [activeSelectedDepartment] : Object.keys(groups).sort();
         
         // 1. Seed all active departments and master/local taxonomy categories so empty ones show up!
         const allTaxonomy = getCombinedTaxonomy();
