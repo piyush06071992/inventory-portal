@@ -1323,21 +1323,21 @@ setVal('bp-batch', item.batch || item.batchNumber || "");
                 }
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
 
-               // Load Structured Offer
+          // Load Structured Offer
                 if (item.offer && item.offer.type === 'discount') {
-                    document.getElementById('bp-offer-type').value = 'discount';
-                    document.getElementById('bp-disc-mode').value = item.offer.pctOff > 0 ? 'pct' : 'flat';
-                    document.getElementById('bp-disc-val').value = item.offer.pctOff > 0 ? item.offer.pctOff : item.offer.flatOff;
+                    setVal('bp-offer-type', 'discount');
+                    setVal('bp-disc-mode', item.offer.pctOff > 0 ? 'pct' : 'flat');
+                    setVal('bp-disc-val', item.offer.pctOff > 0 ? item.offer.pctOff : item.offer.flatOff);
                 } else if (item.offer && item.offer.type === 'bogo') {
-                    document.getElementById('bp-offer-type').value = 'bogo';
-                    document.getElementById('bp-bogo-req').value = item.offer.reqQty || 1;
-                    document.getElementById('bp-bogo-free').value = item.offer.freeQty || 1;
+                    setVal('bp-offer-type', 'bogo');
+                    setVal('bp-bogo-req', item.offer.reqQty || 1);
+                    setVal('bp-bogo-free', item.offer.freeQty || 1);
                 } else {
-                    document.getElementById('bp-offer-type').value = 'none';
-                    document.getElementById('bp-disc-val').value = '';
+                    setVal('bp-offer-type', 'none');
+                    setVal('bp-disc-val', '');
                 }
-                document.getElementById('bp-offer-start').value = item.offer?.startDate || '';
-                document.getElementById('bp-offer-end').value = item.offer?.endDate || '';
+                setVal('bp-offer-start', item.offer?.startDate || '');
+                setVal('bp-offer-end', item.offer?.endDate || '');
                 onOfferTypeChange();
                 
                 // Extra Charges
@@ -1383,12 +1383,12 @@ setVal('bp-batch', item.batch || item.batchNumber || "");
        setVal('bp-name', ""); setVal('bp-aliases', ""); setVal('bp-batch', ""); setVal('bp-expiry-date', ""); setVal('bp-dept', ""); setVal('bp-cat', ""); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', ""); setVal('bp-wholesale', "");
             const sellWsChk = document.getElementById('bp-sell-wholesale');
             if (sellWsChk) { sellWsChk.checked = false; toggleWholesaleColumn(); }
-         document.getElementById('bp-offer-type').value = 'none';
-            document.getElementById('bp-disc-val').value = '';
-            document.getElementById('bp-bogo-req').value = '1';
-            document.getElementById('bp-bogo-free').value = '1';
-            document.getElementById('bp-offer-start').value = '';
-            document.getElementById('bp-offer-end').value = '';
+         setVal('bp-offer-type', 'none');
+            setVal('bp-disc-val', '');
+            setVal('bp-bogo-req', '1');
+            setVal('bp-bogo-free', '1');
+            setVal('bp-offer-start', '');
+            setVal('bp-offer-end', '');
             onOfferTypeChange();
             document.getElementById('bp-dynamic-params').style.display = 'none';
             document.getElementById('bp-extra-charges-list').innerHTML = '';
