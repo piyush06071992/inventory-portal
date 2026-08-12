@@ -968,29 +968,7 @@
             `;
         }
 
-      let deptKeys = activeSelectedDepartment ? [activeSelectedDepartment] : Object.keys(groups).sort();
-        
-        // 1. Seed all active departments and master/local taxonomy categories so empty ones show up!
-        const configuredDepts = activeShopDepartments.length > 0 ? activeShopDepartments : [...new Set([...rawInventory.map(i => i.department || "GENERAL"), ...allTaxonomy.map(t => t.dept)])].filter(Boolean);
-
-        configuredDepts.forEach(d => {
-            if (!groups[d]) groups[d] = {};
-            const deptCats = [...new Set([...rawInventory.filter(i => (i.department || "GENERAL") === d).map(i => i.category || "GENERAL"), ...allTaxonomy.filter(t => t.dept === d).map(t => t.cat)])].filter(Boolean);
-            
-            if (deptCats.length === 0) deptCats.push("GENERAL");
-            deptCats.forEach(c => {
-                if (!groups[d][c]) groups[d][c] = [];
-            });
-        });
-
-        // 2. Populate filtered items into groups
-        filtered.forEach(item => {
-            let dept = item.department || "GENERAL";
-            let cat = item.category || "GENERAL";
-            if (!groups[dept]) groups[dept] = {};
-            if (!groups[dept][cat]) groups[dept][cat] = [];
-            groups[dept][cat].push(item);
-        });
+  let deptKeys = activeSelectedDepartment ? [activeSelectedDepartment] : Object.keys(groups).sort();
 
         let html = '';
         let deptIdx = 0;
