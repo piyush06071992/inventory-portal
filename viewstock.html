@@ -2373,15 +2373,18 @@ window.calcNetFromBase = function(type) {
         document.getElementById('disp-retail-taxable').innerText = `₹${retailTaxable.toFixed(2)}`;
         document.getElementById('disp-retail-gst').innerHTML = `+ ₹${retailGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(Out)</span>`;
 
-        const wsBase = parseFloat(document.getElementById('bp-wholesale-base').value) || 0;
-        const wsNet = parseFloat(document.getElementById('bp-wholesale').value) || 0;
+        const wsBase = parseFloat(document.getElementById('bp-wholesale-base')?.value) || 0;
+        const wsNet = parseFloat(document.getElementById('bp-wholesale')?.value) || 0;
         const wsTaxable = wsNet / (1 + (gst / 100));
         const wsDisc = Math.max(0, wsBase - wsTaxable);
         const wsGst = wsNet - wsTaxable;
 
-        document.getElementById('disp-wholesale-disc').innerText = `- ₹${wsDisc.toFixed(2)}`;
-        document.getElementById('disp-wholesale-taxable').innerText = `₹${wsTaxable.toFixed(2)}`;
-        document.getElementById('disp-wholesale-gst').innerHTML = `+ ₹${wsGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(Out)</span>`;
+        const elWsDisc = document.getElementById('disp-wholesale-disc');
+        if (elWsDisc) elWsDisc.innerText = `- ₹${wsDisc.toFixed(2)}`;
+        const elWsTaxable = document.getElementById('disp-wholesale-taxable');
+        if (elWsTaxable) elWsTaxable.innerText = `₹${wsTaxable.toFixed(2)}`;
+        const elWsGst = document.getElementById('disp-wholesale-gst');
+        if (elWsGst) elWsGst.innerHTML = `+ ₹${wsGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(Out)</span>`;
 
         const profit = retailTaxable - costBase; 
         const margin = retailTaxable > 0 ? (profit / retailTaxable) * 100 : 0;
