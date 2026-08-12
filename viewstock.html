@@ -568,10 +568,13 @@
                 <strong id="disp-profit" style="color:var(--primary); font-size:22px; display:block; margin:2px 0;">₹0.00</strong>
                 <div style="font-size:11px; color:var(--emerald); font-weight:800;" id="disp-margin">Margin: 0% | Markup: 0%</div>
             </div>
-            <div style="border-left: 2px dashed #86efac; padding-left: 20px;">
+           <div style="border-left: 2px dashed #86efac; padding-left: 20px;">
                 <span style="display:block; font-size:11px; color:var(--text-light); text-transform:uppercase; font-weight:800;">GST Liability on Sale</span>
                 <div style="font-size:13px; color:#d97706; font-weight:800; margin:4px 0;" id="disp-liability-math">₹0.00 (Out) - ₹0.00 (ITC)</div>
                 <strong id="disp-net-gst-payable" style="color:var(--danger); font-size:16px; display:block;">= ₹0.00 Payable to Govt</strong>
+                <div id="ws-liability-container" style="margin-top: 6px; font-size: 11px; font-weight: 700; color: #64748b; border-top: 1px dotted #cbd5e1; padding-top: 4px; display: none;">
+                    WS Out: <span id="disp-ws-out-tax">₹0.00</span> | WS Net Payable: <span id="disp-ws-net-payable">₹0.00</span>
+                </div>
             </div>
         </div>
 
@@ -2325,18 +2328,30 @@ window.calcNetFromBase = function(type) {
         if (dispProfit) { dispProfit.innerText = `₹${profit.toFixed(2)}`; dispProfit.style.color = profit >= 0 ? "var(--primary)" : "var(--danger)"; }
         if (dispMargin) { dispMargin.innerText = `Margin: ${margin.toFixed(1)}% | Markup: ${markup.toFixed(1)}%`; dispMargin.style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)"; }
 
-    const netGstPayable = retailGst - costGst;
+const netGstPayable = retailGst - costGst;
         const wsGstPayable = wsGst - costGst;
+        const isWsEnabled = document.getElementById('bp-sell-wholesale')?.checked || false;
         
         document.getElementById('disp-liability-math').innerHTML = `
-            Retail Out: ₹${retailGst.toFixed(2)} | WS Out: ₹${wsGst.toFixed(2)}<br>
+            Retail Out: ₹${retailGst.toFixed(2)} ${isWsEnabled ? `| WS Out: ₹${wsGst.toFixed(2)}` : ''}<br>
             Less ITC: - ₹${costGst.toFixed(2)}
         `;
         
-     const liabEl = document.getElementById('disp-net-gst-payable');
+        const liabEl = document.getElementById('disp-net-gst-payable');
         if (liabEl) {
-            liabEl.innerHTML = `Retail Net: <b>₹${netGstPayable.toFixed(2)}</b> | WS Net: <b>₹${wsGstPayable.toFixed(2)}</b> Payable`;
+            liabEl.innerHTML = `Retail Net: <b>₹${netGstPayable.toFixed(2)}</b> Payable`;
             liabEl.style.color = netGstPayable > 0 ? "var(--danger)" : "var(--emerald)";
+        }
+
+        const wsContainer = document.getElementById('ws-liability-container');
+        if (wsContainer) {
+            if (isWsEnabled) {
+                wsContainer.style.display = 'block';
+                document.getElementById('disp-ws-out-tax').innerText = `₹${wsGst.toFixed(2)}`;
+                document.getElementById('disp-ws-net-payable').innerText = `₹${wsGstPayable.toFixed(2)}`;
+            } else {
+                wsContainer.style.display = 'none';
+            }
         }
     };
 
@@ -2432,7 +2447,7 @@ window.onOfferTypeChange = function() {
         document.querySelectorAll('.action-menu-content').forEach(el => el.classList.remove('show')); 
         document.querySelectorAll('.ledger-row').forEach(el => el.classList.remove('menu-open'));
     });
-    window.toggleWholesaleColumn = function() {
+window.toggleWholesaleColumn = function() {
         const isChecked = document.getElementById('bp-sell-wholesale')?.checked || false;
         const displayVal = isChecked ? '' : 'none';
         
@@ -2444,9 +2459,16 @@ window.onOfferTypeChange = function() {
         document.getElementById('disp-wholesale-gst').parentElement.style.display = displayVal;
         document.getElementById('td-wholesale-net').style.display = displayVal;
         
+        const wsContainer = document.getElementById('ws-liability-container');
+        if (wsContainer) {
+            wsContainer.style.display = isChecked ? 'block' : 'none';
+        }
+
         if (!isChecked) {
             document.getElementById('bp-wholesale').value = "0";
             calcBaseFromNet('wholesale');
+        } else {
+            updateProfitCalculations();
         }
     };
 </script>
