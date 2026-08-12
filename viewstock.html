@@ -2348,43 +2348,35 @@ window.calcNetFromBase = function(type) {
         checkIfItemChanged();
     };
 
-    window.updateProfitCalculations = function() {
-        const gst = parseFloat(document.getElementById('bp-gst').value) || 0;
-        document.getElementById('lbl-matrix-gst').innerText = gst;
+   window.updateProfitCalculations = function() {
+        const gst = parseFloat(document.getElementById('bp-gst')?.value) || 0;
+        const lblMatrixGst = document.getElementById('lbl-matrix-gst');
+        if (lblMatrixGst) lblMatrixGst.innerText = gst;
 
         let extraCostTotal = 0;
         document.querySelectorAll('.ec-amt').forEach(el => extraCostTotal += parseFloat(el.value) || 0);
-        const costBase = (parseFloat(document.getElementById('bp-cost').value) || 0) + extraCostTotal;
+        const costBase = (parseFloat(document.getElementById('bp-cost')?.value) || 0) + extraCostTotal;
         
         const costGst = costBase * (gst / 100);
-        const costNet = costBase + costGst;
 
-        document.getElementById('disp-cost-taxable').innerText = `₹${costBase.toFixed(2)}`;
-        document.getElementById('disp-cost-gst').innerHTML = `+ ₹${costGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(ITC)</span>`;
-        document.getElementById('disp-cost-net').innerText = `₹${costNet.toFixed(2)}`;
+        const elCostGst = document.getElementById('disp-cost-gst');
+        if (elCostGst) elCostGst.innerHTML = `+ ₹${costGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(ITC)</span>`;
 
-        const retailBase = parseFloat(document.getElementById('bp-retail-base').value) || 0;
-        const retailNet = parseFloat(document.getElementById('bp-msp').value) || 0;
+        const retailBase = parseFloat(document.getElementById('bp-retail-base')?.value) || 0;
+        const retailNet = parseFloat(document.getElementById('bp-msp')?.value) || 0;
         const retailTaxable = retailNet / (1 + (gst / 100));
-        const retailDisc = Math.max(0, retailBase - retailTaxable);
         const retailGst = retailNet - retailTaxable;
 
-        document.getElementById('disp-retail-disc').innerText = `- ₹${retailDisc.toFixed(2)}`;
-        document.getElementById('disp-retail-taxable').innerText = `₹${retailTaxable.toFixed(2)}`;
-        document.getElementById('disp-retail-gst').innerHTML = `+ ₹${retailGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(Out)</span>`;
+        const elRetailTaxable = document.getElementById('disp-retail-taxable');
+        if (elRetailTaxable) elRetailTaxable.innerText = `₹${retailTaxable.toFixed(2)}`;
+        
+        const elRetailGst = document.getElementById('disp-retail-gst');
+        if (elRetailGst) elRetailGst.innerHTML = `+ ₹${retailGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(Out)</span>`;
 
         const wsBase = parseFloat(document.getElementById('bp-wholesale-base')?.value) || 0;
         const wsNet = parseFloat(document.getElementById('bp-wholesale')?.value) || 0;
         const wsTaxable = wsNet / (1 + (gst / 100));
-        const wsDisc = Math.max(0, wsBase - wsTaxable);
         const wsGst = wsNet - wsTaxable;
-
-        const elWsDisc = document.getElementById('disp-wholesale-disc');
-        if (elWsDisc) elWsDisc.innerText = `- ₹${wsDisc.toFixed(2)}`;
-        const elWsTaxable = document.getElementById('disp-wholesale-taxable');
-        if (elWsTaxable) elWsTaxable.innerText = `₹${wsTaxable.toFixed(2)}`;
-        const elWsGst = document.getElementById('disp-wholesale-gst');
-        if (elWsGst) elWsGst.innerHTML = `+ ₹${wsGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(Out)</span>`;
 
         const profit = retailTaxable - costBase; 
         const margin = retailTaxable > 0 ? (profit / retailTaxable) * 100 : 0;
