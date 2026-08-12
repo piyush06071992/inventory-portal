@@ -968,10 +968,9 @@
             `;
         }
 
-        let deptKeys = activeSelectedDepartment ? [activeSelectedDepartment] : Object.keys(groups).sort();
+      let deptKeys = activeSelectedDepartment ? [activeSelectedDepartment] : Object.keys(groups).sort();
         
         // 1. Seed all active departments and master/local taxonomy categories so empty ones show up!
-        const allTaxonomy = getCombinedTaxonomy();
         const configuredDepts = activeShopDepartments.length > 0 ? activeShopDepartments : [...new Set([...rawInventory.map(i => i.department || "GENERAL"), ...allTaxonomy.map(t => t.dept)])].filter(Boolean);
 
         configuredDepts.forEach(d => {
