@@ -1410,6 +1410,7 @@ setTimeout(() => {
                 updateProfitCalculations();
             }
         }, 50);
+        switchBlueprintSection('menu');
         modal.style.display = 'flex';
     }
 
@@ -2519,15 +2520,10 @@ window.onOfferTypeChange = function() {
     });
 window.toggleWholesaleColumn = function() {
         const isChecked = document.getElementById('bp-sell-wholesale')?.checked || false;
-        const displayVal = isChecked ? '' : 'none';
-        
-        document.getElementById('th-wholesale').style.display = displayVal;
-        document.getElementById('td-wholesale-mrp').style.display = displayVal;
-        document.getElementById('td-wholesale-base').style.display = displayVal;
-        document.getElementById('disp-wholesale-disc').parentElement.style.display = displayVal;
-        document.getElementById('disp-wholesale-taxable').parentElement.style.display = displayVal;
-        document.getElementById('disp-wholesale-gst').parentElement.style.display = displayVal;
-        document.getElementById('td-wholesale-net').style.display = displayVal;
+        const wsCard = document.getElementById('card-wholesale');
+        if (wsCard) {
+            wsCard.style.display = isChecked ? 'block' : 'none';
+        }
         
         const wsContainer = document.getElementById('ws-liability-container');
         if (wsContainer) {
@@ -2540,6 +2536,12 @@ window.toggleWholesaleColumn = function() {
         } else {
             updateProfitCalculations();
         }
+    };
+    window.switchBlueprintSection = function(secName) {
+        document.getElementById('bp-section-menu').style.display = secName === 'menu' ? 'block' : 'none';
+        document.getElementById('bp-sec-identity').style.display = secName === 'identity' ? 'block' : 'none';
+        document.getElementById('bp-sec-pricing').style.display = secName === 'pricing' ? 'block' : 'none';
+        document.getElementById('bp-sec-inventory').style.display = secName === 'inventory' ? 'block' : 'none';
     };
 </script>
 </body>
