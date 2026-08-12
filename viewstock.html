@@ -371,302 +371,277 @@
 
 <!-- BLUEPRINT MODAL -->
 <div class="modal-overlay" id="blueprint-modal">
-    <div class="modal-card lg" style="max-width: 650px;">
+    <div class="modal-card lg">
         <button onclick="closeBlueprintModal()" style="position:absolute; top:18px; right:22px; background:#fee2e2; color:#dc2626; border:2px solid #fecaca; border-radius:50%; width:36px; height:36px; cursor:pointer; font-size:22px; font-weight:900; display:flex; justify-content:center; align-items:center; box-shadow: 0 4px 10px rgba(0,0,0,0.15); z-index: 9999;">&times;</button>
         <h2 style="margin:0 0 15px 0; font-size:20px; font-weight:900; color:var(--navy); display:flex; align-items:center; gap:8px;">
             <i class="bi bi-pencil-square" style="color:var(--primary);"></i> Item Master Blueprint
         </h2>
 
-        <!-- SECTION MENU VIEW -->
-        <div id="bp-section-menu" style="display: block;">
-            <p style="font-size: 12px; color: var(--text-light); font-weight: 700; margin-bottom: 20px;">Select a section below to configure item details without scrolling clutter.</p>
-            
-            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px;">
-                <button onclick="switchBlueprintSection('identity')" class="btn-action" style="justify-content: space-between; padding: 18px 20px; font-size: 15px; background: #f8fafc; border: 2px solid var(--border);">
-                    <span style="display: flex; align-items: center; gap: 12px;"><i class="bi bi-tag-fill text-primary" style="font-size: 20px;"></i> 1. Identity & Classification</span>
-                    <i class="bi bi-chevron-right text-slate-400"></i>
-                </button>
-                <button onclick="switchBlueprintSection('pricing')" class="btn-action" style="justify-content: space-between; padding: 18px 20px; font-size: 15px; background: #f8fafc; border: 2px solid var(--border);">
-                    <span style="display: flex; align-items: center; gap: 12px;"><i class="bi bi-cash-stack text-success" style="font-size: 20px;"></i> 2. Pricing, Taxes & Landed Costs</span>
-                    <i class="bi bi-chevron-right text-slate-400"></i>
-                </button>
-                <button onclick="switchBlueprintSection('inventory')" class="btn-action" style="justify-content: space-between; padding: 18px 20px; font-size: 15px; background: #f8fafc; border: 2px solid var(--border);">
-                    <span style="display: flex; align-items: center; gap: 12px;"><i class="bi bi-box-seam text-warning" style="font-size: 20px;"></i> 3. Inventory Rules & Packaging</span>
-                    <i class="bi bi-chevron-right text-slate-400"></i>
-                </button>
+        <div class="modal-section-title"><i class="bi bi-tag-fill"></i> 1. Identity & Classification</div>
+        <div class="resp-grid-2" style="margin-bottom: 12px;">
+            <div>
+                <label>SKU / Barcode <span style="text-transform:none; color:var(--primary); cursor:pointer;" onclick="handleAutoGen()">[Auto Gen]</span></label>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <input type="text" id="bp-barcode" class="modal-input" placeholder="Scan or empty for auto" style="margin-bottom: 0; font-family:monospace; font-weight:800; flex: 1;">
+                    <button type="button" onclick="startBlueprintScanner()" style="background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; border-radius:8px; padding: 10px 14px; cursor:pointer; font-weight:800; display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;"><i class="bi bi-upc-scan" style="font-size: 16px;"></i> Scan</button>
+                </div>
             </div>
+            <div>
+                <label>Display Item Name *</label>
+                <input type="text" id="bp-name" class="modal-input" style="margin-bottom:0; text-transform: uppercase; font-weight:800;" placeholder="E.G. AASHIRVAAD ATTA 5KG" onblur="forceUppercase(this)" oninput="checkIfItemChanged()">
+            </div>
+        </div>
+        
+      <div style="margin-bottom: 12px;">
+            <label>Alternate Names / Aliases (Comma Separated, Always Capital)</label>
+            <input type="text" id="bp-aliases" class="modal-input" style="margin-bottom:0; text-transform: uppercase; font-weight:800;" placeholder="E.G. RAJMA, RAAJMAH, KASHMIRI DAL" onblur="forceUppercase(this)">
+        </div>
 
-            <div style="display: flex; gap: 12px;">
-                <button class="btn-save-modal" id="btn-save-blueprint" onclick="saveBlueprint(false)" style="flex:1; font-size:15px; padding:16px;">Save Item</button>
+        <div class="resp-grid-2" style="margin-bottom: 12px; background: #eff6ff; padding: 12px; border-radius: 8px; border: 1px solid #bfdbfe;">
+            <div>
+                <label style="color: #1d4ed8;">Batch Number / Lot</label>
+                <input type="text" id="bp-batch" class="modal-input" placeholder="e.g. BATCH-001" style="margin-bottom:0; text-transform:uppercase; font-weight:800;" onblur="forceUppercase(this)" oninput="checkIfItemChanged()">
             </div>
-            <div id="delete-btn-container" style="display: none; margin-top: 12px;">
-                <button class="btn-save-modal" style="background: white; border: 1px solid var(--danger); color: var(--danger); padding:12px;" onclick="deleteItem()">
-                    <i class="bi bi-trash-fill"></i> Permanently Delete Item
-                </button>
+            <div>
+               <label style="color: #1d4ed8;">Expiry / Best Before Date</label>
+                <input type="text" id="bp-expiry-date" class="modal-input" placeholder="e.g. 12/28 or YYYY-MM-DD" style="margin-bottom:0; font-weight:800;" onblur="forceUppercase(this)" oninput="checkIfItemChanged()">
             </div>
         </div>
 
-        <!-- SECTION 1: IDENTITY & CLASSIFICATION -->
-        <div id="bp-sec-identity" style="display: none;">
-            <button onclick="switchBlueprintSection('menu')" class="btn-action" style="margin-bottom: 15px; background: #f1f5f9;"><i class="bi bi-arrow-left"></i> Back to Sections</button>
-            <div class="modal-section-title"><i class="bi bi-tag-fill"></i> 1. Identity & Classification</div>
-            <div class="resp-grid-2" style="margin-bottom: 12px;">
-                <div>
-                    <label>SKU / Barcode <span style="text-transform:none; color:var(--primary); cursor:pointer;" onclick="handleAutoGen()">[Auto Gen]</span></label>
-                    <div style="display: flex; gap: 6px; align-items: center;">
-                        <input type="text" id="bp-barcode" class="modal-input" placeholder="Scan or empty for auto" style="margin-bottom: 0; font-family:monospace; font-weight:800; flex: 1;">
-                        <button type="button" onclick="startBlueprintScanner()" style="background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; border-radius:8px; padding: 10px 14px; cursor:pointer; font-weight:800; display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;"><i class="bi bi-upc-scan" style="font-size: 16px;"></i> Scan</button>
-                    </div>
-                </div>
-                <div>
-                    <label>Display Item Name *</label>
-                    <input type="text" id="bp-name" class="modal-input" style="margin-bottom:0; text-transform: uppercase; font-weight:800;" placeholder="E.G. AASHIRVAAD ATTA 5KG" onblur="forceUppercase(this)" oninput="checkIfItemChanged()">
-                </div>
+        <div id="bp-scanner-container" style="display: none; margin-bottom: 12px;">
+            <div id="bp-reader" style="width: 100%; border-radius: 8px; overflow: hidden; border: 2px solid var(--primary);"></div>
+            <div class="grid-2" style="margin-top: 6px;">
+                <button class="btn-action" style="justify-content: center;" onclick="switchBlueprintCamera()"><i class="bi bi-camera-reverse"></i> Switch</button>
+                <button class="btn-action" style="justify-content: center; color: var(--danger); border-color: #fca5a5; background: #fee2e2;" onclick="stopBlueprintScanner()"><i class="bi bi-x-circle"></i> Close</button>
             </div>
-            
-            <div style="margin-bottom: 12px;">
-                <label>Alternate Names / Aliases (Comma Separated)</label>
-                <input type="text" id="bp-aliases" class="modal-input" style="margin-bottom:0; text-transform: uppercase; font-weight:800;" placeholder="E.G. RAJMA, RAAJMAH" onblur="forceUppercase(this)">
-            </div>
-
-            <div class="resp-grid-2" style="margin-bottom: 12px; background: #eff6ff; padding: 12px; border-radius: 8px; border: 1px solid #bfdbfe;">
-                <div>
-                    <label style="color: #1d4ed8;">Batch Number / Lot</label>
-                    <input type="text" id="bp-batch" class="modal-input" placeholder="e.g. BATCH-001" style="margin-bottom:0; text-transform:uppercase; font-weight:800;" onblur="forceUppercase(this)" oninput="checkIfItemChanged()">
-                </div>
-                <div>
-                   <label style="color: #1d4ed8;">Expiry / Best Before Date</label>
-                    <input type="text" id="bp-expiry-date" class="modal-input" placeholder="e.g. 12/28" style="margin-bottom:0; font-weight:800;" onblur="forceUppercase(this)" oninput="checkIfItemChanged()">
-                </div>
-            </div>
-
-            <div id="bp-scanner-container" style="display: none; margin-bottom: 12px;">
-                <div id="bp-reader" style="width: 100%; border-radius: 8px; overflow: hidden; border: 2px solid var(--primary);"></div>
-                <div class="grid-2" style="margin-top: 6px;">
-                    <button class="btn-action" style="justify-content: center;" onclick="switchBlueprintCamera()"><i class="bi bi-camera-reverse"></i> Switch</button>
-                    <button class="btn-action" style="justify-content: center; color: var(--danger); border-color: #fca5a5; background: #fee2e2;" onclick="stopBlueprintScanner()"><i class="bi bi-x-circle"></i> Close</button>
-                </div>
-            </div>
-
-            <div style="background: #f8fafc; padding: 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 14px;">
-                <div class="resp-grid-2">
-                    <div>
-                        <label>Department</label>
-                        <select id="bp-dept" class="modal-input" style="margin-bottom:0;" onchange="handleDropdownChange('dept'); checkIfItemChanged();">
-                            <option value="">Select Department...</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label>Category</label>
-                        <select id="bp-cat" class="modal-input" style="margin-bottom:0;" onchange="handleDropdownChange('cat'); checkIfItemChanged();">
-                            <option value="">Select Category...</option>
-                            <option value="ADD_NEW" style="color:var(--primary); font-weight:bold;">+ Add New Category</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <button onclick="switchBlueprintSection('menu')" class="btn-save-modal" style="margin-top: 15px;">Done with Identity</button>
         </div>
 
-        <!-- SECTION 2: PRICING & TAXES -->
-        <div id="bp-sec-pricing" style="display: none;">
-            <button onclick="switchBlueprintSection('menu')" class="btn-action" style="margin-bottom: 15px; background: #f1f5f9;"><i class="bi bi-arrow-left"></i> Back to Sections</button>
-            <div class="modal-section-title"><i class="bi bi-cash-stack"></i> 2. Pricing, Taxes & Landed Costs</div>
-            
-            <div class="resp-grid-2" style="margin-bottom: 12px;">
+        <div style="background: #f8fafc; padding: 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 14px;">
+            <div class="resp-grid-2">
                 <div>
-                    <label>HSN / SAC Code</label>
-                    <input type="text" id="bp-hsn" class="modal-input" placeholder="e.g. 3917" style="margin-bottom: 0;" oninput="checkIfItemChanged()">
+                    <label>Department</label>
+                    <select id="bp-dept" class="modal-input" style="margin-bottom:0;" onchange="handleDropdownChange('dept'); checkIfItemChanged();">
+                        <option value="">Select Department...</option>
+                    </select>
                 </div>
                 <div>
-                    <label>Statutory GST Rate (%)</label>
-                    <select id="bp-gst" class="modal-input" onchange="calcBaseFromNet('retail'); calcBaseFromNet('wholesale'); checkIfItemChanged();" style="margin-bottom: 0; font-weight:900; color:var(--primary); border:2px solid var(--primary); background:#eff6ff;">
-                        <option value="0">0% (Exempt / Non-GST)</option>
-                        <option value="5">5% GST</option>
-                        <option value="12">12% GST</option>
-                        <option value="18">18% GST</option>
-                        <option value="28">28% GST</option>
+                    <label>Category</label>
+                    <select id="bp-cat" class="modal-input" style="margin-bottom:0;" onchange="handleDropdownChange('cat'); checkIfItemChanged();">
+                        <option value="">Select Category...</option>
+                        <option value="ADD_NEW" style="color:var(--primary); font-weight:bold;">+ Add New Category</option>
                     </select>
                 </div>
             </div>
-
-            <div style="background: #fdf2f8; padding: 12px; border-radius: 8px; border: 1px dashed #fbcfe8; margin-bottom: 12px;">
-                <label style="color: #db2777; font-size: 11px; font-weight: 900; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
-                    <i class="bi bi-tag-fill"></i> Structured Item Offer / Discount Engine
-                </label>
-                <select id="bp-offer-type" class="modal-input" style="margin-bottom:8px; font-weight:800; background:white;" onchange="onOfferTypeChange()">
-                    <option value="none">No Offer / Normal Pricing</option>
-                    <option value="discount">Flat Discount (Percentage % or Rupee ₹)</option>
-                    <option value="bogo">Buy X Get Y Free (BOGO / Quantity Bundle)</option>
-                </select>
-                
-                <div id="offer-discount-fields" style="display:none; display:flex; gap:8px; margin-bottom:8px;">
-                    <select id="bp-disc-mode" class="modal-input" style="margin-bottom:0; flex:1; font-weight:800;" onchange="calcNetFromBase('retail'); calcNetFromBase('wholesale');">
-                        <option value="pct">Percentage Off (%)</option>
-                        <option value="flat">Flat Amount Off (₹)</option>
-                    </select>
-                    <input type="number" id="bp-disc-val" class="modal-input" placeholder="Enter Value" style="margin-bottom:0; flex:1;" step="any" oninput="calcNetFromBase('retail'); calcNetFromBase('wholesale');">
-                </div>
-
-                <div id="offer-bogo-fields" style="display:none; display:flex; gap:8px; margin-bottom:8px;">
-                    <div style="flex:1;"><label style="font-size:9px;">Buy Qty (X)</label><input type="number" id="bp-bogo-req" class="modal-input" placeholder="1" style="margin-bottom:0;" min="1" value="1"></div>
-                    <div style="flex:1;"><label style="font-size:9px;">Get Free Qty (Y)</label><input type="number" id="bp-bogo-free" class="modal-input" placeholder="1" style="margin-bottom:0;" min="1" value="1"></div>
-                </div>
-            </div>
-            
-            <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px dashed var(--border); margin-bottom: 12px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <label style="margin:0;"><i class="bi bi-plus-slash-minus"></i> Additional / Landed Costs (Per Unit)</label>
-                    <button class="btn-action" style="font-size:10px; padding:2px 8px;" onclick="addExtraChargeUI()"><i class="bi bi-plus"></i> Add Charge</button>
-                </div>
-                <div id="bp-extra-charges-list"></div>
-            </div>
-
-            <div style="margin-bottom: 12px; display:flex; align-items:center; gap:8px;">
-                <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--navy); cursor: pointer; text-transform: none; margin:0; font-weight:800;">
-                    <input type="checkbox" id="bp-sell-wholesale" style="width: 16px; height: 16px; margin: 0; accent-color: var(--primary);" onchange="toggleWholesaleColumn(); checkIfItemChanged();"> Enable Wholesale Pricing
-                </label>
-            </div>
-
-            <!-- MOBILE OPTIMIZED STACKED PRICING CARDS -->
-            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 15px;">
-                <div style="background: #f8fafc; border: 2px solid var(--border); border-radius: 12px; padding: 12px;">
-                    <div style="font-weight: 900; font-size: 11px; color: var(--text-light); text-transform: uppercase; margin-bottom: 8px;">1. Purchase Cost (Excl. Tax + ITC)</div>
-                    <div class="grid-2">
-                        <div>
-                            <label>Base Cost (Excl)</label>
-                            <input type="number" id="bp-cost" class="modal-input" disabled style="margin:0; background:#f1f5f9; font-weight:900;" value="0">
-                        </div>
-                        <div>
-                            <label>GST (<span id="lbl-matrix-gst">0</span>% ITC)</label>
-                            <div id="disp-cost-gst" style="font-weight: 900; color: var(--emerald); padding-top: 8px;">+ ₹0.00</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div style="background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 12px; padding: 12px;">
-                    <div style="font-weight: 900; font-size: 11px; color: #166534; text-transform: uppercase; margin-bottom: 8px;">2. Retail Sale Pricing</div>
-                    <div class="grid-2" style="margin-bottom: 8px;">
-                        <div>
-                            <label>Printed MRP</label>
-                            <input type="number" id="bp-mrp-print" class="modal-input" placeholder="0.00" style="margin:0; background:white;" oninput="syncMrpToMsp();">
-                        </div>
-                        <div>
-                            <label>Base Value (Excl)</label>
-                            <input type="number" id="bp-retail-base" class="modal-input" placeholder="0.00" style="margin:0; background:white;" oninput="calcNetFromBase('retail');">
-                        </div>
-                    </div>
-                    <div class="grid-2">
-                        <div>
-                            <label>Final Net (Incl. GST)</label>
-                            <input type="number" id="bp-msp" class="modal-input" placeholder="0.00" style="margin:0; font-weight:900; color:var(--primary); background:white;" oninput="calcBaseFromNet('retail');">
-                        </div>
-                        <div>
-                            <label>Output GST (<span id="disp-retail-taxable">₹0.00</span>)</label>
-                            <div id="disp-retail-gst" style="font-weight: 900; color: #d97706; padding-top: 8px;">+ ₹0.00</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="card-wholesale" style="background: #f5f3ff; border: 2px solid #ddd6fe; border-radius: 12px; padding: 12px; display: none;">
-                    <div style="font-weight: 900; font-size: 11px; color: #5b21b6; text-transform: uppercase; margin-bottom: 8px;">3. Wholesale Pricing</div>
-                    <div class="grid-2" style="margin-bottom: 8px;">
-                        <div>
-                            <label>Base Value (Excl)</label>
-                            <input type="number" id="bp-wholesale-base" class="modal-input" placeholder="0.00" style="margin:0; background:white;" oninput="calcNetFromBase('wholesale');">
-                        </div>
-                        <div>
-                            <label>Final Net (Incl. GST)</label>
-                            <input type="number" id="bp-wholesale" class="modal-input" placeholder="0.00" style="margin:0; font-weight:900; color:#8b5cf6; background:white;" oninput="calcBaseFromNet('wholesale');">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div style="padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #bbf7d0; background: #f0fdf4;">
-                <div>
-                    <span style="display:block; font-size:11px; color:var(--text-light); text-transform:uppercase; font-weight:800;">Net Retail Profit</span>
-                    <strong id="disp-profit" style="color:var(--primary); font-size:20px; display:block; margin:2px 0;">₹0.00</strong>
-                    <div style="font-size:11px; color:var(--emerald); font-weight:800;" id="disp-margin">Margin: 0% | Markup: 0%</div>
-                </div>
-                <div style="border-top: 2px dashed #86efac; margin-top: 10px; padding-top: 10px;">
-                    <span style="display:block; font-size:11px; color:var(--text-light); text-transform:uppercase; font-weight:800;">GST Liability on Sale</span>
-                    <div style="font-size:12px; color:#d97706; font-weight:800; margin:4px 0;" id="disp-liability-math">₹0.00 (Out) - ₹0.00 (ITC)</div>
-                    <strong id="disp-net-gst-payable" style="color:var(--danger); font-size:15px; display:block;">= ₹0.00 Payable to Govt</strong>
-                    <div id="ws-liability-container" style="margin-top: 6px; font-size: 11px; font-weight: 700; color: #64748b; border-top: 1px dotted #cbd5e1; padding-top: 4px; display: none;">
-                        WS Out: <span id="disp-ws-out-tax">₹0.00</span> | WS Net Payable: <span id="disp-ws-net-payable">₹0.00</span>
-                    </div>
-                </div>
-            </div>
-
-            <button onclick="switchBlueprintSection('menu')" class="btn-save-modal" style="margin-top: 15px;">Done with Pricing</button>
         </div>
 
-        <!-- SECTION 3: INVENTORY RULES & PACKAGING -->
-        <div id="bp-sec-inventory" style="display: none;">
-            <button onclick="switchBlueprintSection('menu')" class="btn-action" style="margin-bottom: 15px; background: #f1f5f9;"><i class="bi bi-arrow-left"></i> Back to Sections</button>
-            <div class="modal-section-title"><i class="bi bi-box-seam"></i> 3. Inventory Rules & Packaging</div>
-            <div class="resp-grid-2" style="margin-bottom: 14px;">
-                <div>
-                    <label>Base Selling Unit</label>
-                    <input type="text" id="bp-unit" class="modal-input" list="unit-options" onchange="updateUnitLabels(this.value); checkIfItemChanged();" style="margin-bottom:0; font-weight:800; text-transform: uppercase;" placeholder="e.g. PCS, KG">
-                </div>
-                <div>
-                    <label>Min Stock Alert Threshold</label>
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <input type="number" id="bp-min" class="modal-input" value="5" style="margin-bottom: 0; flex:1;" oninput="checkIfItemChanged()">
-                        <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--danger); cursor: pointer; text-transform: none; margin:0; font-weight:800;">
-                            <input type="checkbox" id="bp-has-expiry" style="width: 16px; height: 16px; margin: 0; accent-color: var(--danger);" onchange="checkIfItemChanged()"> Tracks Expiry
-                        </label>
-                    </div>
-                </div>
+        <div style="background:#f0f9ff; padding:14px; border-radius:10px; border:1px dashed #38bdf8; margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <label style="color:#0369a1; margin:0; font-size:12px;"><i class="bi bi-sliders"></i> Custom Attributes & Varieties</label>
+                <button class="btn-action" style="background: white; border: 1px solid var(--primary); color: var(--primary); font-size: 11px; padding: 4px 10px;" onclick="addNewParameterUI()"><i class="bi bi-plus-lg"></i> Add Attribute</button>
             </div>
+            <div id="bp-dynamic-params" style="display:none;">
+                <div class="resp-grid-3" id="params-grid"></div>
+            </div>
+        </div>
 
-            <!-- Packaging Toolkit -->
-            <div id="packaging-toolkit" style="background: #fffbeb; padding: 16px; border-radius: 10px; border: 1px solid #fcd34d; margin-bottom: 16px;">
-                <label style="color: #d97706; font-size: 12px; font-weight: 900; margin-bottom: 8px; display:flex; align-items:center; gap:6px;">
-                    <i class="bi bi-boxes"></i> Multi-Unit, Bundles & Manufacturing
-                </label>
-                <select id="bp-item-type" class="modal-input" style="margin-bottom:10px; border-color:#fcd34d; font-weight:800; color:#92400e; background:white;" onchange="onItemTypeChange(); checkIfItemChanged();">
-                    <option value="standard">Standard Single Item</option>
-                    <option value="multi_unit">Multi-Unit / Alternate Pack (e.g. 1 Bag = 50 Kg Atta)</option>
-                    <option value="combo">Combo Box / Bundle (Contains separate items)</option>
-                    <option value="recipe">Manufactured / Recipe (Consumes raw materials)</option>
+      <div class="modal-section-title"><i class="bi bi-cash-stack"></i> 2. Pricing, Taxes & Landed Costs</div>
+        
+        <div class="resp-grid-2" style="margin-bottom: 12px;">
+            <div>
+                <label>HSN / SAC Code</label>
+                <input type="text" id="bp-hsn" class="modal-input" placeholder="e.g. 3917" style="margin-bottom: 0;" oninput="checkIfItemChanged()">
+            </div>
+            <div>
+                <label>Statutory GST Rate (%)</label>
+                <select id="bp-gst" class="modal-input" onchange="calcBaseFromNet('retail'); calcBaseFromNet('wholesale'); checkIfItemChanged();" style="margin-bottom: 0; font-weight:900; color:var(--primary); border:2px solid var(--primary); background:#eff6ff;">
+                    <option value="0">0% (Exempt / Non-GST)</option>
+                    <option value="5">5% GST</option>
+                    <option value="12">12% GST</option>
+                    <option value="18">18% GST</option>
+                    <option value="28">28% GST</option>
                 </select>
+            </div>
+        </div>
 
-               <div id="multi-unit-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
-                    <div style="background: white; border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; margin-bottom: 10px;">
-                        <table style="width: 100%; min-width: 600px; border-collapse: collapse; text-align: left; margin: 0;">
-                            <thead style="background: #f8fafc; border-bottom: 1px solid var(--border);">
-                                <tr>
-                                    <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="110">Unit Name</th>
-                                    <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="75">Qty Eqv.</th>
-                                    <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="110">Proportional CP</th>
-                                    <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="100">Sell Price (₹)</th>
-                                    <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;">GST & Profit Breakdown</th>
-                                    <th style="padding: 8px; width: 30px; border:none;"></th>
-                                </tr>
-                            </thead>
-                            <tbody id="multi-unit-tbody"></tbody>
-                        </table>
-                    </div>
-                    <button type="button" class="btn-action" style="background:#fef3c7; border-color:#fde68a; color:#d97706; width:100%; justify-content:center; padding:10px;" onclick="addMultiUnitRow(); checkIfItemChanged();"><i class="bi bi-plus-circle-fill"></i> Add Alternate Unit</button>
-                </div>
-
-                <div id="combo-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
-                    <div id="combo-items-list" style="margin-bottom: 10px;"></div>
-                    <button type="button" class="btn-action" style="background:#fef3c7; border-color:#fde68a; color:#d97706; width:100%; justify-content:center; padding:10px;" onclick="addComboItemRow(); checkIfItemChanged();"><i class="bi bi-plus-circle-fill"></i> Map Item to Box</button>
-                </div>
-                
-                <div id="recipe-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
-                    <label style="font-size:10px; color:#92400e;">Raw Materials consumed per 1 <span class="lbl-recipe-unit">Unit</span>:</label>
-                    <div id="recipe-items-list" style="margin-bottom: 10px;"></div>
-                    <button type="button" class="btn-action" style="background:#fef3c7; border-color:#fde68a; color:#d97706; width:100%; justify-content:center; padding:10px;" onclick="addRecipeItemRow(); checkIfItemChanged();"><i class="bi bi-plus-circle-fill"></i> Add Raw Material Requirement</button>
-                </div>
+      <div style="background: #fdf2f8; padding: 12px; border-radius: 8px; border: 1px dashed #fbcfe8; margin-bottom: 12px;">
+            <label style="color: #db2777; font-size: 11px; font-weight: 900; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
+                <i class="bi bi-tag-fill"></i> Structured Item Offer / Discount Engine
+            </label>
+            <select id="bp-offer-type" class="modal-input" style="margin-bottom:8px; font-weight:800; background:white;" onchange="onOfferTypeChange()">
+                <option value="none">No Offer / Normal Pricing</option>
+                <option value="discount">Flat Discount (Percentage % or Rupee ₹)</option>
+                <option value="bogo">Buy X Get Y Free (BOGO / Quantity Bundle)</option>
+            </select>
+            
+            <div id="offer-discount-fields" style="display:none; display:flex; gap:8px; margin-bottom:8px;">
+                <select id="bp-disc-mode" class="modal-input" style="margin-bottom:0; flex:1; font-weight:800;" onchange="calcNetFromBase('retail'); calcNetFromBase('wholesale');">
+                    <option value="pct">Percentage Off (%)</option>
+                    <option value="flat">Flat Amount Off (₹)</option>
+                </select>
+                <input type="number" id="bp-disc-val" class="modal-input" placeholder="Enter Value (e.g. 10)" style="margin-bottom:0; flex:1;" step="any" oninput="calcNetFromBase('retail'); calcNetFromBase('wholesale');">
             </div>
 
-            <button onclick="switchBlueprintSection('menu')" class="btn-save-modal" style="margin-top: 15px;">Done with Inventory Rules</button>
+            <div id="offer-bogo-fields" style="display:none; display:flex; gap:8px; margin-bottom:8px;">
+                <div style="flex:1;"><label style="font-size:9px;">Buy Qty (X)</label><input type="number" id="bp-bogo-req" class="modal-input" placeholder="1" style="margin-bottom:0;" min="1" value="1"></div>
+                <div style="flex:1;"><label style="font-size:9px;">Get Free Qty (Y)</label><input type="number" id="bp-bogo-free" class="modal-input" placeholder="1" style="margin-bottom:0;" min="1" value="1"></div>
+            </div>
+
+            <div id="offer-schedule-fields" style="display:none; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px dashed #fbcfe8; padding-top: 8px;">
+                <div>
+                    <label style="font-size:9px; color:#db2777;">Offer Start Date & Time</label>
+                    <input type="datetime-local" id="bp-offer-start" class="modal-input" style="margin-bottom:0; font-size:11px; padding:6px;">
+                </div>
+                <div>
+                    <label style="font-size:9px; color:#db2777;">Offer End Date & Time</label>
+                    <input type="datetime-local" id="bp-offer-end" class="modal-input" style="margin-bottom:0; font-size:11px; padding:6px;">
+                </div>
+            </div>
+        </div>
+        
+<div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px dashed var(--border); margin-bottom: 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <label style="margin:0;"><i class="bi bi-plus-slash-minus"></i> Additional / Landed Costs (Per Unit)</label>
+                <button class="btn-action" style="font-size:10px; padding:2px 8px;" onclick="addExtraChargeUI()"><i class="bi bi-plus"></i> Add Charge</button>
+            </div>
+            <div id="bp-extra-charges-list"></div>
+        </div>
+
+        <div style="margin-bottom: 10px; display:flex; align-items:center; gap:8px;">
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--navy); cursor: pointer; text-transform: none; margin:0; font-weight:800;">
+                <input type="checkbox" id="bp-sell-wholesale" style="width: 16px; height: 16px; margin: 0; accent-color: var(--primary);" onchange="toggleWholesaleColumn(); checkIfItemChanged();"> Enable Wholesale Pricing Column
+            </label>
+        </div>
+    <div style="background: white; border: 2px solid var(--border); border-radius: 12px; overflow-x: auto; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
+            <table style="width: 100%; min-width: 650px; border-collapse: collapse; font-size: 12px; text-align: left;">
+                <thead>
+                    <tr style="background: #f1f5f9; color: var(--navy);">
+                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">PRICING MATRIX <span style="font-size:9px; color:var(--text-light); background: white; padding:2px 6px; border-radius:4px; margin-left:6px; border:1px solid var(--border);">Per 1 <span class="lbl-unit-price">Unit</span></span></th>
+                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">COST (PURCHASE)</th>
+                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">RETAIL SALE</th>
+                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);" id="th-wholesale">WHOLESALE</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800; color:var(--text-light);">Printed MRP (Tag)</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: var(--border);">--</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-mrp-print" class="modal-input" style="margin:0; padding:8px; font-size:12px;" placeholder="0.00" oninput="syncMrpToMsp();"></td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: var(--border);" id="td-wholesale-mrp">--</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800;">Base Value (Excl. Tax)</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-cost" class="modal-input" disabled style="margin:0; padding:8px; font-size:13px; background:#f1f5f9; font-weight:900; color:var(--text-light);" value="0"></td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-retail-base" class="modal-input" style="margin:0; padding:8px; font-size:13px;" placeholder="0.00" oninput="calcNetFromBase('retail');"></td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border);" id="td-wholesale-base"><input type="number" id="bp-wholesale-base" class="modal-input" style="margin:0; padding:8px; font-size:13px;" placeholder="0.00" oninput="calcNetFromBase('wholesale');"></td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: #db2777; font-weight: 800;">Offer / Discount</td>
+                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: var(--text-light);">- ₹0.00</td>
+                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: #db2777; font-weight:800;" id="disp-retail-disc">- ₹0.00</td>
+                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: #db2777; font-weight:800;" id="disp-wholesale-disc">- ₹0.00</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800; color: #0284c7;">Net Taxable Value</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #0284c7; font-weight:900;" id="disp-cost-taxable">₹0.00</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #0284c7; font-weight:900;" id="disp-retail-taxable">₹0.00</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #0284c7; font-weight:900;" id="disp-wholesale-taxable">₹0.00</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800; color: #d97706;">GST Amount (<span id="lbl-matrix-gst">0</span>%)</td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #16a34a; font-weight:900;" id="disp-cost-gst">+ ₹0.00 <span style="font-size:10px; color:var(--text-light);">(ITC)</span></td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #d97706; font-weight:900;" id="disp-retail-gst">+ ₹0.00 <span style="font-size:10px; color:var(--text-light);">(Out)</span></td>
+                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #d97706; font-weight:900;" id="disp-wholesale-gst">+ ₹0.00 <span style="font-size:10px; color:var(--text-light);">(Out)</span></td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td style="padding: 12px 10px; font-weight: 900; font-size: 13px; color: var(--navy);">FINAL NET (Incl. GST)</td>
+                        <td style="padding: 12px 10px; font-weight: 900; font-size: 14px; color: var(--navy);" id="disp-cost-net">₹0.00</td>
+                        <td style="padding: 8px 10px;"><input type="number" id="bp-msp" class="modal-input" style="margin:0; padding:10px; font-size:15px; font-weight:900; color:var(--primary); border: 2px solid var(--primary); background:white;" placeholder="0.00" oninput="calcBaseFromNet('retail');"></td>
+                        <td style="padding: 8px 10px;" id="td-wholesale-net"><input type="number" id="bp-wholesale" class="modal-input" style="margin:0; padding:10px; font-size:15px; font-weight:900; color:#8b5cf6; border: 2px solid #8b5cf6; background:white;" placeholder="0.00" oninput="calcBaseFromNet('wholesale');"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div style="padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #bbf7d0; background: #f0fdf4; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; box-shadow: 0 4px 6px rgba(16, 185, 129, 0.05);">
+            <div>
+                <span style="display:block; font-size:11px; color:var(--text-light); text-transform:uppercase; font-weight:800;">Net Retail Profit</span>
+                <strong id="disp-profit" style="color:var(--primary); font-size:22px; display:block; margin:2px 0;">₹0.00</strong>
+                <div style="font-size:11px; color:var(--emerald); font-weight:800;" id="disp-margin">Margin: 0% | Markup: 0%</div>
+            </div>
+            <div style="border-left: 2px dashed #86efac; padding-left: 20px;">
+                <span style="display:block; font-size:11px; color:var(--text-light); text-transform:uppercase; font-weight:800;">GST Liability on Sale</span>
+                <div style="font-size:13px; color:#d97706; font-weight:800; margin:4px 0;" id="disp-liability-math">₹0.00 (Out) - ₹0.00 (ITC)</div>
+                <strong id="disp-net-gst-payable" style="color:var(--danger); font-size:16px; display:block;">= ₹0.00 Payable to Govt</strong>
+            </div>
+        </div>
+
+        <div class="modal-section-title"><i class="bi bi-box-seam"></i> 3. Inventory Rules & Packaging</div>
+        <div class="resp-grid-2" style="margin-bottom: 14px;">
+            <div>
+                <label>Base Selling Unit</label>
+                <input type="text" id="bp-unit" class="modal-input" list="unit-options" onchange="updateUnitLabels(this.value); checkIfItemChanged();" style="margin-bottom:0; font-weight:800; text-transform: uppercase;" placeholder="e.g. PCS, KG">
+            </div>
+            <div>
+                <label>Min Stock Alert Threshold</label>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <input type="number" id="bp-min" class="modal-input" value="5" style="margin-bottom: 0; flex:1;" oninput="checkIfItemChanged()">
+                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--danger); cursor: pointer; text-transform: none; margin:0; font-weight:800;">
+                        <input type="checkbox" id="bp-has-expiry" style="width: 16px; height: 16px; margin: 0; accent-color: var(--danger);" onchange="checkIfItemChanged()"> Tracks Expiry
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Packaging Toolkit -->
+        <div id="packaging-toolkit" style="background: #fffbeb; padding: 16px; border-radius: 10px; border: 1px solid #fcd34d; margin-bottom: 16px;">
+            <label style="color: #d97706; font-size: 12px; font-weight: 900; margin-bottom: 8px; display:flex; align-items:center; gap:6px;">
+                <i class="bi bi-boxes"></i> Multi-Unit, Bundles & Manufacturing
+            </label>
+            <select id="bp-item-type" class="modal-input" style="margin-bottom:10px; border-color:#fcd34d; font-weight:800; color:#92400e; background:white;" onchange="onItemTypeChange(); checkIfItemChanged();">
+                <option value="standard">Standard Single Item</option>
+                <option value="multi_unit">Multi-Unit / Alternate Pack (e.g. 1 Bag = 50 Kg Atta)</option>
+                <option value="combo">Combo Box / Bundle (Contains separate items)</option>
+                <option value="recipe">Manufactured / Recipe (Consumes raw materials)</option>
+            </select>
+
+           <div id="multi-unit-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
+                <div style="background: white; border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; margin-bottom: 10px;">
+                    <table style="width: 100%; min-width: 600px; border-collapse: collapse; text-align: left; margin: 0;">
+                        <thead style="background: #f8fafc; border-bottom: 1px solid var(--border);">
+                            <tr>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="110">Unit Name</th>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="75">Qty Eqv.</th>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="110">Proportional CP</th>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;" width="100">Sell Price (₹)</th>
+                                <th style="padding: 8px; font-size: 11px; color: var(--navy); border:none;">GST & Profit Breakdown</th>
+                                <th style="padding: 8px; width: 30px; border:none;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="multi-unit-tbody"></tbody>
+                    </table>
+                </div>
+                <button type="button" class="btn-action" style="background:#fef3c7; border-color:#fde68a; color:#d97706; width:100%; justify-content:center; padding:10px;" onclick="addMultiUnitRow(); checkIfItemChanged();"><i class="bi bi-plus-circle-fill"></i> Add Alternate Unit</button>
+            </div>
+
+            <div id="combo-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
+                <div id="combo-items-list" style="margin-bottom: 10px;"></div>
+                <button type="button" class="btn-action" style="background:#fef3c7; border-color:#fde68a; color:#d97706; width:100%; justify-content:center; padding:10px;" onclick="addComboItemRow(); checkIfItemChanged();"><i class="bi bi-plus-circle-fill"></i> Map Item to Box</button>
+            </div>
+            
+            <div id="recipe-section" style="display: none; padding-top: 10px; border-top: 1px dashed #fcd34d;">
+                <label style="font-size:10px; color:#92400e;">Raw Materials consumed per 1 <span class="lbl-recipe-unit">Unit</span>:</label>
+                <div id="recipe-items-list" style="margin-bottom: 10px;"></div>
+                <button type="button" class="btn-action" style="background:#fef3c7; border-color:#fde68a; color:#d97706; width:100%; justify-content:center; padding:10px;" onclick="addRecipeItemRow(); checkIfItemChanged();"><i class="bi bi-plus-circle-fill"></i> Add Raw Material Requirement</button>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 20px;">
+            <button class="btn-save-modal" id="btn-save-blueprint" onclick="saveBlueprint(false)" style="flex:1; font-size:15px; padding:16px;">Save Item</button>
+        </div>
+        <div id="delete-btn-container" style="display: none; margin-top: 12px;">
+            <button class="btn-save-modal" style="background: white; border: 1px solid var(--danger); color: var(--danger); padding:12px;" onclick="deleteItem()">
+                <i class="bi bi-trash-fill"></i> Permanently Delete Item
+            </button>
         </div>
     </div>
 </div>
@@ -686,10 +661,9 @@
     let savedShopParams = {};
     let masterTaxonomyList = []; 
     let localShopTaxonomy = [];
-   let unsubscribeInventory = null;
+    let unsubscribeInventory = null;
     let activeParamFilters = {};
     let isTableView = false; 
-    let activeSelectedDepartment = null;
 
     function escapeHTML(str) {
         if (!str) return "";
@@ -910,7 +884,7 @@
             return;
         }
 
-       if (isTableView) {
+        if (isTableView) {
             container.innerHTML = buildLedgerHTML(filtered, true);
             return;
         }
@@ -918,6 +892,7 @@
         // --- ACCORDION TABULAR VIEW (INCLUDING EMPTY DEPARTMENTS & CATEGORIES) ---
         let groups = {};
         
+        // 1. Seed all active departments and master/local taxonomy categories so empty ones show up!
         const allTaxonomy = getCombinedTaxonomy();
         const configuredDepts = activeShopDepartments.length > 0 ? activeShopDepartments : [...new Set([...rawInventory.map(i => i.department || "GENERAL"), ...allTaxonomy.map(t => t.dept)])].filter(Boolean);
 
@@ -931,6 +906,7 @@
             });
         });
 
+        // 2. Populate filtered items into groups
         filtered.forEach(item => {
             let dept = item.department || "GENERAL";
             let cat = item.category || "GENERAL";
@@ -939,50 +915,7 @@
             groups[dept][cat].push(item);
         });
 
-        // --- DEPARTMENT DRILL-DOWN GRID (If no department selected and no search/filters active) ---
-        if (!activeSelectedDepartment && !hasActiveFilters) {
-            let deptGridHtml = `
-                <div style="margin-bottom: 20px; padding: 0 10px;">
-                    <h2 style="font-size: 16px; font-weight: 900; color: var(--navy); text-transform: uppercase; margin-bottom: 14px;"><i class="bi bi-grid-fill text-primary"></i> Select Department</h2>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
-            `;
-            Object.keys(groups).sort().forEach(dept => {
-                let deptItemsCount = 0;
-                let deptVal = 0;
-                Object.values(groups[dept]).forEach(arr => {
-                    deptItemsCount += arr.length;
-                    arr.forEach(i => {
-                        let q = parseFloat(i.qty) || 0;
-                        deptVal += q * (parseFloat(i.msp || i.mrpPrint || 0));
-                    });
-                });
-                deptGridHtml += `
-                    <div onclick="activeSelectedDepartment = '${dept}'; renderInventory();" style="background: white; border: 2px solid var(--border); border-radius: 16px; padding: 20px; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.02);" onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='var(--border)'; this.style.transform='none';">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                            <span style="font-size: 24px;">📁</span>
-                            <span style="font-size: 11px; font-weight: 900; background: #e0f2fe; color: #0284c7; padding: 4px 10px; border-radius: 20px;">${deptItemsCount} Items</span>
-                        </div>
-                        <div style="font-size: 16px; font-weight: 900; color: var(--navy); text-transform: uppercase; margin-bottom: 4px;">${dept}</div>
-                        <div style="font-size: 12px; font-weight: 700; color: var(--text-light);">Est. Value: ₹${deptVal.toLocaleString('en-IN', {maximumFractionDigits:0})}</div>
-                    </div>
-                `;
-            });
-            deptGridHtml += `</div></div>`;
-            container.innerHTML = deptGridHtml;
-            return;
-        }
-
         let html = '';
-        if (activeSelectedDepartment && !hasActiveFilters) {
-            html += `
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; background: white; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border);">
-                    <button onclick="activeSelectedDepartment = null; renderInventory();" class="btn-action" style="background: #f1f5f9; border: 1px solid var(--border);"><i class="bi bi-arrow-left"></i> All Departments</button>
-                    <div style="font-size: 15px; font-weight: 900; color: var(--navy); text-transform: uppercase;"><i class="bi bi-folder2-open text-primary"></i> ${activeSelectedDepartment}</div>
-                </div>
-            `;
-        }
-
-        let deptKeys = activeSelectedDepartment ? [activeSelectedDepartment] : Object.keys(groups).sort();
         let deptIdx = 0;
 
         if (unassignedItems.length > 0 && !hasActiveFilters) {
@@ -1011,7 +944,7 @@
             `;
         }
 
-        deptKeys.forEach(dept => {
+        Object.keys(groups).sort().forEach(dept => {
             let deptId = `dept_${deptIdx++}`;
             let deptCategories = groups[dept];
             let allDeptItems = [];
@@ -1323,21 +1256,21 @@ setVal('bp-batch', item.batch || item.batchNumber || "");
                 }
                 setVal('bp-min', item.minStock !== undefined ? item.minStock : "5");
 
-          // Load Structured Offer
+               // Load Structured Offer
                 if (item.offer && item.offer.type === 'discount') {
-                    setVal('bp-offer-type', 'discount');
-                    setVal('bp-disc-mode', item.offer.pctOff > 0 ? 'pct' : 'flat');
-                    setVal('bp-disc-val', item.offer.pctOff > 0 ? item.offer.pctOff : item.offer.flatOff);
+                    document.getElementById('bp-offer-type').value = 'discount';
+                    document.getElementById('bp-disc-mode').value = item.offer.pctOff > 0 ? 'pct' : 'flat';
+                    document.getElementById('bp-disc-val').value = item.offer.pctOff > 0 ? item.offer.pctOff : item.offer.flatOff;
                 } else if (item.offer && item.offer.type === 'bogo') {
-                    setVal('bp-offer-type', 'bogo');
-                    setVal('bp-bogo-req', item.offer.reqQty || 1);
-                    setVal('bp-bogo-free', item.offer.freeQty || 1);
+                    document.getElementById('bp-offer-type').value = 'bogo';
+                    document.getElementById('bp-bogo-req').value = item.offer.reqQty || 1;
+                    document.getElementById('bp-bogo-free').value = item.offer.freeQty || 1;
                 } else {
-                    setVal('bp-offer-type', 'none');
-                    setVal('bp-disc-val', '');
+                    document.getElementById('bp-offer-type').value = 'none';
+                    document.getElementById('bp-disc-val').value = '';
                 }
-                setVal('bp-offer-start', item.offer?.startDate || '');
-                setVal('bp-offer-end', item.offer?.endDate || '');
+                document.getElementById('bp-offer-start').value = item.offer?.startDate || '';
+                document.getElementById('bp-offer-end').value = item.offer?.endDate || '';
                 onOfferTypeChange();
                 
                 // Extra Charges
@@ -1383,12 +1316,12 @@ setVal('bp-batch', item.batch || item.batchNumber || "");
        setVal('bp-name', ""); setVal('bp-aliases', ""); setVal('bp-batch', ""); setVal('bp-expiry-date', ""); setVal('bp-dept', ""); setVal('bp-cat', ""); setVal('bp-hsn', ""); setVal('bp-gst', "0"); setVal('bp-unit', "PCS"); setVal('bp-cost', "0"); setVal('bp-msp', ""); setVal('bp-wholesale', "");
             const sellWsChk = document.getElementById('bp-sell-wholesale');
             if (sellWsChk) { sellWsChk.checked = false; toggleWholesaleColumn(); }
-         setVal('bp-offer-type', 'none');
-            setVal('bp-disc-val', '');
-            setVal('bp-bogo-req', '1');
-            setVal('bp-bogo-free', '1');
-            setVal('bp-offer-start', '');
-            setVal('bp-offer-end', '');
+         document.getElementById('bp-offer-type').value = 'none';
+            document.getElementById('bp-disc-val').value = '';
+            document.getElementById('bp-bogo-req').value = '1';
+            document.getElementById('bp-bogo-free').value = '1';
+            document.getElementById('bp-offer-start').value = '';
+            document.getElementById('bp-offer-end').value = '';
             onOfferTypeChange();
             document.getElementById('bp-dynamic-params').style.display = 'none';
             document.getElementById('bp-extra-charges-list').innerHTML = '';
@@ -1404,7 +1337,6 @@ setTimeout(() => {
                 updateProfitCalculations();
             }
         }, 50);
-        switchBlueprintSection('menu');
         modal.style.display = 'flex';
     }
 
@@ -1888,7 +1820,7 @@ async function saveBlueprint(isSaveAsNew = false) {
         printWindow.document.close();
     };
 
-window.executeBarcodePrint = function() {
+ window.executeBarcodePrint = function() {
         const docId = document.getElementById('print-modal-doc-id').value;
         const copies = parseInt(document.getElementById('print-copies-input').value) || 1;
         const format = document.getElementById('selected-print-format').value;
@@ -2348,35 +2280,40 @@ window.calcNetFromBase = function(type) {
         checkIfItemChanged();
     };
 
-   window.updateProfitCalculations = function() {
-        const gst = parseFloat(document.getElementById('bp-gst')?.value) || 0;
-        const lblMatrixGst = document.getElementById('lbl-matrix-gst');
-        if (lblMatrixGst) lblMatrixGst.innerText = gst;
+    window.updateProfitCalculations = function() {
+        const gst = parseFloat(document.getElementById('bp-gst').value) || 0;
+        document.getElementById('lbl-matrix-gst').innerText = gst;
 
         let extraCostTotal = 0;
         document.querySelectorAll('.ec-amt').forEach(el => extraCostTotal += parseFloat(el.value) || 0);
-        const costBase = (parseFloat(document.getElementById('bp-cost')?.value) || 0) + extraCostTotal;
+        const costBase = (parseFloat(document.getElementById('bp-cost').value) || 0) + extraCostTotal;
         
         const costGst = costBase * (gst / 100);
+        const costNet = costBase + costGst;
 
-        const elCostGst = document.getElementById('disp-cost-gst');
-        if (elCostGst) elCostGst.innerHTML = `+ ₹${costGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(ITC)</span>`;
+        document.getElementById('disp-cost-taxable').innerText = `₹${costBase.toFixed(2)}`;
+        document.getElementById('disp-cost-gst').innerHTML = `+ ₹${costGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(ITC)</span>`;
+        document.getElementById('disp-cost-net').innerText = `₹${costNet.toFixed(2)}`;
 
-        const retailBase = parseFloat(document.getElementById('bp-retail-base')?.value) || 0;
-        const retailNet = parseFloat(document.getElementById('bp-msp')?.value) || 0;
+        const retailBase = parseFloat(document.getElementById('bp-retail-base').value) || 0;
+        const retailNet = parseFloat(document.getElementById('bp-msp').value) || 0;
         const retailTaxable = retailNet / (1 + (gst / 100));
+        const retailDisc = Math.max(0, retailBase - retailTaxable);
         const retailGst = retailNet - retailTaxable;
 
-        const elRetailTaxable = document.getElementById('disp-retail-taxable');
-        if (elRetailTaxable) elRetailTaxable.innerText = `₹${retailTaxable.toFixed(2)}`;
-        
-        const elRetailGst = document.getElementById('disp-retail-gst');
-        if (elRetailGst) elRetailGst.innerHTML = `+ ₹${retailGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(Out)</span>`;
+        document.getElementById('disp-retail-disc').innerText = `- ₹${retailDisc.toFixed(2)}`;
+        document.getElementById('disp-retail-taxable').innerText = `₹${retailTaxable.toFixed(2)}`;
+        document.getElementById('disp-retail-gst').innerHTML = `+ ₹${retailGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(Out)</span>`;
 
-        const wsBase = parseFloat(document.getElementById('bp-wholesale-base')?.value) || 0;
-        const wsNet = parseFloat(document.getElementById('bp-wholesale')?.value) || 0;
+        const wsBase = parseFloat(document.getElementById('bp-wholesale-base').value) || 0;
+        const wsNet = parseFloat(document.getElementById('bp-wholesale').value) || 0;
         const wsTaxable = wsNet / (1 + (gst / 100));
+        const wsDisc = Math.max(0, wsBase - wsTaxable);
         const wsGst = wsNet - wsTaxable;
+
+        document.getElementById('disp-wholesale-disc').innerText = `- ₹${wsDisc.toFixed(2)}`;
+        document.getElementById('disp-wholesale-taxable').innerText = `₹${wsTaxable.toFixed(2)}`;
+        document.getElementById('disp-wholesale-gst').innerHTML = `+ ₹${wsGst.toFixed(2)} <span style="font-size:10px; color:var(--text-light);">(Out)</span>`;
 
         const profit = retailTaxable - costBase; 
         const margin = retailTaxable > 0 ? (profit / retailTaxable) * 100 : 0;
@@ -2388,30 +2325,18 @@ window.calcNetFromBase = function(type) {
         if (dispProfit) { dispProfit.innerText = `₹${profit.toFixed(2)}`; dispProfit.style.color = profit >= 0 ? "var(--primary)" : "var(--danger)"; }
         if (dispMargin) { dispMargin.innerText = `Margin: ${margin.toFixed(1)}% | Markup: ${markup.toFixed(1)}%`; dispMargin.style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)"; }
 
-const netGstPayable = retailGst - costGst;
+    const netGstPayable = retailGst - costGst;
         const wsGstPayable = wsGst - costGst;
-        const isWsEnabled = document.getElementById('bp-sell-wholesale')?.checked || false;
         
         document.getElementById('disp-liability-math').innerHTML = `
-            Retail Out: ₹${retailGst.toFixed(2)} ${isWsEnabled ? `| WS Out: ₹${wsGst.toFixed(2)}` : ''}<br>
+            Retail Out: ₹${retailGst.toFixed(2)} | WS Out: ₹${wsGst.toFixed(2)}<br>
             Less ITC: - ₹${costGst.toFixed(2)}
         `;
         
-        const liabEl = document.getElementById('disp-net-gst-payable');
+     const liabEl = document.getElementById('disp-net-gst-payable');
         if (liabEl) {
-            liabEl.innerHTML = `Retail Net: <b>₹${netGstPayable.toFixed(2)}</b> Payable`;
+            liabEl.innerHTML = `Retail Net: <b>₹${netGstPayable.toFixed(2)}</b> | WS Net: <b>₹${wsGstPayable.toFixed(2)}</b> Payable`;
             liabEl.style.color = netGstPayable > 0 ? "var(--danger)" : "var(--emerald)";
-        }
-
-        const wsContainer = document.getElementById('ws-liability-container');
-        if (wsContainer) {
-            if (isWsEnabled) {
-                wsContainer.style.display = 'block';
-                document.getElementById('disp-ws-out-tax').innerText = `₹${wsGst.toFixed(2)}`;
-                document.getElementById('disp-ws-net-payable').innerText = `₹${wsGstPayable.toFixed(2)}`;
-            } else {
-                wsContainer.style.display = 'none';
-            }
         }
     };
 
@@ -2507,30 +2432,22 @@ window.onOfferTypeChange = function() {
         document.querySelectorAll('.action-menu-content').forEach(el => el.classList.remove('show')); 
         document.querySelectorAll('.ledger-row').forEach(el => el.classList.remove('menu-open'));
     });
-window.toggleWholesaleColumn = function() {
+    window.toggleWholesaleColumn = function() {
         const isChecked = document.getElementById('bp-sell-wholesale')?.checked || false;
-        const wsCard = document.getElementById('card-wholesale');
-        if (wsCard) {
-            wsCard.style.display = isChecked ? 'block' : 'none';
-        }
+        const displayVal = isChecked ? '' : 'none';
         
-        const wsContainer = document.getElementById('ws-liability-container');
-        if (wsContainer) {
-            wsContainer.style.display = isChecked ? 'block' : 'none';
-        }
-
+        document.getElementById('th-wholesale').style.display = displayVal;
+        document.getElementById('td-wholesale-mrp').style.display = displayVal;
+        document.getElementById('td-wholesale-base').style.display = displayVal;
+        document.getElementById('disp-wholesale-disc').parentElement.style.display = displayVal;
+        document.getElementById('disp-wholesale-taxable').parentElement.style.display = displayVal;
+        document.getElementById('disp-wholesale-gst').parentElement.style.display = displayVal;
+        document.getElementById('td-wholesale-net').style.display = displayVal;
+        
         if (!isChecked) {
             document.getElementById('bp-wholesale').value = "0";
             calcBaseFromNet('wholesale');
-        } else {
-            updateProfitCalculations();
         }
-    };
-    window.switchBlueprintSection = function(secName) {
-        document.getElementById('bp-section-menu').style.display = secName === 'menu' ? 'block' : 'none';
-        document.getElementById('bp-sec-identity').style.display = secName === 'identity' ? 'block' : 'none';
-        document.getElementById('bp-sec-pricing').style.display = secName === 'pricing' ? 'block' : 'none';
-        document.getElementById('bp-sec-inventory').style.display = secName === 'inventory' ? 'block' : 'none';
     };
 </script>
 </body>
