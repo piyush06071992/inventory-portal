@@ -518,12 +518,69 @@
             <div id="bp-extra-charges-list"></div>
         </div>
 
-        <div style="margin-bottom: 10px; display:flex; align-items:center; gap:8px;">
+       <div style="margin-bottom: 10px; display:flex; align-items:center; gap:8px;">
             <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--navy); cursor: pointer; text-transform: none; margin:0; font-weight:800;">
                 <input type="checkbox" id="bp-sell-wholesale" style="width: 16px; height: 16px; margin: 0; accent-color: var(--primary);" onchange="toggleWholesaleColumn(); checkIfItemChanged();"> Enable Wholesale Pricing Column
             </label>
         </div>
-  
+
+        <!-- MOBILE OPTIMIZED STACKED PRICING CARDS -->
+        <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 15px;">
+            <!-- Cost Card -->
+            <div style="background: #f8fafc; border: 2px solid var(--border); border-radius: 12px; padding: 12px;">
+                <div style="font-weight: 900; font-size: 11px; color: var(--text-light); text-transform: uppercase; margin-bottom: 8px;">1. Purchase Cost (Excl. Tax + ITC)</div>
+                <div class="grid-2">
+                    <div>
+                        <label>Base Cost (Excl)</label>
+                        <input type="number" id="bp-cost" class="modal-input" style="margin:0; background:white; font-weight:900;" placeholder="0.00" oninput="updateProfitCalculations(); checkIfItemChanged();">
+                    </div>
+                    <div>
+                        <label>GST (<span id="lbl-matrix-gst">0</span>% ITC)</label>
+                        <div id="disp-cost-gst" style="font-weight: 900; color: var(--emerald); padding-top: 8px;">+ ₹0.00</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Retail Sale Card -->
+            <div style="background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 12px; padding: 12px;">
+                <div style="font-weight: 900; font-size: 11px; color: #166534; text-transform: uppercase; margin-bottom: 8px;">2. Retail Sale Pricing</div>
+                <div class="grid-2" style="margin-bottom: 8px;">
+                    <div>
+                        <label>Printed MRP</label>
+                        <input type="number" id="bp-mrp-print" class="modal-input" placeholder="0.00" style="margin:0; background:white;" oninput="syncMrpToMsp(); checkIfItemChanged();">
+                    </div>
+                    <div>
+                        <label>Base Value (Excl)</label>
+                        <input type="number" id="bp-retail-base" class="modal-input" placeholder="0.00" style="margin:0; background:white;" oninput="calcNetFromBase('retail');">
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <label>Final Net (Incl. GST)</label>
+                        <input type="number" id="bp-msp" class="modal-input" placeholder="0.00" style="margin:0; font-weight:900; color:var(--primary); background:white;" oninput="calcBaseFromNet('retail');">
+                    </div>
+                    <div>
+                        <label>Output GST (<span id="disp-retail-taxable">₹0.00</span>)</label>
+                        <div id="disp-retail-gst" style="font-weight: 900; color: #d97706; padding-top: 8px;">+ ₹0.00</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wholesale Card (Conditional) -->
+            <div id="card-wholesale" style="background: #f5f3ff; border: 2px solid #ddd6fe; border-radius: 12px; padding: 12px; display: none;">
+                <div style="font-weight: 900; font-size: 11px; color: #5b21b6; text-transform: uppercase; margin-bottom: 8px;">3. Wholesale Pricing</div>
+                <div class="grid-2" style="margin-bottom: 8px;">
+                    <div>
+                        <label>Base Value (Excl)</label>
+                        <input type="number" id="bp-wholesale-base" class="modal-input" placeholder="0.00" style="margin:0; background:white;" oninput="calcNetFromBase('wholesale');">
+                    </div>
+                    <div>
+                        <label>Final Net (Incl. GST)</label>
+                        <input type="number" id="bp-wholesale" class="modal-input" placeholder="0.00" style="margin:0; font-weight:900; color:#8b5cf6; background:white;" oninput="calcBaseFromNet('wholesale');">
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <div class="modal-section-title"><i class="bi bi-box-seam"></i> 3. Inventory Rules & Packaging</div>
         <div class="resp-grid-2" style="margin-bottom: 14px;">
