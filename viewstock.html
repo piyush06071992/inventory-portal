@@ -79,7 +79,7 @@
         .excel-table td { padding: 10px; border-bottom: 1px solid var(--border); font-weight: 600; color: var(--navy); vertical-align: middle;}
         .excel-table tr:hover { background-color: #f0f9ff; }
         .sticky-sno { position: sticky; left: 0; width: 50px; min-width: 50px; box-sizing: border-box; background-color: inherit; z-index: 10; }
-        .sticky-name { position: sticky; left: 50px; min-width: 200px; max-width: 250px; box-sizing: border-box; background-color: inherit; z-index: 10; box-shadow: inset -2px 0 0 var(--border); }
+        .sticky-name { position: sticky; left: 50px; min-width: 150px; max-width: 200px; box-sizing: border-box; background-color: inherit; z-index: 10; box-shadow: inset -2px 0 0 var(--border); white-space: normal; overflow-wrap: break-word; line-height: 1.4; }
         .excel-table th.sticky-sno, .excel-table th.sticky-name { background-color: var(--navy); z-index: 11; }
         .excel-table th.sticky-name { box-shadow: inset -2px 0 0 rgba(255,255,255,0.2); }
 
@@ -172,14 +172,24 @@
         </div>
     </div>
 
-    <!-- MAIN SEARCH & VIEW TOGGLES -->
+   <!-- MAIN SEARCH & VIEW TOGGLES -->
     <div style="padding: 0 10px; margin-bottom: 20px;">
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: white; padding: 10px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
-            <div style="flex: 1 1 100%; min-width: 200px; position: relative;">
-                <i class="bi bi-search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-light); font-size:16px;"></i>
-                <input type="text" id="search-input" class="filter-input" placeholder="Deep Search Name, Barcode, Size..." oninput="renderInventory()" style="width:100%; padding-left:40px; border:none; background:#f8fafc; font-size:15px; box-sizing: border-box;">
+            <div style="display: flex; gap: 6px; flex: 1 1 100%; min-width: 200px; position: relative;">
+                <div style="position: relative; flex: 1;">
+                    <i class="bi bi-search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-light); font-size:16px;"></i>
+                    <input type="text" id="search-input" class="filter-input" placeholder="Search Name, Barcode..." oninput="renderInventory()" style="width:100%; padding-left:40px; border:none; background:#f8fafc; font-size:15px; box-sizing: border-box;">
+                </div>
+                <button type="button" onclick="startMainScanner()" style="background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; border-radius:8px; padding: 0 16px; cursor:pointer; font-weight:800; display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; transition: 0.2s;"><i class="bi bi-upc-scan" style="font-size: 16px;"></i> <span class="hidden sm:inline">Scan</span></button>
             </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; justify-content: flex-end;">
+            <div id="main-scanner-container" style="display: none; width: 100%; margin-top: 10px;">
+                <div id="main-reader" style="width: 100%; border-radius: 8px; overflow: hidden; border: 2px solid var(--primary);"></div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px;">
+                    <button class="btn-action" style="justify-content: center;" onclick="switchMainCamera()"><i class="bi bi-camera-reverse"></i> Switch Camera</button>
+                    <button class="btn-action" style="justify-content: center; color: var(--danger); border-color: #fca5a5; background: #fee2e2;" onclick="stopMainScanner()"><i class="bi bi-x-circle"></i> Close Scanner</button>
+                </div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; justify-content: flex-end;">
                 <button class="btn-action" onclick="exportToExcel()" style="background:#dcfce7; color:#166534; border-color:#bbf7d0; flex: 1 1 auto; white-space: nowrap;">
                     <i class="bi bi-file-earmark-excel-fill"></i> Download Excel
                 </button>
@@ -875,10 +885,10 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
                 let expText = item.expiryDate ? `E: ${item.expiryDate}` : '';
                 let batchExpHtml = batchText || expText ? `<div style="font-size:11px; color:#4f46e5; font-weight:800; white-space:nowrap;">${batchText}<br>${expText}</div>` : '-';
 
-             html += `
+          html += `
                     <tr>
                         <td class="sticky-sno">${sno++}</td>
-                        <td class="sticky-name" style="font-weight:900;">${cleanStr(item.name)}</td>
+                        <td class="sticky-name"><div style="font-weight:900; white-space: normal; word-wrap: break-word; min-width: 140px;">${cleanStr(item.name)}</div></td>
                         <td>${batchExpHtml}</td>
                         <td style="font-size:11px;">${cleanStr(item.department)} > ${cleanStr(item.category)}</td>
                         <td style="color:${stockColor}; font-weight:900;">${q} ${item.unit || 'PCS'}</td>
@@ -2103,6 +2113,51 @@ window.onOfferTypeChange = function() {
     };
     window.checkIfItemChanged = function() {};
     
+    // --- MAIN INVENTORY SEARCH SCANNER ---
+    let html5QrCodeMain = null;
+    let currentFacingModeMain = "environment";
+    
+    window.startMainScanner = function() {
+        document.getElementById('main-scanner-container').style.display = 'block';
+        if (!html5QrCodeMain) html5QrCodeMain = new Html5Qrcode("main-reader");
+        html5QrCodeMain.start(
+            { facingMode: currentFacingModeMain },
+            { fps: 10, qrbox: { width: 250, height: 150 } },
+            (decodedText) => {
+                const searchInput = document.getElementById('search-input');
+                searchInput.value = decodedText;
+                stopMainScanner();
+                renderInventory();
+            },
+            (errorMessage) => { }
+        ).catch(err => {
+            if (currentFacingModeMain === "environment") {
+                currentFacingModeMain = "user";
+                startMainScanner();
+            } else {
+                alert("Camera Error.");
+                stopMainScanner();
+            }
+        });
+    };
+    window.stopMainScanner = function() {
+        if (html5QrCodeMain && html5QrCodeMain.isScanning) {
+            html5QrCodeMain.stop().then(() => {
+                document.getElementById('main-scanner-container').style.display = 'none';
+            }).catch(err => console.error(err));
+        } else {
+            document.getElementById('main-scanner-container').style.display = 'none';
+        }
+    };
+    window.switchMainCamera = function() {
+        if (html5QrCodeMain && html5QrCodeMain.isScanning) {
+            html5QrCodeMain.stop().then(() => {
+                currentFacingModeMain = (currentFacingModeMain === "environment") ? "user" : "environment";
+                startMainScanner();
+            });
+        }
+    };
+
     // BLUEPRINT SCANNER
     let html5QrCodeBlueprint = null;
     let currentFacingModeBlueprint = "environment";
