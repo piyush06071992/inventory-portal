@@ -1912,14 +1912,15 @@ window.addMultiUnitRow = function(name = "", qty = "", price = "") {
         });
     };
 window.calcNetFromBase = function(type) {
-        const gst = parseFloat(document.getElementById('bp-gst').value) || 0;
-        let base = parseFloat(document.getElementById(type === 'retail' ? 'bp-retail-base' : 'bp-wholesale-base').value) || 0;
+        const gst = parseFloat(document.getElementById('bp-gst')?.value || 0);
+        let base = parseFloat(document.getElementById(type === 'retail' ? 'bp-retail-base' : 'bp-wholesale-base')?.value || 0);
 
         let discAmt = 0;
-        const offerType = document.getElementById('bp-offer-type').value;
+        const offerType = document.getElementById('bp-offer-type')?.value || 'none';
+        
         if (offerType === 'discount') {
-            const mode = document.getElementById('bp-disc-mode').value;
-            const val = parseFloat(document.getElementById('bp-disc-val').value) || 0;
+            const mode = document.getElementById('bp-disc-mode')?.value || 'pct';
+            const val = parseFloat(document.getElementById('bp-disc-val')?.value || 0);
             if (mode === 'pct') { discAmt = base * (val / 100); } else { discAmt = val; }
         }
 
@@ -1927,23 +1928,25 @@ window.calcNetFromBase = function(type) {
         const tax = taxable * (gst / 100);
         const net = taxable + tax;
 
-        document.getElementById(type === 'retail' ? 'bp-msp' : 'bp-wholesale').value = net.toFixed(2);
+        const targetNet = document.getElementById(type === 'retail' ? 'bp-msp' : 'bp-wholesale');
+        if (targetNet) targetNet.value = net.toFixed(2);
+        
         updateProfitCalculations();
         checkIfItemChanged();
     };
 
     window.calcBaseFromNet = function(type) {
-        const gst = parseFloat(document.getElementById('bp-gst').value) || 0;
-        let net = parseFloat(document.getElementById(type === 'retail' ? 'bp-msp' : 'bp-wholesale').value) || 0;
+        const gst = parseFloat(document.getElementById('bp-gst')?.value || 0);
+        let net = parseFloat(document.getElementById(type === 'retail' ? 'bp-msp' : 'bp-wholesale')?.value || 0);
 
         const taxable = net / (1 + (gst / 100));
         let discAmt = 0;
         let base = taxable;
-        const offerType = document.getElementById('bp-offer-type').value;
+        const offerType = document.getElementById('bp-offer-type')?.value || 'none';
 
         if (offerType === 'discount') {
-            const mode = document.getElementById('bp-disc-mode').value;
-            const val = parseFloat(document.getElementById('bp-disc-val').value) || 0;
+            const mode = document.getElementById('bp-disc-mode')?.value || 'pct';
+            const val = parseFloat(document.getElementById('bp-disc-val')?.value || 0);
             if (mode === 'pct') {
                 if (val < 100) {
                     base = taxable / (1 - (val / 100));
@@ -1955,7 +1958,9 @@ window.calcNetFromBase = function(type) {
             }
         }
 
-        document.getElementById(type === 'retail' ? 'bp-retail-base' : 'bp-wholesale-base').value = base.toFixed(2);
+        const targetBase = document.getElementById(type === 'retail' ? 'bp-retail-base' : 'bp-wholesale-base');
+        if (targetBase) targetBase.value = base.toFixed(2);
+        
         updateProfitCalculations();
         checkIfItemChanged();
     };
