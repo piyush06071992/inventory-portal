@@ -2133,12 +2133,20 @@ window.onOfferTypeChange = function() {
     let html5QrCodeMain = null;
     let currentFacingModeMain = "environment";
     
-    window.startMainScanner = function() {
-        document.getElementById('main-scanner-container').style.display = 'block';
+  window.startMainScanner = function() {
+        const container = document.getElementById('main-scanner-container');
+        container.style.display = 'block';
+        
+        const reader = document.getElementById('main-reader');
+        if (reader && !reader.innerHTML.includes('video')) {
+            reader.innerHTML = '<div style="padding: 40px 10px; text-align: center; color: var(--text-light); font-weight: 800;"><i class="bi bi-hourglass-split" style="font-size: 24px; display: block; margin-bottom: 8px;"></i> Accessing Camera...</div>';
+        }
+
         if (!html5QrCodeMain) html5QrCodeMain = new Html5Qrcode("main-reader");
+        
         html5QrCodeMain.start(
             { facingMode: currentFacingModeMain },
-            { fps: 10, qrbox: { width: 250, height: 150 } },
+            { fps: 10, qrbox: { width: 260, height: 100 } }, // iPhone Safe: No aspectRatio forced
             (decodedText) => {
                 const searchInput = document.getElementById('search-input');
                 searchInput.value = decodedText;
