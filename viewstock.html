@@ -2196,19 +2196,18 @@ window.onOfferTypeChange = function() {
             reader.innerHTML = '<div style="padding: 40px 10px; text-align: center; color: var(--text-light); font-weight: 800;"><i class="bi bi-hourglass-split" style="font-size: 24px; display: block; margin-bottom: 8px;"></i> Accessing Camera...</div>';
         }
 
-        if (!html5QrCodeBlueprint) html5QrCodeBlueprint = new Html5Qrcode("bp-reader"); 
+    if (!html5QrCodeBlueprint) html5QrCodeBlueprint = new Html5Qrcode("bp-reader"); 
         
-        // aspectRatio: 1.0 prevents the camera from expanding massively down the mobile screen
-        // height: 100 makes the scanning box thin and wide, perfect for standard 1D barcodes
+        // iPhone Safe: We removed aspectRatio: 1.0. iOS hates forced aspect ratios.
+        // We rely entirely on the short 100px qrbox to frame the barcode correctly.
         const scannerConfig = { 
             fps: 10, 
-            qrbox: { width: 260, height: 100 }, 
-            aspectRatio: 1.0 
+            qrbox: { width: 260, height: 100 }
         };
 
         html5QrCodeBlueprint.start( 
             { facingMode: currentFacingModeBlueprint }, 
-            scannerConfig, 
+            scannerConfig,
             (decodedText) => { 
                 document.getElementById('bp-barcode').value = decodedText; 
                 stopBlueprintScanner(); 
