@@ -72,11 +72,16 @@
         .qty-out { background: #e2e8f0; color: #475569; border: 1px solid #cbd5e1; }
 
        /* EXCEL/TABLE VIEW */
-        .excel-table-wrapper { overflow: visible !important; background: white; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02); padding-bottom: 40px; }
+        .excel-table-wrapper { overflow-x: auto !important; background: white; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02); padding-bottom: 120px; min-height: 50vh; }
         .excel-table { width: 100%; border-collapse: collapse; min-width: 1000px; font-size: 12px; }
+        .excel-table tr { background-color: white; }
         .excel-table th { background: var(--navy); color: white; padding: 12px 10px; text-align: left; font-weight: 800; text-transform: uppercase; white-space: nowrap;}
         .excel-table td { padding: 10px; border-bottom: 1px solid var(--border); font-weight: 600; color: var(--navy); vertical-align: middle;}
-        .excel-table tr:hover { background: #f0f9ff; }
+        .excel-table tr:hover { background-color: #f0f9ff; }
+        .sticky-sno { position: sticky; left: 0; width: 50px; min-width: 50px; box-sizing: border-box; background-color: inherit; z-index: 10; }
+        .sticky-name { position: sticky; left: 50px; min-width: 200px; max-width: 250px; box-sizing: border-box; background-color: inherit; z-index: 10; box-shadow: inset -2px 0 0 var(--border); }
+        .excel-table th.sticky-sno, .excel-table th.sticky-name { background-color: var(--navy); z-index: 11; }
+        .excel-table th.sticky-name { box-shadow: inset -2px 0 0 rgba(255,255,255,0.2); }
 
         /* Action Menu Dropdown - FIXED Z-INDEX */
         .action-dropdown { position: relative; display: inline-block; }
@@ -843,12 +848,12 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
         const cleanStr = (str) => str ? String(str).replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
         
         let html = `
-         <div class="excel-table-wrapper" style="padding-bottom:10px; box-shadow:none; border:none;">
+     <div class="excel-table-wrapper" style="box-shadow:none; border:none;">
                 <table class="excel-table">
                     <thead>
-                    <tr>
-                            <th width="40">S.No</th>
-                            <th>Product Name</th>
+                        <tr>
+                            <th class="sticky-sno">S.No</th>
+                            <th class="sticky-name">Product Name</th>
                             <th>Batch & Expiry</th>
                             <th>Category</th>
                             <th>Stock</th>
@@ -870,10 +875,10 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
                 let expText = item.expiryDate ? `E: ${item.expiryDate}` : '';
                 let batchExpHtml = batchText || expText ? `<div style="font-size:11px; color:#4f46e5; font-weight:800; white-space:nowrap;">${batchText}<br>${expText}</div>` : '-';
 
-              html += `
+             html += `
                     <tr>
-                        <td>${sno++}</td>
-                        <td style="font-weight:900;">${cleanStr(item.name)}</td>
+                        <td class="sticky-sno">${sno++}</td>
+                        <td class="sticky-name" style="font-weight:900;">${cleanStr(item.name)}</td>
                         <td>${batchExpHtml}</td>
                         <td style="font-size:11px;">${cleanStr(item.department)} > ${cleanStr(item.category)}</td>
                         <td style="color:${stockColor}; font-weight:900;">${q} ${item.unit || 'PCS'}</td>
