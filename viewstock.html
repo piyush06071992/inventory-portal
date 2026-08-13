@@ -2325,17 +2325,18 @@ window.calcNetFromBase = function(type) {
         if (dispProfit) { dispProfit.innerText = `₹${profit.toFixed(2)}`; dispProfit.style.color = profit >= 0 ? "var(--primary)" : "var(--danger)"; }
         if (dispMargin) { dispMargin.innerText = `Margin: ${margin.toFixed(1)}% | Markup: ${markup.toFixed(1)}%`; dispMargin.style.color = profit >= 0 ? "var(--emerald)" : "var(--danger)"; }
 
-    const netGstPayable = retailGst - costGst;
+const netGstPayable = retailGst - costGst;
         const wsGstPayable = wsGst - costGst;
+        const isWsEnabled = document.getElementById('bp-sell-wholesale')?.checked || false;
         
         document.getElementById('disp-liability-math').innerHTML = `
-            Retail Out: ₹${retailGst.toFixed(2)} | WS Out: ₹${wsGst.toFixed(2)}<br>
+            Retail Out: ₹${retailGst.toFixed(2)} ${isWsEnabled ? `| WS Out: ₹${wsGst.toFixed(2)}` : ''}<br>
             Less ITC: - ₹${costGst.toFixed(2)}
         `;
         
-     const liabEl = document.getElementById('disp-net-gst-payable');
+        const liabEl = document.getElementById('disp-net-gst-payable');
         if (liabEl) {
-            liabEl.innerHTML = `Retail Net: <b>₹${netGstPayable.toFixed(2)}</b> | WS Net: <b>₹${wsGstPayable.toFixed(2)}</b> Payable`;
+            liabEl.innerHTML = `Retail Net: <b>₹${netGstPayable.toFixed(2)}</b> ${isWsEnabled ? `| WS Net: <b>₹${wsGstPayable.toFixed(2)}</b>` : ''} Payable`;
             liabEl.style.color = netGstPayable > 0 ? "var(--danger)" : "var(--emerald)";
         }
     };
