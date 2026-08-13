@@ -523,69 +523,7 @@
                 <input type="checkbox" id="bp-sell-wholesale" style="width: 16px; height: 16px; margin: 0; accent-color: var(--primary);" onchange="toggleWholesaleColumn(); checkIfItemChanged();"> Enable Wholesale Pricing Column
             </label>
         </div>
-    <div style="background: white; border: 2px solid var(--border); border-radius: 12px; overflow-x: auto; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
-            <table style="width: 100%; min-width: 650px; border-collapse: collapse; font-size: 12px; text-align: left;">
-                <thead>
-                    <tr style="background: #f1f5f9; color: var(--navy);">
-                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">PRICING MATRIX <span style="font-size:9px; color:var(--text-light); background: white; padding:2px 6px; border-radius:4px; margin-left:6px; border:1px solid var(--border);">Per 1 <span class="lbl-unit-price">Unit</span></span></th>
-                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">COST (PURCHASE)</th>
-                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);">RETAIL SALE</th>
-                        <th style="padding: 12px 10px; border-bottom: 2px solid var(--border);" id="th-wholesale">WHOLESALE</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800; color:var(--text-light);">Printed MRP (Tag)</td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: var(--border);">--</td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-mrp-print" class="modal-input" style="margin:0; padding:8px; font-size:12px;" placeholder="0.00" oninput="syncMrpToMsp();"></td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: var(--border);" id="td-wholesale-mrp">--</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800;">Base Value (Excl. Tax)</td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-cost" class="modal-input" disabled style="margin:0; padding:8px; font-size:13px; background:#f1f5f9; font-weight:900; color:var(--text-light);" value="0"></td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border);"><input type="number" id="bp-retail-base" class="modal-input" style="margin:0; padding:8px; font-size:13px;" placeholder="0.00" oninput="calcNetFromBase('retail');"></td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border);" id="td-wholesale-base"><input type="number" id="bp-wholesale-base" class="modal-input" style="margin:0; padding:8px; font-size:13px;" placeholder="0.00" oninput="calcNetFromBase('wholesale');"></td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: #db2777; font-weight: 800;">Offer / Discount</td>
-                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: var(--text-light);">- ₹0.00</td>
-                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: #db2777; font-weight:800;" id="disp-retail-disc">- ₹0.00</td>
-                        <td style="padding: 10px; border-bottom: 1px dashed var(--border); color: #db2777; font-weight:800;" id="disp-wholesale-disc">- ₹0.00</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800; color: #0284c7;">Net Taxable Value</td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #0284c7; font-weight:900;" id="disp-cost-taxable">₹0.00</td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #0284c7; font-weight:900;" id="disp-retail-taxable">₹0.00</td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #0284c7; font-weight:900;" id="disp-wholesale-taxable">₹0.00</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); font-weight: 800; color: #d97706;">GST Amount (<span id="lbl-matrix-gst">0</span>%)</td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #16a34a; font-weight:900;" id="disp-cost-gst">+ ₹0.00 <span style="font-size:10px; color:var(--text-light);">(ITC)</span></td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #d97706; font-weight:900;" id="disp-retail-gst">+ ₹0.00 <span style="font-size:10px; color:var(--text-light);">(Out)</span></td>
-                        <td style="padding: 10px; border-bottom: 1px solid var(--border); color: #d97706; font-weight:900;" id="disp-wholesale-gst">+ ₹0.00 <span style="font-size:10px; color:var(--text-light);">(Out)</span></td>
-                    </tr>
-                    <tr style="background: #f0fdf4;">
-                        <td style="padding: 12px 10px; font-weight: 900; font-size: 13px; color: var(--navy);">FINAL NET (Incl. GST)</td>
-                        <td style="padding: 12px 10px; font-weight: 900; font-size: 14px; color: var(--navy);" id="disp-cost-net">₹0.00</td>
-                        <td style="padding: 8px 10px;"><input type="number" id="bp-msp" class="modal-input" style="margin:0; padding:10px; font-size:15px; font-weight:900; color:var(--primary); border: 2px solid var(--primary); background:white;" placeholder="0.00" oninput="calcBaseFromNet('retail');"></td>
-                        <td style="padding: 8px 10px;" id="td-wholesale-net"><input type="number" id="bp-wholesale" class="modal-input" style="margin:0; padding:10px; font-size:15px; font-weight:900; color:#8b5cf6; border: 2px solid #8b5cf6; background:white;" placeholder="0.00" oninput="calcBaseFromNet('wholesale');"></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div style="padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #bbf7d0; background: #f0fdf4; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; box-shadow: 0 4px 6px rgba(16, 185, 129, 0.05);">
-            <div>
-                <span style="display:block; font-size:11px; color:var(--text-light); text-transform:uppercase; font-weight:800;">Net Retail Profit</span>
-                <strong id="disp-profit" style="color:var(--primary); font-size:22px; display:block; margin:2px 0;">₹0.00</strong>
-                <div style="font-size:11px; color:var(--emerald); font-weight:800;" id="disp-margin">Margin: 0% | Markup: 0%</div>
-            </div>
-            <div style="border-left: 2px dashed #86efac; padding-left: 20px;">
-                <span style="display:block; font-size:11px; color:var(--text-light); text-transform:uppercase; font-weight:800;">GST Liability on Sale</span>
-                <div style="font-size:13px; color:#d97706; font-weight:800; margin:4px 0;" id="disp-liability-math">₹0.00 (Out) - ₹0.00 (ITC)</div>
-                <strong id="disp-net-gst-payable" style="color:var(--danger); font-size:16px; display:block;">= ₹0.00 Payable to Govt</strong>
-            </div>
-        </div>
+  
 
         <div class="modal-section-title"><i class="bi bi-box-seam"></i> 3. Inventory Rules & Packaging</div>
         <div class="resp-grid-2" style="margin-bottom: 14px;">
@@ -2239,25 +2177,13 @@ window.onOfferTypeChange = function() {
     });
 window.toggleWholesaleColumn = function() {
         const isChecked = document.getElementById('bp-sell-wholesale')?.checked || false;
-        const displayStyle = isChecked ? 'table-cell' : 'none';
+        
+        const wsCard = document.getElementById('card-wholesale');
+        if (wsCard) wsCard.style.display = isChecked ? 'block' : 'none';
+        
+        const wsContainer = document.getElementById('ws-liability-container');
+        if (wsContainer) wsContainer.style.display = isChecked ? 'block' : 'none';
 
-        // Target every specific cell ID in the new HTML table
-        const wholesaleColumnIds = [
-            'th-wholesale',
-            'td-wholesale-mrp',
-            'td-wholesale-base',
-            'disp-wholesale-disc',
-            'disp-wholesale-taxable',
-            'disp-wholesale-gst',
-            'td-wholesale-net'
-        ];
-
-        wholesaleColumnIds.forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.style.display = displayStyle;
-        });
-
-        // Recalculate or zero out
         if (!isChecked) {
             const wholesaleInput = document.getElementById('bp-wholesale');
             if (wholesaleInput) wholesaleInput.value = "0";
