@@ -846,10 +846,9 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
          <div class="excel-table-wrapper" style="padding-bottom:10px; box-shadow:none; border:none;">
                 <table class="excel-table">
                     <thead>
-                     <tr>
+                    <tr>
                             <th width="40">S.No</th>
                             <th>Product Name</th>
-                            <th>Barcode / SKU</th>
                             <th>Batch & Expiry</th>
                             <th>Category</th>
                             <th>Stock</th>
@@ -871,11 +870,10 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
                 let expText = item.expiryDate ? `E: ${item.expiryDate}` : '';
                 let batchExpHtml = batchText || expText ? `<div style="font-size:11px; color:#4f46e5; font-weight:800; white-space:nowrap;">${batchText}<br>${expText}</div>` : '-';
 
-                html += `
+              html += `
                     <tr>
                         <td>${sno++}</td>
                         <td style="font-weight:900;">${cleanStr(item.name)}</td>
-                        <td style="font-family:monospace;">${item.barcode}</td>
                         <td>${batchExpHtml}</td>
                         <td style="font-size:11px;">${cleanStr(item.department)} > ${cleanStr(item.category)}</td>
                         <td style="color:${stockColor}; font-weight:900;">${q} ${item.unit || 'PCS'}</td>
