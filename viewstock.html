@@ -2433,21 +2433,30 @@ window.onOfferTypeChange = function() {
         document.querySelectorAll('.action-menu-content').forEach(el => el.classList.remove('show')); 
         document.querySelectorAll('.ledger-row').forEach(el => el.classList.remove('menu-open'));
     });
- window.toggleWholesaleColumn = function() {
+window.toggleWholesaleColumn = function() {
         const isChecked = document.getElementById('bp-sell-wholesale')?.checked || false;
-        
-        const wsCard = document.getElementById('card-wholesale');
-        if (wsCard) {
-            wsCard.style.display = isChecked ? 'block' : 'none';
-        }
-        
-        const wsContainer = document.getElementById('ws-liability-container');
-        if (wsContainer) {
-            wsContainer.style.display = isChecked ? 'block' : 'none';
-        }
+        const displayStyle = isChecked ? 'table-cell' : 'none';
 
+        // Target every specific cell ID in the new HTML table
+        const wholesaleColumnIds = [
+            'th-wholesale',
+            'td-wholesale-mrp',
+            'td-wholesale-base',
+            'disp-wholesale-disc',
+            'disp-wholesale-taxable',
+            'disp-wholesale-gst',
+            'td-wholesale-net'
+        ];
+
+        wholesaleColumnIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = displayStyle;
+        });
+
+        // Recalculate or zero out
         if (!isChecked) {
-            document.getElementById('bp-wholesale').value = "0";
+            const wholesaleInput = document.getElementById('bp-wholesale');
+            if (wholesaleInput) wholesaleInput.value = "0";
             calcBaseFromNet('wholesale');
         } else {
             updateProfitCalculations();
