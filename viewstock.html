@@ -2158,16 +2158,33 @@ window.onOfferTypeChange = function() {
         }
     };
 
-    // BLUEPRINT SCANNER
+  // BLUEPRINT SCANNER
     let html5QrCodeBlueprint = null;
     let currentFacingModeBlueprint = "environment";
     
     window.startBlueprintScanner = function() { 
-        document.getElementById('bp-scanner-container').style.display = 'block'; 
+        const container = document.getElementById('bp-scanner-container');
+        container.style.display = 'block'; 
+        
+        // Inject a loading indicator so the user doesn't feel a lag while hardware boots up
+        const reader = document.getElementById('bp-reader');
+        if (reader && !reader.innerHTML.includes('video')) {
+            reader.innerHTML = '<div style="padding: 40px 10px; text-align: center; color: var(--text-light); font-weight: 800;"><i class="bi bi-hourglass-split" style="font-size: 24px; display: block; margin-bottom: 8px;"></i> Accessing Camera...</div>';
+        }
+
         if (!html5QrCodeBlueprint) html5QrCodeBlueprint = new Html5Qrcode("bp-reader"); 
+        
+        // aspectRatio: 1.0 prevents the camera from expanding massively down the mobile screen
+        // height: 100 makes the scanning box thin and wide, perfect for standard 1D barcodes
+        const scannerConfig = { 
+            fps: 10, 
+            qrbox: { width: 260, height: 100 }, 
+            aspectRatio: 1.0 
+        };
+
         html5QrCodeBlueprint.start( 
             { facingMode: currentFacingModeBlueprint }, 
-            { fps: 10, qrbox: { width: 250, height: 150 } }, 
+            scannerConfig, 
             (decodedText) => { 
                 document.getElementById('bp-barcode').value = decodedText; 
                 stopBlueprintScanner(); 
@@ -2179,7 +2196,7 @@ window.onOfferTypeChange = function() {
                 currentFacingModeBlueprint = "user"; 
                 startBlueprintScanner(); 
             } else { 
-                alert("Camera Error."); 
+                alert("Camera Error. Please check browser permissions."); 
                 stopBlueprintScanner(); 
             } 
         }); 
