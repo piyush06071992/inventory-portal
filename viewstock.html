@@ -1024,9 +1024,9 @@ setVal('bp-batch', item.batch || item.batchNumber || "");
                     document.getElementById('bp-offer-type').value = 'none';
                     document.getElementById('bp-disc-val').value = '';
                 }
-                document.getElementById('bp-offer-start').value = item.offer?.startDate || '';
+              document.getElementById('bp-offer-start').value = item.offer?.startDate || '';
                 document.getElementById('bp-offer-end').value = item.offer?.endDate || '';
-                onOfferTypeChange();
+                onOfferTypeChange(true);
                 
                 // Extra Charges
                 document.getElementById('bp-extra-charges-list').innerHTML = '';
@@ -1075,9 +1075,9 @@ setVal('bp-batch', item.batch || item.batchNumber || "");
             document.getElementById('bp-disc-val').value = '';
             document.getElementById('bp-bogo-req').value = '1';
             document.getElementById('bp-bogo-free').value = '1';
-            document.getElementById('bp-offer-start').value = '';
+        document.getElementById('bp-offer-start').value = '';
             document.getElementById('bp-offer-end').value = '';
-            onOfferTypeChange();
+            onOfferTypeChange(true);
             document.getElementById('bp-dynamic-params').style.display = 'none';
             document.getElementById('bp-extra-charges-list').innerHTML = '';
             setVal('bp-item-type', 'standard'); document.getElementById('multi-unit-tbody').innerHTML = ''; document.getElementById('combo-items-list').innerHTML = ''; document.getElementById('recipe-items-list').innerHTML = ''; onItemTypeChange();
@@ -2114,8 +2114,8 @@ window.calcNetFromBase = function(type) {
         document.querySelectorAll('.lbl-recipe-unit').forEach(l => l.innerText = val || "Unit");
     };
 
-window.onOfferTypeChange = function() {
-        const val = document.getElementById('bp-offer-type').value;
+window.onOfferTypeChange = function(preventMath = false) {
+        const val = document.getElementById('bp-offer-type')?.value || 'none';
         const discFields = document.getElementById('offer-discount-fields');
         const bogoFields = document.getElementById('offer-bogo-fields');
         const scheduleFields = document.getElementById('offer-schedule-fields');
@@ -2124,8 +2124,10 @@ window.onOfferTypeChange = function() {
         if (bogoFields) bogoFields.style.display = val === 'bogo' ? 'flex' : 'none';
         if (scheduleFields) scheduleFields.style.display = val !== 'none' ? 'grid' : 'none';
         
-        calcNetFromBase('retail');
-        calcNetFromBase('wholesale');
+        if (!preventMath) {
+            calcNetFromBase('retail');
+            calcNetFromBase('wholesale');
+        }
     };
     window.checkIfItemChanged = function() {};
     
