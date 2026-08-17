@@ -866,10 +866,17 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
         container.innerHTML = buildLedgerHTML(filtered);
     };
 
-    function buildLedgerHTML(itemsList) {
+  function buildLedgerHTML(itemsList) {
         if (itemsList.length === 0) return `<div style="text-align:center; padding:20px; color:#64748b; font-size:12px;">No items found.</div>`;
         const cleanStr = (str) => str ? String(str).replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
         
+        let groups = {};
+        itemsList.forEach(item => {
+            let key = (item.barcode && !item.barcode.startsWith('PENDING')) ? item.barcode : (item.name || "UNKNOWN").toUpperCase().trim();
+            if(!groups[key]) groups[key] = [];
+            groups[key].push(item);
+        });
+
         let html = `
      <div class="excel-table-wrapper" style="box-shadow:none; border:none;">
                 <table class="excel-table">
@@ -888,39 +895,56 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
                     <tbody>
             `;
             let sno = 1;
-            itemsList.forEach(item => {
-                const q = Math.max(0, parseFloat(item.qty || 0)); 
-                let stockColor = q <= 0 ? '#475569' : (q < parseFloat(item.minStock || 5) ? '#dc2626' : '#16a34a');
-                let extraCosts = 0; if(item.extraCharges) Object.values(item.extraCharges).forEach(v => extraCosts += parseFloat(v)||0);
-                const landedCp = (parseFloat(item.costPer) || 0) + extraCosts;
+            Object.values(groups).forEach(group => {
+                group.sort((a, b) => new Date(a.entryDate || a.lastUpdated || 0) - new Date(b.entryDate || b.lastUpdated || 0));
+                let validBatchList = [];
+                group.forEach((item, idx) => {
+                    let q = Math.max(0, parseFloat(item.qty || 0));
+                    let isNewest = (idx === group.length - 1);
+                    if (q > 0 || isNewest) {
+                        validBatchList.push(item);
+                    }
+                });
 
-                let batchText = item.batchNumber ? `B: ${item.batchNumber}` : '';
-                let expText = item.expiryDate ? `E: ${item.expiryDate}` : '';
-                let batchExpHtml = batchText || expText ? `<div style="font-size:11px; color:#4f46e5; font-weight:800; white-space:nowrap;">${batchText}<br>${expText}</div>` : '-';
+                if(validBatchList.length === 0) return;
 
-        html += `
-                    <tr>
-                        <td class="sticky-sno">${sno++}</td>
-                        <td class="sticky-name"><div style="font-weight:900; font-size:11px;">${cleanStr(item.name)}</div></td>
-                        <td>${batchExpHtml}</td>
-                        <td style="font-size:11px;">${cleanStr(item.department)} > ${cleanStr(item.category)}</td>
-                        <td style="color:${stockColor}; font-weight:900;">${q} ${item.unit || 'PCS'}</td>
-                        <td>₹${landedCp.toFixed(2)}</td>
-                        <td style="color:var(--primary);">₹${parseFloat(item.msp||0).toFixed(2)}</td>
-                        <td>
-                            <div class="action-dropdown">
-                                <button class="action-menu-btn" style="padding:4px 8px;" onclick="toggleActionMenu(event, '${item.docId}')">⚙️ <i class="bi bi-chevron-down"></i></button>
-                                <div class="action-menu-content" id="action-menu-${item.docId}">
-                                    <div class="action-menu-item" onclick="openBlueprintModal('${item.docId}')"><i class="bi bi-pencil-fill" style="color:#4f46e5;"></i> Edit Details</div>
-                                    <div class="action-menu-item" onclick="openAdjustStockModal('${item.docId}')"><i class="bi bi-sliders2" style="color:#d97706;"></i> Adjust Stock</div>
-                                    ${item.itemType === 'recipe' ? `<div class="action-menu-item" onclick="openManufactureModal('${item.docId}')"><i class="bi bi-tools" style="color:#8b5cf6;"></i> Manufacture Item</div>` : ''}
-                                    <div class="action-menu-item" onclick="openStockLedger('${item.docId}')"><i class="bi bi-clock-history" style="color:var(--emerald);"></i> View Stock Ledger</div>
-                                    <div class="action-menu-item" onclick="promptBarcodePrint('${item.docId}')"><i class="bi bi-printer-fill" style="color:#16a34a;"></i> Print Barcode</div>
+                let currentMainSno = sno++;
+                validBatchList.forEach((item, bIdx) => {
+                    let displaySno = validBatchList.length > 1 ? `${currentMainSno}.${bIdx + 1}` : `${currentMainSno}`;
+
+                    const q = Math.max(0, parseFloat(item.qty || 0)); 
+                    let stockColor = q <= 0 ? '#475569' : (q < parseFloat(item.minStock || 5) ? '#dc2626' : '#16a34a');
+                    let extraCosts = 0; if(item.extraCharges) Object.values(item.extraCharges).forEach(v => extraCosts += parseFloat(v)||0);
+                    const landedCp = (parseFloat(item.costPer) || 0) + extraCosts;
+
+                    let batchText = item.batchNumber ? `B: ${item.batchNumber}` : '';
+                    let expText = item.expiryDate ? `E: ${item.expiryDate}` : '';
+                    let batchExpHtml = batchText || expText ? `<div style="font-size:11px; color:#4f46e5; font-weight:800; white-space:nowrap;">${batchText}<br>${expText}</div>` : '-';
+
+                    html += `
+                        <tr>
+                            <td class="sticky-sno">${displaySno}</td>
+                            <td class="sticky-name"><div style="font-weight:900; font-size:11px;">${cleanStr(item.name)}</div></td>
+                            <td>${batchExpHtml}</td>
+                            <td style="font-size:11px;">${cleanStr(item.department)} > ${cleanStr(item.category)}</td>
+                            <td style="color:${stockColor}; font-weight:900;">${q} ${item.unit || 'PCS'}</td>
+                            <td>₹${landedCp.toFixed(2)}</td>
+                            <td style="color:var(--primary);">₹${parseFloat(item.msp||0).toFixed(2)}</td>
+                            <td>
+                                <div class="action-dropdown">
+                                    <button class="action-menu-btn" style="padding:4px 8px;" onclick="toggleActionMenu(event, '${item.docId}')">⚙️ <i class="bi bi-chevron-down"></i></button>
+                                    <div class="action-menu-content" id="action-menu-${item.docId}">
+                                        <div class="action-menu-item" onclick="openBlueprintModal('${item.docId}')"><i class="bi bi-pencil-fill" style="color:#4f46e5;"></i> Edit Details</div>
+                                        <div class="action-menu-item" onclick="openAdjustStockModal('${item.docId}')"><i class="bi bi-sliders2" style="color:#d97706;"></i> Adjust Stock</div>
+                                        ${item.itemType === 'recipe' ? `<div class="action-menu-item" onclick="openManufactureModal('${item.docId}')"><i class="bi bi-tools" style="color:#8b5cf6;"></i> Manufacture Item</div>` : ''}
+                                        <div class="action-menu-item" onclick="openStockLedger('${item.docId}')"><i class="bi bi-clock-history" style="color:var(--emerald);"></i> View Stock Ledger</div>
+                                        <div class="action-menu-item" onclick="promptBarcodePrint('${item.docId}')"><i class="bi bi-printer-fill" style="color:#16a34a;"></i> Print Barcode</div>
+                                    </div>
                                 </div>
-                            </div>
-                      </td>
-                    </tr>
-                `;
+                            </td>
+                        </tr>
+                    `;
+                });
             });
             html += `</tbody></table></div>`;
             return html;
