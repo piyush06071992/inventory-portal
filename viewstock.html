@@ -866,7 +866,7 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
         container.innerHTML = buildLedgerHTML(filtered);
     };
 
-  function buildLedgerHTML(itemsList) {
+ function buildLedgerHTML(itemsList) {
         if (itemsList.length === 0) return `<div style="text-align:center; padding:20px; color:#64748b; font-size:12px;">No items found.</div>`;
         const cleanStr = (str) => str ? String(str).replace(/\s*\([^)]*\)/g, '').trim() : "Unknown";
         
@@ -895,6 +895,7 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
                     <tbody>
             `;
             let sno = 1;
+            let groupIdx = 0;
             Object.values(groups).forEach(group => {
                 group.sort((a, b) => new Date(a.entryDate || a.lastUpdated || 0) - new Date(b.entryDate || b.lastUpdated || 0));
                 let validBatchList = [];
@@ -907,6 +908,10 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
                 });
 
                 if(validBatchList.length === 0) return;
+
+                // Alternate soft background color per product group (white vs soft blue-gray tint)
+                let groupBg = (groupIdx % 2 === 0) ? '#ffffff' : '#f8fafc';
+                groupIdx++;
 
                 let currentMainSno = sno++;
                 validBatchList.forEach((item, bIdx) => {
@@ -922,9 +927,9 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
                     let batchExpHtml = batchText || expText ? `<div style="font-size:11px; color:#4f46e5; font-weight:800; white-space:nowrap;">${batchText}<br>${expText}</div>` : '-';
 
                     html += `
-                        <tr>
-                            <td class="sticky-sno">${displaySno}</td>
-                            <td class="sticky-name"><div style="font-weight:900; font-size:11px;">${cleanStr(item.name)}</div></td>
+                        <tr style="background-color: ${groupBg};">
+                            <td class="sticky-sno" style="background-color: inherit;">${displaySno}</td>
+                            <td class="sticky-name" style="background-color: inherit;"><div style="font-weight:900; font-size:11px;">${cleanStr(item.name)}</div></td>
                             <td>${batchExpHtml}</td>
                             <td style="font-size:11px;">${cleanStr(item.department)} > ${cleanStr(item.category)}</td>
                             <td style="color:${stockColor}; font-weight:900;">${q} ${item.unit || 'PCS'}</td>
