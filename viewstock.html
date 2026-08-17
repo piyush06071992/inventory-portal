@@ -991,7 +991,12 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
         const allDepts = [...new Set([...activeShopDepartments, ...allTax.map(t => t.dept)])].filter(Boolean).sort();
         allDepts.forEach(d => { deptSelect.innerHTML += `<option value="${d}">${d}</option>`; });
         
-        const deleteContainer = document.getElementById('delete-btn-container');
+      const deleteContainer = document.getElementById('delete-btn-container');
+        const deleteBtn = document.querySelector('#delete-btn-container button');
+        if (deleteBtn) {
+            deleteBtn.innerText = "Permanently Delete Item";
+            deleteBtn.disabled = false;
+        }
 
         if (docId) {
             if (deleteContainer) { if (!activeStaffId || assignedBranch === "admin") { deleteContainer.style.display = 'block'; } else { deleteContainer.style.display = 'none'; } }
@@ -1315,11 +1320,19 @@ async function saveBlueprint(isSaveAsNew = false) {
         btn.disabled = false;
     }
 
-    window.deleteItem = async function() {
+window.deleteItem = async function() {
         if (!editingBlueprintId) return; if (!confirm("WARNING: Are you sure you want to permanently delete this item?")) return;
         const branchId = document.getElementById('filter-branch').value; const btn = document.querySelector('#delete-btn-container button'); btn.innerText = "DELETING..."; btn.disabled = true;
-        try { await firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(editingBlueprintId).delete(); alert("Item deleted."); closeBlueprintModal(); } 
-        catch (e) { alert("Error deleting: " + e.message); btn.disabled = false; }
+        try { 
+            await firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(editingBlueprintId).delete(); 
+            alert("Item deleted."); 
+            if (btn) { btn.innerText = "Permanently Delete Item"; btn.disabled = false; }
+            closeBlueprintModal(); 
+        } 
+        catch (e) { 
+            alert("Error deleting: " + e.message); 
+            if (btn) { btn.innerText = "Permanently Delete Item"; btn.disabled = false; }
+        }
     };
 
     // --- STORE-WIDE DEALS MANAGEMENT ---
