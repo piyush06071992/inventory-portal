@@ -1,0 +1,429 @@
+# ==============================================================================
+# BUSINESS SAARTHI - POSTGRESQL RELATIONAL SCHEMA (FIREBASE DATA CONNECT)
+# Multi-Tenant (ownerPhone) + Multi-Branch (branchId) Architecture
+# ==============================================================================
+
+# 1. GLOBAL PRICING & MASTER TAXONOMY
+type GlobalPricing @table(name: "global_pricing") {
+  id: String! @default(value: "pricing")
+  monthlyFee: Float! @default(value: 700.0)
+  annualFee: Float! @default(value: 8000.0)
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type MasterTaxonomy @table(name: "master_taxonomy") {
+  id: UUID! @default(expr: "uuidV4()")
+  dept: String!
+  category: String
+  subCategory: String
+  hsnCode: String
+  gstRate: Float @default(value: 0.0)
+}
+
+# 2. COMPANIES (TENANT ROOT - ISOLATED BY ownerPhone)
+type Company @table(name: "companies") {
+  ownerPhone: String!
+  businessName: String!
+  emailId: String
+  tagline: String
+  owners: [String!]
+  phoneNumbers: [String!]
+  address: String
+  state: String
+  pinCode: String
+  gstNumber: String
+  tanNumber: String
+  fssaiNumber: String
+  drugLicenseNumber: String
+  upiIds: [String!]
+  invoiceTerms: [String!]
+  activeDepartments: [String!]
+  roles: [String!]
+  expenseCategories: [String!]
+  securePin: String!
+  lastLoginTime: String
+  currentSessionId: String
+  status: String! @default(value: "ACTIVE") # ACTIVE | LOCKED
+  paymentStatus: String! @default(value: "UNPAID") # UNPAID | TRIAL | CUSTOM_TRIAL | PENDING_VERIFICATION | PAID_MONTHLY | PAID_ANNUAL | CANCELED_PENDING_REFUND
+  subscriptionTier: String
+  customFeeAmount: Float
+  licenseStartsAt: Timestamp
+  licenseEndsAt: Timestamp
+  trialEndsAt: Timestamp
+  lockReason: String
+  lockedAt: Timestamp
+  canceledAt: Timestamp
+  pendingUtr: String
+  paymentScreenshotUrl: String # Store Firebase Storage URL (avoid Base64 bloat)
+  utrSubmittedAt: Timestamp
+  lastPaymentId: String
+  lastPaymentDate: Timestamp
+  khataLastNumber: Int! @default(value: 1000)
+  registeredAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type PaymentReceipt @table(name: "payment_receipts") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  paymentId: String!
+  planType: String!
+  amountPaid: Float
+  validUntil: Timestamp
+  method: String
+  status: String! @default(value: "SUCCESS")
+  timestamp: Timestamp! @default(expr: "request.time")
+}
+
+type ShopFeedback @table(name: "shop_feedback") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  shopName: String
+  feedbackText: String!
+  status: String! @default(value: "PENDING")
+  submittedAt: Timestamp! @default(expr: "request.time")
+}
+
+# 3. BRANCHES (MULTI-SHOP / MULTI-LOCATION PER COMPANY)
+type Branch @table(name: "branches", key: ["company", "branchId"]) {
+  company: Company!
+  branchId: String! # e.g., branch_01
+  branchName: String!
+  location: String
+  billPrefix: String! @default(value: "BILL-")
+  lastBillNumber: Int! @default(value: 0)
+  masterLat: Float
+  masterLng: Float
+  allowedRadiusMeters: Int @default(value: 50)
+  status: String! @default(value: "active") # active | inactive
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+# 4. PRODUCT CATALOG & BRANCH INVENTORY
+type ProductMaster @table(name: "products_master", key: ["company", "barcode"]) {
+  company: Company!
+  barcode: String!
+  searchBarcode: String!
+  name: String!
+  searchName: String!
+  hsnCode: String
+  department: String @default(value: "General")
+  category: String
+  unit: String! @default(value: "PCS")
+  costPer: Float! @default(value: 0.0)
+  msp: Float! @default(value: 0.0)
+  gstRate: Float! @default(value: 0.0)
+  hasExpiry: Boolean! @default(value: false)
+  lastUpdated: Timestamp! @default(expr: "request.time")
+}
+
+type InventoryItem @table(name: "inventory") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  branch: Branch!
+  barcode: String!
+  searchBarcode: String!
+  name: String!
+  searchName: String!
+  hsnCode: String
+  department: String @default(value: "General")
+  category: String
+  unit: String! @default(value: "PCS")
+  qty: Float! @default(value: 0.0)
+  costPer: Float! @default(value: 0.0)
+  msp: Float! @default(value: 0.0)
+  retailPrice: Float
+  wholesalePrice: Float
+  mrpPrint: Float
+  altMsp: Float
+  gstRate: Float! @default(value: 0.0)
+  batchNumber: String
+  expiryDate: String
+  hasExpiry: Boolean! @default(value: false)
+  supplierId: String
+  billNum: String
+  isSystemBarcode: Boolean! @default(value: false)
+  needsPriceReview: Boolean! @default(value: false)
+  isWholesale: Boolean! @default(value: false)
+  isBulk: Boolean! @default(value: false)
+  itemType: String @default(value: "standard") # standard | multi_unit | combo
+  bulkMultiplier: Float
+  bulkUnitName: String
+  multiUnitsJson: String # JSON array for multi-tier pack definitions
+  isCombo: Boolean! @default(value: false)
+  customParamsJson: String # JSON object for size/color/brand attributes
+  offerJson: String # JSON object for item-level discount/BOGO rules
+  entryDate: Timestamp
+  lastUpdated: Timestamp! @default(expr: "request.time")
+}
+
+type ComboItem @table(name: "combo_items") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  branch: Branch!
+  comboInventoryItem: InventoryItem!
+  componentInventoryItem: InventoryItem!
+  qtyRequired: Float! @default(value: 1.0)
+}
+
+# 5. SUPPLIERS, B2B BUYERS & CUSTOMER KHATA
+type Supplier @table(name: "suppliers", key: ["company", "id"]) {
+  company: Company!
+  id: String!
+  businessName: String!
+  ownerName: String
+  phoneNumbers: [String!]
+  gstNumber: String
+  upiId: String
+  address: String
+  addedAt: Timestamp! @default(expr: "request.time")
+}
+
+type SupplierTransaction @table(name: "supplier_transactions") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  supplier: Supplier!
+  branchId: String
+  type: String! # Purchase | Payment
+  billNum: String
+  amount: Float!
+  mode: String # Cash | UPI / Bank Transfer | Cheque
+  refId: String
+  billImageUrl: String
+  billDate: String
+  enteredBy: String
+  enteredByRole: String
+  enteredByPhone: String
+  status: String @default(value: "UNPAID")
+  timestamp: Timestamp! @default(expr: "request.time")
+}
+
+type B2BClient @table(name: "b2b_clients", key: ["company", "id"]) {
+  company: Company!
+  id: String!
+  businessName: String!
+  gstin: String
+  isUrd: Boolean! @default(value: false)
+  phone: String!
+  contactPerson: String
+  state: String!
+  address: String
+  pincode: String
+  addedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Customer @table(name: "customers", key: ["company", "phone"]) {
+  company: Company!
+  phone: String!
+  name: String!
+  khataNumber: String
+  state: String
+  totalUdhaar: Float! @default(value: 0.0)
+  lastUpdated: Timestamp! @default(expr: "request.time")
+}
+
+type CustomerLedger @table(name: "customer_ledger") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  customer: Customer!
+  type: String! # PURCHASE | PAYMENT | REFUND
+  billNumber: String
+  billAmount: Float! @default(value: 0.0)
+  amountPaid: Float! @default(value: 0.0)
+  udhaarAdded: Float! @default(value: 0.0)
+  note: String
+  timestamp: Timestamp! @default(expr: "request.time")
+}
+
+# 6. POS SALES, LINE ITEMS, DRAFTS & ONLINE ORDER SESSIONS
+type Sale @table(name: "sales") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  branch: Branch!
+  billNumber: String!
+  invoiceType: String! @default(value: "B2C") # B2C | B2B
+  paymentMode: String! # CASH | UPI | UDHAAR
+  isReturn: Boolean! @default(value: false)
+  originalReceiptId: String
+  customerName: String
+  customerPhone: String
+  customerState: String
+  khataNumber: String
+  b2bBuyerJson: String
+  isIgst: Boolean! @default(value: false)
+  totalAmount: Float!
+  totalCost: Float! @default(value: 0.0)
+  totalGst: Float! @default(value: 0.0)
+  profit: Float! @default(value: 0.0)
+  cashPaid: Float @default(value: 0.0)
+  udhaarAdded: Float @default(value: 0.0)
+  globalDealDiscount: Float @default(value: 0.0)
+  globalDealDescription: String
+  cartDiscountJson: String
+  cartChargeJson: String
+  staffId: String
+  staffName: String
+  ownerName: String
+  timestamp: Timestamp! @default(expr: "request.time")
+}
+
+type SaleItem @table(name: "sale_items") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  branch: Branch!
+  sale: Sale!
+  inventoryItemId: String
+  barcode: String
+  name: String!
+  hsnCode: String
+  unit: String! @default(value: "PCS")
+  qty: Float!
+  unitPrice: Float!
+  costPer: Float! @default(value: 0.0)
+  gstRate: Float! @default(value: 0.0)
+  gstAmount: Float! @default(value: 0.0)
+  lineTotal: Float!
+  isPackMode: Boolean! @default(value: false)
+  packSize: Float @default(value: 1.0)
+  isLoose: Boolean! @default(value: false)
+  isCombo: Boolean! @default(value: false)
+  customParamsJson: String
+}
+
+type PosDraft @table(name: "pos_drafts") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  branch: Branch!
+  note: String!
+  customerName: String
+  customerPhone: String
+  itemsJson: String!
+  totalAmount: Float! @default(value: 0.0)
+  cartDiscountJson: String
+  cartChargeJson: String
+  timestamp: Timestamp! @default(expr: "request.time")
+}
+
+type OrderSession @table(name: "order_sessions") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  branch: Branch!
+  orderRef: String
+  status: String! @default(value: "SUBMITTED")
+  customerName: String
+  customerPhone: String
+  itemsJson: String!
+  totalAmount: Float! @default(value: 0.0)
+  cartDiscountJson: String
+  cartChargeJson: String
+  submittedAt: Timestamp! @default(expr: "request.time")
+}
+
+# 7. EXPENSES (OPERATIONAL & AUTO-COGS)
+type Expense @table(name: "expenses") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  branchId: String
+  category: String!
+  amount: Float!
+  vendor: String!
+  method: String! # CASH | BANK | UNPAID
+  status: String! @default(value: "APPROVED") # PENDING | APPROVED | REJECTED
+  receiptUrl: String
+  submittedBy: String
+  isAuto: Boolean! @default(value: false)
+  date: Timestamp! @default(expr: "request.time")
+  actionedAt: Timestamp
+}
+
+# 8. STAFF, PERMISSIONS, ATTENDANCE, LEAVES & PAYROLL
+type Staff @table(name: "staff", key: ["company", "id"]) {
+  company: Company!
+  id: String!
+  name: String!
+  phone: String!
+  role: String!
+  assignedBranches: [String!]
+  permissionsJson: String # Branch-level module permission matrix
+  govtIdRef: String # Store masked/non-restricted reference only if needed
+  baseSalary: Float @default(value: 0.0)
+  hourlyOtRate: Float @default(value: 0.0)
+  allowedPaidLeaves: Float @default(value: 2.0)
+  salesIncentiveType: String @default(value: "none") # none | flat | percent
+  salesIncentiveVal: Float @default(value: 0.0)
+  upiId: String
+  address: String
+  status: String! @default(value: "Active") # Active | Terminated
+  pendingAdvance: Float! @default(value: 0.0)
+  boundDeviceId: String
+  securePin: String!
+  terminationReason: String
+  terminatedOn: Timestamp
+  joinedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Attendance @table(name: "attendance") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  branch: Branch!
+  staff: Staff!
+  staffName: String!
+  branchName: String!
+  dateStr: String!
+  timeStr: String!
+  type: String! # PUNCH_IN | PUNCH_OUT
+  distanceMeters: Float
+  selfiePhotoUrl: String # Store Firebase Storage URL (avoid Base64 bloat)
+  timestamp: Timestamp! @default(expr: "request.time")
+}
+
+type LeaveRequest @table(name: "leaves") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  staff: Staff!
+  staffName: String!
+  leaveType: String!
+  startDate: String!
+  endDate: String!
+  reason: String
+  status: String! @default(value: "PENDING") # PENDING | APPROVED | REJECTED
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type AdvanceRequest @table(name: "advance_requests") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  staff: Staff!
+  staffName: String!
+  amount: Float!
+  approvedAmount: Float
+  status: String! @default(value: "PENDING") # PENDING | APPROVED | REJECTED
+  requestedAt: Timestamp! @default(expr: "request.time")
+  approvedAt: Timestamp
+}
+
+type StaffAdvanceLedger @table(name: "staff_advances") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  staff: Staff!
+  amount: Float!
+  mode: String!
+  type: String! @default(value: "GIVEN")
+  date: Timestamp! @default(expr: "request.time")
+}
+
+type SalaryHistory @table(name: "salary_history") {
+  id: UUID! @default(expr: "uuidV4()")
+  company: Company!
+  staff: Staff!
+  periodStart: String!
+  periodEnd: String!
+  amt: Float!
+  base: Float!
+  ot: Float! @default(value: 0.0)
+  inc: Float! @default(value: 0.0)
+  leaveDeduct: Float! @default(value: 0.0)
+  advDeduct: Float! @default(value: 0.0)
+  method: String!
+  date: Timestamp! @default(expr: "request.time")
+}
