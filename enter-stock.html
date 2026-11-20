@@ -174,7 +174,7 @@
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:8px; padding:0 4px;">
                 <div style="flex:1; min-width:280px;">
                     <div class="search-box-container" style="margin-bottom:0;">
-                        <input type="text" id="search-input" class="search-input-lg" style="padding:8px 12px; font-size:13px;" placeholder="🔍 Search Name/Barcode to Add Item..." oninput="handleSmartSearch()" autocomplete="off">
+                        <input type="text" id="search-input" class="search-input-lg" style="padding:8px 12px; font-size:13px;" placeholder="🔍 Search Name/Barcode to Add Item..." oninput="clearTimeout(enterStockSearchTimer); enterStockSearchTimer = setTimeout(() => handleSmartSearch(), 250);" autocomplete="off">
                         <div id="search-suggestions"></div>
                     </div>
                 </div>
@@ -450,19 +450,18 @@
 
 <!-- ================= JAVASCRIPT ================= -->
 <script>
-    try { firebase.firestore().enablePersistence({ synchronizeTabs: true }); } catch(e) {}
+    // Local offline persistence disabled for fast startup on low-RAM phones and live server queries
 
     let activeUserPhone = localStorage.getItem("activeUserPhone");
     let assignedBranch = localStorage.getItem("assignedBranch");
     let activeStaffId = localStorage.getItem("activeStaffId");
     
     let currentBillItems = [];
-    let globalProductCatalog = []; 
     let globalSuppliers = []; 
     let html5QrCode;
     let currentFacingMode = "environment"; 
-    let unsubscribeCatalog = null;
     let currentScanTargetEl = null;
+    let enterStockSearchTimer = null;
 
     function getOperatorData() {
         return {
@@ -596,22 +595,51 @@
         if (currentSelection && currentSelection !== "QUICK_ADD") select.value = currentSelection;
     }
 
-    async function loadProductCatalog() {
-        const branchId = document.getElementById('branch-select').value; if (!branchId) return;
-        if (unsubscribeCatalog) unsubscribeCatalog();
-        try {
-            const invRef = firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory');
-            unsubscribeCatalog = invRef.onSnapshot((snap) => {
-                globalProductCatalog = [];
-                snap.forEach(doc => { globalProductCatalog.push({ docId: doc.id, ...doc.data() }); });
-            });
-        } catch(e) {}
+    function loadProductCatalog() {
+        // Intentionally no-op: inventory is queried on demand via indexed queries instead of downloading the whole catalog
+    }
+
+    async function fetchLiveInventoryItemByBarcode(branchId, barcode) {
+        if (!branchId || !barcode) return null;
+        const db = firebase.firestore();
+        const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory');
+        const cleanBarcode = String(barcode).trim();
+
+        let snap = await invRef.where('barcode', '==', cleanBarcode).limit(1).get();
+        if (!snap.empty) return { docId: snap.docs[0].id, ...snap.docs[0].data() };
+
+        snap = await invRef.where('searchBarcode', '==', cleanBarcode.toLowerCase()).limit(1).get();
+        if (!snap.empty) return { docId: snap.docs[0].id, ...snap.docs[0].data() };
+
+        return null;
+    }
+
+    async function fetchLiveInventoryItemByName(branchId, name) {
+        if (!branchId || !name) return null;
+        const db = firebase.firestore();
+        const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory');
+        const upperName = String(name).trim().toUpperCase();
+        const lowerName = upperName.toLowerCase();
+
+        let snap = await invRef.where('searchName', '==', lowerName).limit(1).get();
+        if (!snap.empty) return { docId: snap.docs[0].id, ...snap.docs[0].data() };
+
+        snap = await invRef.where('name', '==', upperName).limit(1).get();
+        if (!snap.empty) return { docId: snap.docs[0].id, ...snap.docs[0].data() };
+
+        return null;
     }
 
     window.escapeHTML = function(str) {
         if (!str) return "";
         return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
+
+    window.autoGrowTextarea = function(el) {
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 'px';
+    };
 
     // ==========================================
     // THE UNIFIED MAIN GRID SYSTEM
@@ -662,7 +690,6 @@
                 <td data-label="Remove" style="text-align:center;"><button onclick="removeMainRow(this)" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:16px;"><i class="bi bi-trash-fill"></i></button></td>
             `;
             tbody.appendChild(tr);
-            // Trigger calculation for populated values
             calcMainRow(tr.querySelector('.man-qty'), false);
         });
         updateMainTableTotals();
@@ -685,15 +712,16 @@
     }
 
     window.handleGridBarcodeChange = async function(input) {
-        const barcode = input.value.trim().toUpperCase();
-        if(!barcode) return;
+        const rawBarcode = input.value.trim();
+        if(!rawBarcode) return;
         const tr = input.closest('tr');
+        const branchId = document.getElementById('branch-select').value;
         
-        let match = globalProductCatalog.find(p => String(p.barcode).toUpperCase() === barcode);
+        let match = await fetchLiveInventoryItemByBarcode(branchId, rawBarcode);
         
         if(!match) {
             try {
-                const doc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('products_master').doc(barcode).get();
+                const doc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('products_master').doc(rawBarcode).get();
                 if(doc.exists) match = doc.data();
             } catch(e){}
         }
@@ -814,33 +842,64 @@
         });
     }
 
-    // --- SMART SEARCH BAR CONNECTION ---
+    // --- SMART SEARCH BAR CONNECTION (INDEXED LIVE SERVER SEARCH) ---
     window.handleSmartSearch = async function() {
         const branchId = document.getElementById('branch-select').value;
-        const query = document.getElementById('search-input').value.trim().toLowerCase();
+        const rawInput = document.getElementById('search-input').value.trim();
+        const query = rawInput.toLowerCase();
         const suggestionsBox = document.getElementById('search-suggestions');
         
         if (!branchId && query.length > 0) { alert("Please select a Branch first."); document.getElementById('search-input').value = ""; return; }
         if (query.length < 2) { suggestionsBox.style.display = 'none'; return; }
-        
-        const exactMatch = globalProductCatalog.find(p => String(p.barcode).toLowerCase() === query);
-        if (exactMatch) { suggestionsBox.style.display = 'none'; document.getElementById('search-input').value = ""; pushMatchToGrid(exactMatch); return; }
 
-        const matches = globalProductCatalog.filter(p => { return (p.name || "").toLowerCase().includes(query) || (p.barcode || "").toLowerCase().includes(query); }).slice(0, 10);
+        const exactBarcodeMatch = await fetchLiveInventoryItemByBarcode(branchId, rawInput);
+        if (exactBarcodeMatch) {
+            suggestionsBox.style.display = 'none';
+            document.getElementById('search-input').value = "";
+            pushMatchToGrid(exactBarcodeMatch);
+            return;
+        }
+
+        const invRef = firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory');
+        let matches = [];
+
+        try {
+            const snap = await invRef
+                .where('searchName', '>=', query)
+                .where('searchName', '<=', query + '\uf8ff')
+                .orderBy('searchName')
+                .limit(10)
+                .get();
+            snap.forEach(doc => matches.push({ docId: doc.id, ...doc.data() }));
+        } catch (e) {}
+
+        // Fallback for older items without searchName indexed yet
+        if (matches.length === 0) {
+            try {
+                const upperQ = rawInput.toUpperCase();
+                const legacySnap = await invRef
+                    .where('name', '>=', upperQ)
+                    .where('name', '<=', upperQ + '\uf8ff')
+                    .orderBy('name')
+                    .limit(10)
+                    .get();
+                legacySnap.forEach(doc => matches.push({ docId: doc.id, ...doc.data() }));
+            } catch (e) {}
+        }
         
         if (matches.length === 0) { 
             try {
-                const masterDoc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('products_master').doc(query.toUpperCase()).get();
+                const masterDoc = await firebase.firestore().collection('companies').doc(activeUserPhone).collection('products_master').doc(rawInput).get();
                 if (masterDoc.exists) { suggestionsBox.style.display = 'none'; document.getElementById('search-input').value = ""; pushMatchToGrid(masterDoc.data()); return; }
             } catch(e) {}
-            suggestionsBox.innerHTML = `<div class="suggestion-item" onclick="pushMatchToGrid({name:'${query}'})"><span class="sugg-name" style="color:var(--primary);"><i class="bi bi-plus-circle"></i> "${query}" not found. Click to add as new item.</span></div>`;
+            suggestionsBox.innerHTML = `<div class="suggestion-item" onclick="pushMatchToGrid({name:${JSON.stringify(rawInput.toUpperCase())}})"><span class="sugg-name" style="color:var(--primary);"><i class="bi bi-plus-circle"></i> "${escapeHTML(rawInput)}" not found. Click to add as new item.</span></div>`;
             suggestionsBox.style.display = 'block'; return; 
         }
         
         suggestionsBox.innerHTML = '';
         matches.forEach(match => {
             const div = document.createElement('div'); div.className = 'suggestion-item';
-            div.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:flex-start;"><span class="sugg-name">${match.name}</span></div><span class="sugg-meta">Barcode: ${match.barcode} | Unit: ${match.unit}</span>`;
+            div.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:flex-start;"><span class="sugg-name">${escapeHTML(match.name)}</span></div><span class="sugg-meta">Barcode: ${escapeHTML(match.barcode)} | Unit: ${escapeHTML(match.unit || 'PCS')}</span>`;
             div.onclick = () => { pushMatchToGrid(match); suggestionsBox.style.display = 'none'; document.getElementById('search-input').value = ""; };
             suggestionsBox.appendChild(div);
         });
@@ -862,8 +921,7 @@
         rows[rows.length-1].querySelector('.man-qty').focus();
     }
 
-
-  // --- EXCEL BULK IMPORTER ---
+    // --- EXCEL BULK IMPORTER ---
     window.processExcelFile = function() {
         const fileInput = document.getElementById('excel-file-input');
         if (!fileInput.files || fileInput.files.length === 0) return alert("Please select an Excel or CSV file first.");
@@ -905,6 +963,7 @@
                 const colBatch = document.getElementById('ex-col-batch').value.trim().toUpperCase();
                 const colExp = document.getElementById('ex-col-exp').value.trim().toUpperCase();
 
+                const branchIdForExcel = document.getElementById('branch-select').value;
                 const range = XLSX.utils.decode_range(sheet['!ref']);
                 let addedCount = 0;
 
@@ -923,7 +982,8 @@
                     const batchVal = (colBatch && sheet[colBatch + (R+1)]) ? String(sheet[colBatch + (R+1)].v).trim().toUpperCase() : "";
                     const expVal = (colExp && sheet[colExp + (R+1)]) ? String(sheet[colExp + (R+1)].w || sheet[colExp + (R+1)].v).trim() : "";
 
-                    const existing = globalProductCatalog.find(p => p.barcode === barcodeVal || p.name.toUpperCase() === nameVal);
+                    let existing = (!barcodeVal.startsWith('PENDING_')) ? await fetchLiveInventoryItemByBarcode(branchIdForExcel, barcodeVal) : null;
+                    if (!existing) existing = await fetchLiveInventoryItemByName(branchIdForExcel, nameVal);
                     const finalBarcode = existing ? existing.barcode : barcodeVal;
                     const gross = cpVal * qtyVal;
 
@@ -1164,9 +1224,6 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
         const tbody = document.getElementById('ai-table-body');
         tbody.innerHTML = ""; 
         dataArray.forEach((item, index) => {
-            const existingMatch = globalProductCatalog.find(p => p.name.toUpperCase().trim() === item.name.toUpperCase().trim());
-            const resolvedUnit = existingMatch ? (existingMatch.unit || "") : (item.unit ? item.unit.toUpperCase().trim() : "PCS");
-            
             const qty = item.qty || 1; const costExcl = item.costPer || 0; const disPct = item.discPercent || 0;
             const extra = item.extraCharges || 0; const extraGstRate = item.extraChargesGstRate || 0; const gst = item.gstRate || 0;
             const math = calculateFullLadder(qty, costExcl, disPct, extra, extraGstRate, gst);
@@ -1270,10 +1327,11 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
 
         const rows = document.querySelectorAll('#ai-table-body tr');
         const globalGstType = document.getElementById('ai-global-tax-type').value;
-        document.getElementById('gst-type').value = globalGstType; // Sync to main UI
+        document.getElementById('gst-type').value = globalGstType;
 
+        const branchIdForAi = document.getElementById('branch-select').value;
         let addedCount = 0;
-        rows.forEach(tr => {
+        for (const tr of rows) {
             const name = tr.querySelector('.ai-name').value.trim();
             const qty = parseFloat(tr.querySelector('.ai-qty').value) || 0;
             const costPer = parseFloat(tr.querySelector('.ai-cost').value) || 0; 
@@ -1284,7 +1342,7 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
             const hsn = tr.querySelector('.ai-hsn') ? tr.querySelector('.ai-hsn').value.trim() : "";
             
             if(name && qty > 0) {
-                const existing = globalProductCatalog.find(p => p.name.toUpperCase().trim() === name.toUpperCase().trim());
+                const existing = await fetchLiveInventoryItemByName(branchIdForAi, name);
                 const barcode = existing ? existing.barcode : `PENDING_${Date.now()}_${Math.floor(Math.random()*1000)}`;
                 const math = calculateFullLadder(qty, costPer, discPct, extra, extraGstRate, gst);
 
@@ -1305,7 +1363,7 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
                 });
                 addedCount++;
             }
-        });
+        }
 
         if(addedCount > 0) { 
             document.getElementById('panel-ai').style.display = 'none';
@@ -1373,15 +1431,21 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
             let opCount = 0;
             const getBatch = () => { if (opCount >= 490) { batches.push(db.batch()); opCount = 0; } return batches[batches.length - 1]; };
 
-           for (const item of currentBillItems) {
-                const existingItem = globalProductCatalog.find(p => p.barcode === item.barcode);
+            for (const item of currentBillItems) {
+                let existingItem = (!item.barcode.startsWith("PENDING_")) ? await fetchLiveInventoryItemByBarcode(branchId, item.barcode) : null;
+                if (!existingItem) existingItem = await fetchLiveInventoryItemByName(branchId, item.name);
                 const masterRef = db.collection('companies').doc(activeUserPhone).collection('products_master').doc(item.barcode);
+                const upperName = String(item.name || "").trim().toUpperCase();
                 
                 // Calculate true net unit cost excluding GST but including discount & extra charges
                 const netUnitCost = (item.totalCost + (item.extraCharges || 0)) / item.qty;
                 
                 getBatch().set(masterRef, { 
-                    barcode: item.barcode, name: item.name, hsnCode: item.hsnCode || "", 
+                    barcode: item.barcode,
+                    searchBarcode: String(item.barcode).toLowerCase(),
+                    name: upperName,
+                    searchName: upperName.toLowerCase(),
+                    hsnCode: item.hsnCode || "", 
                     department: existingItem?.department || item.department || "General", 
                     category: existingItem?.category || item.category || "", 
                     unit: item.unit, costPer: netUnitCost, msp: item.msp, gstRate: item.gstRate, 
@@ -1398,7 +1462,11 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
                     if (oldQty > 0 && oldCp > 0 && newCp !== oldCp) {
                         const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
                         getBatch().set(invRef, { 
-                            ...item, costPer: netUnitCost, department: existingItem.department || "General", category: existingItem.category || "", 
+                            ...item,
+                            name: upperName,
+                            searchName: upperName.toLowerCase(),
+                            searchBarcode: String(item.barcode).toLowerCase(),
+                            costPer: netUnitCost, department: existingItem.department || "General", category: existingItem.category || "", 
                             supplierId, billNum: billNum || "N/A", hasExpiry: Boolean(item.expiryDate), batchNumber: item.batch || "",
                             isSystemBarcode: item.barcode.startsWith("PENDING_"), needsPriceReview: true, entryDate: new Date().toISOString(), lastUpdated: new Date().toISOString() 
                         });
@@ -1407,7 +1475,14 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
                         const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc(existingItem.docId);
                         let macCp = newCp;
                         if(oldQty > 0 && oldCp > 0) { macCp = ((oldQty * oldCp) + (newQty * newCp)) / (oldQty + newQty); }
-                        let updateData = { qty: firebase.firestore.FieldValue.increment(newQty), costPer: macCp, gstRate: item.gstRate, lastUpdated: new Date().toISOString() };
+                        let updateData = {
+                            qty: firebase.firestore.FieldValue.increment(newQty),
+                            costPer: macCp,
+                            gstRate: item.gstRate,
+                            searchName: upperName.toLowerCase(),
+                            searchBarcode: String(item.barcode).toLowerCase(),
+                            lastUpdated: new Date().toISOString()
+                        };
                         if(item.msp > 0) updateData.msp = item.msp; 
                         if (item.batch) updateData.batch = item.batch;
                         if (item.expiryDate) { updateData.expiryDate = item.expiryDate; updateData.hasExpiry = true; }
@@ -1417,7 +1492,11 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
                 } else {
                     const invRef = db.collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory').doc();
                     getBatch().set(invRef, { 
-                        ...item, costPer: netUnitCost, department: item.department || "General", category: item.category || "", 
+                        ...item,
+                        name: upperName,
+                        searchName: upperName.toLowerCase(),
+                        searchBarcode: String(item.barcode).toLowerCase(),
+                        costPer: netUnitCost, department: item.department || "General", category: item.category || "", 
                         supplierId, billNum: billNum || "N/A", hasExpiry: Boolean(item.expiryDate), 
                         isSystemBarcode: item.barcode.startsWith("PENDING_"), lastUpdated: new Date().toISOString() 
                     });
