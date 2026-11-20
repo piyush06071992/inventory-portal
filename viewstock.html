@@ -765,18 +765,62 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
         } catch(e) {}
     }
 
-    async function fetchInventory() {
+    let lastInventorySyncAt = null;
+
+    async function loadBranchInventoryStats(branchId) {
+        try {
+            const statsDoc = await firebase.firestore()
+                .collection('companies').doc(activeUserPhone)
+                .collection('branches').doc(branchId)
+                .collection('meta').doc('inventory_stats').get();
+            if (statsDoc.exists) {
+                const s = statsDoc.data();
+                document.getElementById('dash-total').innerText = s.totalVarieties ?? 0;
+                document.getElementById('dash-low').innerText = s.lowStockCount ?? 0;
+                if (document.getElementById('top-cp-val')) document.getElementById('top-cp-val').innerText = `₹${Number(s.totalPurchaseValue || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+                if (document.getElementById('top-msp-val')) document.getElementById('top-msp-val').innerText = `₹${Number(s.totalSellingValue || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    async function fetchInventory(forceFullReload = false) {
         const branchId = document.getElementById('filter-branch').value; if (!branchId) return;
-        document.getElementById('inventory-racks-container').innerHTML = `<div style="text-align:center; padding:60px; color:var(--text-light); font-weight:800; font-size:16px;"><i class="bi bi-box-seam" style="font-size:40px; display:block; margin-bottom:15px; opacity:0.5;"></i>Syncing Shelves...</div>`;
-        if (unsubscribeInventory) unsubscribeInventory();
+        if (unsubscribeInventory) { unsubscribeInventory(); unsubscribeInventory = null; }
+
+        if (forceFullReload || !lastInventorySyncAt) {
+            rawInventory = [];
+            lastInventorySyncAt = null;
+            document.getElementById('inventory-racks-container').innerHTML = `<div style="text-align:center; padding:60px; color:var(--text-light); font-weight:800; font-size:16px;"><i class="bi bi-box-seam" style="font-size:40px; display:block; margin-bottom:15px; opacity:0.5;"></i>Syncing Shelves...</div>`;
+        }
+
         try {
             const invRef = firebase.firestore().collection('companies').doc(activeUserPhone).collection('branches').doc(branchId).collection('inventory');
-            unsubscribeInventory = invRef.onSnapshot((snap) => {
-                rawInventory = []; 
+            await loadBranchInventoryStats(branchId);
+
+            if (!lastInventorySyncAt) {
+                const snap = await invRef.orderBy('name').get();
+                rawInventory = [];
                 snap.forEach(doc => { rawInventory.push({ docId: doc.id, ...doc.data() }); });
-                buildDynamicParamFilters(); renderInventory();
-            });
-        } catch(e) {}
+                lastInventorySyncAt = new Date().toISOString();
+                buildDynamicParamFilters();
+                renderInventory();
+            } else {
+                const deltaSnap = await invRef.where('lastUpdated', '>', lastInventorySyncAt).get();
+                if (!deltaSnap.empty) {
+                    deltaSnap.forEach(doc => {
+                        const idx = rawInventory.findIndex(i => i.docId === doc.id);
+                        const updatedItem = { docId: doc.id, ...doc.data() };
+                        if (idx >= 0) rawInventory[idx] = updatedItem;
+                        else rawInventory.push(updatedItem);
+                    });
+                    lastInventorySyncAt = new Date().toISOString();
+                    buildDynamicParamFilters();
+                    renderInventory();
+                }
+            }
+        } catch (e) { console.error("Inventory fetch error:", e); }
     }
 
     function buildDynamicParamFilters() {
@@ -824,10 +868,12 @@ function forceUppercase(inputElem) { if (inputElem && inputElem.value) inputElem
             }
         });
 
-        document.getElementById('dash-total').innerText = totalItems; 
-        document.getElementById('dash-low').innerText = lowStock;
-        if(document.getElementById('top-cp-val')) document.getElementById('top-cp-val').innerText = `₹${totalCpValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
-        if(document.getElementById('top-msp-val')) document.getElementById('top-msp-val').innerText = `₹${totalMspValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        if (rawInventory.length > 0) {
+            document.getElementById('dash-total').innerText = totalItems; 
+            document.getElementById('dash-low').innerText = lowStock;
+            if(document.getElementById('top-cp-val')) document.getElementById('top-cp-val').innerText = `₹${totalCpValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+            if(document.getElementById('top-msp-val')) document.getElementById('top-msp-val').innerText = `₹${totalMspValue.toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+        }
 
         const hasActiveFilters = activeFilters.lowStock || activeFilters.offers || activeFilters.pending || Object.keys(activeParamFilters).length > 0 || query.length > 0;
         const unassignedItems = rawInventory.filter(i => !i.department || i.department.toUpperCase() === 'GENERAL' || i.department === 'PENDING' || !i.category || i.category.toUpperCase() === 'GENERAL');
@@ -1341,7 +1387,8 @@ async function saveBlueprint(isSaveAsNew = false) {
             }
             
             await batch.commit(); 
-            closeBlueprintModal(); 
+            await fetchInventory(false);
+            closeBlueprintModal();
         } catch(e) { 
             alert("Error saving: " + e.message); 
         }
@@ -1796,6 +1843,7 @@ window.deleteItem = async function() {
                 });
             }
             
+            await fetchInventory(false);
             document.getElementById('adjust-stock-modal').style.display = 'none';
         } catch(e) { alert("Error: " + e.message); }
         finally { btn.innerText = "Confirm Adjustment"; btn.disabled = false; }
