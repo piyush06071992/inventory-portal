@@ -1,20 +1,26 @@
 const { onRequest, onCall, HttpsError } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
 const Razorpay = require("razorpay");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
+
+// Secrets are stored in Google Cloud Secret Manager, not in GitHub source code.
+const razorpayKeyId = defineSecret("RAZORPAY_KEY_ID");
+const razorpayKeySecret = defineSecret("RAZORPAY_KEY_SECRET");
+const razorpayWebhookSecretOld = defineSecret("RAZORPAY_WEBHOOK_SECRET_OLD");
+const razorpayWebhookSecretNew = defineSecret("RAZORPAY_WEBHOOK_SECRET_NEW");
 
 if (!admin.apps.length) {
   admin.initializeApp();
 }
 
-// --- RAZORPAY CONFIG ---
-const razorpay = new Razorpay({
-  key_id: "rzp_live_TLKHX2HgdtONj9",
-  key_secret: "OEttx4UQdqk4rVwNUyhqFnGb",
-});
+// Razorpay client is created inside the request using secrets from Secret Manager.
 
 // --- 1. RENT ORDER FUNCTION (UNIVERSAL FALLBACK + SHOP-SPECIFIC DISCOUNT OVERRIDE) ---
-exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
+exports.createRentOrder = onRequest({
+  cors: true,
+  secrets: [razorpayKeyId, razorpayKeySecret]
+}, async (req, res) => {
   if (req.method === "OPTIONS") {
     res.set("Access-Control-Allow-Origin", "*");
     res.set("Access-Control-Allow-Methods", "POST");
@@ -62,6 +68,10 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
       }
     };
 
+    const razorpay = new Razorpay({
+      key_id: razorpayKeyId.value(),
+      key_secret: razorpayKeySecret.value(),
+    });
     const order = await razorpay.orders.create(options);
     res.status(200).send(order);
   } catch (error) {
@@ -71,20 +81,37 @@ exports.createRentOrder = onRequest({ cors: true }, async (req, res) => {
 });
 
 // --- 1.5. RAZORPAY WEBHOOK (100% SECURED) ---
-exports.razorpayWebhook = onRequest({ cors: true }, async (req, res) => {
+exports.razorpayWebhook = onRequest({
+  cors: true,
+  secrets: [razorpayWebhookSecretOld, razorpayWebhookSecretNew]
+}, async (req, res) => {
   try {
-    // This MUST exactly match the secret typed in the Razorpay Dashboard
-    const secret = "8262897555Ps$"; 
     const signature = req.headers["x-razorpay-signature"];
 
-    // 1. VERIFY SIGNATURE: You MUST use req.rawBody! JSON.stringify destroys exact formatting.
-    const expectedSignature = crypto
-      .createHmac("sha256", secret)
-      .update(req.rawBody)
-      .digest("hex");
+    // Accept the current and replacement webhook secrets during rotation.
+    // This avoids losing notifications while the Razorpay dashboard is updated.
+    const webhookSecrets = [
+      razorpayWebhookSecretOld.value(),
+      razorpayWebhookSecretNew.value()
+    ].filter(Boolean);
 
-    if (expectedSignature !== signature) {
-      console.error("HACK ATTEMPT BLOCK: Invalid Webhook Signature");
+    const isValidSignature = webhookSecrets.some((secret) => {
+      const expected = crypto
+        .createHmac("sha256", secret)
+        .update(req.rawBody)
+        .digest();
+      let received;
+      try {
+        received = Buffer.from(signature || "", "hex");
+      } catch (_) {
+        return false;
+      }
+      return expected.length === received.length &&
+        crypto.timingSafeEqual(expected, received);
+    });
+
+    if (!isValidSignature) {
+      console.error("Invalid Razorpay webhook signature");
       return res.status(400).send("Invalid signature");
     }
 
@@ -141,7 +168,7 @@ exports.extractBill = onCall(async (request) => {
         const base64Image = data.image;
         const mimeType = data.mimeType;
         
-        const apiKey = "AQ.Ab8RN6Lz-U2Eve0aTtlVN5i2beoFPvfUeE15VGS-5PlAfUKseA"; 
+        const apiKey = "AQ.Ab8RN6Lz-U2Eve0aTtlVN5i2beoFPvfUeE15VGS-5PlAfUKseA";
 
         if (!base64Image || !mimeType) {
             throw new Error('Data is missing from the request.');
