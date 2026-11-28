@@ -9,7 +9,6 @@ const razorpayKeyId = defineSecret("RAZORPAY_KEY_ID");
 const razorpayKeySecret = defineSecret("RAZORPAY_KEY_SECRET");
 const razorpayWebhookSecretOld = defineSecret("RAZORPAY_WEBHOOK_SECRET_OLD");
 const razorpayWebhookSecretNew = defineSecret("RAZORPAY_WEBHOOK_SECRET_NEW");
-const geminiApiKey = defineSecret("GEMINI_API_KEY");
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -163,13 +162,13 @@ exports.razorpayWebhook = onRequest({
 });
 
 // --- 2. AI BILL EXTRACT FUNCTION ---
-exports.extractBill = onCall({ secrets: [geminiApiKey] }, async (request) => {
+exports.extractBill = onCall(async (request) => {
     try {
         const data = request.data;
         const base64Image = data.image;
         const mimeType = data.mimeType;
         
-        const apiKey = geminiApiKey.value();
+        const apiKey = "AQ.Ab8RN6Lz-U2Eve0aTtlVN5i2beoFPvfUeE15VGS-5PlAfUKseA";
 
         if (!base64Image || !mimeType) {
             throw new Error('Data is missing from the request.');
