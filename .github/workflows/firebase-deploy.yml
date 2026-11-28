@@ -23,6 +23,12 @@ jobs:
           rm -f package-lock.json
           npm install
 
+      - name: Identify Google Cloud deployment service account
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          node -e 'const c=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON); if (!c.client_email) process.exit(1); console.log("Google Cloud deployment identity:", c.client_email);'
+
       - name: Deploy to Firebase
         env:
           GOOGLE_APPLICATION_CREDENTIALS_JSON: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
