@@ -128,8 +128,8 @@ function initializeSecurityMonitor() {
                     if (compDoc.exists) {
                         const compData = compDoc.data();
                         const compLicenseDate = new Date(compData.licenseEndsAt || compData.lockoutEndsAt || compData.trialEndsAt || 0);
-                        const compPaid = (compData.paymentStatus === "PAID_ANNUAL" || compData.paymentStatus === "PAID");
-                        const compExpired = !compPaid && (now > compLicenseDate);
+                        // Every plan (trial, monthly, annual) ends on its licence date.
+                        const compExpired = (now > compLicenseDate);
                         const compLocked = (compData.status === "LOCKED") || compExpired;
 
                         if (compLocked) {
@@ -176,8 +176,8 @@ function initializeSecurityMonitor() {
 
             // 3. License Expiration & Developer Lock Check
             const licenseDate = new Date(data.licenseEndsAt || data.lockoutEndsAt || data.trialEndsAt || 0);
-            const isPaid = (data.paymentStatus === "PAID_ANNUAL" || data.paymentStatus === "PAID");
-            const isExpired = !isPaid && (now > licenseDate);
+            // Every plan (trial, monthly, annual) ends on its licence date.
+            const isExpired = (now > licenseDate);
             const isLocked = (data.status === "LOCKED") || isExpired;
 
             if (isLocked) {

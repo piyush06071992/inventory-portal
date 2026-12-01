@@ -8,6 +8,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
     
     <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -190,7 +191,7 @@
             <h2 id="login-title">SHOP PORTAL LOGIN</h2>
             
             <div id="login-fields-block">
-                <input type="text" id="login-identifier" placeholder="ENTER EMAIL OR PHONE NUMBER" onblur="this.value = this.value.trim()">
+                <input type="text" id="login-identifier" placeholder="ENTER REGISTERED MOBILE NUMBER" inputmode="numeric" maxlength="10" onblur="this.value = this.value.trim()">
                 
                 <div class="pin-wrapper">
                     <input type="password" id="login-pin" placeholder="ENTER 6-DIGIT SECURE PIN" inputmode="numeric" maxlength="6">
@@ -311,9 +312,9 @@
             btn.innerText = "UPDATING PIN..."; btn.disabled = true;
 
             try {
+                if (!/^\d{6}$/.test(newPin)) throw new Error("PIN MUST BE EXACTLY 6 DIGITS (NUMBERS ONLY).");
                 await resetConfirmationResult.confirm(code);
-                const db = firebase.firestore();
-                await db.collection('companies').doc(phone).update({ securePin: newPin });
+                await callServer('resetOwnerPin', { newPin: newPin });
                 await firebase.auth().signOut();
                 
                 alert("PIN Updated Successfully! Please Login with your New PIN."); 
@@ -377,60 +378,52 @@
             window.location.replace('/dashboard.html');
         }
 
+        // Calls one of our Cloud Functions.
+        async function callServer(name, data) {
+            const fn = firebase.app().functions('us-central1').httpsCallable(name);
+            return (await fn(data)).data;
+        }
+
         async function handlePortalLogin() {
-            const identifier = document.getElementById('login-identifier').value.trim();
-            const pin = document.getElementById('login-pin').value;
+            const phone = document.getElementById('login-identifier').value.trim();
+            const pin = document.getElementById('login-pin').value.trim();
             const msg = document.getElementById('msg');
             const loginBtn = document.getElementById('login-submit-btn');
             msg.innerText = "";
 
-            if (!identifier || !pin) { msg.innerText = "BOTH FIELDS ARE MANDATORY!"; return; }
+            if (!phone || !pin) { msg.innerText = "BOTH FIELDS ARE MANDATORY!"; return; }
+            if (!/^\d{10}$/.test(phone)) { msg.innerText = "PLEASE ENTER YOUR 10-DIGIT REGISTERED MOBILE NUMBER."; return; }
+            if (!/^\d{6}$/.test(pin)) { msg.innerText = "PIN MUST BE 6 DIGITS."; return; }
             loginBtn.innerText = "AUTHENTICATING..."; loginBtn.disabled = true;
 
+            const authEmail = phone + "@businesssaarthi.com";
             try {
-                let authEmail = identifier;
-                let phoneKey = identifier;
-                const db = firebase.firestore();
-
-                if (!/^\d{10}$/.test(identifier)) {
+                // The PIN is the real password, checked by Firebase (not in the browser).
+                try {
+                    await firebase.auth().signInWithEmailAndPassword(authEmail, pin);
+                } catch (authErr) {
+                    if (authErr.code === 'auth/too-many-requests') throw new Error("TOO MANY ATTEMPTS. PLEASE TRY AGAIN LATER OR USE FORGOT PIN.");
+                    // Shops created before the security upgrade: switch them over once.
                     try {
-                        const snap = await db.collection('companies').where('emailId', '==', identifier.toLowerCase()).get();
-                        if (!snap.empty) {
-                            snap.forEach(doc => { 
-                                phoneKey = doc.id; 
-                                authEmail = doc.id + "@businesssaarthi.com"; 
-                            });
-                        } else {
-                            throw new Error("Email not found.");
-                        }
-                    } catch (readError) {
-                        throw new Error("EMAIL SEARCH BLOCKED. PLEASE USE 10-DIGIT MOBILE NUMBER.");
+                        await callServer('upgradeOwnerLogin', { phone: phone, pin: pin });
+                    } catch (upErr) {
+                        throw new Error((upErr.message || "INCORRECT MOBILE NUMBER OR PIN.").toUpperCase());
                     }
-                } else {
-                    authEmail = identifier + "@businesssaarthi.com";
+                    await firebase.auth().signInWithEmailAndPassword(authEmail, pin);
                 }
+                await firebase.auth().currentUser.getIdToken(true); // load shop details into the login
 
-                const masterKey = phoneKey + "@SAARTHI";
-                
-                await firebase.auth().signInWithEmailAndPassword(authEmail, masterKey);
-                const shopSnap = await db.collection('companies').doc(phoneKey).get();
-                
-                if (shopSnap.exists) {
-                    const shopData = shopSnap.data();
-                    if (shopData.securePin === pin) {
-                        await evaluateUserSubscriptionLifecycle(shopData, phoneKey);
-                    } else {
-                        await firebase.auth().signOut();
-                        throw new Error("INVALID SECURE PIN!");
-                    }
-                } else {
+                const shopSnap = await firebase.firestore().collection('companies').doc(phone).get();
+                if (!shopSnap.exists) {
+                    await firebase.auth().signOut();
                     throw new Error("ACCOUNT DATA MISSING!");
                 }
+                await evaluateUserSubscriptionLifecycle(shopSnap.data(), phone);
 
             } catch (err) {
                 console.error(err);
                 msg.style.color = "#ef4444";
-                msg.innerText = (err.message.includes("auth/")) ? "LOGIN FAILED. PLEASE RE-REGISTER." : err.message;
+                msg.innerText = err.message;
                 loginBtn.innerText = "LOGIN TO PORTAL";
                 loginBtn.disabled = false;
             }

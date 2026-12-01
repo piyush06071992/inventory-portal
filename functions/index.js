@@ -3,7 +3,7 @@ const { defineSecret } = require("firebase-functions/params");
 const Razorpay = require("razorpay");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
-const { FieldValue } = require("firebase-admin/firestore");
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 
 // Secrets are stored in Google Cloud Secret Manager, not in GitHub source code.
 const razorpayKeyId = defineSecret("RAZORPAY_KEY_ID");
@@ -209,8 +209,8 @@ exports.razorpayWebhook = onRequest({
 // --- 1.6. UPI PAYMENT PROOF (7-DAY GRACE PERIOD, ONCE PER 30 DAYS) ---
 // Replaces the old browser-side update, which let any shop extend its own licence.
 exports.submitPaymentProof = onCall(async (request) => {
-  const phone = shopPhoneFromAuth(request.auth);
-  if (!phone) throw new HttpsError('unauthenticated', 'Please log in again.');
+  const phone = ownerShopFromAuth(request.auth);
+  if (!phone) throw new HttpsError('unauthenticated', 'Please log in again as the shop owner.');
 
   const utr = String(request.data?.utr || "").trim();
   const screenshot = String(request.data?.screenshot || "");
@@ -246,6 +246,232 @@ exports.submitPaymentProof = onCall(async (request) => {
     });
     return { graceUntil: newEnd.toISOString() };
   });
+});
+
+// =============================================================================
+// --- 3. LOGIN SECURITY: PIN IS THE REAL PASSWORD, EACH STAFF HAS OWN LOGIN ---
+// =============================================================================
+// Owner login:  <shopPhone>@businesssaarthi.com        password = 6-digit PIN
+// Staff login:  staff-<shopPhone>-<staffPhone>@businesssaarthi.com  password = PIN
+// Every login carries claims {shop, shopRole, staffId?, role:'authenticated'}.
+// Firestore rules and Supabase both read these claims.
+// PINs are never stored in the database any more.
+
+const LOGIN_DOMAIN = "businesssaarthi.com";
+const ownerEmail = (shop) => `${shop}@${LOGIN_DOMAIN}`;
+const staffEmail = (shop, staffPhone) => `staff-${shop}-${staffPhone}@${LOGIN_DOMAIN}`;
+const staffUid = (shop, staffId) => `staff_${shop}_${staffId}`.slice(0, 128);
+const isPhone = (v) => typeof v === "string" && /^\d{10}$/.test(v);
+const isPin = (v) => typeof v === "string" && /^\d{6}$/.test(v);
+const newPin = () => String(crypto.randomInt(100000, 1000000));
+
+const ownerClaims = (shop) => ({ shop, shopRole: "owner", role: "authenticated" });
+const staffClaims = (shop, staffId) => ({ shop, shopRole: "staff", staffId, role: "authenticated" });
+
+// The caller is the owner of a shop (new owner claims, the owner email account, or phone OTP).
+function ownerShopFromAuth(auth) {
+  if (!auth || !auth.token) return null;
+  const t = auth.token;
+  if (t.shopRole === "owner" && isPhone(t.shop)) return t.shop;
+  if (t.shopRole === "staff") return null;
+  const emailMatch = /^(\d{10})@businesssaarthi\.com$/.exec(t.email || "");
+  if (emailMatch) return emailMatch[1];
+  const phoneMatch = /^\+91(\d{10})$/.exec(t.phone_number || "");
+  if (phoneMatch) return phoneMatch[1];
+  return null;
+}
+
+// Slows down PIN guessing: 5 wrong tries -> 15 minutes wait.
+async function guardAttempt(key, fn) {
+  const ref = admin.firestore().collection("login_guard").doc(key);
+  const snap = await ref.get();
+  const g = snap.exists ? snap.data() : {};
+  if (g.lockedUntil && g.lockedUntil.toMillis() > Date.now()) {
+    throw new HttpsError("resource-exhausted", "Too many wrong PIN attempts. Please try again after 15 minutes.");
+  }
+  const ok = await fn();
+  if (ok) {
+    if (snap.exists) await ref.delete();
+    return;
+  }
+  const fails = (g.fails || 0) + 1;
+  await ref.set({
+    fails: fails >= 5 ? 0 : fails,
+    lockedUntil: fails >= 5 ? Timestamp.fromMillis(Date.now() + 15 * 60 * 1000) : null,
+  });
+  throw new HttpsError("permission-denied", "Incorrect mobile number or PIN.");
+}
+
+// Create or update the owner's login so that its password is the PIN.
+async function setOwnerLogin(shop, pin, extraUid) {
+  let user;
+  try {
+    user = await admin.auth().getUserByEmail(ownerEmail(shop));
+    await admin.auth().updateUser(user.uid, { password: pin, disabled: false });
+  } catch (e) {
+    if (e.code !== "auth/user-not-found") throw e;
+    user = await admin.auth().createUser({ email: ownerEmail(shop), password: pin });
+  }
+  await admin.auth().setCustomUserClaims(user.uid, ownerClaims(shop));
+  await admin.auth().revokeRefreshTokens(user.uid); // old sessions (old shared password) end
+  if (extraUid && extraUid !== user.uid) {
+    // Also tag the phone-OTP login (optional: never fail sign-up because of it).
+    await admin.auth().setCustomUserClaims(extraUid, ownerClaims(shop))
+      .catch((e) => console.warn("Could not tag OTP login", extraUid, e.code));
+  }
+  // The PIN no longer lives in the database.
+  await admin.firestore().collection("companies").doc(shop)
+    .update({ securePin: FieldValue.delete() }).catch(() => {});
+}
+
+// Create or update a staff member's own login.
+async function setStaffLogin(shop, staffId, staff, pin) {
+  const uid = staffUid(shop, staffId);
+  const props = {
+    email: staffEmail(shop, staff.phone),
+    disabled: staff.status !== "Active",
+    displayName: staff.name || null,
+  };
+  if (pin) props.password = pin;
+  try {
+    await admin.auth().updateUser(uid, props);
+  } catch (e) {
+    if (e.code !== "auth/user-not-found") throw e;
+    if (!pin) return false; // no login yet: nothing to sync
+    await admin.auth().createUser({ uid, ...props });
+  }
+  await admin.auth().setCustomUserClaims(uid, staffClaims(shop, staffId));
+  if (props.disabled || pin) await admin.auth().revokeRefreshTokens(uid);
+  await admin.firestore().collection("companies").doc(shop).collection("staff").doc(staffId)
+    .update({ securePin: FieldValue.delete() }).catch(() => {});
+  return true;
+}
+
+// New shop sign-up (after phone OTP). Creates the shop, Main Branch and the PIN login.
+exports.registerOwner = onCall(async (request) => {
+  const m = /^\+91(\d{10})$/.exec(request.auth?.token?.phone_number || "");
+  if (!m) throw new HttpsError("unauthenticated", "Please verify your mobile number with OTP first.");
+  const shop = m[1];
+  const bizName = String(request.data?.bizName || "").trim().toUpperCase();
+  const email = String(request.data?.email || "").trim().toLowerCase();
+  const pin = String(request.data?.pin || "");
+  if (bizName.length < 2 || bizName.length > 100) throw new HttpsError("invalid-argument", "Please enter your business name.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpsError("invalid-argument", "Please enter a valid email address.");
+  if (!isPin(pin)) throw new HttpsError("invalid-argument", "PIN must be exactly 6 digits.");
+
+  const db = admin.firestore();
+  const pricing = (await db.collection("settings").doc("pricing").get()).data() || {};
+  const trialDays = parseInt(pricing.trialDays || 0, 10);
+  const now = new Date();
+  const company = {
+    businessName: bizName,
+    emailId: email,
+    ownerPhone: shop,
+    status: "ACTIVE",
+    paymentStatus: trialDays > 0 ? "TRIAL" : "UNPAID",
+    registeredAt: now.toISOString(),
+  };
+  if (trialDays > 0) {
+    company.trialEndsAt = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000).toISOString();
+    company.licenseEndsAt = company.trialEndsAt;
+  }
+  try {
+    await db.collection("companies").doc(shop).create(company); // fails if the shop exists
+  } catch (e) {
+    throw new HttpsError("already-exists", "This mobile number is already registered. Please log in or use Forgot PIN.");
+  }
+  await db.collection("companies").doc(shop).collection("branches").doc("branch_01").set({
+    branchName: "Main Branch", branchId: "branch_01", createdAt: now.toISOString(), status: "active",
+  });
+  await setOwnerLogin(shop, pin, request.auth.uid);
+  return { ok: true };
+});
+
+// Forgot PIN (after phone OTP): sets a new PIN.
+exports.resetOwnerPin = onCall(async (request) => {
+  const m = /^\+91(\d{10})$/.exec(request.auth?.token?.phone_number || "");
+  if (!m) throw new HttpsError("unauthenticated", "Please verify your mobile number with OTP first.");
+  const shop = m[1];
+  const pin = String(request.data?.newPin || "");
+  if (!isPin(pin)) throw new HttpsError("invalid-argument", "PIN must be exactly 6 digits.");
+  const shopDoc = await admin.firestore().collection("companies").doc(shop).get();
+  if (!shopDoc.exists) throw new HttpsError("not-found", "No shop is registered with this mobile number.");
+  await setOwnerLogin(shop, pin, request.auth.uid);
+  return { ok: true };
+});
+
+// One-time upgrade of shops created before this change (PIN was kept in the database).
+exports.upgradeOwnerLogin = onCall(async (request) => {
+  const shop = String(request.data?.phone || "");
+  const pin = String(request.data?.pin || "");
+  if (!isPhone(shop) || !isPin(pin)) throw new HttpsError("invalid-argument", "Enter your 10-digit mobile number and 6-digit PIN.");
+  await guardAttempt(`owner_${shop}`, async () => {
+    const doc = await admin.firestore().collection("companies").doc(shop).get();
+    return doc.exists && typeof doc.data().securePin === "string" && doc.data().securePin === pin;
+  });
+  await setOwnerLogin(shop, pin);
+  return { ok: true };
+});
+
+// One-time upgrade for staff created before this change.
+exports.upgradeStaffLogin = onCall(async (request) => {
+  const shop = String(request.data?.shopPhone || "");
+  const staffPhone = String(request.data?.staffPhone || "");
+  const pin = String(request.data?.pin || "");
+  if (!isPhone(shop) || !isPhone(staffPhone) || !isPin(pin)) {
+    throw new HttpsError("invalid-argument", "Enter both 10-digit mobile numbers and your 6-digit PIN.");
+  }
+  let staffDoc = null;
+  await guardAttempt(`staff_${shop}_${staffPhone}`, async () => {
+    const snap = await admin.firestore().collection("companies").doc(shop).collection("staff")
+      .where("phone", "==", staffPhone).limit(1).get();
+    if (snap.empty) return false;
+    staffDoc = snap.docs[0];
+    return typeof staffDoc.data().securePin === "string" && staffDoc.data().securePin === pin;
+  });
+  if (staffDoc.data().status !== "Active") {
+    throw new HttpsError("permission-denied", "Your account has been deactivated. Please contact the owner.");
+  }
+  await setStaffLogin(shop, staffDoc.id, staffDoc.data(), pin);
+  return { ok: true };
+});
+
+// Owner creates a new PIN for a staff member (also creates their login).
+// The PIN is returned once so the owner can send it; it is not stored.
+exports.setStaffPin = onCall(async (request) => {
+  const shop = ownerShopFromAuth(request.auth);
+  if (!shop) throw new HttpsError("permission-denied", "Only the shop owner can do this.");
+  const staffId = String(request.data?.staffId || "");
+  if (!/^[A-Za-z0-9_-]{1,60}$/.test(staffId)) throw new HttpsError("invalid-argument", "Invalid staff.");
+  const doc = await admin.firestore().collection("companies").doc(shop).collection("staff").doc(staffId).get();
+  if (!doc.exists) throw new HttpsError("not-found", "Staff not found.");
+  if (!isPhone(doc.data().phone)) throw new HttpsError("invalid-argument", "Staff mobile number is not valid.");
+  const pin = newPin();
+  try {
+    await setStaffLogin(shop, staffId, doc.data(), pin);
+  } catch (e) {
+    if (e.code === "auth/email-already-exists") {
+      throw new HttpsError("already-exists", "Another staff member in your shop already uses this mobile number.");
+    }
+    throw e;
+  }
+  return { pin };
+});
+
+// Owner changed a staff member (terminated, reactivated, new phone, removed):
+// update their login to match.
+exports.syncStaffLogin = onCall(async (request) => {
+  const shop = ownerShopFromAuth(request.auth);
+  if (!shop) throw new HttpsError("permission-denied", "Only the shop owner can do this.");
+  const staffId = String(request.data?.staffId || "");
+  if (!/^[A-Za-z0-9_-]{1,60}$/.test(staffId)) throw new HttpsError("invalid-argument", "Invalid staff.");
+  const doc = await admin.firestore().collection("companies").doc(shop).collection("staff").doc(staffId).get();
+  if (!doc.exists) {
+    await admin.auth().deleteUser(staffUid(shop, staffId)).catch(() => {});
+    return { ok: true };
+  }
+  await setStaffLogin(shop, staffId, doc.data(), null);
+  return { ok: true };
 });
 
 // --- 2. AI BILL EXTRACT FUNCTION ---

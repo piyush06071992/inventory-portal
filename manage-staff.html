@@ -8,6 +8,7 @@
     <script src="/libs/firebase-app-compat.js"></script>
     <script src="/libs/firebase-auth-compat.js"></script>
     <script src="/libs/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
     <script src="/libs/html5-qrcode.min.js"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -649,7 +650,29 @@
         document.querySelectorAll('.branch-checkbox').forEach(cb => cb.checked = false);
     }
 
-    function generateSecurePin() { return Math.floor(100000 + Math.random() * 900000).toString(); }
+    // Calls one of our Cloud Functions.
+    async function callServer(name, data) {
+        const fn = firebase.app().functions('us-central1').httpsCallable(name);
+        return (await fn(data)).data;
+    }
+
+    // Creates a new login PIN for a staff member. PINs are not stored anywhere,
+    // so the owner sees it once here and can send it on WhatsApp.
+    async function issueNewStaffPin(staffId, skipConfirm, knownName, knownPhone) {
+        const stf = globalStaffData[staffId] || {};
+        const name = knownName || stf.name || "Staff";
+        if (!skipConfirm && !confirm(`Create a NEW login PIN for ${name}?\n\nTheir old PIN will stop working immediately.`)) return;
+        try {
+            const res = await callServer('setStaffPin', { staffId: staffId });
+            const phone = knownPhone || stf.phone || "";
+            if (confirm(`New PIN for ${name}: ${res.pin}\n\nWrite it down or press OK to send it on WhatsApp now.\n(For security this PIN will not be shown again.)`)) {
+                sendPinWA(name, phone, res.pin);
+            }
+        } catch (e) {
+            console.error(e);
+            alert("Could not create the PIN: " + e.message);
+        }
+    }
 
     // --- DATABASE OPERATIONS ---
     async function saveStaff() {
@@ -688,14 +711,22 @@
                 upiId: upi, address: address, status: existingData.status || "Active", 
                 pendingAdvance: existingData.pendingAdvance || 0,
                 boundDeviceId: existingData.boundDeviceId || "",
-                securePin: existingData.securePin || generateSecurePin(),
                 joinedAt: existingData.joinedAt || new Date().toISOString()
             };
 
+            const isNewStaff = !currentEditingStaffId;
+            const phoneChanged = !isNewStaff && existingData.phone && existingData.phone !== phone;
             await db.collection('companies').doc(activeUserPhone).collection('staff').doc(staffId).set(staffData, { merge: true });
             branchAttendanceCache = {}; 
-            alert(currentEditingStaffId ? "Profile Updated!" : "Staff Onboarded! A secure login PIN has been generated.");
             toggleStaffForm(); 
+
+            if (isNewStaff) {
+                alert("Staff Onboarded! Creating a secure login PIN...");
+                await issueNewStaffPin(staffId, true, name, phone);
+            } else {
+                if (phoneChanged) await callServer('syncStaffLogin', { staffId: staffId }); // login ID follows the new number
+                alert("Profile Updated!");
+            }
         } catch (error) {
             console.error("Error saving staff:", error); alert("Error saving: " + error.message);
         } finally {
@@ -784,14 +815,14 @@
                         <div><i class="bi bi-wallet2 text-warning"></i> Pending Advance: <strong style="color:var(--danger);">₹${(stf.pendingAdvance || 0).toFixed(2)}</strong></div>
                         <div><i class="bi bi-shield-lock"></i> Security: ${devStatus}</div>
                         ${stf.upiId ? `<div><i class="bi bi-bank2"></i> Account/UPI: ${stf.upiId}</div>` : ''}
-                        ${!isTerminated ? `<div style="margin-top: 6px;"><i class="bi bi-key-fill text-danger"></i> Login PIN: <span class="pin-box">${stf.securePin}</span></div>` : ''}
+                        ${!isTerminated ? `<div style="margin-top: 6px;"><i class="bi bi-key-fill text-danger"></i> Login PIN: <span class="pin-box">••••••</span> <span style="font-size:11px; color:#64748b;">(hidden for security)</span></div>` : ''}
                     </div>
                     
                     <div class="sc-actions-grid">
                         <button class="btn-sc btn-wa" onclick="window.open('https://wa.me/91${stf.phone}', '_blank')"><i class="bi bi-whatsapp"></i> WhatsApp</button>
                         <button class="btn-sc" style="background:#10b981;" onclick="window.location.href='tel:${stf.phone}'"><i class="bi bi-telephone-fill"></i> Call</button>
                         ${!isTerminated ? `
-                            <button class="btn-sc btn-pin" onclick="sendPinWA('${stf.name}', '${stf.phone}', '${stf.securePin}')"><i class="bi bi-key-fill"></i> Send PIN</button>
+                            <button class="btn-sc btn-pin" onclick="issueNewStaffPin('${stf.id}')"><i class="bi bi-key-fill"></i> New PIN</button>
                             ${advanceBtnHtml}
                             <button class="btn-sc btn-pay" style="grid-column: span 2;" onclick="openMasterPayrollModal('${stf.id}')"><i class="bi bi-calculator"></i> Calculate & Pay Salary</button>
                         ` : ''}
@@ -858,7 +889,8 @@
         if (reason) {
             const db = firebase.firestore();
             await db.collection('companies').doc(activeUserPhone).collection('staff').doc(id).update({ status: 'Terminated', terminationReason: reason, terminatedOn: new Date().toISOString() });
-            alert(`${name} has been moved to Past Staff.`);
+            try { await callServer('syncStaffLogin', { staffId: id }); } catch (e) { console.error(e); }
+            alert(`${name} has been moved to Past Staff. Their login is switched off.`);
         }
     }
 
@@ -867,6 +899,7 @@
         if(confirm(`Reactivate ${name}? They will regain login access immediately.`)) {
              const db = firebase.firestore();
              await db.collection('companies').doc(activeUserPhone).collection('staff').doc(id).update({ status: 'Active' });
+             try { await callServer('syncStaffLogin', { staffId: id }); } catch (e) { console.error(e); }
         }
     }
 
@@ -1158,7 +1191,8 @@
     }
 
     function sendPinWA(name, phone, pin) {
-        const msg = `Hello ${name}, welcome!%0A%0AHere are your login details for the staff portal:%0A*Login ID:* ${phone}%0A*Secure PIN:* ${pin}%0A%0APlease do not share this PIN with anyone.`;
+        const shopPhone = localStorage.getItem("activeUserPhone") || "";
+        const msg = `Hello ${name}, welcome!%0A%0AHere are your login details for the staff portal:%0A*Shop Number:* ${shopPhone}%0A*Your Mobile:* ${phone}%0A*Secure PIN:* ${pin}%0A%0ALogin at: ${window.location.origin}/staff-login.html%0A%0APlease do not share this PIN with anyone.`;
         window.open(`https://wa.me/91${phone}?text=${msg}`, '_blank');
     }
 

@@ -30,6 +30,24 @@ service cloud.firestore {
       );
     }
 
+    // Logged in as the OWNER of this shop (not staff).
+    function isOwner(phone) {
+      return signedIn() && (
+        request.auth.token.get('email', '') == phone + '@businesssaarthi.com'
+        || request.auth.token.get('phone_number', '') == '+91' + phone
+        || (request.auth.token.get('shop', '') == phone
+            && request.auth.token.get('shopRole', '') == 'owner')
+      );
+    }
+
+    // Logged in as this particular staff member.
+    function isStaffSelf(phone, staffId) {
+      return signedIn()
+        && request.auth.token.get('shop', '') == phone
+        && request.auth.token.get('shopRole', '') == 'staff'
+        && request.auth.token.get('staffId', '') == staffId;
+    }
+
     // Fields only the admin / server may change
     function billingFields() {
       return ['paymentStatus', 'status', 'subscriptionTier', 'customFeeAmount',
@@ -78,19 +96,45 @@ service cloud.firestore {
       // Order page finds a shop by its link (one result only). Admin sees all.
       allow list: if isAdmin() || singleDocQuery();
 
-      allow create: if isAdmin()
-        || (isShop(phone) && !request.resource.data.keys().hasAny(billingFields()));
+      // New shops are created by the server (registerOwner).
+      allow create: if isAdmin();
 
+      // Only the owner edits the shop profile — never billing fields.
       allow update: if isAdmin()
-        || (isShop(phone)
-            && (!changedKeys().hasAny(billingFields()) || isSelfCancel()));
+        || (isOwner(phone)
+            && (!changedKeys().hasAny(billingFields()) || isSelfCancel())
+            && !changedKeys().hasAny(['securePin']));
 
       allow delete: if isAdmin();
 
       // Everything inside a shop: only that shop (owner/staff) and the admin.
       // ({sub} makes sure this never matches the shop document itself.)
+      // Staff records and subscription receipts have their own rules below.
       match /{sub}/{document=**} {
-        allow read, write: if isShop(phone) || isAdmin();
+        allow read, write: if isAdmin()
+          || (isShop(phone) && !(sub in ['staff', 'payment_receipts']));
+      }
+
+      // Staff records (salary, PIN status): owner manages; staff see only their own
+      // and may only record their login session and first device binding.
+      match /staff/{staffId} {
+        allow read: if isOwner(phone) || isAdmin() || isStaffSelf(phone, staffId);
+        allow create, delete: if isOwner(phone) || isAdmin();
+        allow update: if isOwner(phone) || isAdmin()
+          || (isStaffSelf(phone, staffId)
+              && changedKeys().hasOnly(['lastLoginTime', 'currentSessionId', 'boundDeviceId', 'deviceBoundAt'])
+              && (resource.data.get('boundDeviceId', '') == ''
+                  || request.resource.data.get('boundDeviceId', '') == resource.data.get('boundDeviceId', '')));
+
+        match /{sub}/{document=**} {
+          allow read: if isOwner(phone) || isAdmin() || isStaffSelf(phone, staffId);
+          allow write: if isOwner(phone) || isAdmin();
+        }
+      }
+
+      // Subscription receipts are written only by the server.
+      match /payment_receipts/{receiptId} {
+        allow read: if isOwner(phone) || isAdmin();
       }
 
       // ---- Public exceptions needed by the online order / receipt pages ----
