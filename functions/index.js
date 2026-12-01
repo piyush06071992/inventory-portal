@@ -3,6 +3,7 @@ const { defineSecret } = require("firebase-functions/params");
 const Razorpay = require("razorpay");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
+const { FieldValue } = require("firebase-admin/firestore");
 
 // Secrets are stored in Google Cloud Secret Manager, not in GitHub source code.
 const razorpayKeyId = defineSecret("RAZORPAY_KEY_ID");
@@ -178,7 +179,7 @@ exports.razorpayWebhook = onRequest({
             trialEndsAt: expiry,
             lastPaymentId: payment.id,
             lastPaymentDate: now.toISOString(),
-            lockReason: admin.firestore.FieldValue.delete()
+            lockReason: FieldValue.delete()
           });
           tx.set(companyRef.collection('payment_receipts').doc(payment.id), {
             paymentId: payment.id,
