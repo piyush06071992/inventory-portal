@@ -11,6 +11,7 @@
 | `migrations/20261201000002_security_and_functions.sql` | Indexes, automatic balances, security rules (RLS), app functions |
 | `migrations/20261201000003_advisor_fixes.sql` | Speed fixes from the Supabase advisor |
 | `migrations/20261201000004_razorpay_only.sql` | Removes manual UPI proof (Razorpay only) |
+| `migrations/20261201000005_server_register_company.sql` | Server-only sign-up used by the `registerOwner` Cloud Function |
 
 ## How access works
 - `app_users` links a Firebase user to a shop (`company_id`) and a role: `owner`, `staff` or `superadmin`.
@@ -31,6 +32,13 @@
 | `sales_summary(p_from, p_to, p_branch_id)` | Sales/profit totals for a period |
 | `sales_by_day(p_from, p_to, p_branch_id)` | Daily chart data |
 | `khata_totals()` | Total udhaar owed by customers and to suppliers |
+
+## Server-only functions (Cloud Functions with the service key)
+| Function | Use |
+|---|---|
+| `server_register_company(...)` | Called by `registerOwner` after phone OTP: creates shop + Main Branch, links the owner's Firebase logins in `app_users` |
+
+The Cloud Functions read the key from Secret Manager secret `SUPABASE_SERVICE_KEY`.
 
 ## Rules for app code (to avoid the 1000-row limit)
 Supabase returns at most 1000 rows per request. Keep that limit; write the app around it:
