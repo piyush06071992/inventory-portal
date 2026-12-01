@@ -46,46 +46,11 @@
     if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
 
     window.onload = function() {
-        // 1. IMMEDIATELY save a success flag in the browser's memory
-        localStorage.setItem("pending_payment_success", "true");
-
-        // 2. Try to verify Auth state
-        firebase.auth().onAuthStateChanged(async (user) => {
-            if (user) {
-                const activePhone = localStorage.getItem("activeUserPhone");
-                try {
-                    const db = firebase.firestore();
-                    const now = new Date();
-                    const newExpiry = new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000)).toISOString();
-
-                    await db.collection('companies').doc(activePhone).update({
-                        paymentStatus: "PAID_MONTHLY",
-                        status: "ACTIVE",
-                        licenseStartsAt: now.toISOString(),
-                        licenseEndsAt: newExpiry,
-                        trialEndsAt: newExpiry,
-                        lockReason: firebase.firestore.FieldValue.delete()
-                    });
-
-                    // It worked instantly. Clear the flag and go to dashboard.
-                    localStorage.removeItem("pending_payment_success");
-                    document.getElementById("status-text").innerText = "Success! Redirecting...";
-                    setTimeout(() => { window.location.replace('/dashboard.html'); }, 1500);
-
-                } catch (err) {
-                    window.location.replace('/dashboard.html');
-                }
-            } else {
-                // The user lost session (cross-domain testing).
-                // The flag is already saved in LocalStorage, so we safely redirect to login.
-                // Once logged in, dashboard.html will detect the flag and unlock the account!
-                document.getElementById("status-title").innerText = "Session Syncing...";
-                document.getElementById("status-title").style.color = "#f59e0b";
-                document.getElementById("status-text").innerText = "Payment received! Please log back in to sync your new license.";
-                document.getElementById("status-icon").style.background = "#fef3c7";
-                document.getElementById("status-icon").style.color = "#f59e0b";
-                setTimeout(() => { window.location.replace('/login.html'); }, 3000);
-            }
+        // The licence is extended by our server (Razorpay webhook), not by this page.
+        // The dashboard updates by itself as soon as the payment is confirmed.
+        document.getElementById("status-text").innerText = "Payment received! Activating your licence...";
+        firebase.auth().onAuthStateChanged((user) => {
+            setTimeout(() => { window.location.replace(user ? '/dashboard.html' : '/login.html'); }, 2500);
         });
     };
 </script>

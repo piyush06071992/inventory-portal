@@ -276,7 +276,7 @@
                             if (data.state) document.getElementById('cust-state').value = data.state;
                         } else {
                             // 2. Check B2B Shopkeepers if not found in regular customers
-                            const b2bSnap = await db.collection('companies').doc(activeOwnerPhone).collection('b2b_clients').where('phone', '==', phone).get();
+                            const b2bSnap = await db.collection('companies').doc(activeOwnerPhone).collection('b2b_clients').where('phone', '==', phone).limit(1).get();
                             if(!b2bSnap.empty) {
                                 const data = b2bSnap.docs[0].data();
                                 if (data.businessName) document.getElementById('cust-name').value = data.businessName;
