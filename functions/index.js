@@ -206,46 +206,12 @@ exports.razorpayWebhook = onRequest({
   }
 });
 
-// --- 1.6. UPI PAYMENT PROOF (7-DAY GRACE PERIOD, ONCE PER 30 DAYS) ---
-// Replaces the old browser-side update, which let any shop extend its own licence.
-exports.submitPaymentProof = onCall(async (request) => {
-  const phone = ownerShopFromAuth(request.auth);
-  if (!phone) throw new HttpsError('unauthenticated', 'Please log in again as the shop owner.');
-
-  const utr = String(request.data?.utr || "").trim();
-  const screenshot = String(request.data?.screenshot || "");
-  if (utr.length < 6 || utr.length > 40) throw new HttpsError('invalid-argument', 'Please enter a valid UTR number.');
-  if (!screenshot.startsWith("data:image/")) throw new HttpsError('invalid-argument', 'Please upload your payment screenshot.');
-  if (screenshot.length > 900000) throw new HttpsError('invalid-argument', 'Screenshot is too large. Please upload a smaller image.');
-
-  const companyRef = admin.firestore().collection('companies').doc(phone);
-  return admin.firestore().runTransaction(async (tx) => {
-    const doc = await tx.get(companyRef);
-    if (!doc.exists) throw new HttpsError('not-found', 'Shop not found.');
-    const data = doc.data();
-    const now = new Date();
-
-    if (data.paymentStatus === "PENDING_VERIFICATION") {
-      throw new HttpsError('already-exists', 'Your payment proof is already waiting for verification.');
-    }
-    if (data.utrSubmittedAt && (now - new Date(data.utrSubmittedAt)) < 30 * 24 * 60 * 60 * 1000) {
-      throw new HttpsError('resource-exhausted', 'Payment proof was already submitted in the last 30 days. Please contact support.');
-    }
-
-    const grace = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const current = data.licenseEndsAt ? new Date(data.licenseEndsAt) : null;
-    const newEnd = (current && current > grace) ? current : grace;
-
-    tx.update(companyRef, {
-      paymentStatus: "PENDING_VERIFICATION",
-      pendingUtr: utr,
-      paymentScreenshot: screenshot,
-      utrSubmittedAt: now.toISOString(),
-      licenseEndsAt: newEnd.toISOString(),
-      trialEndsAt: newEnd.toISOString()
-    });
-    return { graceUntil: newEnd.toISOString() };
-  });
+// --- 1.6. MANUAL UPI PAYMENT PROOF: SWITCHED OFF ---
+// Subscriptions are paid only through Razorpay (createRentOrder + razorpayWebhook).
+// Kept as a function that always refuses, so automatic deploys never need to
+// delete a live function (which would stop the GitHub deploy for confirmation).
+exports.submitPaymentProof = onCall(async () => {
+  throw new HttpsError('failed-precondition', 'Manual UPI payments are no longer accepted. Please pay with Razorpay from your dashboard.');
 });
 
 // =============================================================================

@@ -10,6 +10,7 @@
 | `migrations/20261201000001_core_schema.sql` | All 26 tables |
 | `migrations/20261201000002_security_and_functions.sql` | Indexes, automatic balances, security rules (RLS), app functions |
 | `migrations/20261201000003_advisor_fixes.sql` | Speed fixes from the Supabase advisor |
+| `migrations/20261201000004_razorpay_only.sql` | Removes manual UPI proof (Razorpay only) |
 
 ## How access works
 - `app_users` links a Firebase user to a shop (`company_id`) and a role: `owner`, `staff` or `superadmin`.
@@ -25,7 +26,6 @@
 | `register_company(p_owner_phone, p_business_name, p_email)` | New shop sign-up (creates shop, Main Branch and owner login) |
 | `next_bill_number(p_branch_id)` | Next bill number, safe with many counters |
 | `next_khata_number()` | Next customer khata number |
-| `submit_payment_utr(p_utr, p_screenshot_url)` | UPI proof, gives a 7-day grace period (once per 30 days) |
 | `cancel_subscription()` | Owner cancels |
 | `inventory_stats(p_branch_id)` | Stock totals for dashboards |
 | `sales_summary(p_from, p_to, p_branch_id)` | Sales/profit totals for a period |
