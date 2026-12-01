@@ -9,6 +9,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
 
     <!-- RAZORPAY NATIVE CHECKOUT SCRIPT -->
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -353,38 +354,15 @@
                 handler: async function (response) {
                     try {
                         buttons.forEach(btn => { btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> UNLOCKING...'; });
-                        
-                        const db = firebase.firestore();
-                        const now = new Date();
-                        
-                        let baseDate = now;
-                        if (cachedShopData?.licenseEndsAt) {
-                            const currentExpiry = new Date(cachedShopData.licenseEndsAt);
-                            // MAGIC HAPPENS HERE: If they pay advance, 30 days are ADDED to their existing future date!
-                            if (currentExpiry > now) {
-                                baseDate = currentExpiry;
-                            }
-                        }
 
+                        // The licence is extended by our server (Razorpay webhook) once Razorpay
+                        // confirms the payment. This page updates by itself when that happens.
                         const daysToAdd = planType === 'annual' ? 365 : 30;
-                        const newExpiry = new Date(baseDate.getTime() + (daysToAdd * 24 * 60 * 60 * 1000)).toISOString();
-                        const paymentStatusStr = planType === 'annual' ? "PAID_ANNUAL" : "PAID_MONTHLY";
-
-                        await db.collection('companies').doc(activePhone).update({
-                            paymentStatus: paymentStatusStr,
-                            status: "ACTIVE",
-                            customFeeAmount: paidAmountRupees,
-                            subscriptionTier: planType === 'annual' ? "Annual Subscription" : "Monthly Subscription",
-                            licenseStartsAt: now.toISOString(),
-                            licenseEndsAt: newExpiry,
-                            trialEndsAt: newExpiry,
-                            lockReason: firebase.firestore.FieldValue.delete()
-                        });
-
-                        alert(`Payment Successful! Your subscription has been successfully extended by ${daysToAdd} days.`);
+                        alert(`Payment Successful! Your subscription will be extended by ${daysToAdd} days within a few seconds.\n\nPayment ID: ${response.razorpay_payment_id}`);
                         
                         closeModal('lock-warning-modal');
                         closeModal('upi-modal');
+                        resetPayButtons();
                         
                     } catch (err) {
                         console.error("Database update failed:", err);
@@ -699,18 +677,9 @@ function openSubscriptionManager() {
         reader.onload = async function(e) {
             const base64Image = e.target.result;
             try {
-                const db = firebase.firestore();
-                const now = new Date();
-                const graceExpiry = new Date(now.getTime() + (7 * 24 * 60 * 60 * 1000)).toISOString();
-
-                await db.collection('companies').doc(activePhone).update({
-                    paymentStatus: "PENDING_VERIFICATION",
-                    pendingUtr: utr,
-                    paymentScreenshot: base64Image,
-                    utrSubmittedAt: now.toISOString(),
-                    licenseEndsAt: graceExpiry,
-                    trialEndsAt: graceExpiry
-                });
+                // Checked and saved by our server (grace period allowed once every 30 days).
+                const submitProof = firebase.app().functions('us-central1').httpsCallable('submitPaymentProof');
+                await submitProof({ utr: utr, screenshot: base64Image });
 
                 msg.style.color = "var(--emerald)";
                 msg.innerText = "SUCCESS! 7-Day Grace Period Activated & Proof Sent.";

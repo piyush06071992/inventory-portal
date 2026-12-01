@@ -3,6 +3,7 @@ const { defineSecret } = require("firebase-functions/params");
 const Razorpay = require("razorpay");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
+const { FieldValue } = require("firebase-admin/firestore");
 
 // Secrets are stored in Google Cloud Secret Manager, not in GitHub source code.
 const razorpayKeyId = defineSecret("RAZORPAY_KEY_ID");
@@ -15,6 +16,18 @@ if (!admin.apps.length) {
 }
 
 // Razorpay client is created inside the request using secrets from Secret Manager.
+
+// Works out which shop (10-digit phone) a logged-in user belongs to.
+function shopPhoneFromAuth(auth) {
+  if (!auth || !auth.token) return null;
+  const t = auth.token;
+  if (typeof t.shop === "string" && /^\d{10}$/.test(t.shop)) return t.shop;
+  const emailMatch = /^(\d{10})@businesssaarthi\.com$/.exec(t.email || "");
+  if (emailMatch) return emailMatch[1];
+  const phoneMatch = /^\+91(\d{10})$/.exec(t.phone_number || "");
+  if (phoneMatch) return phoneMatch[1];
+  return null;
+}
 
 // --- 1. RENT ORDER FUNCTION (UNIVERSAL FALLBACK + SHOP-SPECIFIC DISCOUNT OVERRIDE) ---
 exports.createRentOrder = onRequest({
@@ -83,7 +96,7 @@ exports.createRentOrder = onRequest({
 // --- 1.5. RAZORPAY WEBHOOK (100% SECURED) ---
 exports.razorpayWebhook = onRequest({
   cors: true,
-  secrets: [razorpayWebhookSecretOld, razorpayWebhookSecretNew]
+  secrets: [razorpayWebhookSecretOld, razorpayWebhookSecretNew, razorpayKeyId, razorpayKeySecret]
 }, async (req, res) => {
   try {
     const signature = req.headers["x-razorpay-signature"];
@@ -118,41 +131,73 @@ exports.razorpayWebhook = onRequest({
     // 2. Process the verified payment
     if (req.body.event === "payment.captured") {
       const payment = req.body.payload.payment.entity;
-      const phone = payment.notes?.phone;
-      const planType = payment.notes?.planType || "monthly";
+
+      // Shop and plan come from the ORDER our server created (createRentOrder),
+      // never from the browser, so nobody can pay the monthly price for a year.
+      if (!payment.order_id) {
+        console.error("Webhook: payment without order", payment.id);
+        return res.status(200).send("OK");
+      }
+      const razorpay = new Razorpay({
+        key_id: razorpayKeyId.value(),
+        key_secret: razorpayKeySecret.value(),
+      });
+      const order = await razorpay.orders.fetch(payment.order_id);
+      const phone = order.notes?.phone;
+      const planType = order.notes?.planType === "annual" ? "annual" : "monthly";
       const amountPaid = payment.amount / 100;
 
-      if (phone && phone !== "UNKNOWN") {
-         const now = new Date();
-         const daysToAdd = planType === 'annual' ? 365 : 30;
-         const paymentStatusStr = planType === 'annual' ? "PAID_ANNUAL" : "PAID_MONTHLY";
-         const tierStr = planType === 'annual' ? "Annual Subscription" : "Monthly Subscription";
-         
-         const doc = await admin.firestore().collection('companies').doc(phone).get();
-         let baseDate = now;
-         if (doc.exists && doc.data().licenseEndsAt) {
-             const currentExpiry = new Date(doc.data().licenseEndsAt);
-             if (currentExpiry > now) {
-                 baseDate = currentExpiry; // Add to existing future balance
-             }
-         }
-         
-         const newExpiry = new Date(baseDate.getTime() + (daysToAdd * 24 * 60 * 60 * 1000)).toISOString();
+      if (payment.amount < order.amount) {
+        console.error(`Webhook: underpaid order ${order.id} (${payment.amount} < ${order.amount})`);
+        return res.status(200).send("OK");
+      }
 
-         await admin.firestore().collection('companies').doc(phone).update({
-            paymentStatus: paymentStatusStr,
+      if (phone && /^\d{10}$/.test(phone)) {
+        const companyRef = admin.firestore().collection('companies').doc(phone);
+        const newExpiry = await admin.firestore().runTransaction(async (tx) => {
+          const doc = await tx.get(companyRef);
+          if (!doc.exists) return null;
+          // Razorpay can send the same event more than once: count each payment once.
+          if (doc.data().lastPaymentId === payment.id) return "duplicate";
+
+          const now = new Date();
+          const daysToAdd = planType === 'annual' ? 365 : 30;
+          let baseDate = now;
+          if (doc.data().licenseEndsAt) {
+            const currentExpiry = new Date(doc.data().licenseEndsAt);
+            if (currentExpiry > now) baseDate = currentExpiry; // add to existing balance
+          }
+          const expiry = new Date(baseDate.getTime() + (daysToAdd * 24 * 60 * 60 * 1000)).toISOString();
+
+          tx.update(companyRef, {
+            paymentStatus: planType === 'annual' ? "PAID_ANNUAL" : "PAID_MONTHLY",
             status: "ACTIVE",
             customFeeAmount: amountPaid,
-            subscriptionTier: tierStr,
-            licenseEndsAt: newExpiry,
-            trialEndsAt: newExpiry,
-            lockReason: admin.firestore.FieldValue.delete()
-         });
-         
-         console.log(`Webhook Success: Account ${phone} unlocked until ${newExpiry}`);
+            subscriptionTier: planType === 'annual' ? "Annual Subscription" : "Monthly Subscription",
+            licenseStartsAt: now.toISOString(),
+            licenseEndsAt: expiry,
+            trialEndsAt: expiry,
+            lastPaymentId: payment.id,
+            lastPaymentDate: now.toISOString(),
+            lockReason: FieldValue.delete()
+          });
+          tx.set(companyRef.collection('payment_receipts').doc(payment.id), {
+            paymentId: payment.id,
+            orderId: order.id,
+            planType: planType,
+            amountPaid: amountPaid,
+            validUntil: expiry,
+            method: payment.method || null,
+            status: "SUCCESS",
+            timestamp: now.toISOString()
+          });
+          return expiry;
+        });
+
+        console.log(`Webhook: account ${phone} -> ${newExpiry}`);
       }
     }
-    
+
     // Always return 200 OK so Razorpay stops retrying
     res.status(200).send("OK");
   } catch (error) {
@@ -161,8 +206,54 @@ exports.razorpayWebhook = onRequest({
   }
 });
 
+// --- 1.6. UPI PAYMENT PROOF (7-DAY GRACE PERIOD, ONCE PER 30 DAYS) ---
+// Replaces the old browser-side update, which let any shop extend its own licence.
+exports.submitPaymentProof = onCall(async (request) => {
+  const phone = shopPhoneFromAuth(request.auth);
+  if (!phone) throw new HttpsError('unauthenticated', 'Please log in again.');
+
+  const utr = String(request.data?.utr || "").trim();
+  const screenshot = String(request.data?.screenshot || "");
+  if (utr.length < 6 || utr.length > 40) throw new HttpsError('invalid-argument', 'Please enter a valid UTR number.');
+  if (!screenshot.startsWith("data:image/")) throw new HttpsError('invalid-argument', 'Please upload your payment screenshot.');
+  if (screenshot.length > 900000) throw new HttpsError('invalid-argument', 'Screenshot is too large. Please upload a smaller image.');
+
+  const companyRef = admin.firestore().collection('companies').doc(phone);
+  return admin.firestore().runTransaction(async (tx) => {
+    const doc = await tx.get(companyRef);
+    if (!doc.exists) throw new HttpsError('not-found', 'Shop not found.');
+    const data = doc.data();
+    const now = new Date();
+
+    if (data.paymentStatus === "PENDING_VERIFICATION") {
+      throw new HttpsError('already-exists', 'Your payment proof is already waiting for verification.');
+    }
+    if (data.utrSubmittedAt && (now - new Date(data.utrSubmittedAt)) < 30 * 24 * 60 * 60 * 1000) {
+      throw new HttpsError('resource-exhausted', 'Payment proof was already submitted in the last 30 days. Please contact support.');
+    }
+
+    const grace = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const current = data.licenseEndsAt ? new Date(data.licenseEndsAt) : null;
+    const newEnd = (current && current > grace) ? current : grace;
+
+    tx.update(companyRef, {
+      paymentStatus: "PENDING_VERIFICATION",
+      pendingUtr: utr,
+      paymentScreenshot: screenshot,
+      utrSubmittedAt: now.toISOString(),
+      licenseEndsAt: newEnd.toISOString(),
+      trialEndsAt: newEnd.toISOString()
+    });
+    return { graceUntil: newEnd.toISOString() };
+  });
+});
+
 // --- 2. AI BILL EXTRACT FUNCTION ---
 exports.extractBill = onCall(async (request) => {
+    // Only logged-in shops may use (and spend money on) the AI scanner.
+    if (!shopPhoneFromAuth(request.auth)) {
+        throw new HttpsError('unauthenticated', 'Please log in to scan bills.');
+    }
     try {
         const data = request.data;
         const base64Image = data.image;

@@ -1,0 +1,121 @@
+rules_version = '2';
+
+// =============================================================================
+// BUSINESS SAARTHI — FIRESTORE SECURITY RULES
+// Deployed automatically by GitHub Actions ("firebase deploy") on push to main.
+//
+// Key rule: licence / payment fields on a shop can ONLY be changed by the
+// super admin or by the server (Cloud Functions use the Admin SDK, which is
+// not limited by these rules). Shops can no longer unlock paid plans themselves.
+// =============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.get('email', '') == 'rana.rpiyush.piyush826@gmail.com';
+    }
+
+    // Logged in as this shop: the shop account (<phone>@businesssaarthi.com),
+    // the owner's phone-OTP login, or a login tagged with this shop.
+    function isShop(phone) {
+      return signedIn() && (
+        request.auth.token.get('email', '') == phone + '@businesssaarthi.com'
+        || request.auth.token.get('phone_number', '') == '+91' + phone
+        || request.auth.token.get('shop', '') == phone
+      );
+    }
+
+    // Fields only the admin / server may change
+    function billingFields() {
+      return ['paymentStatus', 'status', 'subscriptionTier', 'customFeeAmount',
+              'licenseStartsAt', 'licenseEndsAt', 'trialEndsAt', 'lockoutEndsAt',
+              'lockReason', 'lockedAt', 'canceledAt',
+              'lastPaymentId', 'lastPaymentDate',
+              'pendingUtr', 'paymentScreenshot', 'paymentScreenshotUrl', 'utrSubmittedAt'];
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // A shop may cancel its own subscription (this only locks the shop).
+    function isSelfCancel() {
+      return changedKeys().hasOnly(['paymentStatus', 'status', 'lockReason', 'canceledAt'])
+        && request.resource.data.paymentStatus == 'CANCELED_PENDING_REFUND'
+        && request.resource.data.status == 'LOCKED';
+    }
+
+    // Queries from public pages must ask for at most one document.
+    function singleDocQuery() {
+      return request.query.limit != null && request.query.limit <= 1;
+    }
+
+    // ---------------------------------------------------------------- platform
+    match /settings/{docId} {
+      allow read: if true;                 // pricing is shown publicly
+      allow write: if isAdmin();
+    }
+
+    match /admin_settings/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /shop_feedback/{docId} {
+      allow create: if signedIn();
+      allow read, update, delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------- shops
+    match /companies/{phone} {
+      // Public order and receipt pages read the shop's name/address.
+      allow get: if true;
+      // Order page finds a shop by its link (one result only). Admin sees all.
+      allow list: if isAdmin() || singleDocQuery();
+
+      allow create: if isAdmin()
+        || (isShop(phone) && !request.resource.data.keys().hasAny(billingFields()));
+
+      allow update: if isAdmin()
+        || (isShop(phone)
+            && (!changedKeys().hasAny(billingFields()) || isSelfCancel()));
+
+      allow delete: if isAdmin();
+
+      // Everything inside a shop: only that shop (owner/staff) and the admin.
+      // ({sub} makes sure this never matches the shop document itself.)
+      match /{sub}/{document=**} {
+        allow read, write: if isShop(phone) || isAdmin();
+      }
+
+      // ---- Public exceptions needed by the online order / receipt pages ----
+      match /branches/{branchId} {
+        allow get: if true;
+        allow list: if singleDocQuery();
+
+        match /inventory/{itemId} {
+          allow read: if true;                       // online order catalogue
+        }
+        match /sales/{saleId} {
+          allow get: if true;                        // shareable receipt link
+        }
+        match /order_sessions/{orderId} {
+          allow create: if true;                     // customer places an order
+        }
+      }
+
+      match /customers/{customerPhone} {
+        allow get: if true;                          // customer looks up own khata
+      }
+
+      match /b2b_clients/{clientId} {
+        allow list: if singleDocQuery();             // order page buyer lookup
+      }
+    }
+  }
+}
