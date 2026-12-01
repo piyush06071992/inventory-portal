@@ -10,6 +10,26 @@ const razorpayKeyId = defineSecret("RAZORPAY_KEY_ID");
 const razorpayKeySecret = defineSecret("RAZORPAY_KEY_SECRET");
 const razorpayWebhookSecretOld = defineSecret("RAZORPAY_WEBHOOK_SECRET_OLD");
 const razorpayWebhookSecretNew = defineSecret("RAZORPAY_WEBHOOK_SECRET_NEW");
+// Supabase (new database). The service key lives in Secret Manager as SUPABASE_SERVICE_KEY.
+const SUPABASE_URL = "https://tgfxahzocugrbrjdjikp.supabase.co";
+const supabaseServiceKey = defineSecret("SUPABASE_SERVICE_KEY");
+
+// Calls a server-only Supabase database function.
+async function supabaseRpc(fnName, args) {
+  const key = supabaseServiceKey.value();
+  const headers = { "Content-Type": "application/json", apikey: key };
+  if (!key.startsWith("sb_")) headers.Authorization = `Bearer ${key}`; // legacy service_role key
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+    method: "POST", headers, body: JSON.stringify(args),
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    const err = new Error(`Supabase ${fnName} failed (${res.status}): ${text}`);
+    err.supabaseBody = text;
+    throw err;
+  }
+  return text ? JSON.parse(text) : null;
+}
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -288,6 +308,7 @@ async function setOwnerLogin(shop, pin, extraUid) {
   // The PIN no longer lives in the database.
   await admin.firestore().collection("companies").doc(shop)
     .update({ securePin: FieldValue.delete() }).catch(() => {});
+  return user.uid;
 }
 
 // Create or update a staff member's own login.
@@ -313,8 +334,9 @@ async function setStaffLogin(shop, staffId, staff, pin) {
   return true;
 }
 
-// New shop sign-up (after phone OTP). Creates the shop, Main Branch and the PIN login.
-exports.registerOwner = onCall(async (request) => {
+// New shop sign-up (after phone OTP). Creates the shop, Main Branch and the PIN login
+// in Supabase (new database) and, until all pages are moved, in Firestore too.
+exports.registerOwner = onCall({ secrets: [supabaseServiceKey] }, async (request) => {
   const m = /^\+91(\d{10})$/.exec(request.auth?.token?.phone_number || "");
   if (!m) throw new HttpsError("unauthenticated", "Please verify your mobile number with OTP first.");
   const shop = m[1];
@@ -326,30 +348,56 @@ exports.registerOwner = onCall(async (request) => {
   if (!isPin(pin)) throw new HttpsError("invalid-argument", "PIN must be exactly 6 digits.");
 
   const db = admin.firestore();
+  const shopRef = db.collection("companies").doc(shop);
+  if ((await shopRef.get()).exists) {
+    throw new HttpsError("already-exists", "This mobile number is already registered. Please log in or use Forgot PIN.");
+  }
+
   const pricing = (await db.collection("settings").doc("pricing").get()).data() || {};
   const trialDays = parseInt(pricing.trialDays || 0, 10);
   const now = new Date();
+  const trialEndsAt = trialDays > 0 ? new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000).toISOString() : null;
+  const paymentStatus = trialDays > 0 ? "TRIAL" : "UNPAID";
+
+  // 1. The owner's login (PIN = password). Safe to repeat if a later step fails.
+  const ownerUid = await setOwnerLogin(shop, pin, request.auth.uid);
+
+  // 2. Supabase: shop + Main Branch + link both logins (email login and phone-OTP login).
+  try {
+    await supabaseRpc("server_register_company", {
+      p_owner_phone: shop,
+      p_business_name: bizName,
+      p_email: email,
+      p_payment_status: paymentStatus,
+      p_trial_ends_at: trialEndsAt,
+      p_firebase_uids: [ownerUid, request.auth.uid],
+    });
+  } catch (e) {
+    console.error("Supabase sign-up failed", shop, e.message);
+    if ((e.supabaseBody || "").includes("companies_email_key")) {
+      throw new HttpsError("already-exists", "This email is already used by another shop. Please use a different email.");
+    }
+    throw new HttpsError("unavailable", "Could not save your shop right now. Please try again in a minute.");
+  }
+
+  // 3. Firestore (still used by the other pages until they move to Supabase).
   const company = {
     businessName: bizName,
     emailId: email,
     ownerPhone: shop,
     status: "ACTIVE",
-    paymentStatus: trialDays > 0 ? "TRIAL" : "UNPAID",
+    paymentStatus,
     registeredAt: now.toISOString(),
   };
-  if (trialDays > 0) {
-    company.trialEndsAt = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000).toISOString();
-    company.licenseEndsAt = company.trialEndsAt;
-  }
+  if (trialEndsAt) { company.trialEndsAt = trialEndsAt; company.licenseEndsAt = trialEndsAt; }
   try {
-    await db.collection("companies").doc(shop).create(company); // fails if the shop exists
+    await shopRef.create(company); // fails if the shop exists
   } catch (e) {
     throw new HttpsError("already-exists", "This mobile number is already registered. Please log in or use Forgot PIN.");
   }
-  await db.collection("companies").doc(shop).collection("branches").doc("branch_01").set({
+  await shopRef.collection("branches").doc("branch_01").set({
     branchName: "Main Branch", branchId: "branch_01", createdAt: now.toISOString(), status: "active",
   });
-  await setOwnerLogin(shop, pin, request.auth.uid);
   return { ok: true };
 });
 
