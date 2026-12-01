@@ -8,6 +8,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
     
     <link rel="stylesheet" href="/style.css">
     
@@ -74,59 +75,63 @@
             btn.innerText = "VERIFYING CREDENTIALS...";
 
             try {
-                const authEmail = shopPhone + "@businesssaarthi.com";
-                const masterKey = shopPhone + "@SAARTHI";
-                
+                // Each staff member has their own login; the PIN is the real password.
+                const authEmail = "staff-" + shopPhone + "-" + staffPhone + "@businesssaarthi.com";
                 try {
-                    await firebase.auth().signInWithEmailAndPassword(authEmail, masterKey);
+                    await firebase.auth().signInWithEmailAndPassword(authEmail, pin);
                 } catch (authErr) {
-                    throw new Error("Invalid Shop Registered Mobile Number. Workspace not found.");
+                    if (authErr.code === 'auth/user-disabled') throw new Error("Your account has been deactivated. Please contact the owner.");
+                    if (authErr.code === 'auth/too-many-requests') throw new Error("Too many attempts. Please try again later.");
+                    // Staff added before the security upgrade: switch them over once.
+                    try {
+                        const upgrade = firebase.app().functions('us-central1').httpsCallable('upgradeStaffLogin');
+                        await upgrade({ shopPhone: shopPhone, staffPhone: staffPhone, pin: pin });
+                    } catch (upErr) {
+                        throw new Error(upErr.message || "Incorrect mobile number or PIN.");
+                    }
+                    await firebase.auth().signInWithEmailAndPassword(authEmail, pin);
                 }
 
+                const token = await firebase.auth().currentUser.getIdTokenResult(true);
+                const staffId = token.claims.staffId;
                 const db = firebase.firestore();
-                const snap = await db.collection('companies').doc(shopPhone)
-                                     .collection('staff').where('phone', '==', staffPhone).get();
+                const staffSnap = staffId ? await db.collection('companies').doc(shopPhone).collection('staff').doc(staffId).get() : null;
 
-                if (!snap.empty) {
-                    const staff = snap.docs[0].data();
-                    
-                    if (staff.securePin === pin) {
-                        if (staff.status !== 'Active') {
-                            await firebase.auth().signOut();
-                            throw new Error("Your account has been deactivated. Please contact the owner.");
-                        }
-                        
-                        const exactLoginTime = new Date().toISOString();
-                        const newSessionId = Date.now().toString(36) + Math.random().toString(36).substr(2);
-                        
-                        // Set local device credentials
-                        localStorage.setItem('deviceSessionId', newSessionId);
-                        localStorage.setItem("activeUserPhone", shopPhone);
-                        localStorage.setItem("activeStaffId", staff.id);
-                        localStorage.setItem("activeStaffName", staff.name);
-                        
-                        const branchData = typeof staff.assignedBranch === 'object' ? JSON.stringify(staff.assignedBranch) : (staff.assignedBranch || "");
-                        localStorage.setItem("assignedBranch", branchData);
-                        localStorage.setItem("myLoginTime", exactLoginTime); 
-                        
-                        // --- 100% STAFF ISOLATION ---
-                        // Write session details ONLY to this specific staff document!
-                        await db.collection('companies').doc(shopPhone).collection('staff').doc(staff.id).update({
-                            lastLoginTime: exactLoginTime,
-                            currentSessionId: newSessionId
-                        });
-                        // ----------------------------
-                        
-                        alert("Welcome back, " + staff.name + "!");
-                        window.location.href = '/staff-dashboard.html';
-                        
-                    } else {
+                if (staffSnap && staffSnap.exists) {
+                    const staff = Object.assign({ id: staffSnap.id }, staffSnap.data());
+
+                    if (staff.status !== 'Active') {
                         await firebase.auth().signOut();
-                        throw new Error("Incorrect PIN. Please try again.");
+                        throw new Error("Your account has been deactivated. Please contact the owner.");
                     }
+                    
+                    const exactLoginTime = new Date().toISOString();
+                    const newSessionId = Date.now().toString(36) + Math.random().toString(36).substr(2);
+                    
+                    // Set local device credentials
+                    localStorage.setItem('deviceSessionId', newSessionId);
+                    localStorage.setItem("activeUserPhone", shopPhone);
+                    localStorage.setItem("activeStaffId", staff.id);
+                    localStorage.setItem("activeStaffName", staff.name);
+                    
+                    const branchData = typeof staff.assignedBranch === 'object' ? JSON.stringify(staff.assignedBranch) : (staff.assignedBranch || "");
+                    localStorage.setItem("assignedBranch", branchData);
+                    localStorage.setItem("myLoginTime", exactLoginTime); 
+                    
+                    // --- 100% STAFF ISOLATION ---
+                    // Write session details ONLY to this specific staff document!
+                    await db.collection('companies').doc(shopPhone).collection('staff').doc(staff.id).update({
+                        lastLoginTime: exactLoginTime,
+                        currentSessionId: newSessionId
+                    });
+                    // ----------------------------
+                    
+                    alert("Welcome back, " + staff.name + "!");
+                    window.location.href = '/staff-dashboard.html';
+                    
                 } else {
                     await firebase.auth().signOut();
-                    throw new Error("Staff mobile number not found in this shop's records.");
+                    throw new Error("Staff record not found in this shop. Please contact the owner.");
                 }
             } catch (err) {
                 console.error(err);
