@@ -417,6 +417,10 @@
             regBtn.disabled = true;
 
             try {
+                // Each OTP is a paid SMS: check the number is not already registered
+                // and the daily OTP limit is not used up before sending.
+                const checkOtp = firebase.app().functions('us-central1').httpsCallable('checkOtpAllowed');
+                await checkOtp({ phone: phone, purpose: 'register' });
                 confirmationResult = await firebase.auth().signInWithPhoneNumber("+91" + phone, getRecaptcha());
                 document.getElementById('registration-fields').style.display = 'none';
                 document.getElementById('otp-fields').style.display = 'block';
