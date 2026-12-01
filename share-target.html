@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receiving AI answer - Business Saarthi</title>
+    <style>
+        body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: #f8fafc; color: #0f172a; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 16px; box-sizing: border-box; text-align: center; }
+        .card { background: white; border: 2px solid #e2e8f0; border-radius: 16px; padding: 24px; max-width: 420px; width: 100%; }
+        h1 { font-size: 18px; margin: 0 0 8px 0; color: #1e3a8a; }
+        p { font-size: 14px; color: #475569; margin: 0; line-height: 1.5; }
+        a { display: inline-block; margin-top: 16px; background: #10b981; color: white; padding: 12px 18px; border-radius: 10px; font-weight: 800; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1 id="title">Receiving AI answer...</h1>
+        <p id="msg">Please wait.</p>
+        <a id="go" href="/enter-stock.html?ai=received" style="display:none;">Open Stock Entry</a>
+    </div>
+    <script>
+        // The phone's Share menu sends the AI app's answer here (see manifest.json "share_target").
+        // We keep it on this device and open the AI Bill Reader on the stock entry page.
+        (function () {
+            var q = new URLSearchParams(location.search);
+            var text = [q.get('title'), q.get('text'), q.get('url')]
+                .filter(function (v) { return v && v.trim(); }).join('\n').trim();
+            var title = document.getElementById('title'), msg = document.getElementById('msg'), go = document.getElementById('go');
+
+            if (!text) {
+                title.innerText = 'Nothing received';
+                msg.innerText = 'The AI app did not send any text. In the AI app tap COPY on the answer, then use "Paste AI answer" on the stock page.';
+                go.style.display = 'inline-block';
+                return;
+            }
+            if (/^https?:\/\/\S+$/.test(text)) {
+                title.innerText = 'Only a link was received';
+                msg.innerText = 'The AI app shared a link instead of the answer text. In the AI app tap COPY on the answer, then use "Paste AI answer" on the stock page.';
+                go.style.display = 'inline-block';
+                return;
+            }
+            try {
+                var key = 'saarthiAiParts';
+                var parts = JSON.parse(localStorage.getItem(key) || '[]');
+                if (!parts.some(function (p) { return p.text === text; })) {
+                    parts.push({ text: text, source: 'share', at: Date.now() });
+                    localStorage.setItem(key, JSON.stringify(parts));
+                }
+            } catch (e) {
+                title.innerText = 'Could not save the answer';
+                msg.innerText = 'Please use COPY in the AI app and "Paste AI answer" on the stock page instead.';
+                go.style.display = 'inline-block';
+                return;
+            }
+            location.replace('/enter-stock.html?ai=received');
+        })();
+    </script>
+</body>
+</html>

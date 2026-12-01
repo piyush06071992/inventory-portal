@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#1E3A8A">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Enter Stock - Business Saarthi</title>
 
@@ -101,6 +103,12 @@
             .ai-table td[data-label="Product Name & Details"] > * { width: 100%; }
             .fs-table-wrap { border: none; background: transparent; padding: 0; overflow-x: hidden; height: auto; min-height: auto;}
         }
+            .ai-step { background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px; }
+        .ai-step-title { font-weight:900; color:var(--navy); font-size:14px; margin-bottom:6px; display:flex; align-items:center; gap:8px; }
+        .ai-step-num { background:#8b5cf6; color:white; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; }
+        .ai-help { font-size:12px; font-weight:600; color:#475569; line-height:1.5; margin:0 0 10px 0; }
+        .ai-status-ok { color:#059669; font-weight:800; }
+        .ai-status-warn { color:#b45309; font-weight:800; }
     </style>
 </head>
 <body>
@@ -297,21 +305,52 @@
                 <i class="bi bi-exclamation-triangle-fill" style="font-size: 16px;"></i>
                 <div><strong>Note:</strong> AI purely extracts raw values. All totals are auto-calculated by software.</div>
             </div>
-            <div style="margin-bottom: 15px;">
-                <button class="btn-main btn-purple" style="padding: 12px; font-size: 13px;" onclick="copyAIPrompt()">
-                    <i class="bi bi-clipboard-check"></i> 1. Copy Prompt for AI
+            <!-- STEP 1: send the bill to the shop's own AI app (free for us) -->
+            <div class="ai-step">
+                <div class="ai-step-title"><span class="ai-step-num">1</span> Send bill to your AI app</div>
+                <p class="ai-help">Choose the bill photos (all pages) or PDF. Then pick <strong>Gemini</strong> or <strong>ChatGPT</strong> in the share menu. The instructions are attached and also copied, so if they don't appear, just <strong>long-press &rarr; Paste</strong> in the AI chat.</p>
+                <input type="file" id="ai-bill-files" accept="image/*,application/pdf" multiple style="width:100%; padding:10px; border:2px dashed #c4b5fd; border-radius:8px; background:#faf5ff; box-sizing:border-box; margin-bottom:10px;">
+                <button class="btn-main btn-purple" style="padding: 12px; font-size: 13px;" onclick="shareBillToAI()">
+                    <i class="bi bi-share-fill"></i> Send to AI app
                 </button>
+                <div style="margin-top:8px; font-size:11px; font-weight:700; color:#64748b;">
+                    Long bill (more than 4 pages)? Send 3&ndash;4 pages at a time. &nbsp;
+                    <a href="#" onclick="copyAIPrompt(); return false;" style="color:#7c3aed;">Copy instructions only</a>
+                </div>
+                <div id="ai-install-tip" style="display:none; margin-top:10px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:10px; border-radius:8px; font-size:11px; font-weight:700;">
+                    <i class="bi bi-phone"></i> Tip: install this app on your phone (browser menu &rarr; <strong>Add to Home screen</strong>). Then in the AI app you can tap <strong>Share &rarr; Saarthi</strong> to send the answer straight back here.
+                </div>
             </div>
-            <label style="color: var(--navy); display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <span><i class="bi bi-braces"></i> 2. Paste AI JSON Result(s)</span>
-                <button onclick="addJsonTextarea()" style="background:var(--primary); color:white; border:none; padding:4px 8px; border-radius:4px; font-size:10px; font-weight:800; cursor:pointer;"><i class="bi bi-plus-lg"></i> Add Batch Box</button>
-            </label>
-            <div id="json-boxes-container" style="display:flex; flex-direction:column; gap:10px;">
-                <textarea class="manual-ai-json-part" rows="5" style="width: 100%; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; box-sizing: border-box;" placeholder="Paste JSON Block here..."></textarea>
+
+            <!-- STEP 2: bring the AI answer back -->
+            <div class="ai-step">
+                <div class="ai-step-title"><span class="ai-step-num">2</span> Bring the AI answer here</div>
+                <p class="ai-help">In the AI app tap <strong>Copy</strong> on the answer, come back and tap <strong>Paste AI answer</strong>. Repeat for every answer (each page or "continue" reply). Order doesn't matter.</p>
+                <button class="btn-main btn-emerald" style="padding: 12px; font-size: 13px;" onclick="pasteAiFromClipboard()">
+                    <i class="bi bi-clipboard-plus"></i> Paste AI answer
+                </button>
+                <details style="margin-top:10px;">
+                    <summary style="font-size:12px; font-weight:800; color:#475569; cursor:pointer;">Paste didn't work? Paste by hand</summary>
+                    <textarea id="ai-manual-paste" rows="5" style="width: 100%; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; box-sizing: border-box; margin-top:8px;" placeholder="Long-press here and Paste the AI answer..."></textarea>
+                    <button onclick="addAiPartFromBox()" style="margin-top:6px; background:var(--primary); color:white; border:none; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer;"><i class="bi bi-plus-lg"></i> Add this answer</button>
+                </details>
             </div>
-            <button class="btn-main btn-emerald" onclick="processMultiPartJSON()" style="margin-top: 15px;">
-                <i class="bi bi-magic"></i> 3. Generate Pre-Flight Review
-            </button>
+
+            <!-- STEP 3: checks + review -->
+            <div class="ai-step" id="ai-status-box">
+                <div class="ai-step-title"><span class="ai-step-num">3</span> Check &amp; review</div>
+                <div id="ai-status-text" class="ai-help">No AI answer received yet.</div>
+                <div id="ai-fix-actions" style="display:none; margin-top:8px;">
+                    <button onclick="copyAiFixPrompt()" style="background:#f59e0b; color:white; border:none; padding:10px 12px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer;"><i class="bi bi-clipboard-check"></i> Copy message for the AI chat</button>
+                    <div class="ai-help" style="margin-top:6px;">Paste it in the <strong>same</strong> AI chat, then bring the new answer here with <strong>Paste AI answer</strong>.</div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+                    <button class="btn-main btn-emerald" onclick="reviewAiParts()" style="flex:1;">
+                        <i class="bi bi-magic"></i> Review items
+                    </button>
+                    <button onclick="clearAiParts()" style="background:transparent; border:2px solid #e2e8f0; color:#64748b; padding:10px 14px; border-radius:10px; font-weight:800; cursor:pointer;"><i class="bi bi-arrow-counterclockwise"></i> Start over</button>
+                </div>
+            </div>
         </div>
 
     </div>
@@ -410,7 +449,7 @@
                     <button class="btn-main btn-outline" style="width: auto; padding: 4px 10px; border-style:dashed; font-size:11px;" onclick="addAiRow()"><i class="bi bi-plus-circle"></i> Add Row</button>
                     <div id="ai-discrepancy-warning" style="display:none; color:#b45309; font-size:10px; font-weight:800; background:#fef3c7; padding:4px 8px; border-radius:6px; align-items:center; gap:6px;">
                         <span><i class="bi bi-info-circle-fill"></i> Mismatch</span>
-                        <button onclick="autoFixAiDiscrepancy()" style="background:var(--navy); color:white; border:none; padding:4px 8px; border-radius:4px; font-size:10px; cursor:pointer;">✨ Auto-Match Rate</button>
+                        <button onclick="askAIToFindMistake()" style="background:var(--navy); color:white; border:none; padding:4px 8px; border-radius:4px; font-size:10px; cursor:pointer;">🔎 Ask AI to find mistake</button>
                     </div>
                 </div>
                 <div style="text-align:right; display:flex; gap:15px; align-items:center;">
@@ -566,7 +605,7 @@
             if (draft.items && draft.items.length > 0) { 
                 currentBillItems = draft.items; 
                 document.getElementById('draft-indicator').style.display = 'inline-flex'; 
-                selectMethod('manual'); 
+                if (!window.__aiIncoming) selectMethod('manual'); // an AI answer just arrived: keep the AI panel open
             }
         }
     }
@@ -1008,35 +1047,197 @@
     };
 
     // --- AI REVIEW & VERIFICATION ---
-    window.copyAIPrompt = function() {
-        const aiPrompt = `You are an expert universal OCR and retail data entry AI. Analyze this supplier invoice.
-CRITICAL RULES FOR PURE DATA EXTRACTION:
-1. STRICT SERIAL ORDER: Extract all items top-to-bottom.
-2. RAW DATA ONLY: Output base values only. Do NOT calculate the final totals or tax amounts. Extract "costPer" (rate before discount), "discPercent" (percentage discount), "extraCharges" (freight/packing fee per item), and "extraChargesGstRate".
-3. NO CITATIONS: Do NOT output citation tags anywhere inside JSON strings. Clean text and numbers only.
-4. BATCHING: If > 25 items, split output into JSON batches (max 25/batch).
-5. send batches continuosly with headings of batch number without interrupting or seeking permissions.
-6. DATE FORMAT: "billDate" MUST be YYYY-MM-DD.
+    // =====================================================================
+    // AI BILL READER: the shop's own AI app (Gemini / ChatGPT) reads the bill.
+    // Free for us. Compact one-line-per-item answers so long bills fit, and
+    // automatic checks for missing / duplicate items.
+    // =====================================================================
+    const AI_PROMPT = `Read the attached supplier bill (all pages). Reply ONLY in this plain-text format. No explanation, no table, no JSON, no markdown.
 
-Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`json ... \`\`\`):
-{
-    "supplier": { "name": "STRING", "gst": "STRING", "phone": "STRING", "state": "STRING" },
-    "billInfo": { "billNum": "STRING", "billDate": "YYYY-MM-DD", "printedGrandTotal": "NUMBER" },
-    "items": [
-        { "sNo": "NUMBER", "name": "STRING", "qty": "NUMBER", "unit": "STRING", "costPer": "NUMBER", "discPercent": "NUMBER", "extraCharges": "NUMBER", "extraChargesGstRate": "NUMBER", "mrp": "NUMBER", "batch": "STRING", "expiry": "STRING", "gstRate": "NUMBER", "hsn": "STRING" }
-    ]
-}`;
-        navigator.clipboard.writeText(aiPrompt).then(() => { alert("✅ Objective AI Prompt copied!"); });
+First line:
+BILL|supplier name|supplier GSTIN|supplier phone|supplier state|bill number|bill date DD-MM-YYYY|printed grand total
+
+Then one line per item, in the same order as printed on the bill:
+serial no|item name|qty|unit|rate before discount (without GST)|discount %|GST %|MRP|batch|expiry|HSN
+
+Rules:
+- Use the serial numbers printed on the bill. If none are printed, number the items 1, 2, 3...
+- Numbers only: no ₹, no commas. Leave a field empty if it is not printed, but keep every |
+- Never skip, merge or summarise items. Free items: rate 0.
+- When you have finished ALL items, write the last line: END
+- If you cannot finish, stop after a complete item line. I will ask you to continue.`;
+
+    const AI_STORE_KEY = 'saarthiAiParts';
+    function aiLoadParts() { try { return JSON.parse(localStorage.getItem(AI_STORE_KEY) || '[]'); } catch (e) { return window.__aiPartsMem || []; } }
+    function aiSaveParts(parts) { window.__aiPartsMem = parts; try { localStorage.setItem(AI_STORE_KEY, JSON.stringify(parts)); } catch (e) {} }
+
+    window.copyAIPrompt = function() {
+        return navigator.clipboard.writeText(AI_PROMPT)
+            .then(() => { alert("✅ AI instructions copied! Paste them in Gemini/ChatGPT together with the bill photos."); })
+            .catch(() => { prompt("Copy these instructions:", AI_PROMPT); });
     };
 
-    window.addJsonTextarea = function() {
-        const container = document.getElementById('json-boxes-container');
-        const ta = document.createElement('textarea');
-        ta.className = 'manual-ai-json-part';
-        ta.rows = 5;
-        ta.style.cssText = "width: 100%; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; box-sizing: border-box;";
-        ta.placeholder = `Paste next JSON block...`;
-        container.appendChild(ta);
+    // STEP 1: share the bill photos + instructions to the AI app.
+    window.shareBillToAI = async function() {
+        const files = Array.from(document.getElementById('ai-bill-files').files || []);
+        if (files.length === 0) return alert("Please choose the bill photos or PDF first.");
+        try { await navigator.clipboard.writeText(AI_PROMPT); } catch (e) {}
+        if (navigator.canShare && navigator.canShare({ files })) {
+            try {
+                await navigator.share({ files, text: AI_PROMPT, title: 'Supplier bill' });
+            } catch (e) {
+                if (e.name !== 'AbortError') alert("Could not open the share menu: " + e.message);
+            }
+        } else {
+            alert("Your browser can't share photos to apps.\n\nThe AI instructions are copied. Gemini will open now: attach the bill photos there and paste the instructions.");
+            window.open('https://gemini.google.com/app', '_blank');
+        }
+    };
+
+    // STEP 2: bring the AI answer back.
+    function aiAddPart(text, source) {
+        text = String(text || '').trim();
+        if (!text) return false;
+        if (/^https?:\/\/\S+$/.test(text)) {
+            alert("The AI app sent a link instead of the answer text.\n\nIn the AI app, tap COPY on the answer, then tap 'Paste AI answer' here.");
+            return false;
+        }
+        const parts = aiLoadParts();
+        if (parts.some(p => p.text === text)) { aiRefreshStatus("This answer was already added."); return false; }
+        parts.push({ text, source, at: Date.now() });
+        aiSaveParts(parts);
+        aiRefreshStatus();
+        return true;
+    }
+
+    window.pasteAiFromClipboard = async function() {
+        try {
+            const text = await navigator.clipboard.readText();
+            if (!text || !text.trim()) return alert("Nothing copied yet. In the AI app tap COPY on the answer first.");
+            aiAddPart(text, 'clipboard');
+        } catch (e) {
+            const box = document.querySelector('#panel-ai details'); if (box) box.open = true;
+            alert("Your browser blocked reading the clipboard. Please long-press the box below and Paste.");
+        }
+    };
+
+    window.addAiPartFromBox = function() {
+        const ta = document.getElementById('ai-manual-paste');
+        if (aiAddPart(ta.value, 'manual')) ta.value = '';
+    };
+
+    window.clearAiParts = function() {
+        if (aiLoadParts().length && !confirm("Remove all received AI answers and start over?")) return;
+        aiSaveParts([]); window.__aiFixPrompt = ''; aiRefreshStatus();
+    };
+
+    const aiNum = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/[₹,\s]/g, '')); return isNaN(n) ? 0 : n; };
+    const aiDate = (d) => {
+        d = String(d || '').trim().replace(/[./]/g, '-'); const p = d.split('-');
+        if (p.length === 3 && p[2].length === 4) return `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+        return d;
+    };
+
+    // Reads every received answer (compact lines, or the older JSON format).
+    function aiParseAll(parts) {
+        const bySerial = new Map(); const duplicates = []; const conflicts = []; const badLines = [];
+        let supplier = {}, billInfo = {}, sawEnd = false, autoSerial = 0;
+        const addItem = (it) => {
+            let sNo = parseInt(it.sNo, 10);
+            if (!sNo || sNo < 1) sNo = ++autoSerial; else autoSerial = Math.max(autoSerial, sNo);
+            it.sNo = sNo;
+            if (bySerial.has(sNo)) {
+                const old = bySerial.get(sNo);
+                const same = old.name.toLowerCase() === it.name.toLowerCase() && old.qty === it.qty && old.costPer === it.costPer
+                    && old.discPercent === it.discPercent && old.gstRate === it.gstRate && old.mrp === it.mrp;
+                if (same) { duplicates.push(sNo); return; }
+                conflicts.push(sNo);            // a later answer corrects an earlier one
+            }
+            bySerial.set(sNo, it);
+        };
+
+        parts.forEach(part => {
+            const text = part.text.replace(/```[a-z]*/gi, '');
+            // Older JSON answers still work.
+            if (/^\s*\{/.test(text) && /"items"\s*:/.test(text)) {
+                try {
+                    let t = text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1).replace(/,\s*([\]}])/g, '$1');
+                    const j = JSON.parse(t);
+                    if (j.supplier && !supplier.name) supplier = j.supplier;
+                    if (j.billInfo && !billInfo.billNum) billInfo = j.billInfo;
+                    (j.items || []).forEach(x => addItem({ sNo: x.sNo, name: String(x.name || '').trim(), qty: aiNum(x.qty) || 1, unit: x.unit || 'PCS', costPer: aiNum(x.costPer), discPercent: aiNum(x.discPercent), extraCharges: aiNum(x.extraCharges), extraChargesGstRate: aiNum(x.extraChargesGstRate), gstRate: aiNum(x.gstRate), mrp: aiNum(x.mrp), batch: x.batch || '', expiry: x.expiry || '', hsn: x.hsn || '' }));
+                    sawEnd = true;
+                    return;
+                } catch (e) { /* fall through to line reading */ }
+            }
+            text.split(/\r?\n/).forEach(raw => {
+                let line = raw.trim().replace(/^[-*•]\s*/, '').replace(/\*\*/g, '');
+                if (!line) return;
+                if (/^END\b/i.test(line)) { sawEnd = true; return; }
+                if (!line.includes('|')) return;                       // AI chatter, ignore
+                if (line.startsWith('|')) line = line.slice(1);
+                if (line.endsWith('|') && line.split('|').length > 12) line = line.slice(0, -1);
+                const f = line.split('|').map(x => x.trim());
+                if (/^BILL$/i.test(f[0])) {
+                    supplier = { name: f[1] || '', gst: (f[2] || '').toUpperCase(), phone: f[3] || '', state: f[4] || '' };
+                    billInfo = { billNum: f[5] || '', billDate: aiDate(f[6]), printedGrandTotal: aiNum(f[7]) };
+                    return;
+                }
+                if (/^(serial|s\.?\s*no|sr)/i.test(f[0]) || /^-+$/.test(f[0])) return; // header / separator rows
+                if (f.length < 5 || !f[1]) { badLines.push(raw.trim()); return; }
+                addItem({ sNo: f[0], name: f[1], qty: aiNum(f[2]) || 1, unit: f[3] || 'PCS', costPer: aiNum(f[4]), discPercent: aiNum(f[5]), extraCharges: 0, extraChargesGstRate: 0, gstRate: aiNum(f[6]), mrp: aiNum(f[7]), batch: f[8] || '', expiry: f[9] || '', hsn: f[10] || '' });
+            });
+        });
+
+        const items = Array.from(bySerial.values()).sort((a, b) => a.sNo - b.sNo);
+        const maxSerial = items.length ? items[items.length - 1].sNo : 0;
+        const missing = [];
+        for (let k = 1; k <= maxSerial; k++) if (!bySerial.has(k)) missing.push(k);
+        return { supplier, billInfo, items, missing, duplicates, conflicts, badLines, sawEnd, maxSerial };
+    }
+
+    // Turns [3,4,5,9] into "3-5, 9"
+    function aiRanges(nums) {
+        const out = []; let start = null, prev = null;
+        nums.forEach(n => { if (start === null) { start = prev = n; } else if (n === prev + 1) { prev = n; } else { out.push(start === prev ? `${start}` : `${start}-${prev}`); start = prev = n; } });
+        if (start !== null) out.push(start === prev ? `${start}` : `${start}-${prev}`);
+        return out.join(', ');
+    }
+
+    function aiRefreshStatus(note) {
+        const parts = aiLoadParts();
+        const el = document.getElementById('ai-status-text'); const fix = document.getElementById('ai-fix-actions');
+        if (!el) return;
+        window.__aiFixPrompt = '';
+        if (parts.length === 0) { el.innerHTML = 'No AI answer received yet.'; fix.style.display = 'none'; return; }
+        const r = aiParseAll(parts);
+        const lines = [];
+        lines.push(`<span class="ai-status-ok">✔ ${parts.length} answer(s) received, ${r.items.length} items read</span>` + (r.supplier.name ? ` &middot; ${escapeHTML(r.supplier.name)}` : '') + (r.billInfo.billNum ? ` &middot; Bill ${escapeHTML(r.billInfo.billNum)}` : ''));
+        const asks = [];
+        if (r.missing.length) {
+            lines.push(`<span class="ai-status-warn">⚠ Missing items: ${aiRanges(r.missing)}</span>`);
+            asks.push(`You skipped items ${aiRanges(r.missing)}. Reply with ONLY those item lines, in the same format, then END.`);
+        }
+        if (!r.sawEnd && r.items.length) {
+            lines.push(`<span class="ai-status-warn">⚠ The answer looks cut off after item ${r.maxSerial}.</span>`);
+            asks.push(`Continue from item ${r.maxSerial + 1} in exactly the same format. Write END after the last item of the bill.`);
+        }
+        if (r.conflicts.length) lines.push(`Items ${aiRanges(Array.from(new Set(r.conflicts)))} were corrected by a later answer (latest values used).`);
+        if (r.duplicates.length) lines.push(`Repeated items ignored: ${aiRanges(r.duplicates)}`);
+        if (r.badLines.length) lines.push(`<span class="ai-status-warn">⚠ ${r.badLines.length} line(s) could not be read and were skipped.</span>`);
+        if (!r.supplier.name && !r.billInfo.billNum) asks.push(`Also give the first line: BILL|supplier name|supplier GSTIN|supplier phone|supplier state|bill number|bill date DD-MM-YYYY|printed grand total`);
+        if (asks.length === 0) lines.push(`<span class="ai-status-ok">✔ All items 1&ndash;${r.maxSerial} received. Ready to review.</span>`);
+        if (note) lines.push(`<em>${escapeHTML(note)}</em>`);
+        el.innerHTML = lines.join('<br>');
+        window.__aiFixPrompt = asks.join('\n');
+        fix.style.display = asks.length ? 'block' : 'none';
+    }
+
+    window.copyAiFixPrompt = function() {
+        if (!window.__aiFixPrompt) return;
+        navigator.clipboard.writeText(window.__aiFixPrompt)
+            .then(() => alert("✅ Message copied. Paste it in the same AI chat, then bring the new answer here."))
+            .catch(() => prompt("Copy this message:", window.__aiFixPrompt));
     };
 
     window.autoSelectAiTaxType = function() {
@@ -1054,59 +1255,53 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
         }
     };
 
-    window.processMultiPartJSON = function() {
-        const textareas = document.querySelectorAll('.manual-ai-json-part');
-        let combinedItems = [];
-        let baseSupplier = {};
-        let baseBillInfo = {};
+    // Fills supplier + bill details and opens the review table.
+    function applyAiResult(baseSupplier, baseBillInfo, combinedItems) {
+        const supName = baseSupplier.name || ""; const supGst = baseSupplier.gst || ""; const supPhone = baseSupplier.phone || ""; const supState = baseSupplier.state || "";
+        document.getElementById('ai-sup-name').value = supName;
+        document.getElementById('ai-sup-gst').value = supGst;
+        document.getElementById('ai-sup-phone').value = supPhone;
+        document.getElementById('ai-sup-state').value = supState;
+        document.getElementById('ai-bill-num').value = baseBillInfo.billNum || "";
+        if (baseBillInfo.billDate) { const d = String(baseBillInfo.billDate); document.getElementById('ai-bill-date').value = /^\d{4}-/.test(d) ? d : aiDate(d); }
 
-        try {
-            textareas.forEach((ta, idx) => {
-                const text = ta.value.trim();
-                if (!text) return;
-                let cleanText = text.replace(/```json/gi, '').replace(/```/g, '').trim();
-                const firstBrace = cleanText.indexOf('{');
-                const lastBrace = cleanText.lastIndexOf('}');
-                if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) { cleanText = cleanText.substring(firstBrace, lastBrace + 1); }
-                cleanText = cleanText.replace(/,\s*([\]}])/g, '$1');
-                const parsed = JSON.parse(cleanText);
+        window.aiPrintedTotal = parseFloat(baseBillInfo.printedGrandTotal) || 0;
+        document.getElementById('ai-printed-total').innerText = window.aiPrintedTotal > 0 ? `₹${window.aiPrintedTotal.toFixed(2)}` : `₹---`;
 
-                if (idx === 0) { baseSupplier = parsed.supplier || {}; baseBillInfo = parsed.billInfo || {}; }
-                if (parsed.items && Array.isArray(parsed.items)) { combinedItems.push(...parsed.items); }
-            });
+        if (supName || supGst) {
+            const matchedSup = globalSuppliers.find(s => (supGst && s.gstin && s.gstin.toUpperCase() === supGst.toUpperCase()) || (s.businessName && s.businessName.toUpperCase() === supName.toUpperCase()));
+            if (matchedSup) document.getElementById('supplier-select').value = matchedSup.id;
+        }
+        window.autoSelectAiTaxType();
+        renderAiTable(combinedItems);
+    }
 
-            if (combinedItems.length === 0) return alert("Please paste at least one valid JSON result.");
-
-            const supName = baseSupplier.name || ""; const supGst = baseSupplier.gst || ""; const supPhone = baseSupplier.phone || ""; const supState = baseSupplier.state || "";
-
-            document.getElementById('ai-sup-name').value = supName;
-            document.getElementById('ai-sup-gst').value = supGst;
-            document.getElementById('ai-sup-phone').value = supPhone;
-            document.getElementById('ai-sup-state').value = supState;
-            document.getElementById('ai-bill-num').value = baseBillInfo.billNum || "";
-            
-            if (baseBillInfo.billDate) {
-                let d = baseBillInfo.billDate.replace(/\//g, '-'); let parts = d.split('-');
-                if (parts.length === 3 && parts[0].length <= 2 && parts[2].length === 4) { d = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`; }
-                document.getElementById('ai-bill-date').value = d;
-            }
-            
-            window.aiPrintedTotal = parseFloat(baseBillInfo.printedGrandTotal) || 0;
-            if (window.aiPrintedTotal > 0) { document.getElementById('ai-printed-total').innerText = `₹${window.aiPrintedTotal.toFixed(2)}`; } else { document.getElementById('ai-printed-total').innerText = `₹---`; }
-
-            if (supName || supGst) {
-                let matchedSup = globalSuppliers.find(s => (supGst && s.gstin && s.gstin.toUpperCase() === supGst.toUpperCase()) || (s.businessName.toUpperCase() === supName.toUpperCase()));
-                if (matchedSup) { document.getElementById('supplier-select').value = matchedSup.id; }
-            }
-
-            window.autoSelectAiTaxType();
-            renderAiTable(combinedItems);
-            
-            const container = document.getElementById('json-boxes-container');
-            container.innerHTML = '<textarea class="manual-ai-json-part" rows="5" style="width: 100%; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; box-sizing: border-box;" placeholder="Paste JSON Part 1 here..."></textarea>';
-
-        } catch (error) { alert("❌ Error combining JSON: " + error.message); }
+    window.reviewAiParts = function() {
+        const parts = aiLoadParts();
+        if (parts.length === 0) return alert("First bring the AI answer here (step 2).");
+        const r = aiParseAll(parts);
+        if (r.items.length === 0) return alert("No items could be read from the AI answer. Make sure you copied the whole answer.");
+        if ((r.missing.length || !r.sawEnd) && !confirm("Some items look missing or the answer was cut off (see step 3).\n\nReview anyway? You can add missing items by hand.")) return;
+        applyAiResult(r.supplier, r.billInfo, r.items);
     };
+
+    // Kept for compatibility: older code paths call this.
+    window.processMultiPartJSON = window.reviewAiParts;
+
+    // Answers shared into the app (Share -> Saarthi) arrive via share-target.html.
+    document.addEventListener('DOMContentLoaded', () => {
+        try {
+            const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+            const tip = document.getElementById('ai-install-tip'); if (tip && !standalone) tip.style.display = 'block';
+        } catch (e) {}
+        aiRefreshStatus();
+        if (new URLSearchParams(location.search).get('ai') === 'received' && aiLoadParts().length) {
+            window.__aiIncoming = true;
+            selectMethod('ai');
+            aiRefreshStatus("Answer received from the AI app.");
+            history.replaceState(null, '', location.pathname);
+        }
+    });
 
     window.checkAiVerification = function() {
         const metaChecked = document.getElementById('meta-verify-chk').checked;
@@ -1169,30 +1364,16 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
         updateAiGrandTotal();
     };
 
+    // Scaling every item's rate to force the printed total hid real mistakes and
+    // corrupted cost prices (and profit reports). Mismatches are now shown instead.
     window.autoFixAiDiscrepancy = function() {
-        if (!window.aiPrintedTotal || window.aiPrintedTotal <= 0) return alert("No valid printed total found.");
-        let currentSum = 0;
-        const rows = document.querySelectorAll('#ai-table-body tr');
-        rows.forEach(tr => { currentSum += parseFloat(tr.querySelector('.ai-total').value) || 0; });
-
-        if (currentSum <= 0) return;
-        const scaleFactor = window.aiPrintedTotal / currentSum;
-
-        rows.forEach(tr => {
-            const costInput = tr.querySelector('.ai-cost');
-            let currentCost = parseFloat(costInput.value) || 0;
-            costInput.value = (currentCost * scaleFactor).toFixed(2);
-            calcAiRow(costInput);
-            costInput.style.backgroundColor = '#dcfce3';
-            tr.querySelector('.ai-total').style.backgroundColor = '#dcfce3';
-        });
-        alert("✅ Matched totals by dynamically scaling item base rates.");
+        alert("Totals don't match. Please check the highlighted items or use 'Ask AI to find mistake'. Cost prices are never changed automatically.");
     };
 
     window.askAIToFindMistake = function() {
         let currentSum = 0; document.querySelectorAll('#ai-table-body tr').forEach(tr => { currentSum += parseFloat(tr.querySelector('.ai-total').value) || 0; });
         const diff = Math.abs(window.aiPrintedTotal - currentSum).toFixed(2);
-        const prompt = `The JSON sum is ₹${currentSum.toFixed(2)}, but printed total is ₹${window.aiPrintedTotal.toFixed(2)}. Diff: ₹${diff}. Find extraction mistake and output correct values.`;
+        const prompt = `The items you gave add up to ₹${currentSum.toFixed(2)}, but the bill's printed total is ₹${window.aiPrintedTotal.toFixed(2)} (difference ₹${diff}). Check the bill again, find the wrong or missing items, and reply with ONLY the corrected item lines in the same format, then END.`;
         navigator.clipboard.writeText(prompt).then(() => { alert(`✅ "Audit Prompt" copied! Paste into AI chat.`); });
     };
 
@@ -1366,6 +1547,7 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
         }
 
         if(addedCount > 0) { 
+            aiSaveParts([]); aiRefreshStatus(); // next bill starts fresh
             document.getElementById('panel-ai').style.display = 'none';
             document.getElementById('ai-table-modal').style.display = 'none'; 
             document.getElementById('panel-main-grid').style.display = 'block';
@@ -1568,5 +1750,7 @@ Return data matching this schema, wrapped in markdown JSON code blocks (\`\`\`js
     window.switchCamera = function() { if (html5QrCode && html5QrCode.isScanning) { html5QrCode.stop().then(() => { currentFacingMode = (currentFacingMode === "environment") ? "user" : "environment"; startScannerForGlobal(); }); } }
 
 </script>
+
+<script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); }); }</script>
 </body>
 </html>
