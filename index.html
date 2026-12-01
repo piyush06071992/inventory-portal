@@ -9,14 +9,20 @@
     <meta name="theme-color" content="#1E3A8A">
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3081/3081648.png">
     
-    <!-- SUPABASE CLIENT -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- FIREBASE (phone OTP login) -->
+    <script src="libs/firebase-app-compat.js"></script>
+    <script src="libs/firebase-auth-compat.js"></script>
     <script>
-        // The publishable (sb_publishable_...) key is safe for browser use.
-        // Never place a service_role/secret key in this file.
-        const SUPABASE_URL = "https://tgfxahzocugrbrjdjikp.supabase.co";
-        const SUPABASE_PUBLISHABLE_KEY = "REPLACE_WITH_SUPABASE_PUBLISHABLE_KEY";
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        const firebaseConfig = {
+            apiKey: "AIzaSyBuyDgbmychMjHGupeoZV21vv_Z0n7WyoY",
+            authDomain: "business-saarthi.firebaseapp.com",
+            projectId: "business-saarthi",
+            appId: "1:556256084111:web:b06208d94c5f5cae3170fa",
+            messagingSenderId: "556256084111"
+        };
+        firebase.initializeApp(firebaseConfig);
+        // Firebase only verifies the phone number. Business data is saved on the server.
+        const REGISTER_OWNER_URL = "REPLACE_WITH_REGISTER_OWNER_FUNCTION_URL";
     </script>
     
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -243,14 +249,6 @@
                     <label>Mobile Number (10 Digits) *</label>
                     <input type="text" id="phone-num" placeholder="e.g. 9876543210" inputmode="numeric" maxlength="10">
                 </div>
-                <div class="form-group">
-                    <label>Create Secure 6-Digit PIN *</label>
-                    <div class="pin-wrapper">
-                        <input type="password" id="pin" placeholder="••••••" inputmode="numeric" maxlength="6">
-                        <span id="toggle-txt" class="view-btn-toggle" onclick="handleToggleView()">SHOW</span>
-                    </div>
-                </div>
-
                 <div style="margin: 15px 0; text-align: left; background: #f8fafc; padding: 12px; border-radius: 10px; border: 2px solid var(--primary);">
                     <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 11px; font-weight: 800; color: var(--primary); line-height: 1.4;">
                         <input type="checkbox" id="terms-chk" onchange="toggleSubmitButton()" style="margin-top: 2px; width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0;">
@@ -259,6 +257,8 @@
                         </span>
                     </label>
                 </div>
+
+                <div id="recaptcha-container"></div>
 
                 <button onclick="handleRegistration()" id="register-btn" class="btn-portal tile-full" disabled style="opacity: 0.5; cursor: not-allowed; width: 100%;">SUBMIT REQUEST</button>
                 <div class="toggle-link" onclick="showWelcomePortal()">← BACK TO WELCOME</div>
@@ -378,60 +378,57 @@
             document.getElementById('msg').innerText = "";
         }
 
-        function handleToggleView() {
-            const field = document.getElementById('pin');
-            const txt = document.getElementById('toggle-txt');
-            if (field.type === 'password') { field.type = 'text'; txt.innerText = 'HIDE'; } 
-            else { field.type = 'password'; txt.innerText = 'SHOW'; }
-        }
-
-        // Registration uses one-time SMS verification. The six-digit PIN is
-        // set as the Supabase Auth password after phone verification; it is
-        // never written to a business table as plain text.
+        // Step 1: Firebase sends a one-time SMS code to the owner's mobile.
+        // Step 2: Firebase confirms the code and gives us a verified user.
+        // Step 3: The server saves the shop details to Supabase. No PIN is used.
+        let confirmationResult = null;
+        let recaptchaVerifier = null;
         let pendingRegistration = null;
+
+        function getRecaptcha() {
+            if (!recaptchaVerifier) {
+                recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { size: 'invisible' });
+            }
+            return recaptchaVerifier;
+        }
 
         async function handleRegistration() {
             const bizName = document.getElementById('biz-name').value.trim().toUpperCase();
             const email = document.getElementById('email-id').value.trim();
             const phone = document.getElementById('phone-num').value.trim();
-            const pin = document.getElementById('pin').value;
             const msg = document.getElementById('msg');
             const regBtn = document.getElementById('register-btn');
 
             msg.style.color = "#ef4444";
             msg.innerText = "";
-            if (!bizName || !email || !phone || !pin) { msg.innerText = "ALL FIELDS ARE MANDATORY!"; return; }
-            if (!/^[6-9]\\d{9}$/.test(phone)) { msg.innerText = "PLEASE ENTER A VALID 10-DIGIT INDIAN MOBILE NUMBER!"; return; }
-            if (!/^\\d{6}$/.test(pin)) { msg.innerText = "PIN MUST BE EXACTLY 6 DIGITS!"; return; }
-            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { msg.innerText = "PLEASE ENTER A VALID EMAIL ADDRESS!"; return; }
-            if (SUPABASE_PUBLISHABLE_KEY === "REPLACE_WITH_SUPABASE_PUBLISHABLE_KEY") {
-                msg.innerText = "SUPABASE PUBLISHABLE KEY IS NOT CONFIGURED YET.";
+            if (!bizName || !email || !phone) { msg.innerText = "ALL FIELDS ARE MANDATORY!"; return; }
+            if (!/^[6-9]\d{9}$/.test(phone)) { msg.innerText = "PLEASE ENTER A VALID 10-DIGIT INDIAN MOBILE NUMBER!"; return; }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.innerText = "PLEASE ENTER A VALID EMAIL ADDRESS!"; return; }
+            if (REGISTER_OWNER_URL === "REPLACE_WITH_REGISTER_OWNER_FUNCTION_URL") {
+                msg.innerText = "REGISTRATION SERVER IS NOT CONFIGURED YET.";
                 return;
             }
 
-            pendingRegistration = { bizName, email, phone, pin };
+            pendingRegistration = { bizName, email, phone };
             regBtn.innerText = "SENDING OTP SMS...";
             regBtn.disabled = true;
 
             try {
-                const { error } = await supabaseClient.auth.signInWithOtp({
-                    phone: "+91" + phone,
-                    options: { shouldCreateUser: true }
-                });
-                if (error) throw error;
-
+                confirmationResult = await firebase.auth().signInWithPhoneNumber("+91" + phone, getRecaptcha());
                 document.getElementById('registration-fields').style.display = 'none';
                 document.getElementById('otp-fields').style.display = 'block';
                 document.getElementById('form-title').innerText = "VERIFY NUMBER";
                 msg.style.color = "green";
                 msg.innerText = "OTP SMS DISPATCHED TO +91 " + phone;
             } catch (error) {
-                console.error("Supabase OTP error:", error);
+                console.error("Firebase OTP error:", error);
                 msg.style.color = "#ef4444";
                 msg.innerText = "OTP ERROR: " + (error.message || "Unable to send OTP.");
+                if (recaptchaVerifier) { recaptchaVerifier.clear(); recaptchaVerifier = null; }
                 pendingRegistration = null;
             } finally {
                 regBtn.innerText = "SUBMIT REQUEST";
+                regBtn.disabled = false;
                 toggleSubmitButton();
             }
         }
@@ -441,54 +438,35 @@
             const msg = document.getElementById('msg');
             const otpBtn = document.getElementById('otp-btn');
 
-            if (!pendingRegistration) { msg.innerText = "REGISTRATION DETAILS EXPIRED. PLEASE START AGAIN."; return; }
-            if (!/^\\d{6}$/.test(code)) { msg.innerText = "PLEASE ENTER VALID 6-DIGIT OTP!"; return; }
+            if (!pendingRegistration || !confirmationResult) { msg.innerText = "REGISTRATION DETAILS EXPIRED. PLEASE START AGAIN."; return; }
+            if (!/^\d{6}$/.test(code)) { msg.innerText = "PLEASE ENTER VALID 6-DIGIT OTP!"; return; }
 
             otpBtn.innerText = "VERIFYING OTP...";
             otpBtn.disabled = true;
 
             try {
-                const { data: authData, error: otpError } = await supabaseClient.auth.verifyOtp({
-                    phone: "+91" + pendingRegistration.phone,
-                    token: code,
-                    type: "sms"
-                });
-                if (otpError) throw otpError;
-                if (!authData.user) throw new Error("Phone verified, but Supabase did not return a user.");
+                const cred = await confirmationResult.confirm(code);
+                const idToken = await cred.user.getIdToken();
 
                 msg.style.color = "green";
-                msg.innerText = "PHONE VERIFIED. SECURING ACCOUNT...";
+                msg.innerText = "PHONE VERIFIED. SAVING YOUR SHOP...";
 
-                // Supabase Auth stores the password as a salted hash, not as
-                // a plain-text value in public.companies.
-                const { error: passwordError } = await supabaseClient.auth.updateUser({
-                    password: pendingRegistration.pin
+                const res = await fetch(REGISTER_OWNER_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idToken },
+                    body: JSON.stringify(pendingRegistration)
                 });
-                if (passwordError) throw passwordError;
-
-                const { error: companyError } = await supabaseClient
-                    .from("companies")
-                    .insert({
-                        owner_user_id: authData.user.id,
-                        owner_phone: pendingRegistration.phone,
-                        business_name: pendingRegistration.bizName,
-                        email: pendingRegistration.email,
-                        status: "ACTIVE"
-                    });
-                if (companyError) {
-                    if (companyError.code === "23505") {
-                        throw new Error("THIS MOBILE NUMBER IS ALREADY REGISTERED. PLEASE LOGIN.");
-                    }
-                    throw companyError;
-                }
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || "Could not save your shop details.");
 
                 document.getElementById('otp-fields').style.display = 'none';
                 document.getElementById('success-fields').style.display = 'block';
                 document.getElementById('form-title').innerText = "REGISTRATION COMPLETE";
                 msg.innerText = "";
                 pendingRegistration = null;
+                confirmationResult = null;
             } catch (error) {
-                console.error("Supabase registration error:", error);
+                console.error("Registration error:", error);
                 msg.style.color = "#ef4444";
                 msg.innerText = "REGISTRATION ERROR: " + (error.message || "Please try again.");
             } finally {
