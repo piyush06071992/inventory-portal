@@ -334,6 +334,44 @@ async function setStaffLogin(shop, staffId, staff, pin) {
   return true;
 }
 
+// Paid SMS protection: the browser asks here BEFORE sending any OTP SMS.
+//  - Forgot PIN: only for registered shops, max 3 per 30 days.
+//  - Sign-up:    only for numbers not yet registered, max 3 OTPs per day.
+const OTP_LIMITS = {
+  reset: { max: 3, windowMs: 30 * 24 * 60 * 60 * 1000,
+    msg: "PIN reset limit reached (3 times in 30 days). Please contact support on WhatsApp." },
+  register: { max: 3, windowMs: 24 * 60 * 60 * 1000,
+    msg: "Too many OTP attempts for this number today. Please try again tomorrow." },
+};
+
+exports.checkOtpAllowed = onCall(async (request) => {
+  const phone = String(request.data?.phone || "");
+  const purpose = String(request.data?.purpose || "");
+  if (!isPhone(phone) || !/^[6-9]/.test(phone)) throw new HttpsError("invalid-argument", "Please enter a valid 10-digit mobile number.");
+  const limit = OTP_LIMITS[purpose];
+  if (!limit) throw new HttpsError("invalid-argument", "Invalid request.");
+
+  const db = admin.firestore();
+  const registered = (await db.collection("companies").doc(phone).get()).exists;
+  if (purpose === "reset" && !registered) {
+    throw new HttpsError("not-found", "No shop is registered with this mobile number.");
+  }
+  if (purpose === "register" && registered) {
+    throw new HttpsError("already-exists", "This mobile number is already registered. Please log in or use Forgot PIN.");
+  }
+
+  const ref = db.collection("otp_guard").doc(`${purpose}_${phone}`);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const now = Date.now();
+    const recent = ((snap.exists && snap.data().sentAt) || []).filter((t) => now - t < limit.windowMs);
+    if (recent.length >= limit.max) throw new HttpsError("resource-exhausted", limit.msg);
+    recent.push(now);
+    tx.set(ref, { sentAt: recent });
+  });
+  return { ok: true };
+});
+
 // New shop sign-up (after phone OTP). Creates the shop, Main Branch and the PIN login
 // in Supabase (new database) and, until all pages are moved, in Firestore too.
 exports.registerOwner = onCall({ secrets: [supabaseServiceKey] }, async (request) => {

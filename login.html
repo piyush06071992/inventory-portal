@@ -290,7 +290,10 @@
             btn.innerText = "SENDING OTP..."; btn.disabled = true;
             msg.innerText = "";
 
-            firebase.auth().signInWithPhoneNumber("+91" + phone, window.recaptchaVerifier)
+            // Each OTP is a paid SMS: the server checks the number is registered
+            // and that the monthly reset limit is not used up before sending.
+            callServer('checkOtpAllowed', { phone: phone, purpose: 'reset' })
+                .then(() => firebase.auth().signInWithPhoneNumber("+91" + phone, window.recaptchaVerifier))
                 .then((confirmationResult) => {
                     resetConfirmationResult = confirmationResult;
                     document.getElementById('forgot-phone-block').style.display = 'none';
