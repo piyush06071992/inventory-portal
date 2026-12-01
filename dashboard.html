@@ -9,7 +9,6 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
 
     <!-- RAZORPAY NATIVE CHECKOUT SCRIPT -->
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -210,49 +209,12 @@
             <i class="bi bi-star-fill"></i> Pay Annual Subscription (<span id="modal-lbl-annual">₹8,000</span>)
         </button>
 
-        <button onclick="closeModal('lock-warning-modal'); openUpiModal();" 
-           style="display: flex; align-items: center; justify-content: center; gap: 8px; background: #f1f5f9; color: #64748b; width: 100%; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 800; border: 2px solid var(--border); cursor: pointer; margin-bottom: 12px; transition: 0.2s;">
-            <i class="bi bi-qr-code-scan"></i> Alternative: Upload UPI Proof
-        </button>
-
         <button onclick="closeModal('lock-warning-modal')" style="background: transparent; color: #94a3b8; border: none; width: 100%; padding: 8px; font-weight: 700; font-size: 12px; cursor: pointer; text-decoration: underline;">
             Close & View Locked Dashboard
         </button>
     </div>
 </div>
 
-<!-- UPI PAYMENT & SCREENSHOT UPLOAD MODAL -->
-<div class="modal-overlay" id="upi-modal">
-    <div class="modal-card">
-        <button class="modal-close" onclick="closeModal('upi-modal')">&times;</button>
-        <h3 style="margin: 0 0 5px 0; font-size: 18px; color: var(--navy); font-weight: 900;"><i class="bi bi-shield-check text-success"></i> Instant UPI Activation</h3>
-        <p style="font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 15px;">Scan/Pay to UPI ID below, then submit UTR & screenshot to get an instant **7-day grace period**.</p>
-        
-        <div style="background: #f8fafc; border: 2px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 15px; text-align: center;">
-            <span style="display:block; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase;">Official UPI ID</span>
-            <strong style="font-size: 16px; color: var(--navy); font-family: monospace;">9882644123@paytm</strong>
-            <a href="upi://pay?pa=9882644123@paytm&pn=BusinessSaarthi&am=700&cu=INR" 
-               style="display: block; background: #3b82f6; color: white; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 900; text-decoration: none; margin-top: 10px;">
-                <i class="bi bi-phone-fill"></i> Click to Open UPI App
-            </a>
-        </div>
-
-        <div class="input-group" style="margin-bottom: 12px;">
-            <label style="display:block; font-size:11px; font-weight:800; color:#64748b; margin-bottom:4px;">12-Digit UTR / Reference No *</label>
-            <input type="text" id="modal-utr" placeholder="e.g. 432109876543" style="width:100%; padding:12px; border:2px solid var(--border); border-radius:8px; font-size:14px; font-weight:700; box-sizing:border-box;">
-        </div>
-
-        <div class="input-group" style="margin-bottom: 15px;">
-            <label style="display:block; font-size:11px; font-weight:800; color:#64748b; margin-bottom:4px;">Upload Payment Screenshot *</label>
-            <input type="file" id="modal-screenshot" accept="image/*" style="width:100%; padding:10px; border:2px dashed var(--border); border-radius:8px; font-size:12px; background:var(--bg); box-sizing:border-box;">
-        </div>
-
-        <button onclick="submitUtrAndScreenshot()" id="btn-submit-proof" style="width:100%; background:#10b981; color:white; border:none; padding:14px; border-radius:10px; font-size:14px; font-weight:900; cursor:pointer; text-transform:uppercase; box-shadow:0 4px 10px rgba(16,185,129,0.3);">
-            Submit Proof & Unlock 7 Days
-        </button>
-        <div id="upload-msg" style="margin-top:10px; font-size:12px; font-weight:800; text-align:center;"></div>
-    </div>
-</div>
 
 <!-- CANCELLATION MODAL -->
 <div class="modal-overlay" id="cancellation-modal">
@@ -311,7 +273,6 @@
         }
         openModal('lock-warning-modal'); 
     }
-    function openUpiModal() { openModal('upi-modal'); }
 
     function handleTickerClick() {
         if (globalIsLocked) { showLockAlert(); } 
@@ -361,7 +322,6 @@
                         alert(`Payment Successful! Your subscription will be extended by ${daysToAdd} days within a few seconds.\n\nPayment ID: ${response.razorpay_payment_id}`);
                         
                         closeModal('lock-warning-modal');
-                        closeModal('upi-modal');
                         resetPayButtons();
                         
                     } catch (err) {
@@ -649,53 +609,6 @@ function openSubscriptionManager() {
         }
     }
 
-    async function submitUtrAndScreenshot() {
-        const utr = document.getElementById('modal-utr').value.trim();
-        const fileInput = document.getElementById('modal-screenshot');
-        const msg = document.getElementById('upload-msg');
-        const btn = document.getElementById('btn-submit-proof');
-        const activePhone = localStorage.getItem("activeUserPhone");
-
-        msg.innerText = "";
-        if (!utr || utr.length < 6) {
-            msg.style.color = "var(--danger)";
-            msg.innerText = "Please enter a valid UTR number.";
-            return;
-        }
-        if (fileInput.files.length === 0) {
-            msg.style.color = "var(--danger)";
-            msg.innerText = "Please upload your payment screenshot.";
-            return;
-        }
-
-        btn.innerText = "PROCESSING...";
-        btn.disabled = true;
-
-        const file = fileInput.files[0];
-        const reader = new FileReader();
-
-        reader.onload = async function(e) {
-            const base64Image = e.target.result;
-            try {
-                // Checked and saved by our server (grace period allowed once every 30 days).
-                const submitProof = firebase.app().functions('us-central1').httpsCallable('submitPaymentProof');
-                await submitProof({ utr: utr, screenshot: base64Image });
-
-                msg.style.color = "var(--emerald)";
-                msg.innerText = "SUCCESS! 7-Day Grace Period Activated & Proof Sent.";
-                setTimeout(() => {
-                    closeModal('upi-modal');
-                }, 2000);
-            } catch (err) {
-                console.error(err);
-                msg.style.color = "var(--danger)";
-                msg.innerText = "Error: " + err.message;
-                btn.innerText = "Submit Proof & Unlock 7 Days";
-                btn.disabled = false;
-            }
-        };
-        reader.readAsDataURL(file);
-    }
 
     function renderDashboard(isLocked = true) {
         globalIsLocked = isLocked;
@@ -826,17 +739,6 @@ function openSubscriptionManager() {
             return;
         }
 
-        if (paymentStatus === "PENDING_VERIFICATION") {
-            banner.className = "license-banner lic-notice";
-            icon.className = "bi bi-hourglass-split";
-            statusText.innerText = `⏳ Grace Period Active (${diffDays > 0 ? diffDays : 7} days left): Waiting for review.`;
-            dateText.innerText = licenseEndsAtStr ? `Expires: ${new Date(licenseEndsAtStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}` : "";
-            monthlyBtn.style.display = "flex";
-            annualBtn.style.display = "flex";
-            if (advanceBtn) advanceBtn.style.display = "none";
-            renderDashboard(false);
-            return;
-        }
 
         if (isLocked) {
             banner.className = "license-banner lic-expired";
