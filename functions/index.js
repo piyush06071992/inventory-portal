@@ -13,6 +13,8 @@ const razorpayWebhookSecretNew = defineSecret("RAZORPAY_WEBHOOK_SECRET_NEW");
 // Supabase (new database). The service key lives in Secret Manager as SUPABASE_SERVICE_KEY.
 const SUPABASE_URL = "https://tgfxahzocugrbrjdjikp.supabase.co";
 const supabaseServiceKey = defineSecret("SUPABASE_SERVICE_KEY");
+// Gemini key for the AI bill scanner lives in Secret Manager (never in source code).
+const geminiApiKey = defineSecret("GEMINI_API_KEY");
 
 // Calls a server-only Supabase database function.
 async function supabaseRpc(fnName, args) {
@@ -527,7 +529,7 @@ exports.syncStaffLogin = onCall(async (request) => {
 });
 
 // --- 2. AI BILL EXTRACT FUNCTION ---
-exports.extractBill = onCall(async (request) => {
+exports.extractBill = onCall({ secrets: [geminiApiKey] }, async (request) => {
     // Only logged-in shops may use (and spend money on) the AI scanner.
     if (!shopPhoneFromAuth(request.auth)) {
         throw new HttpsError('unauthenticated', 'Please log in to scan bills.');
@@ -537,7 +539,7 @@ exports.extractBill = onCall(async (request) => {
         const base64Image = data.image;
         const mimeType = data.mimeType;
         
-        const apiKey = "AQ.Ab8RN6Lz-U2Eve0aTtlVN5i2beoFPvfUeE15VGS-5PlAfUKseA";
+        const apiKey = geminiApiKey.value();
 
         if (!base64Image || !mimeType) {
             throw new Error('Data is missing from the request.');
